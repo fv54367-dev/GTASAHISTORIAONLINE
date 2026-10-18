@@ -3,6 +3,7 @@
 
 :SWEET7
 script_name 'SWEET7'
+Coop.EnableSyncingThisScript()
 gosub @SWEET7_54
 if 
   has_deatharrest_been_executed 
@@ -18,6 +19,7 @@ terminate_this_script
 Stat.RegisterMissionGiven
 Text.LoadMissionText('SWEET7')
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 Player.SetControl($player1, False)
 Camera.SetFadingColor(0, 0, 0)
@@ -68,6 +70,7 @@ Cutscene.Clear
 Weather.Release
 wait 0
 Char.SetCoordinates($scplayer, 2515.207, -1674.086, 12.7552)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 54.1779)
 Streaming.LoadSpecialCharacter('SWEET', 1)
 Streaming.RequestModel(492)
@@ -372,8 +375,29 @@ Char.SetDecisionMaker(291@, 93@)
 Task.PlayAnim(291@, "MRNM_LOOP", "GRAVEYARD", 10.0, True, False, False, False, -1)
 Streaming.UnloadSpecialCharacter(1)
 292@ = Blip.AddForChar(289@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 289@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 293@ = Blip.AddForChar(290@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 290@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 294@ = Blip.AddForChar(291@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 291@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 55@ = 0
 282@ = -10
 TIMERB = 0
@@ -404,8 +428,22 @@ if
   274@ == 13
 goto_if_false @SWEET7_3289
 40@ = Blip.AddForChar($scplayer)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $scplayer, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 78@ = Car.Create(492, 2508.975, -1671.537, 12.3853)
 43@ = Blip.AddForCar(78@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 98@ = Char.Create(24, 102, 885.1994, -1075.546, 23.3273)
 
 :SWEET7_3289
@@ -883,6 +921,13 @@ if
   Char.IsDead(289@)
 goto_if_false @SWEET7_6801
 Stat.IncrementInt(StatId.MoneySpentGambling, 68)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 289@)
+    end
+end
 Blip.Remove(292@)
 281@ = Stat.GetInt(68)
 296@ = 1
@@ -895,6 +940,13 @@ if
   Char.IsDead(290@)
 goto_if_false @SWEET7_6860
 Stat.IncrementInt(StatId.MoneySpentGambling, 68)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 290@)
+    end
+end
 Blip.Remove(293@)
 281@ = Stat.GetInt(68)
 297@ = 1
@@ -907,6 +959,13 @@ if
   Char.IsDead(291@)
 goto_if_false @SWEET7_6919
 Stat.IncrementInt(StatId.MoneySpentGambling, 68)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 291@)
+    end
+end
 Blip.Remove(294@)
 281@ = Stat.GetInt(68)
 298@ = 1
@@ -935,8 +994,29 @@ goto_if_false @SWEET7_7160
 Char.MarkAsNoLongerNeeded(289@)
 Char.MarkAsNoLongerNeeded(290@)
 Char.MarkAsNoLongerNeeded(291@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 289@)
+    end
+end
 Blip.Remove(292@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 290@)
+    end
+end
 Blip.Remove(293@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 291@)
+    end
+end
 Blip.Remove(294@)
 Text.ClearPrints
 Text.PrintNow('TWAR617', 6000, 1)
@@ -952,6 +1032,13 @@ goto_if_false @SWEET7_7160
 Char.ClearTasks($sweet)
 Task.EnterCarAsPassenger($sweet, 78@, 0, 20000)
 41@ = Blip.AddForCar(78@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Audio.SetRadioChannel(RadioChannel.CSR)
 Blip.SetAsFriendly(41@, True)
 
@@ -983,9 +1070,23 @@ goto_if_false @SWEET7_7386
 if 
   Char.IsSittingInCar($scplayer, 78@)
 goto_if_false @SWEET7_7386
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
 281@ = Stat.GetInt(68)
 267@ = Blip.AddForCoord(2460.499, -1656.57, 12.3125)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2460.499, -1656.57, 12.3125, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 if 
   not Char.IsDead($sweet)
 goto_if_false @SWEET7_7365
@@ -1117,8 +1218,22 @@ if
   not Char.IsInCar($scplayer, 78@)
 goto_if_false @SWEET7_8180
 41@ = Blip.AddForCar(78@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Audio.SetRadioChannel(RadioChannel.CSR)
 Blip.SetAsFriendly(41@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(267@)
 Text.ClearPrints
 44@ = 1
@@ -1133,8 +1248,22 @@ goto_if_false @SWEET7_8274
 if 
   Char.IsInCar($scplayer, 78@)
 goto_if_false @SWEET7_8274
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
 267@ = Blip.AddForCoord(2460.499, -1656.57, 12.3125)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2460.499, -1656.57, 12.3125, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.ClearPrints
 44@ = 0
 539@ = 0
@@ -1170,6 +1299,13 @@ Text.ClearPrints
 Player.SetControl($player1, True)
 Game.SetRelationship(RelationshipType.Respect, PedType.Gang2, PedType.Player1)
 Player.SetGroupRecruitment($player1, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(267@)
 if 
   not Char.IsDead(263@)
@@ -1179,9 +1315,23 @@ if
 goto_if_false @SWEET7_8598
 265@ = Blip.AddForChar(263@)
 Blip.SetAsFriendly(265@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 263@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 268@ = 1
 266@ = Blip.AddForChar(264@)
 Blip.SetAsFriendly(266@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 264@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 269@ = 1
 285@ = 1
 TIMERA = 0
@@ -1209,9 +1359,23 @@ if
 goto_if_false @SWEET7_8802
 265@ = Blip.AddForChar(263@)
 Blip.SetAsFriendly(265@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 263@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 268@ = 1
 266@ = Blip.AddForChar(264@)
 Blip.SetAsFriendly(266@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 264@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 269@ = 1
 285@ = 1
 TIMERA = 0
@@ -1243,6 +1407,13 @@ goto_if_false @SWEET7_8951
 if 
   Char.IsGroupMember(263@, 260@)
 goto_if_false @SWEET7_8951
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 263@)
+    end
+end
 Blip.Remove(265@)
 268@ = 0
 
@@ -1256,6 +1427,13 @@ goto_if_false @SWEET7_9016
 if 
   Char.IsGroupMember(264@, 260@)
 goto_if_false @SWEET7_9016
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 264@)
+    end
+end
 Blip.Remove(266@)
 269@ = 0
 
@@ -1269,10 +1447,24 @@ goto_if_false @SWEET7_9103
 if 
   not Char.IsGroupMember(263@, 260@)
 goto_if_false @SWEET7_9103
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
 55@ = 4
 265@ = Blip.AddForChar(263@)
 Blip.SetAsFriendly(265@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 263@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 268@ = 1
 
 :SWEET7_9103
@@ -1285,10 +1477,24 @@ goto_if_false @SWEET7_9190
 if 
   not Char.IsGroupMember(264@, 260@)
 goto_if_false @SWEET7_9190
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
 55@ = 4
 266@ = Blip.AddForChar(264@)
 Blip.SetAsFriendly(266@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 264@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 269@ = 1
 
 :SWEET7_9190
@@ -1465,6 +1671,13 @@ goto_if_false @SWEET7_10296
 Car.LockDoors(78@, CarLock.Unlocked)
 41@ = Blip.AddForCar(78@)
 Blip.SetAsFriendly(41@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Audio.SetRadioChannel(RadioChannel.CSR)
 
 :SWEET7_10296
@@ -1515,8 +1728,22 @@ Streaming.RemoveAnimation("SMOKING")
 302@ = 1
 
 :SWEET7_10567
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
 42@ = Blip.AddForCoord(799.0102, -1074.032, 23.0115)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(799.0102, -1074.032, 23.0115, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 270@ = 1
 44@ = 0
 539@ = 1
@@ -1684,8 +1911,22 @@ if
   not Char.IsInCar($scplayer, 78@)
 goto_if_false @SWEET7_11675
 41@ = Blip.AddForCar(78@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Audio.SetRadioChannel(RadioChannel.CSR)
 Blip.SetAsFriendly(41@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(42@)
 Text.ClearPrints
 44@ = 1
@@ -1712,8 +1953,22 @@ goto_if_false @SWEET7_11839
 if 
   Char.IsSittingInCar(264@, 78@)
 goto_if_false @SWEET7_11839
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
 42@ = Blip.AddForCoord(799.0102, -1074.032, 23.0115)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(799.0102, -1074.032, 23.0115, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.ClearPrints
 44@ = 0
 539@ = 0
@@ -1744,6 +1999,13 @@ Player.SetControl($player1, False)
 if 
   Car.IsStopped(78@)
 goto_if_false @SWEET7_12788
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(42@)
 Player.SetControl($player1, False)
 Hud.ClearTimer($sw7_funeraltimer)
@@ -1829,6 +2091,13 @@ Char.SetDecisionMaker($sweet, 93@)
 Char.ClearTasks($sweet)
 39@ = Blip.AddForChar($sweet)
 Blip.SetAsFriendly(39@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $sweet, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 83@ = Sequence.Open()
 Task.LeaveAnyCar(-1)
 Task.GoStraightToCoord(-1, 804.576, -1075.795, 23.3946, MoveState.Walk, 10000)
@@ -2106,6 +2375,13 @@ if
   Char.LocateAnyMeansChar2D($scplayer, $sweet, 2.0, 2.0, False)
 goto_if_false @SWEET7_14244
 53@ = 4
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $sweet)
+    end
+end
 Blip.Remove(39@)
 
 :SWEET7_14244
@@ -2617,6 +2893,13 @@ goto_if_false @SWEET7_17505
 if 
   Char.IsDead(98@)
 goto_if_false @SWEET7_17505
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $scplayer)
+    end
+end
 Blip.Remove(40@)
 53@ = 1352
 gosub @SWEET7_31278
@@ -2675,6 +2958,13 @@ goto_if_false @SWEET7_17559
 if 
   Char.IsDead(98@)
 goto_if_false @SWEET7_17559
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $scplayer)
+    end
+end
 Blip.Remove(40@)
 53@ = 1352
 71@ = 4
@@ -2698,8 +2988,22 @@ if
 goto_if_false @SWEET7_17721
 276@ = 1
 Char.ClearTasks($sweet)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(43@)
 271@ = Blip.AddForCoord(2501.634, -1674.131, 12.3689)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2501.634, -1674.131, 12.3689, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Game.SetPoliceIgnorePlayer($player1, False)
 Camera.SetBehindPlayer
 71@ = 8
@@ -2779,6 +3083,20 @@ goto_if_false @SWEET7_18238
 539@ = 0
 43@ = Blip.AddForCar(79@)
 Blip.SetAsFriendly(43@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 79@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(271@)
 Text.ClearPrints
 Text.PrintNow('TWAR645', 6000, 1)
@@ -2791,8 +3109,22 @@ goto_if_false @SWEET7_18332
 if 
   Char.IsInCar($scplayer, 79@)
 goto_if_false @SWEET7_18332
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 79@)
+    end
+end
 Blip.Remove(43@)
 271@ = Blip.AddForCoord(2501.634, -1674.131, 12.3689)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2501.634, -1674.131, 12.3689, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Game.SetPoliceIgnorePlayer($player1, False)
 Text.ClearPrints
 Text.PrintNow('TWAR647', 8000, 1)
@@ -2825,6 +3157,13 @@ Player.SetControl($player1, False)
 if 
   Car.IsStopped(79@)
 goto_if_false @SWEET7_18514
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(271@)
 Text.ClearPrints
 71@ = 74
@@ -2941,6 +3280,7 @@ Char.ClearTasks($sweet)
 :SWEET7_19137
 Hud.SwitchWidescreen(True)
 Char.SetCoordinates($scplayer, 816.8154, -1075.383, 23.3516)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 277.0)
 Camera.SetFixedPosition(822.0925, -1077.878, 23.6895, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(821.1437, -1077.566, 23.7335, SwitchType.JumpCut)
@@ -3146,6 +3486,7 @@ goto_if_false @SWEET7_21122
 539@ = 0
 270@ = 99
 Char.SetCoordinates($scplayer, 817.3972, -1076.164, 23.1065)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 if 
   not Char.IsDead(263@)
 goto_if_false @SWEET7_20584
@@ -3240,6 +3581,13 @@ if
 goto_if_false @SWEET7_21099
 40@ = Blip.AddForChar(98@)
 Blip.ChangeColor(40@, BlipColor.Red)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 98@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :SWEET7_21099
 if 
@@ -4180,6 +4528,13 @@ goto_if_false @SWEET7_27065
 if 
   Char.IsSittingInCar(98@, 77@)
 goto_if_false @SWEET7_27065
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 98@)
+    end
+end
 Blip.Remove(40@)
 Car.SetTempAction(77@, TempAction.Reverse, 6000)
 Car.LockDoors(77@, CarLock.LockoutPlayerOnly)
@@ -4203,6 +4558,13 @@ if
 goto_if_false @SWEET7_27065
 39@ = Blip.AddForChar($sweet)
 Blip.SetAsFriendly(39@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $sweet, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Char.ClearTasks($sweet)
 121@ = Sequence.Open()
 Task.GoStraightToCoord(-1, 930.8062, -1114.459, 23.094, MoveState.Run, 10000)
@@ -4453,6 +4815,13 @@ if
 goto_if_false @SWEET7_28572
 43@ = Blip.AddForCar(79@)
 Blip.SetAsFriendly(43@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 79@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Text.ClearPrints
 Text.PrintNow('TWAR644', 6000, 1)
 if 
@@ -4528,11 +4897,25 @@ if
 goto_if_false @SWEET7_29040
 Car.SetProofs(79@, False, False, False, False, False)
 Car.LockDoors(79@, CarLock.Unlocked)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $sweet)
+    end
+end
 Blip.Remove(39@)
 if 
   not Char.IsDead(98@)
 goto_if_false @SWEET7_29012
 40@ = Blip.AddForChar(98@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 98@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 Text.ClearPrints
 539@ = 1
 540@ = Math.RandomIntInRange(0, 2)
@@ -4596,6 +4979,20 @@ if
 goto_if_false @SWEET7_29391
 43@ = Blip.AddForCar(79@)
 Blip.SetAsFriendly(43@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 79@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 98@)
+    end
+end
 Blip.Remove(40@)
 Text.ClearPrints
 Text.PrintNow('TWAR643', 6000, 1)
@@ -4608,11 +5005,25 @@ goto_if_false @SWEET7_29480
 if 
   Char.IsInCar($scplayer, 79@)
 goto_if_false @SWEET7_29480
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 79@)
+    end
+end
 Blip.Remove(43@)
 if 
   not Char.IsDead(98@)
 goto_if_false @SWEET7_29473
 40@ = Blip.AddForChar(98@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 98@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 Text.PrintNow('TWAR641', 6000, 1)
 
 :SWEET7_29473
@@ -4913,6 +5324,13 @@ if
 goto_if_false @SWEET7_31323
 45@ = Blip.AddForChar(105@)
 Blip.ChangeScale(45@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 105@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 124@ = 1
 
@@ -4922,6 +5340,13 @@ if
 goto_if_false @SWEET7_31368
 46@ = Blip.AddForChar(107@)
 Blip.ChangeScale(46@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 107@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 125@ = 1
 
@@ -4931,6 +5356,13 @@ if
 goto_if_false @SWEET7_31413
 47@ = Blip.AddForChar(109@)
 Blip.ChangeScale(47@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 109@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 126@ = 1
 
@@ -4940,6 +5372,13 @@ if
 goto_if_false @SWEET7_31458
 48@ = Blip.AddForChar(111@)
 Blip.ChangeScale(48@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 111@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 127@ = 1
 
@@ -4949,6 +5388,13 @@ if
 goto_if_false @SWEET7_31503
 49@ = Blip.AddForChar(112@)
 Blip.ChangeScale(49@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 112@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 128@ = 1
 
@@ -4958,6 +5404,13 @@ if
 goto_if_false @SWEET7_31548
 50@ = Blip.AddForChar(113@)
 Blip.ChangeScale(50@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 113@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 129@ = 1
 
@@ -4974,6 +5427,13 @@ Char.PerformSequence(117@, 118@)
 Sequence.Clear(118@)
 51@ = Blip.AddForChar(117@)
 Blip.ChangeScale(51@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 117@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 130@ = 1
 
@@ -4990,6 +5450,13 @@ Char.PerformSequence(119@, 120@)
 Sequence.Clear(120@)
 52@ = Blip.AddForChar(119@)
 Blip.ChangeScale(52@, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 119@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 123@ += 1
 131@ = 1
 
@@ -5010,6 +5477,13 @@ goto_if_false @SWEET7_31807
 if 
   Char.IsDead(105@)
 goto_if_false @SWEET7_31807
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 105@)
+    end
+end
 Blip.Remove(45@)
 123@ -= 1
 124@ = 2
@@ -5021,6 +5495,13 @@ goto_if_false @SWEET7_31860
 if 
   Char.IsDead(107@)
 goto_if_false @SWEET7_31860
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 107@)
+    end
+end
 Blip.Remove(46@)
 123@ -= 1
 125@ = 2
@@ -5032,6 +5513,13 @@ goto_if_false @SWEET7_31913
 if 
   Char.IsDead(109@)
 goto_if_false @SWEET7_31913
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 109@)
+    end
+end
 Blip.Remove(47@)
 123@ -= 1
 126@ = 2
@@ -5043,6 +5531,13 @@ goto_if_false @SWEET7_31966
 if 
   Char.IsDead(111@)
 goto_if_false @SWEET7_31966
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 111@)
+    end
+end
 Blip.Remove(48@)
 123@ -= 1
 127@ = 2
@@ -5055,6 +5550,13 @@ if
   Char.IsDead(112@)
 goto_if_false @SWEET7_32019
 123@ -= 1
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 112@)
+    end
+end
 Blip.Remove(49@)
 128@ = 2
 
@@ -5065,6 +5567,13 @@ goto_if_false @SWEET7_32072
 if 
   Char.IsDead(113@)
 goto_if_false @SWEET7_32072
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 113@)
+    end
+end
 Blip.Remove(50@)
 123@ -= 1
 129@ = 2
@@ -5076,6 +5585,13 @@ goto_if_false @SWEET7_32125
 if 
   Char.IsDead(117@)
 goto_if_false @SWEET7_32125
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 117@)
+    end
+end
 Blip.Remove(51@)
 123@ -= 1
 130@ = 2
@@ -5087,6 +5603,13 @@ goto_if_false @SWEET7_32178
 if 
   Char.IsDead(119@)
 goto_if_false @SWEET7_32178
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 119@)
+    end
+end
 Blip.Remove(52@)
 123@ -= 1
 131@ = 2
@@ -5192,25 +5715,165 @@ Char.SetHealth(264@, 100)
 Char.MarkAsNoLongerNeeded(264@)
 
 :SWEET7_32710
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 98@)
+    end
+end
 Blip.Remove(40@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $sweet)
+    end
+end
 Blip.Remove(39@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 Blip.Remove(41@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(42@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 79@)
+    end
+end
 Blip.Remove(43@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 105@)
+    end
+end
 Blip.Remove(45@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 107@)
+    end
+end
 Blip.Remove(46@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 109@)
+    end
+end
 Blip.Remove(47@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 111@)
+    end
+end
 Blip.Remove(48@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 112@)
+    end
+end
 Blip.Remove(49@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 113@)
+    end
+end
 Blip.Remove(50@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 117@)
+    end
+end
 Blip.Remove(51@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 119@)
+    end
+end
 Blip.Remove(52@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(267@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 263@)
+    end
+end
 Blip.Remove(265@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 264@)
+    end
+end
 Blip.Remove(266@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 289@)
+    end
+end
 Blip.Remove(292@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 290@)
+    end
+end
 Blip.Remove(293@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 291@)
+    end
+end
 Blip.Remove(294@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(271@)
 Hud.ClearTimer($sw7_funeraltimer)
 Streaming.RemoveAnimation("GRAVEYARD")
@@ -5233,6 +5896,14 @@ Path.SwitchRoadsOn(772.243, -1050.323, 10.2931, 806.2723, -1130.195, 23.8359)
 Path.SwitchRoadsOn(135@, 136@, 0.0, 137@, 138@, 60.0)
 Path.SwitchPedRoadsOn(135@, 136@, 0.0, 137@, 138@, 60.0)
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Mission.Finish
 return 
 

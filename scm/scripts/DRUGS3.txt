@@ -3,6 +3,7 @@
 
 :DRUGS3
 script_name 'DRUGS3'
+Coop.EnableSyncingThisScript()
 gosub @DRUGS3_47
 if 
   has_deatharrest_been_executed 
@@ -15,6 +16,7 @@ terminate_this_script
 
 :DRUGS3_47
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 Stat.RegisterMissionGiven
 Text.LoadMissionText('CRASH3')
 World.SetPedDensityMultiplier(0.0)
@@ -94,6 +96,7 @@ DecisionMakerChar.ClearEventResponse(52@, 7)
 DecisionMakerChar.AddEventResponse(52@, 7, 1000, 50.0, 50.0, 50.0, 50.0, True, True)
 53@ = DecisionMakerChar.Load(DecisionMakerType.Weak)
 Char.SetCoordinates($scplayer, 1038.0, -1339.0, 12.8)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 1.0)
 Camera.SetBehindPlayer
 Streaming.LoadSceneInDirection(1038.0, -1340.99, 13.94, 1.0)
@@ -162,6 +165,13 @@ if
   141@ == 0
 goto_if_false @DRUGS3_937
 137@ = Blip.AddForCoord(2247.639, -2202.144, 12.59)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2247.639, -2202.144, 12.59, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.PrintNow('CSH3_1', 7000, 1)
 141@ = 1
 
@@ -771,8 +781,22 @@ Player.SetControl($player1, True)
 Text.ClearPrints
 Camera.RestoreJumpcut
 Camera.SetBehindPlayer
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(137@)
 137@ = Blip.AddForCoord(2178.38, -2254.89, 13.81)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2178.38, -2254.89, 13.81, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Camera.DoFade(1, 500)
 111@ = Object.CreateNoOffset(#IMY_LA_DOOR, 2118.088, -2274.635, 20.867)
 Object.SetHeading(111@, 225.0)
@@ -1403,6 +1427,13 @@ Object.Delete(51@)
 Streaming.MarkModelAsNoLongerNeeded(#SEC_KEYPAD)
 Sound.AddOneOffSound(65535, 2181.127, -2251.999, 14.036)
 add_continuous_sound 76@ 65535 2181.127 -2251.999 14.036
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(137@)
 Game.SetMaxFireGenerations(0)
 101@ = Char.Create(23, 290, 2125.8, -2274.24, 19.67)
@@ -1414,6 +1445,13 @@ Char.SetMoney(101@, 3000)
 Char.SetSuffersCriticalHits(101@, False)
 Char.SetUsesUpperbodyDamageAnimsOnly(101@, True)
 138@ = Blip.AddForChar(101@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 101@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 109@ = Char.Create(24, 102, 2129.217, -2281.78, 19.6719)
 Char.SetHeading(109@, 314.7061)
 Char.SetDecisionMaker(109@, 52@)
@@ -2019,6 +2057,13 @@ goto_if_false @DRUGS3_14312
 if 
   Blip.DoesExist(138@)
 goto_if_false @DRUGS3_14312
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 101@)
+    end
+end
 Blip.Remove(138@)
 
 :DRUGS3_14312
@@ -2881,7 +2926,21 @@ Object.Delete(51@)
 
 :DRUGS3_19595
 Path.SwitchRoadsOn(2203.8, -2174.63, 0.0, 2279.2, -2234.63, 18.21)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(137@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 101@)
+    end
+end
 Blip.Remove(138@)
 Streaming.RemoveAnimation("SWAT")
 Streaming.RemoveAnimation("DODGE")
@@ -2948,6 +3007,14 @@ Car.SetProofs($car, False, False, True, False, False)
 $timer_mobile_start = Clock.GetGameTimer()
 Game.SwitchEmergencyServices(True)
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Mission.Finish
 return 
 
