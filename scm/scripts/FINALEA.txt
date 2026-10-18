@@ -13,6 +13,7 @@ terminate_this_script
 $onmission = 1
 Stat.RegisterMissionGiven
 script_name 'FINALEA'
+Coop.EnableSyncingThisScript()
 wait 0
 Text.LoadMissionText('RIOT4')
 Streaming.SetAreaVisible(1)
@@ -80,6 +81,7 @@ goto @FINALEA_276
 
 :FINALEA_317
 Char.SetCoordinates($scplayer, 2514.745, -1673.838, 12.8)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 60.891)
 47@ = DecisionMakerChar.Load(DecisionMakerType.Empty)
 49@ = DecisionMakerChar.Load(DecisionMakerType.Tough)
@@ -98,6 +100,7 @@ Car.SetHeading($sweet_car, 347.15)
 Car.SetOnlyDamagedByPlayer($sweet_car, True)
 128@ = Blip.AddForCar($sweet_car)
 Blip.SetAsFriendly(128@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers($sweet_car, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.ChangeColor($sweet_car, 59, 34)
 Car.SetHealth($sweet_car, 2000)
 Car.SetCanBurstTires($sweet_car, False)
@@ -232,8 +235,10 @@ goto_if_false @FINALEA_1641
 if 
   Char.IsInCar($scplayer, $sweet_car)
 goto_if_false @FINALEA_1641
+Coop.RemoveCarBlipForAllNetworkPlayers($sweet_car)
 Blip.Remove(128@)
 128@ = Blip.AddForCoord(2507.82, -1309.226, 33.6726)
+Coop.UpdateCheckpointForAllNetworkPlayers(2507.82, -1309.226, 33.6726, 4.0, 4.0, 4.0)
 Text.PrintNow('RM4_2', 5000, 1)
 TIMERB = 0
 146@ = 1
@@ -396,6 +401,7 @@ goto_if_false @FINALEA_4955
 Player.SetControl($player1, False)
 $car = Char.StoreCarIsInNoSave($scplayer)
 Task.CarTempAction($scplayer, $car, TempAction.HandbrakeStraight, 2000000)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 World.ClearAllScriptRoadblocks
 Char.SetProofs($sweet, True, True, True, True, True)
@@ -482,10 +488,12 @@ if
   Char.IsSittingInAnyCar($scplayer)
 goto_if_false @FINALEA_3112
 Char.WarpFromCarToCoord($scplayer, 2509.781, -1308.965, 34.7125)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @FINALEA_3132
 
 :FINALEA_3112
 Char.SetCoordinates($scplayer, 2509.781, -1308.965, 34.7125)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :FINALEA_3132
 Char.SetHeading($scplayer, 352.414)
@@ -756,6 +764,7 @@ if
 goto_if_false @FINALEA_5533
 129@ = Blip.AddForCar(57@)
 Blip.SetAsFriendly(129@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(57@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('RM4_6', 7000, 1)
 152@ = 1
 
@@ -928,6 +937,7 @@ Char.Delete(74@)
 Car.Delete(54@)
 Car.Delete(58@)
 Car.Delete(59@)
+Coop.RemoveCarBlipForAllNetworkPlayers(57@)
 Blip.Remove(129@)
 Text.ClearPrints
 147@ = 1
@@ -942,9 +952,11 @@ goto_if_false @FINALEA_6575
 if 
   Char.IsSittingInCar($scplayer, 57@)
 goto_if_false @FINALEA_6575
+Coop.RemoveCarBlipForAllNetworkPlayers(57@)
 Blip.Remove(129@)
 Text.PrintNow('RM4_8', 5000, 1)
 130@ = Blip.AddForCoord(2522.79, -1272.85, 34.19)
+Coop.UpdateCheckpointForAllNetworkPlayers(2522.79, -1272.85, 34.19, 4.0, 4.0, 4.0)
 152@ = 2
 
 :FINALEA_6575
@@ -957,9 +969,11 @@ goto_if_false @FINALEA_6671
 if 
   not Char.IsSittingInCar($scplayer, 57@)
 goto_if_false @FINALEA_6671
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 129@ = Blip.AddForCar(57@)
 Blip.SetAsFriendly(129@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(57@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('RM4_9', 5000, 1)
 152@ = 1
 
@@ -1018,9 +1032,11 @@ goto_if_false @FINALEA_7063
 if 
   not Char.IsInCar($scplayer, $sweet_car)
 goto_if_false @FINALEA_7063
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 128@ = Blip.AddForCar($sweet_car)
 Blip.SetAsFriendly(128@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers($sweet_car, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('RM4_7', 5000, 1)
 146@ = 100
 149@ = 0
@@ -1032,8 +1048,10 @@ goto_if_false @FINALEA_7155
 if 
   Char.IsInCar($scplayer, $sweet_car)
 goto_if_false @FINALEA_7155
+Coop.RemoveCarBlipForAllNetworkPlayers($sweet_car)
 Blip.Remove(128@)
 128@ = Blip.AddForCoord(2507.82, -1309.226, 33.6726)
+Coop.UpdateCheckpointForAllNetworkPlayers(2507.82, -1309.226, 33.6726, 4.0, 4.0, 4.0)
 Text.PrintNow('RM4_2', 5000, 1)
 146@ = 1
 149@ = 1
@@ -1059,6 +1077,7 @@ goto_if_false @FINALEA_8584
 if 
   155@ == 0
 goto_if_false @FINALEA_8155
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 Group.Remove(50@)
 Group.Remove(51@)
@@ -1127,6 +1146,7 @@ Char.SetHealth(82@, 3)
 Task.PlayAnim(82@, "CRCKIDLE4", "CRACK", 1000.0, True, False, False, True, -1)
 Text.PrintNow('RM4_13', 5000, 1)
 130@ = Blip.AddForCoord(2542.1, -1303.99, 34.03)
+Coop.UpdateCheckpointForAllNetworkPlayers(2542.1, -1303.99, 34.03, 4.0, 4.0, 4.0)
 155@ = 1
 
 :FINALEA_8155
@@ -1231,6 +1251,7 @@ goto @FINALEA_8640
 :FINALEA_8664
 Player.SetMood($player1, 7, 360000)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 Char.Delete(71@)
 Char.Delete(72@)
@@ -1249,11 +1270,13 @@ Streaming.UnloadSpecialCharacter(1)
 Streaming.MarkModelAsNoLongerNeeded(63)
 Streaming.MarkModelAsNoLongerNeeded(492)
 Char.SetCoordinates($scplayer, 2543.26, -1303.844, 1024.074)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 175.5166)
 Camera.SetFixedPosition(2544.616, -1302.899, 1024.407, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2544.193, -1303.702, 1024.828, SwitchType.JumpCut)
 Char.SetAreaVisible($scplayer, 2)
 130@ = Blip.AddForCoord(2579.85, -1305.76, 1037.07)
+Coop.UpdateCheckpointForAllNetworkPlayers(2579.85, -1305.76, 1037.07, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(130@, 2540.83, -1304.05, 1.0)
 World.ClearArea(1, 2578.0, -1306.0, 200.0, 200.0)
 Camera.DoFade(1, 1000)
@@ -2135,9 +2158,11 @@ if
 goto_if_false @FINALEA_15360
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
 Char.SetCoordinates($scplayer, 2575.036, -1305.741, 1036.781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 273.5172)
 Char.Delete(77@)
 Char.Delete(78@)
@@ -2188,6 +2213,7 @@ if
   Char.LocateStoppedOnFoot2D($scplayer, 0, 2580.091, -1305.649, 3.0, 3.0)
 goto_if_false @FINALEA_17177
 130@ = Blip.AddForCoord(2521.52, -1301.89, 1047.37)
+Coop.UpdateCheckpointForAllNetworkPlayers(2521.52, -1301.89, 1047.37, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(130@, 2540.83, -1304.05, 1.0)
 Streaming.RequestModel(144)
 Streaming.RequestModel(146)
@@ -2918,6 +2944,7 @@ goto_if_false @FINALEA_20746
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Char.SetCoordinates($scplayer, 2525.079, -1301.891, 1047.297)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 89.7295)
 Char.Delete(71@)
 Char.Delete(72@)
@@ -3071,8 +3098,10 @@ Char.SetAreaVisible(78@, 2)
 Char.SetHealth(78@, 200)
 Char.SetMaxHealth(78@, 200)
 166@ = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 130@ = Blip.AddForCoord(2579.0, -1284.0, 1054.686)
+Coop.UpdateCheckpointForAllNetworkPlayers(2579.0, -1284.0, 1054.686, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(130@, 2540.83, -1304.05, 1.0)
 Player.SetControl($player1, True)
 Hud.SwitchWidescreen(False)
@@ -3777,8 +3806,10 @@ if or
   Char.LocateAnyMeans3D($scplayer, 0, 2579.82, -1284.91, 1054.12, 3.0, 3.0, 3.0)
 goto_if_false @FINALEA_26555
 Text.PrintNow('RM4_24', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 130@ = Blip.AddForCoord(2550.74, -1285.02, 1060.62)
+Coop.UpdateCheckpointForAllNetworkPlayers(2550.74, -1285.02, 1060.62, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(130@, 2540.83, -1304.05, 1.0)
 158@ = 9
 
@@ -3790,6 +3821,7 @@ if or
   Char.IsInArea3D($scplayer, 0, 2577.46, -1306.59, 1058.27, 2571.97, -1275.1, 1063.08)
   Char.LocateAnyMeans3D($scplayer, 0, 2575.4, -1300.35, 1061.016, 3.0, 3.0, 3.0)
 goto_if_false @FINALEA_27576
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
 Char.Delete(92@)
 Char.Delete(93@)
@@ -3904,12 +3936,14 @@ Char.SetMaxHealth($big_smoke, 2000)
 Char.SetSuffersCriticalHits($big_smoke, False)
 Char.SetOnlyDamagedByPlayer($big_smoke, True)
 131@ = Blip.AddForChar($big_smoke)
+Coop.UpdateCharBlipForAllNetworkPlayers($big_smoke, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetHasUsedEntryExit($big_smoke, 2540.83, -1304.05, 1.0)
 Char.SetFollowNodeThresholdDistance($big_smoke, 2.0)
 Char.SetAreaVisible($big_smoke, 2)
 Hud.DisplayCounterWithString($smokehealth_fa, CounterDisplay.Bar, 'RM4_39')
 Char.SetUsesUpperbodyDamageAnimsOnly($big_smoke, True)
 Char.SetCoordinates($scplayer, 2564.447, -1292.822, 1060.016)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 58.5)
 Pickup.Remove(133@)
 Pickup.Remove(134@)
@@ -4744,9 +4778,13 @@ goto_if_false @FINALEA_32650
 Car.SetIsConsideredByPlayer($sweet_car, True)
 
 :FINALEA_32650
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
+Coop.RemoveCarBlipForAllNetworkPlayers(57@)
 Blip.Remove(129@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(130@)
+Coop.RemoveCharBlipForAllNetworkPlayers($big_smoke)
 Blip.Remove(131@)
 Blip.Remove(132@)
 Pickup.Remove(133@)
@@ -4833,6 +4871,8 @@ Car.SetProofs($sweet_car, False, False, False, False, False)
 
 :FINALEA_33251
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 if 
   201@ == 1

@@ -12,6 +12,7 @@ terminate_this_script
 :FINALEC_36
 $onmission = 1
 script_name 'FINALEC'
+Coop.EnableSyncingThisScript()
 wait 0
 Text.LoadMissionText('RIOT4')
 97@ = DecisionMakerChar.Load(DecisionMakerType.Empty)
@@ -161,6 +162,7 @@ goto @FINALEC_908
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Char.SetCoordinates($scplayer, 2515.771, -1277.474, 33.728)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 144.159)
 Task.PlayAnim($scplayer, "KO_SKID_BACK", "PED", 1000.0, False, False, False, True, -1)
 wait 250
@@ -309,6 +311,7 @@ if
 goto_if_false @FINALEC_2471
 Car.StartPlayback(152@, 288)
 Char.SetCoordinates($scplayer, 2513.49, -1277.77, 34.19)
+Coop.TeleportAllNetworkPlayersToHost()
 128@ = 17
 
 :FINALEC_2471
@@ -415,6 +418,7 @@ Car.StartPlayback(152@, 289)
 115@ = Blip.AddForChar($sweet)
 Blip.SetAsFriendly(115@, True)
 Blip.ChangeDisplay(115@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers($sweet, true, BlipDisplay.Both, BlipColor.Blue, 3)
 TIMERA = 0
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 203@ = 0
@@ -520,9 +524,11 @@ goto_if_false @FINALEC_4053
 if 
   not Char.IsSittingInCar($scplayer, 153@)
 goto_if_false @FINALEC_4053
+Coop.RemoveCharBlipForAllNetworkPlayers($sweet)
 Blip.Remove(115@)
 115@ = Blip.AddForCar(153@)
 Blip.SetAsFriendly(115@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(153@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('RM4_48', 5000, 1)
 200@ = 1
 
@@ -533,10 +539,12 @@ goto_if_false @FINALEC_4165
 if 
   Char.IsSittingInCar($scplayer, 153@)
 goto_if_false @FINALEC_4165
+Coop.RemoveCarBlipForAllNetworkPlayers(153@)
 Blip.Remove(115@)
 115@ = Blip.AddForChar($sweet)
 Blip.SetAsFriendly(115@, True)
 Blip.ChangeDisplay(115@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers($sweet, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   198@ > 0
 goto_if_false @FINALEC_4142
@@ -1864,6 +1872,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @FINALEC_14577
 Char.WarpFromCarToCoord($scplayer, $player_x, $player_y, $player_z)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :FINALEC_14577
 Char.GiveWeapon($scplayer, WeaponType.MicroUzi, 99999)
@@ -1882,6 +1891,7 @@ Char.SetCoordinates($sweet, $player_x, $player_y, $player_z)
 :FINALEC_14669
 Char.WarpIntoCar($sweet, 153@)
 Char.WarpIntoCarAsPassenger($scplayer, 153@, 0)
+Coop.TeleportAllNetworkPlayersToHost()
 158@ = Char.Create(24, 280, $player_x, $player_y, $player_z)
 Char.SetDecisionMaker(158@, 97@)
 Char.AttachToCar(158@, 152@, -0.014, -7.4, -999.253, 2, 0.0, WeaponType.MicroUzi)
@@ -2354,6 +2364,7 @@ Task.DriveBy(155@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 80)
 :FINALEC_18347
 247@ = Blip.AddForCar(217@)
 Blip.ChangeDisplay(247@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(217@, false, BlipDisplay.Both, BlipColor.Red, 3)
 249@ = 1
 260@ = 1
 
@@ -2371,6 +2382,7 @@ Task.DriveBy(207@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 80)
 :FINALEC_18459
 248@ = Blip.AddForCar(218@)
 Blip.ChangeDisplay(248@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(218@, false, BlipDisplay.Both, BlipColor.Red, 3)
 250@ = 1
 261@ = 1
 
@@ -2423,6 +2435,7 @@ Task.DriveBy(35@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_18903
 241@ = Blip.AddForCar(211@)
 Blip.ChangeDisplay(241@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(211@, false, BlipDisplay.Both, BlipColor.Red, 3)
 254@ = 1
 265@ = 1
 
@@ -2439,6 +2452,7 @@ Task.DriveBy(37@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_19008
 242@ = Blip.AddForCar(212@)
 Blip.ChangeDisplay(242@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(212@, false, BlipDisplay.Both, BlipColor.Red, 3)
 255@ = 1
 266@ = 1
 
@@ -2548,6 +2562,7 @@ Task.DriveBy(39@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 80)
 :FINALEC_20009
 238@ = Blip.AddForCar(208@)
 Blip.ChangeDisplay(238@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(208@, false, BlipDisplay.Both, BlipColor.Red, 3)
 251@ = 1
 262@ = 1
 
@@ -2564,6 +2579,7 @@ Task.DriveBy(41@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_20114
 239@ = Blip.AddForCar(209@)
 Blip.ChangeDisplay(239@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(209@, false, BlipDisplay.Both, BlipColor.Red, 3)
 252@ = 1
 263@ = 1
 
@@ -2636,6 +2652,7 @@ Task.DriveBy(43@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_20744
 243@ = Blip.AddForCar(213@)
 Blip.ChangeDisplay(243@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(213@, false, BlipDisplay.Both, BlipColor.Red, 3)
 256@ = 1
 267@ = 1
 
@@ -2652,6 +2669,7 @@ Task.DriveBy(45@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_20849
 244@ = Blip.AddForCar(214@)
 Blip.ChangeDisplay(244@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(214@, false, BlipDisplay.Both, BlipColor.Red, 3)
 257@ = 1
 268@ = 1
 
@@ -2668,6 +2686,7 @@ Task.DriveBy(47@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_20954
 245@ = Blip.AddForCar(215@)
 Blip.ChangeDisplay(245@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(215@, false, BlipDisplay.Both, BlipColor.Red, 3)
 258@ = 1
 269@ = 1
 
@@ -2705,6 +2724,7 @@ Task.DriveBy(222@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_21245
 240@ = Blip.AddForCar(210@)
 Blip.ChangeDisplay(240@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(210@, false, BlipDisplay.Both, BlipColor.Red, 3)
 253@ = 1
 264@ = 1
 
@@ -3342,6 +3362,7 @@ goto_if_false @FINALEC_26476
 Car.MarkAsNoLongerNeeded(217@)
 Char.MarkAsNoLongerNeeded(154@)
 Char.MarkAsNoLongerNeeded(155@)
+Coop.RemoveCarBlipForAllNetworkPlayers(217@)
 Blip.Remove(247@)
 249@ = 2
 
@@ -3353,6 +3374,7 @@ Car.StopPlayback(217@)
 Char.MarkAsNoLongerNeeded(154@)
 Char.MarkAsNoLongerNeeded(155@)
 Car.MarkAsNoLongerNeeded(217@)
+Coop.RemoveCarBlipForAllNetworkPlayers(217@)
 Blip.Remove(247@)
 249@ = 2
 
@@ -3412,6 +3434,7 @@ goto_if_false @FINALEC_26790
 Car.MarkAsNoLongerNeeded(218@)
 Char.MarkAsNoLongerNeeded(156@)
 Char.MarkAsNoLongerNeeded(207@)
+Coop.RemoveCarBlipForAllNetworkPlayers(218@)
 Blip.Remove(248@)
 250@ = 2
 
@@ -3423,6 +3446,7 @@ Car.StopPlayback(218@)
 Char.MarkAsNoLongerNeeded(156@)
 Char.MarkAsNoLongerNeeded(207@)
 Car.MarkAsNoLongerNeeded(218@)
+Coop.RemoveCarBlipForAllNetworkPlayers(218@)
 Blip.Remove(248@)
 250@ = 2
 
@@ -3482,6 +3506,7 @@ goto_if_false @FINALEC_27104
 Car.MarkAsNoLongerNeeded(211@)
 Char.MarkAsNoLongerNeeded(34@)
 Char.MarkAsNoLongerNeeded(35@)
+Coop.RemoveCarBlipForAllNetworkPlayers(211@)
 Blip.Remove(241@)
 254@ = 2
 
@@ -3493,6 +3518,7 @@ Car.StopPlayback(211@)
 Char.MarkAsNoLongerNeeded(34@)
 Char.MarkAsNoLongerNeeded(35@)
 Car.MarkAsNoLongerNeeded(211@)
+Coop.RemoveCarBlipForAllNetworkPlayers(211@)
 Blip.Remove(241@)
 254@ = 2
 
@@ -3552,6 +3578,7 @@ goto_if_false @FINALEC_27418
 Car.MarkAsNoLongerNeeded(212@)
 Char.MarkAsNoLongerNeeded(36@)
 Char.MarkAsNoLongerNeeded(37@)
+Coop.RemoveCarBlipForAllNetworkPlayers(212@)
 Blip.Remove(242@)
 255@ = 2
 
@@ -3563,6 +3590,7 @@ Car.StopPlayback(212@)
 Char.MarkAsNoLongerNeeded(36@)
 Char.MarkAsNoLongerNeeded(37@)
 Car.MarkAsNoLongerNeeded(212@)
+Coop.RemoveCarBlipForAllNetworkPlayers(212@)
 Blip.Remove(242@)
 255@ = 2
 
@@ -3622,6 +3650,7 @@ goto_if_false @FINALEC_27732
 Car.MarkAsNoLongerNeeded(208@)
 Char.MarkAsNoLongerNeeded(38@)
 Char.MarkAsNoLongerNeeded(39@)
+Coop.RemoveCarBlipForAllNetworkPlayers(208@)
 Blip.Remove(238@)
 251@ = 2
 
@@ -3633,6 +3662,7 @@ Car.StopPlayback(208@)
 Char.MarkAsNoLongerNeeded(38@)
 Char.MarkAsNoLongerNeeded(39@)
 Car.MarkAsNoLongerNeeded(208@)
+Coop.RemoveCarBlipForAllNetworkPlayers(208@)
 Blip.Remove(238@)
 251@ = 2
 
@@ -3692,6 +3722,7 @@ goto_if_false @FINALEC_28046
 Car.MarkAsNoLongerNeeded(209@)
 Char.MarkAsNoLongerNeeded(40@)
 Char.MarkAsNoLongerNeeded(41@)
+Coop.RemoveCarBlipForAllNetworkPlayers(209@)
 Blip.Remove(239@)
 252@ = 2
 
@@ -3703,6 +3734,7 @@ Car.StopPlayback(209@)
 Char.MarkAsNoLongerNeeded(40@)
 Char.MarkAsNoLongerNeeded(41@)
 Car.MarkAsNoLongerNeeded(209@)
+Coop.RemoveCarBlipForAllNetworkPlayers(209@)
 Blip.Remove(239@)
 252@ = 2
 
@@ -3762,6 +3794,7 @@ goto_if_false @FINALEC_28360
 Car.MarkAsNoLongerNeeded(210@)
 Char.MarkAsNoLongerNeeded(221@)
 Char.MarkAsNoLongerNeeded(222@)
+Coop.RemoveCarBlipForAllNetworkPlayers(210@)
 Blip.Remove(240@)
 253@ = 2
 
@@ -3773,6 +3806,7 @@ Car.StopPlayback(210@)
 Char.MarkAsNoLongerNeeded(221@)
 Char.MarkAsNoLongerNeeded(222@)
 Car.MarkAsNoLongerNeeded(210@)
+Coop.RemoveCarBlipForAllNetworkPlayers(210@)
 Blip.Remove(240@)
 253@ = 2
 
@@ -3842,6 +3876,7 @@ if or
   Car.IsDead(213@)
 goto_if_false @FINALEC_28790
 Car.StopPlayback(213@)
+Coop.RemoveCarBlipForAllNetworkPlayers(213@)
 Blip.Remove(243@)
 Car.MarkAsNoLongerNeeded(213@)
 Char.MarkAsNoLongerNeeded(42@)
@@ -3914,6 +3949,7 @@ if or
   Car.IsDead(214@)
 goto_if_false @FINALEC_29181
 Car.StopPlayback(214@)
+Coop.RemoveCarBlipForAllNetworkPlayers(214@)
 Blip.Remove(244@)
 Car.MarkAsNoLongerNeeded(214@)
 Char.MarkAsNoLongerNeeded(44@)
@@ -3986,6 +4022,7 @@ if or
   Car.IsDead(215@)
 goto_if_false @FINALEC_29572
 Car.StopPlayback(215@)
+Coop.RemoveCarBlipForAllNetworkPlayers(215@)
 Blip.Remove(245@)
 Car.MarkAsNoLongerNeeded(215@)
 Char.MarkAsNoLongerNeeded(46@)
@@ -4223,15 +4260,25 @@ goto_if_false @FINALEC_31422
 267@ = 0
 257@ = 0
 268@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(208@)
 Blip.Remove(238@)
+Coop.RemoveCarBlipForAllNetworkPlayers(209@)
 Blip.Remove(239@)
+Coop.RemoveCarBlipForAllNetworkPlayers(210@)
 Blip.Remove(240@)
+Coop.RemoveCarBlipForAllNetworkPlayers(211@)
 Blip.Remove(241@)
+Coop.RemoveCarBlipForAllNetworkPlayers(212@)
 Blip.Remove(242@)
+Coop.RemoveCarBlipForAllNetworkPlayers(213@)
 Blip.Remove(243@)
+Coop.RemoveCarBlipForAllNetworkPlayers(214@)
 Blip.Remove(244@)
+Coop.RemoveCarBlipForAllNetworkPlayers(215@)
 Blip.Remove(245@)
+Coop.RemoveCarBlipForAllNetworkPlayers(217@)
 Blip.Remove(247@)
+Coop.RemoveCarBlipForAllNetworkPlayers(218@)
 Blip.Remove(248@)
 Car.Delete(213@)
 Char.Delete(42@)
@@ -4354,6 +4401,7 @@ Task.DriveBy(43@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_32009
 243@ = Blip.AddForCar(213@)
 Blip.ChangeDisplay(243@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(213@, false, BlipDisplay.Both, BlipColor.Red, 3)
 256@ = 1
 267@ = 1
 
@@ -4370,6 +4418,7 @@ Task.DriveBy(45@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 60)
 :FINALEC_32114
 244@ = Blip.AddForCar(214@)
 Blip.ChangeDisplay(244@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(214@, false, BlipDisplay.Both, BlipColor.Red, 3)
 257@ = 1
 268@ = 1
 
@@ -4478,6 +4527,7 @@ Task.DriveBy(155@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 50)
 :FINALEC_32911
 247@ = Blip.AddForCar(217@)
 Blip.ChangeDisplay(247@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(217@, false, BlipDisplay.Both, BlipColor.Red, 3)
 249@ = 1
 260@ = 1
 
@@ -4495,6 +4545,7 @@ Task.DriveBy(207@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 10)
 :FINALEC_33023
 248@ = Blip.AddForCar(218@)
 Blip.ChangeDisplay(248@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(218@, false, BlipDisplay.Both, BlipColor.Red, 3)
 250@ = 1
 261@ = 1
 
@@ -4535,6 +4586,7 @@ Task.DriveBy(277@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 50)
 :FINALEC_33343
 279@ = Blip.AddForCar(275@)
 Blip.ChangeDisplay(279@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(275@, false, BlipDisplay.Both, BlipColor.Red, 3)
 295@ = 1
 296@ = 1
 
@@ -4627,10 +4679,12 @@ goto_if_false @FINALEC_34246
 Car.Delete(213@)
 Char.Delete(42@)
 Char.Delete(43@)
+Coop.RemoveCarBlipForAllNetworkPlayers(213@)
 Blip.Remove(243@)
 Car.Delete(214@)
 Char.Delete(44@)
 Char.Delete(45@)
+Coop.RemoveCarBlipForAllNetworkPlayers(214@)
 Blip.Remove(244@)
 Streaming.MarkModelAsNoLongerNeeded(110)
 Streaming.MarkModelAsNoLongerNeeded(468)
@@ -4669,6 +4723,7 @@ Task.DriveBy(274@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 50)
 :FINALEC_34385
 278@ = Blip.AddForCar(272@)
 Blip.ChangeDisplay(278@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(272@, false, BlipDisplay.Both, BlipColor.Red, 3)
 293@ = 1
 294@ = 1
 
@@ -4706,6 +4761,7 @@ Task.DriveBy(39@, -1, 153@, 0.0, 0.0, 0.0, 300.0, DriveByType.Ai, True, 50)
 :FINALEC_34685
 238@ = Blip.AddForCar(208@)
 Blip.ChangeDisplay(238@, BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(208@, false, BlipDisplay.Both, BlipColor.Red, 3)
 251@ = 1
 262@ = 1
 
@@ -5094,6 +5150,7 @@ goto_if_false @FINALEC_37377
 Car.MarkAsNoLongerNeeded(217@)
 Char.MarkAsNoLongerNeeded(154@)
 Char.MarkAsNoLongerNeeded(155@)
+Coop.RemoveCarBlipForAllNetworkPlayers(217@)
 Blip.Remove(247@)
 249@ = 2
 
@@ -5105,6 +5162,7 @@ Car.StopPlayback(217@)
 Char.MarkAsNoLongerNeeded(154@)
 Char.MarkAsNoLongerNeeded(155@)
 Car.MarkAsNoLongerNeeded(217@)
+Coop.RemoveCarBlipForAllNetworkPlayers(217@)
 Blip.Remove(247@)
 249@ = 2
 
@@ -5164,6 +5222,7 @@ goto_if_false @FINALEC_37691
 Car.MarkAsNoLongerNeeded(218@)
 Char.MarkAsNoLongerNeeded(156@)
 Char.MarkAsNoLongerNeeded(207@)
+Coop.RemoveCarBlipForAllNetworkPlayers(218@)
 Blip.Remove(248@)
 250@ = 2
 
@@ -5175,6 +5234,7 @@ Car.StopPlayback(218@)
 Char.MarkAsNoLongerNeeded(156@)
 Char.MarkAsNoLongerNeeded(207@)
 Car.MarkAsNoLongerNeeded(218@)
+Coop.RemoveCarBlipForAllNetworkPlayers(218@)
 Blip.Remove(248@)
 250@ = 2
 
@@ -5234,6 +5294,7 @@ goto_if_false @FINALEC_38005
 Car.MarkAsNoLongerNeeded(272@)
 Char.MarkAsNoLongerNeeded(273@)
 Char.MarkAsNoLongerNeeded(274@)
+Coop.RemoveCarBlipForAllNetworkPlayers(272@)
 Blip.Remove(278@)
 293@ = 2
 
@@ -5245,6 +5306,7 @@ Car.StopPlayback(272@)
 Char.MarkAsNoLongerNeeded(273@)
 Char.MarkAsNoLongerNeeded(274@)
 Car.MarkAsNoLongerNeeded(272@)
+Coop.RemoveCarBlipForAllNetworkPlayers(272@)
 Blip.Remove(278@)
 293@ = 2
 
@@ -5304,6 +5366,7 @@ goto_if_false @FINALEC_38319
 Car.MarkAsNoLongerNeeded(275@)
 Char.MarkAsNoLongerNeeded(276@)
 Char.MarkAsNoLongerNeeded(277@)
+Coop.RemoveCarBlipForAllNetworkPlayers(275@)
 Blip.Remove(279@)
 295@ = 2
 
@@ -5315,6 +5378,7 @@ Car.StopPlayback(275@)
 Char.MarkAsNoLongerNeeded(276@)
 Char.MarkAsNoLongerNeeded(277@)
 Car.MarkAsNoLongerNeeded(275@)
+Coop.RemoveCarBlipForAllNetworkPlayers(275@)
 Blip.Remove(279@)
 295@ = 2
 
@@ -5374,6 +5438,7 @@ goto_if_false @FINALEC_38633
 Car.MarkAsNoLongerNeeded(208@)
 Char.MarkAsNoLongerNeeded(38@)
 Char.MarkAsNoLongerNeeded(39@)
+Coop.RemoveCarBlipForAllNetworkPlayers(208@)
 Blip.Remove(238@)
 251@ = 2
 
@@ -5385,6 +5450,7 @@ Car.StopPlayback(208@)
 Char.MarkAsNoLongerNeeded(38@)
 Char.MarkAsNoLongerNeeded(39@)
 Car.MarkAsNoLongerNeeded(208@)
+Coop.RemoveCarBlipForAllNetworkPlayers(208@)
 Blip.Remove(238@)
 251@ = 2
 
@@ -5454,6 +5520,7 @@ if or
   Car.IsDead(213@)
 goto_if_false @FINALEC_39063
 Car.StopPlayback(213@)
+Coop.RemoveCarBlipForAllNetworkPlayers(213@)
 Blip.Remove(243@)
 Car.MarkAsNoLongerNeeded(213@)
 Char.MarkAsNoLongerNeeded(42@)
@@ -5526,6 +5593,7 @@ if or
   Car.IsDead(214@)
 goto_if_false @FINALEC_39454
 Car.StopPlayback(214@)
+Coop.RemoveCarBlipForAllNetworkPlayers(214@)
 Blip.Remove(244@)
 Car.MarkAsNoLongerNeeded(214@)
 Char.MarkAsNoLongerNeeded(44@)
@@ -5575,10 +5643,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @FINALEC_39769
 Char.WarpFromCarToCoord($scplayer, 2422.97, -1607.87, 25.55)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @FINALEC_39789
 
 :FINALEC_39769
 Char.SetCoordinates($scplayer, 2422.97, -1607.87, 25.55)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :FINALEC_39789
 TIMERA = 0
@@ -5900,6 +5970,7 @@ Streaming.SetAreaVisible(0)
 Player.SetControl($player1, False)
 Hud.SwitchWidescreen(True)
 Char.SetCoordinates($scplayer, 2523.975, -1749.962, 58.702)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.FreezePosition($scplayer, True)
 World.SetCarDensityMultiplier(2.0)
 World.SetPedDensityMultiplier(1.5)
@@ -6190,6 +6261,7 @@ goto @FINALEC_43992
 
 :FINALEC_44023
 Char.SetCoordinates($scplayer, -1014.557, -1422.255, 186.1819)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.FreezePosition($scplayer, True)
 Clock.SetTimeOfDay(10, 0)
 Weather.ForceNow(WeatherType.SunnyCountryside)
@@ -6472,6 +6544,7 @@ goto @FINALEC_46395
 :FINALEC_46419
 Camera.SetDarknessEffect(False, -1)
 Char.SetCoordinates($scplayer, -2551.824, 1438.745, -6.4582)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.FreezePosition($scplayer, True)
 Weather.ForceNow(WeatherType.RainySf)
 Clock.SetTimeOfDay(22, 15)
@@ -6767,6 +6840,7 @@ goto @FINALEC_48902
 Weather.ForceNow(WeatherType.ExtraSunnyLa)
 Clock.SetTimeOfDay(5, 30)
 Char.SetCoordinates($scplayer, -922.5345, 669.1976, 86.8181)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.FreezePosition($scplayer, True)
 Camera.SetDarknessEffect(True, -1)
 wait 11000
@@ -7109,6 +7183,7 @@ goto @FINALEC_51829
 Weather.ForceNow(WeatherType.ExtraSunnyDesert)
 Camera.SetDarknessEffect(True, -1)
 Char.SetCoordinates($scplayer, 370.7745, 2441.234, 19.0844)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.FreezePosition($scplayer, True)
 Clock.SetTimeOfDay(12, 0)
 wait 11000
@@ -7450,6 +7525,7 @@ goto @FINALEC_54763
 
 :FINALEC_54787
 Char.SetCoordinates($scplayer, 2012.444, 2140.383, 78.0505)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.FreezePosition($scplayer, True)
 Clock.SetTimeOfDay(0, 0)
 wait 11000
@@ -7700,6 +7776,7 @@ Audio.StopBeatTrack
 Char.FreezePosition($scplayer, False)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2494.483, -1684.639, 12.51)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 3.546)
 Camera.ResetNewScriptables
 Camera.RestoreJumpcut
@@ -7782,6 +7859,7 @@ return
 $player_x, $player_y, $player_z = Camera.GetActiveCoordinates()
 $player_z += 1.5
 Char.SetCoordinates($scplayer, $player_x, $player_y, $player_z)
+Coop.TeleportAllNetworkPlayersToHost()
 return 
 
 :FINALEC_57209
@@ -7853,18 +7931,31 @@ World.SetRailtrackResistanceMult(-1.0)
 Hud.ClearCounter($igripbardisplay_fc)
 Hud.ClearCounter($carhealth_fc)
 Pad.SetPlayerEnterCarButton($player1, True)
+Coop.RemoveCharBlipForAllNetworkPlayers($sweet)
 Blip.Remove(115@)
+Coop.RemoveCarBlipForAllNetworkPlayers(208@)
 Blip.Remove(238@)
+Coop.RemoveCarBlipForAllNetworkPlayers(209@)
 Blip.Remove(239@)
+Coop.RemoveCarBlipForAllNetworkPlayers(210@)
 Blip.Remove(240@)
+Coop.RemoveCarBlipForAllNetworkPlayers(211@)
 Blip.Remove(241@)
+Coop.RemoveCarBlipForAllNetworkPlayers(212@)
 Blip.Remove(242@)
+Coop.RemoveCarBlipForAllNetworkPlayers(213@)
 Blip.Remove(243@)
+Coop.RemoveCarBlipForAllNetworkPlayers(214@)
 Blip.Remove(244@)
+Coop.RemoveCarBlipForAllNetworkPlayers(215@)
 Blip.Remove(245@)
+Coop.RemoveCarBlipForAllNetworkPlayers(217@)
 Blip.Remove(247@)
+Coop.RemoveCarBlipForAllNetworkPlayers(218@)
 Blip.Remove(248@)
+Coop.RemoveCarBlipForAllNetworkPlayers(272@)
 Blip.Remove(278@)
+Coop.RemoveCarBlipForAllNetworkPlayers(275@)
 Blip.Remove(279@)
 Particle.Kill(280@)
 Particle.Kill(281@)
@@ -7928,6 +8019,8 @@ Game.SetWantedMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
 World.SetPedDensityMultiplier(1.0)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

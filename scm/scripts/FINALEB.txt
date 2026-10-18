@@ -12,6 +12,7 @@ terminate_this_script
 :FINALEB_36
 $onmission = 1
 script_name 'FINALEB'
+Coop.EnableSyncingThisScript()
 wait 0
 Text.LoadMissionText('RIOT4')
 97@ = DecisionMakerChar.Load(DecisionMakerType.Empty)
@@ -199,6 +200,7 @@ Task.Die($big_smoke)
 124@ = Pickup.Create(#BODYARMOUR, 3, 2552.31, -1286.274, 1061.024)
 131@ = Pickup.CreateWithAmmo(355, 3, 60, 2552.36, -1283.15, 1061.02)
 Char.SetCoordinates($scplayer, 2553.734, -1285.256, 1060.024)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 79.954)
 Char.SetAreaVisible($scplayer, 2)
 Player.SetControl($player1, False)
@@ -329,6 +331,7 @@ Text.PrintNow('RM4_33', 10000, 1)
 Hud.DisplayTimerWithString($escapetimer_fb, TimerDirection.Down, 'RM4_34')
 Hud.SetTimerBeepCountdownTime($escapetimer_fb, 32)
 118@ = Blip.AddForCoord(2577.82, -1284.6, 1053.99)
+Coop.UpdateCheckpointForAllNetworkPlayers(2577.82, -1284.6, 1053.99, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(118@, 2540.83, -1304.05, 1.0)
 TIMERA = 0
 132@ = 1
@@ -369,8 +372,10 @@ goto_if_false @FINALEB_3721
 if 
   Char.LocateAnyMeans3D($scplayer, 0, 2578.21, -1284.87, 1053.95, 5.0, 5.0, 5.0)
 goto_if_false @FINALEB_3721
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 118@ = Blip.AddForCoord(2521.89, -1301.98, 1047.54)
+Coop.UpdateCheckpointForAllNetworkPlayers(2521.89, -1301.98, 1047.54, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(118@, 2540.83, -1304.05, 1.0)
 Text.ClearPrints
 34@ = Char.Create(24, 109, 2574.5, -1296.029, 1054.687)
@@ -646,8 +651,10 @@ Char.Delete(36@)
 Char.Delete(37@)
 Char.Delete(38@)
 Char.Delete(39@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 118@ = Blip.AddForCoord(2572.08, -1301.88, 1043.32)
+Coop.UpdateCheckpointForAllNetworkPlayers(2572.08, -1301.88, 1043.32, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(118@, 2540.83, -1304.05, 1.0)
 Weather.SetHeathazeEffect(True)
 Char.Delete($big_smoke)
@@ -907,8 +914,10 @@ if
 goto_if_false @FINALEB_8944
 Streaming.MarkModelAsNoLongerNeeded(349)
 Blip.Remove(119@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 118@ = Blip.AddForCoord(2565.56, -1301.7, 1030.97)
+Coop.UpdateCheckpointForAllNetworkPlayers(2565.56, -1301.7, 1030.97, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(118@, 2540.83, -1304.05, 1.0)
 Blip.Remove(119@)
 World.RemoveAllScriptFires
@@ -1171,8 +1180,10 @@ Char.MarkAsNoLongerNeeded(40@)
 if 
   Char.LocateAnyMeans3D($scplayer, 0, 2565.94, -1301.96, 1030.77, 8.0, 8.0, 3.0)
 goto_if_false @FINALEB_10784
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 118@ = Blip.AddForCoord(2528.78, -1293.94, 1030.86)
+Coop.UpdateCheckpointForAllNetworkPlayers(2528.78, -1293.94, 1030.86, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(118@, 2540.83, -1304.05, 1.0)
 Char.Delete(42@)
 Char.Delete(43@)
@@ -1499,8 +1510,10 @@ Pickup.Remove(130@)
 69@ = ScriptFire.Start(2540.61, -1317.43, 1030.62, 0, 3)
 70@ = ScriptFire.Start(2540.35, -1318.39, 1030.59, 0, 3)
 71@ = ScriptFire.Start(2540.5, -1319.58, 1030.61, 0, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 118@ = Blip.AddForCoord(2540.92, -1304.14, 1024.39)
+Coop.UpdateCheckpointForAllNetworkPlayers(2540.92, -1304.14, 1024.39, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(118@, 2540.83, -1304.05, 1.0)
 34@ = Char.Create(24, 102, 2527.368, -1319.587, 1030.43)
 Char.SetHeading(34@, 1.4222)
@@ -1628,9 +1641,12 @@ wait 0
 goto @FINALEB_12922
 
 :FINALEB_12966
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 118@ = Blip.AddForCoord(2522.82, -1272.52, 34.151)
+Coop.UpdateCheckpointForAllNetworkPlayers(2522.82, -1272.52, 34.151, 4.0, 4.0, 4.0)
 Char.SetCoordinates($scplayer, 2538.657, -1304.358, 34.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.MarkModelAsNoLongerNeeded(104)
 Streaming.MarkModelAsNoLongerNeeded(349)
 Streaming.RemoveAnimation("SWAT")
@@ -1799,6 +1815,7 @@ goto @FINALEB_14268
 if 
   132@ == 9
 goto_if_false @FINALEB_14945
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
@@ -1831,11 +1848,13 @@ Char.Delete(36@)
 Char.Delete(37@)
 Char.Delete(38@)
 Char.SetCoordinates($scplayer, 2538.45, -1281.4, 34.34)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 Camera.SetFixedPosition($camx_fb, $camy_fb, $camz_fb, 0.0, 0.0, 0.0)
 Camera.PointAtPoint($lookcamx_fb, $lookcamy_fb, $lookcamz_fb, SwitchType.JumpCut)
 wait 2000
 Char.SetCoordinates($scplayer, 2533.743, -1272.434, 34.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 wait 500
 Task.PlayAnimNonInterruptable($scplayer, "JUMP_ROLL", "DAM_JUMP", 8.0, False, False, False, True, -1)
@@ -2344,6 +2363,7 @@ Streaming.MarkModelAsNoLongerNeeded(#LA_FUCKCAR1)
 Streaming.MarkModelAsNoLongerNeeded(#LA_FUCKCAR2)
 Streaming.RemoveAnimation("FINALE")
 Streaming.RemoveAnimation("FINALE2")
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(118@)
 Blip.Remove(119@)
 Pickup.Remove(120@)
@@ -2373,6 +2393,8 @@ goto @FINALEB_18839
 
 :FINALEB_18880
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 if 
   156@ == 1
