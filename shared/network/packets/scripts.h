@@ -217,7 +217,7 @@ private:
     {
         serialize_playerid(stream, playerid);
         serialize_int(stream, rewardId, 0, 255);
-        serialize_int(stream, doneFlagOffset, -1, 200000);
+        serialize_int(stream, doneFlagOffset, -1, 200000 - (int)sizeof(int));
         return true;
     }
 };

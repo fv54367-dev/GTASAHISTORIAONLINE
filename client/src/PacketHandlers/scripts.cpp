@@ -125,6 +125,8 @@ PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAud
 PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::TeleportPlayerScripted* pTeleportPlayerScripted)
 {
 	auto pPlayerPed = FindPlayerPed(0);
+	if (pPlayerPed == nullptr)
+		return;
 	pPlayerPed->Teleport(pTeleportPlayerScripted->pos, false);
 	pPlayerPed->m_fCurrentRotation = pTeleportPlayerScripted->heading.m_angle;
 	pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;
