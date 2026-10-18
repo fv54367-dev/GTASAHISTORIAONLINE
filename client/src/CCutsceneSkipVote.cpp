@@ -97,11 +97,17 @@ static bool ProcessSkipButton(bool bNetworkScene)
     if (!CNetwork::m_bAuthenticated || !bNetworkScene)
         return bPressed;
 
-    if (bPressed)
-        VoteLocally();
-
+    // the host decides: its button skips the scene for everyone
     if (CLocalPlayer::m_bIsHost)
-        return HostShouldSkip();
+    {
+        if (!bPressed)
+            return false;
+
+        Packets::Scripts::SkipCutscene packet{};
+        packet.skipNow = true;
+        GetPacketFactory().Send(packet);
+        return true;
+    }
 
     if (ms_bSkipNow)
     {
@@ -192,9 +198,4 @@ void CCutsceneSkipVote::Process()
         return;
     }
 
-    // not host: nothing asks for the skip button during a scripted scene of the host
-    if (!CLocalPlayer::m_bIsHost && !CCutsceneMgr::ms_running && IsCutsceneSkipButtonBeingPressed())
-    {
-        VoteLocally();
-    }
 }
