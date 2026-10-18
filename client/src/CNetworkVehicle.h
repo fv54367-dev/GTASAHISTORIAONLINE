@@ -9,6 +9,12 @@ public:
 	int m_nModelId = 0;
 	char m_nPaintJob = -1;
 	bool m_bSyncing = false;
+	// forced hydraulics of a remote lowrider (VehicleHydraulicSync): applied while the vehicle processes
+	bool m_bHasHydraulicState = false;
+	uint16_t m_hydraulicAngle = 0;
+	int16_t m_hydraulicGunLeftRight = 0;
+	int16_t m_hydraulicGunUpDown = 0;
+	bool m_bHydraulicJump = false;
 	unsigned char m_nCreatedBy;
 	int m_nBlipHandle = -1;
 	Packets::Vehicles::VehicleDriverUpdate m_playerDriverSnapshot{};

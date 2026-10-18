@@ -578,3 +578,23 @@ PACKET_HANDLER(ePacketType::SET_VEHICLE_CREATED_BY, Packets::Vehicles::SetVehicl
         }
     }
 }
+
+PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC, Packets::Vehicles::VehicleHydraulicSync* pVehicleHydraulicSync)
+{
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleHydraulicSync->vehicleid);
+    if (pNetworkVehicle == nullptr)
+        return;
+
+    // keep the last input: it is replayed on every ProcessControl of the remote vehicle
+    pNetworkVehicle->m_hydraulicAngle = pVehicleHydraulicSync->angle;
+    pNetworkVehicle->m_hydraulicGunLeftRight = pVehicleHydraulicSync->gunLeftRight;
+    pNetworkVehicle->m_hydraulicGunUpDown = pVehicleHydraulicSync->gunUpDown;
+    pNetworkVehicle->m_bHydraulicJump = pVehicleHydraulicSync->jump;
+    pNetworkVehicle->m_bHasHydraulicState = true;
+
+    if (pNetworkVehicle->m_pVehicle != nullptr && pNetworkVehicle->m_pVehicle->m_nVehicleType == VEHICLE_AUTOMOBILE &&
+        pNetworkVehicle->m_pVehicle->m_nHandlingFlags.bHydraulicInst)
+    {
+        ((CAutomobile*)pNetworkVehicle->m_pVehicle)->m_wMiscComponentAngle = pVehicleHydraulicSync->angle;
+    }
+}

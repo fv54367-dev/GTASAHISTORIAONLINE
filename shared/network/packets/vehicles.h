@@ -437,4 +437,27 @@ private:
         return true;
     }
 };
+class VehicleHydraulicSync : public Packet
+{
+    DEFINE_PACKET_TYPE(VehicleHydraulicSync, ePacketType::VEHICLE_HYDRAULIC_SYNC, ePacketChannel::SYNC);
+
+public:
+    vehicleid_t vehicleid{};
+    uint16_t angle = 0;             // CAutomobile::m_wMiscComponentAngle (hydraulic phase)
+    int16_t gunLeftRight = 0;       // pad right stick X, -128..128 (direction of the bounce)
+    int16_t gunUpDown = 0;          // pad right stick Y, -128..128
+    bool jump = false;              // the horn/hydraulic key went down (full bounce)
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_vehicleid(stream, vehicleid);
+        serialize_uint16(stream, angle);
+        serialize_int(stream, gunLeftRight, -128, 128);
+        serialize_int(stream, gunUpDown, -128, 128);
+        serialize_bool(stream, jump);
+        return true;
+    }
+};
 }  // namespace Packets::Vehicles

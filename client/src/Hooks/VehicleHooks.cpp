@@ -10,6 +10,48 @@
 #include <CServerTime.h>
 #include <CCarAI.h>
 
+// The game only runs CAutomobile::HydraulicControl for the local player's car: send the pad direction and the
+// hydraulic phase to the other clients, they replay it with the same function (see CVehicle__ProcessControl_Hook).
+static void SendHydraulicState(CNetworkVehicle* pNetworkVehicle, CAutomobile* pAutomobile)
+{
+    CPad* pPad = CPad::GetPad(0);
+    if (pPad == nullptr)
+        return;
+
+    static vehicleid_t lastVehicleId{};
+    static uint16_t lastAngle = 0;
+    static int16_t lastGunLeftRight = 0;
+    static int16_t lastGunUpDown = 0;
+    static bool lastJump = false;
+    static bool hasSent = false;
+
+    // same values CAutomobile::HydraulicControl reads from the pad (CPad::GetCarGunLeftRight / GetCarGunUpDown)
+    int16_t gunLeftRight = pPad->Mode == 3 ? (pPad->NewState.DPadRight - pPad->NewState.DPadLeft) / 2 : pPad->NewState.RightStickX;
+    int16_t gunUpDown = pPad->Mode == 3 ? (pPad->NewState.DPadUp - pPad->NewState.DPadDown) / 2 : pPad->NewState.RightStickY;
+    bool jump = pPad->HornJustDown();
+
+    if (hasSent && lastVehicleId == pNetworkVehicle->m_vehicleId && lastAngle == pAutomobile->m_wMiscComponentAngle &&
+        lastGunLeftRight == gunLeftRight && lastGunUpDown == gunUpDown && lastJump == jump)
+    {
+        return;
+    }
+
+    Packets::Vehicles::VehicleHydraulicSync packet{};
+    packet.vehicleid = pNetworkVehicle->m_vehicleId;
+    packet.angle = pAutomobile->m_wMiscComponentAngle;
+    packet.gunLeftRight = gunLeftRight;
+    packet.gunUpDown = gunUpDown;
+    packet.jump = jump;
+    GetPacketFactory().Send(packet);
+
+    lastVehicleId = pNetworkVehicle->m_vehicleId;
+    lastAngle = pAutomobile->m_wMiscComponentAngle;
+    lastGunLeftRight = gunLeftRight;
+    lastGunUpDown = gunUpDown;
+    lastJump = jump;
+    hasSent = true;
+}
+
 void __fastcall CVehicle__ProcessControl_Hook()
 {
     CVehicle* vehicle = nullptr;
@@ -50,6 +92,16 @@ void __fastcall CVehicle__ProcessControl_Hook()
     {
         plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
         plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
+
+        // a forced bounce only changes the local player's suspension, the others need the input to replay it
+        if (vehicle->m_nVehicleType == VEHICLE_AUTOMOBILE && vehicle->m_nHandlingFlags.bHydraulicInst)
+        {
+            if (CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(vehicle))
+            {
+                if (pNetworkVehicle->m_bSyncing)
+                    SendHydraulicState(pNetworkVehicle, (CAutomobile*)vehicle);
+            }
+        }
         return;
     }
 
@@ -108,9 +160,70 @@ void __fastcall CVehicle__ProcessControl_Hook()
     *(bool*)0xB6F1A4 = player->m_newControllerState.LeftShoulder2 > 0;
     *(bool*)0xB6F1A5 = player->m_newControllerState.RightShoulder2 > 0;
 
+    // replay the sender's forced hydraulics through the game's own CAutomobile::HydraulicControl: the remote
+    // player's controller state is already on pad 0, only the right stick and the key edge are missing
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
+    CPad* pPad = CPad::GetPad(0);
+    const bool applyHydraulics = pNetworkVehicle != nullptr && pPad != nullptr &&
+        vehicle->m_nVehicleType == VEHICLE_AUTOMOBILE && vehicle->m_nHandlingFlags.bHydraulicInst &&
+        pNetworkVehicle->m_bHasHydraulicState;
+    const bool replayHydraulics = applyHydraulics &&
+        (pNetworkVehicle->m_bHydraulicJump || pNetworkVehicle->m_hydraulicGunLeftRight != 0 ||
+            pNetworkVehicle->m_hydraulicGunUpDown != 0 || pNetworkVehicle->m_hydraulicAngle >= 500);
+
+    unsigned char savedStatus = 0;
+    bool savedHydraulicInst = false;
+    signed short savedRightStickX = 0;
+    signed short savedRightStickY = 0;
+    signed short savedOldShockButtonL = 0;
+    signed short savedNewShockButtonL = 0;
+
+    if (applyHydraulics)
+        ((CAutomobile*)vehicle)->m_wMiscComponentAngle = pNetworkVehicle->m_hydraulicAngle;
+
+    if (replayHydraulics)
+    {
+        CAutomobile* pAutomobile = (CAutomobile*)vehicle;
+
+        savedStatus = vehicle->m_nStatus;
+        savedHydraulicInst = vehicle->m_nHandlingFlags.bHydraulicInst;
+
+        savedRightStickX = pPad->NewState.RightStickX;
+        savedRightStickY = pPad->NewState.RightStickY;
+        savedOldShockButtonL = pPad->OldState.ShockButtonL;
+        savedNewShockButtonL = pPad->NewState.ShockButtonL;
+
+        pPad->NewState.RightStickX = pNetworkVehicle->m_hydraulicGunLeftRight;
+        pPad->NewState.RightStickY = pNetworkVehicle->m_hydraulicGunUpDown;
+
+        if (pNetworkVehicle->m_bHydraulicJump)
+        {
+            pPad->OldState.ShockButtonL = 0;
+            pPad->NewState.ShockButtonL = 255;
+            pNetworkVehicle->m_bHydraulicJump = false;  // one shot, the game has to see the key going down
+        }
+
+        // the car of a network player is not always STATUS_PLAYER here: use the player path so the direction and
+        // the key edge drive the suspension exactly like on the sender's game
+        vehicle->m_nStatus = STATUS_PLAYER;
+        pAutomobile->HydraulicControl();
+        vehicle->m_nStatus = savedStatus;
+
+        // the original ProcessControl must not call it again with the empty right stick and undo the movement
+        vehicle->m_nHandlingFlags.bHydraulicInst = false;
+
+        pPad->NewState.RightStickX = savedRightStickX;
+        pPad->NewState.RightStickY = savedRightStickY;
+        pPad->OldState.ShockButtonL = savedOldShockButtonL;
+        pPad->NewState.ShockButtonL = savedNewShockButtonL;
+    }
+
     CStatsSync::SaveLocalStats();
     plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
     CStatsSync::RestoreLocalStats();
+
+    if (replayHydraulics)
+        vehicle->m_nHandlingFlags.bHydraulicInst = savedHydraulicInst;
 
     CWorld::PlayerInFocus = 0;
 

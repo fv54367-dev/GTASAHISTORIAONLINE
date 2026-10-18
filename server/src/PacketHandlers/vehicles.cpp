@@ -230,3 +230,23 @@ PACKET_HANDLER(ePacketType::SET_VEHICLE_CREATED_BY, Packets::Vehicles::SetVehicl
         }
     }
 }
+
+PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC,
+    Packets::Vehicles::VehicleHydraulicSync* pVehicleHydraulicSync, CNetworkPlayer* pNetworkPlayer)
+{
+    if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleHydraulicSync->vehicleid))
+    {
+        if (pNetworkVehicle->m_pSyncer == pNetworkPlayer)
+        {
+            GetPacketFactory().SendToAll(*pVehicleHydraulicSync, pNetworkPlayer);
+        }
+        else
+        {
+            logger::warn("%s tried to sync someone else's vehicle (hydraulics)", pNetworkPlayer->GetName().c_str());
+        }
+    }
+    else
+    {
+        logger::warn("%s tried to sync a vehicle (hydraulics) that didn't exist", pNetworkPlayer->GetName().c_str());
+    }
+}
