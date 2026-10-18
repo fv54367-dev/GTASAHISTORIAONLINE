@@ -3,6 +3,7 @@
 
 :SWEET6
 script_name 'SWEET6'
+Coop.LaunchMissionForNetworkPlayers(19) // solo actua en el host
 
 gosub @SWEET6_47
 if 

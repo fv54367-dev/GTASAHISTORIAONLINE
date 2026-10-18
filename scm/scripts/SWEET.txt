@@ -81,7 +81,6 @@ goto_if_false @SWEET_492
 $onmission = 1
 Text.PrintBig('SWEET_6', 1000, TextStyle.BottomRight)
 PSAVE1_1320()
-Coop.LaunchMissionForNetworkPlayers(19)
 Mission.LoadAndLaunchInternal(19) // Cesar Vialpando
 
 :SWEET_492
