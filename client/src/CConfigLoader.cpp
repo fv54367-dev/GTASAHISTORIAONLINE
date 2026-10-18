@@ -82,6 +82,11 @@ void CConfigLoader::Load()
         CCrashReporter::ms_bReportingEnabled = _strnicmp(szReports, "true", 5) == 0;
     }
 
+    char szSmooth[6];
+    GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "false", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
+    szSmooth[5] = 0;
+    ms_bSmoothVehicles = _strnicmp(szSmooth, "true", 5) == 0;
+
 #if DEBUG
     logger::info("CConfigLoader::Load - Name %s Address %s Port %d ReportCrashlogs %s\n", CLocalPlayer::m_Name,
         CNetwork::m_IpAddress, CNetwork::m_nPort, CCrashReporter::ms_bReportingEnabled ? "true" : "false");
@@ -98,4 +103,6 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "port", std::to_string(CNetwork::m_nPort).c_str(), ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "report-crashlogs", CCrashReporter::ms_bReportingEnabled ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "smooth-vehicles", ms_bSmoothVehicles ? "true" : "false", ms_sDataPath.c_str());
 }

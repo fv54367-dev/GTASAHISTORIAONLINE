@@ -44,7 +44,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
     if (pNetworkVehicle->m_pVehicle->m_matrix == nullptr)
         return;
 
-    pNetworkVehicle->m_pVehicle->m_matrix->pos = pVehicleIdleUpdate->pos;
+    pNetworkVehicle->ApplyNetworkPosition(pVehicleIdleUpdate->pos);
 
     // if (CUtil::IsPositionUpdateNeeded(pNetworkVehicle->m_pVehicle->m_matrix->right, pVehicleIdleUpdate->roll, 1))
     pNetworkVehicle->m_pVehicle->m_matrix->right = pVehicleIdleUpdate->roll;
@@ -90,7 +90,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
         pNetworkPlayer->WarpIntoVehicleDriver(pVehicle);
     }
 
-    pVehicle->m_matrix->pos = pVehicleDriverUpdate->pos;
+    pNetworkVehicle->ApplyNetworkPosition(pVehicleDriverUpdate->pos);
     pVehicle->m_matrix->right = pVehicleDriverUpdate->roll;
     pVehicle->m_matrix->up = pVehicleDriverUpdate->rot;
     pVehicle->m_vecMoveSpeed = pVehicleDriverUpdate->velocity;

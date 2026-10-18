@@ -3,6 +3,7 @@
 #include "CKeySync.h"
 #include "CAimSync.h"
 #include "CNetworkVehicle.h"
+#include "CConfigLoader.h"
 #include "CNetworkPed.h"
 #include <CCarGenerator.h>
 #include <CPopCycle.h>
@@ -46,6 +47,12 @@ void __fastcall CVehicle__ProcessControl_Hook()
         plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
         plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
         return;
+    }
+
+    if (CConfigLoader::ms_bSmoothVehicles)
+    {
+        if (CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(vehicle))
+            pNetworkVehicle->ProcessPositionError();
     }
 
     CNetworkPlayer* player = CNetworkPlayerManager::GetPlayer(vehicle->m_pDriver);

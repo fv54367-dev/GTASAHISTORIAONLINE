@@ -16,12 +16,16 @@ private:
 		{"nickname", ""},
 		{"ip", ""},
 		{"port", std::to_string(Config::DEFAULT_PORT)},
-		{"report-crashlogs", "false"}
+		{"report-crashlogs", "false"},
+		{"smooth-vehicles", "false"}
 	};
 	
 public:
 	static inline const std::string CONFIG_SECTION = "config";
 	static inline const std::string CONFIG_FILE_NAME = "coopandreas.ini";
+
+	// experimental: smooth correction of remote vehicle positions instead of hard teleports
+	static inline bool ms_bSmoothVehicles = false;
 
 	static void Init();
 	static void Save();

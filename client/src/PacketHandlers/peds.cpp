@@ -169,7 +169,7 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
     {
         pNetworkPed->WarpIntoVehicleDriver(pVehicle);
     }
-    pVehicle->m_matrix->pos = pPedDriverUpdate->pos;
+    pNetworkVehicle->ApplyNetworkPosition(pPedDriverUpdate->pos);
     pVehicle->m_matrix->right = pPedDriverUpdate->roll;
     pVehicle->m_matrix->up = pPedDriverUpdate->rot;
     pNetworkPed->m_vecVelocity = pPedDriverUpdate->velocity;

@@ -14,10 +14,16 @@ public:
 	Packets::Vehicles::VehicleDriverUpdate m_playerDriverSnapshot{};
 	CDamageManager m_oldDamageState{};
 
+	// smooth error correction for remote vehicles (see ApplyNetworkPosition / ProcessPositionError)
+	CVector m_vecPosError{};
+	bool m_bHasPosError = false;
+
 	~CNetworkVehicle();
 	CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy);
 	bool CreateVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2);
 	bool HasDriver();
+	void ApplyNetworkPosition(const CVector& target);
+	void ProcessPositionError();
 	
 	static CNetworkVehicle* CreateHosted(CVehicle* vehicle);
 };

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CNetworkVehicle.h"
+#include "CConfigLoader.h"
 
 CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy)
 {
@@ -151,4 +152,61 @@ CNetworkVehicle* CNetworkVehicle::CreateHosted(CVehicle* pVehicle)
     GetPacketFactory().Send(vehicleSpawnPacket);
 
     return networkVehicle;
+}
+
+void CNetworkVehicle::ApplyNetworkPosition(const CVector& target)
+{
+    if (m_pVehicle == nullptr || m_pVehicle->m_matrix == nullptr)
+        return;
+
+    if (!CConfigLoader::ms_bSmoothVehicles || m_bSyncing)
+    {
+        m_pVehicle->m_matrix->pos = target;
+        m_bHasPosError = false;
+        return;
+    }
+
+    CVector error = target - m_pVehicle->m_matrix->pos;
+    float distance = error.Magnitude();
+
+    // aircraft move fast, so they tolerate bigger errors before snapping
+    CVehicle* pVehicle = m_pVehicle;
+    bool isAircraft = pVehicle->m_nVehicleSubType == VEHICLE_PLANE || pVehicle->m_nVehicleSubType == VEHICLE_HELI;
+    float snapDistance = isAircraft ? 20.0f : 5.0f;
+
+    if (distance > snapDistance || distance < 0.05f)
+    {
+        m_pVehicle->m_matrix->pos = target;
+        m_bHasPosError = false;
+        return;
+    }
+
+    // apply a part of the error right away and spread the rest over the next frames
+    m_pVehicle->m_matrix->pos += error * 0.3f;
+    m_vecPosError = error * 0.7f;
+    m_bHasPosError = true;
+}
+
+void CNetworkVehicle::ProcessPositionError()
+{
+    if (!m_bHasPosError)
+        return;
+
+    if (m_bSyncing || !CConfigLoader::ms_bSmoothVehicles || m_pVehicle == nullptr || m_pVehicle->m_matrix == nullptr)
+    {
+        m_bHasPosError = false;
+        return;
+    }
+
+    // CTimer::ms_fTimeStep is in 1/50 s units; catch up in about 100 ms
+    float fraction = CTimer::ms_fTimeStep * 0.02f / 0.1f;
+    if (fraction > 1.0f)
+        fraction = 1.0f;
+
+    CVector step = m_vecPosError * fraction;
+    m_pVehicle->m_matrix->pos += step;
+    m_vecPosError -= step;
+
+    if (m_vecPosError.Magnitude() < 0.01f)
+        m_bHasPosError = false;
 }
