@@ -81,7 +81,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
         return;
 
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
-    if (!pVehicle->IsVTableValid())
+    if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_matrix == nullptr ||
+        pNetworkPlayer->m_pPed == nullptr)
         return;
 
     if (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle)
@@ -150,7 +151,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_ENTER, Packets::Vehicles::VehicleEnter* pVeh
     CPlayerPed* pPlayerPed = pNetworkPlayer->m_pPed;
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
 
-    if (!pPlayerPed->IsVTableValid() || !pVehicle->IsVTableValid())
+    if (pPlayerPed == nullptr || pVehicle == nullptr || !pPlayerPed->IsVTableValid() || !pVehicle->IsVTableValid())
         return;
 
 #ifdef PACKET_DEBUG_MESSAGES
@@ -196,7 +197,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
     }
 
     CPlayerPed* pPlayerPed = pNetworkPlayer->m_pPed;
-    if (pPlayerPed->m_pVehicle == nullptr || !pPlayerPed->m_nPedFlags.bInVehicle)
+    if (pPlayerPed == nullptr || pPlayerPed->m_pVehicle == nullptr || !pPlayerPed->m_nPedFlags.bInVehicle)
     {
         return;
     }
@@ -322,6 +323,9 @@ PACKET_HANDLER(
     {
         return;
     }
+
+    if (pVehiclePassengerUpdate->seatid < 0 || pVehiclePassengerUpdate->seatid >= 8)
+        return;
 
     if (!pPlayerPed->m_nPedFlags.bInVehicle || pPlayerPed->m_pVehicle != pVehicle ||
         pNetworkVehicle->m_pVehicle->m_apPassengers[pVehiclePassengerUpdate->seatid] != pNetworkPlayer->m_pPed)

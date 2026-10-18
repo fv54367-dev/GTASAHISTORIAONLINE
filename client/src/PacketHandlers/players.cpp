@@ -66,6 +66,9 @@ PACKET_HANDLER(ePacketType::PLAYER_KEY_SYNC, Packets::Players::KeyPressed* pKeyP
         return;
     }
 
+    if (pNetworkPlayer->m_pPed == nullptr)
+        return;
+
     pNetworkPlayer->m_oldControllerState = pKeyPressed->keySnapshot.oldControllerState;
     pNetworkPlayer->m_newControllerState = pKeyPressed->keySnapshot.newControllerState;
 
@@ -138,6 +141,9 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
     {
         return;
     }
+
+    if (pNetworkPlayer->m_pPed == nullptr)
+        return;
 
     pNetworkPlayer->m_pPed->SetCurrentWeapon(pPlayerBulletShot->iWeaponType);
 

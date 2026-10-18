@@ -148,7 +148,7 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
     }
 
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
-    if (pVehicle == nullptr || !pVehicle->IsVTableValid())
+    if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_matrix == nullptr)
     {
         return;
     }

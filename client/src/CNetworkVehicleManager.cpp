@@ -50,6 +50,8 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 	{
 		Packets::Vehicles::VehicleDriverUpdate vehicleDriverUpdate{};
 		CPlayerPed* pPlayerPed = FindPlayerPed(0);
+		if (pPlayerPed == nullptr || pVehicle->m_matrix == nullptr)
+			return;
 
 		vehicleDriverUpdate.vehicleid = pNetworkVehicle->m_vehicleId;
 		vehicleDriverUpdate.pos = pVehicle->m_matrix->pos;
