@@ -4,6 +4,17 @@
 #include <CWeatherSync.h>
 #include <CMoonSync.h>
 #include <game_sa/CTagManager.h>
+#include <CPickupSync.h>
+
+PACKET_HANDLER(ePacketType::PICKUP_SPAWN, Packets::World::PickupSpawn* pPickupSpawn)
+{
+    CPickupSync::HandleSpawn(pPickupSpawn);
+}
+
+PACKET_HANDLER(ePacketType::PICKUP_REMOVE, Packets::World::PickupRemove* pPickupRemove)
+{
+    CPickupSync::HandleRemove(pPickupRemove);
+}
 
 PACKET_HANDLER(ePacketType::GAME_WEATHER_TIME, Packets::World::GameWeatherTime* pGameWeatherTime)
 {

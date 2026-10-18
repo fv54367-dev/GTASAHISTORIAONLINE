@@ -470,6 +470,31 @@ private:
     }
 };
 
+// ammo of one weapon given to another player (or sent back to the giver when it can't be accepted)
+class GiveAmmo : public Packet
+{
+    DEFINE_PACKET_TYPE(GiveAmmo, ePacketType::GIVE_AMMO, ePacketChannel::EVENT);
+
+public:
+    playerid_t targetPlayerid{};
+    SenderPlayerId senderPlayerid{};
+    uint8_t weaponType{};
+    int32_t ammo{};
+    bool refund{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, targetPlayerid);
+        serialize_object(stream, senderPlayerid);
+        serialize_int(stream, weaponType, 0, 46);
+        serialize_int(stream, ammo, 0, 99999);
+        serialize_bool(stream, refund);
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

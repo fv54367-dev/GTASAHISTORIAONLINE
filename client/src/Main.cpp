@@ -41,6 +41,7 @@ unsigned int lastPedSyncTickRate = 0;
 unsigned int lastWeatherTimeSyncTickRate = 0;
 unsigned int lastClothesSyncTickRate = 0;
 unsigned int lastOnscreenTimerSyncTickRate = 0;
+unsigned int lastPickupSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
@@ -202,6 +203,14 @@ public:
                 {
                     CNetworkPedManager::Update();
                     lastPedSyncTickRate = tickCount;
+                }
+
+                CChatCommands::Process();
+
+                if (tickCount > lastPickupSyncTickRate + 100)
+                {
+                    CPickupSync::Process();
+                    lastPickupSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastOnscreenTimerSyncTickRate + 500)

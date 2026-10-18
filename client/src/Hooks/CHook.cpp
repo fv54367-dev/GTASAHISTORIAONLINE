@@ -35,4 +35,5 @@ void CHook::Init()
     DamageHooks::InjectHooks();
     ShadowHooks::InjectHooks();
     CCarPedGenHooks::InjectHooks();
+    CPickupSync::InjectHooks();
 }

@@ -72,6 +72,18 @@ PACKET_HANDLER(ePacketType::PLAYER_STATS, Packets::Players::PlayerStats* pPlayer
     GetPacketFactory().SendToAll(*pPlayerStats, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::GIVE_AMMO, Packets::Players::GiveAmmo* pGiveAmmo, CNetworkPlayer* pNetworkPlayer)
+{
+    if (pGiveAmmo->targetPlayerid == pNetworkPlayer->m_playerId)
+        return;
+
+    if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pGiveAmmo->targetPlayerid))
+    {
+        pGiveAmmo->senderPlayerid = pNetworkPlayer->m_playerId;
+        GetPacketFactory().Send(*pGiveAmmo, pTargetPlayer);
+    }
+}
+
 PACKET_HANDLER(ePacketType::REBUILD_PLAYER, Packets::Players::RebuildPlayer* pRebuildPlayer, CNetworkPlayer* pNetworkPlayer)
 {
     pNetworkPlayer->m_pPedClothesDesc = pRebuildPlayer->clothesDesc;

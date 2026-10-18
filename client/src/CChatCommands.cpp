@@ -1,0 +1,193 @@
+#include "stdafx.h"
+#include "CChatCommands.h"
+#include <mutex>
+
+static std::mutex ms_queueMutex;
+static std::vector<std::wstring> ms_queuedCommands;
+
+static constexpr float GIVE_AMMO_MAX_DISTANCE = 5.0f;
+static constexpr unsigned int MAX_TOTAL_AMMO = 99999;
+
+bool CChatCommands::Queue(const std::wstring& text)
+{
+    if (text.empty() || text[0] != L'/')
+        return false;
+
+    std::lock_guard<std::mutex> lock(ms_queueMutex);
+    if (ms_queuedCommands.size() < 8)
+        ms_queuedCommands.push_back(text);
+
+    return true;
+}
+
+static bool IsAmmoWeapon(eWeaponType weaponType)
+{
+    // firearms, thrown weapons and sprays; melee, gifts, detonator, goggles and parachute have no ammo to share
+    return weaponType >= WEAPON_GRENADE && weaponType <= WEAPON_CAMERA && weaponType != WEAPON_DETONATOR;
+}
+
+static void LoadWeaponModel(eWeaponType weaponType)
+{
+    int model = CWeaponInfo::GetWeaponInfo(weaponType, 1)->m_nModelId1;
+    if (model > 0 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
+    {
+        CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
+        CStreaming::LoadAllRequestedModels(false);
+    }
+}
+
+static void CommandGiveAmmo(const std::wstring& args)
+{
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer)
+        return;
+
+    CWeapon& weapon = localPlayer->m_aWeapons[localPlayer->m_nActiveWeaponSlot];
+    if (!IsAmmoWeapon(weapon.m_eWeaponType) || weapon.m_nTotalAmmo == 0)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Pone en la mano el arma cuya municion queres dar.");
+        return;
+    }
+
+    unsigned int amount = weapon.m_nTotalAmmo / 2;
+    if (!args.empty())
+    {
+        int requested = _wtoi(args.c_str());
+        if (requested <= 0)
+        {
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Uso: /municion [cantidad] (sin cantidad da la mitad)");
+            return;
+        }
+        amount = std::min((unsigned int)requested, weapon.m_nTotalAmmo);
+    }
+
+    if (amount == 0)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No tenes municion suficiente para dar.");
+        return;
+    }
+
+    CNetworkPlayer* target = nullptr;
+    float bestDistance = GIVE_AMMO_MAX_DISTANCE;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!player->m_pPed)
+            continue;
+
+        float distance = DistanceBetweenPoints(localPlayer->GetPosition(), player->m_pPed->GetPosition());
+        if (distance <= bestDistance)
+        {
+            bestDistance = distance;
+            target = player;
+        }
+    }
+
+    if (!target)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No hay ningun jugador cerca (acercate a menos de 5 metros).");
+        return;
+    }
+
+    Packets::Players::GiveAmmo packet{};
+    packet.targetPlayerid = target->m_playerId;
+    packet.weaponType = weapon.m_eWeaponType;
+    packet.ammo = amount;
+    packet.refund = false;
+    GetPacketFactory().Send(packet);
+
+    weapon.m_nTotalAmmo -= amount;
+    if (weapon.m_nAmmoInClip > weapon.m_nTotalAmmo)
+        weapon.m_nAmmoInClip = weapon.m_nTotalAmmo;
+
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Le diste %u balas a %s.", amount, target->GetName().c_str());
+}
+
+static void ExecuteCommand(const std::wstring& text)
+{
+    size_t space = text.find(L' ');
+    std::wstring name = text.substr(1, space == std::wstring::npos ? std::wstring::npos : space - 1);
+    std::wstring args = space == std::wstring::npos ? L"" : text.substr(space + 1);
+
+    for (auto& c : name)
+        c = towlower(c);
+
+    if (name == L"municion" || name == L"ammo" || name == L"balas")
+    {
+        CommandGiveAmmo(args);
+    }
+    else if (name == L"ayuda" || name == L"help")
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
+    }
+    else
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comando desconocido. Escribi /ayuda");
+    }
+}
+
+void CChatCommands::Process()
+{
+    std::vector<std::wstring> commands;
+    {
+        std::lock_guard<std::mutex> lock(ms_queueMutex);
+        commands.swap(ms_queuedCommands);
+    }
+
+    for (auto& command : commands)
+        ExecuteCommand(command);
+}
+
+void CChatCommands::HandleGiveAmmo(Packets::Players::GiveAmmo* packet)
+{
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer)
+        return;
+
+    eWeaponType weaponType = (eWeaponType)packet->weaponType;
+    if (!IsAmmoWeapon(weaponType) || packet->ammo <= 0)
+        return;
+
+    CNetworkPlayer* sender = CNetworkPlayerManager::GetPlayer(packet->senderPlayerid);
+    std::string senderName = sender ? sender->GetName() : "otro jugador";
+
+    int slot = CWeaponInfo::GetWeaponInfo(weaponType, 1)->m_nSlot;
+    if (slot < 0 || slot >= 13)
+        return;
+
+    CWeapon& weapon = localPlayer->m_aWeapons[slot];
+
+    if (packet->refund)
+    {
+        if (weapon.m_eWeaponType == weaponType)
+            weapon.m_nTotalAmmo = std::min(weapon.m_nTotalAmmo + (unsigned int)packet->ammo, MAX_TOTAL_AMMO);
+
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} %s no pudo recibir la municion (tiene otra arma de ese tipo). Te la devolvimos.", senderName.c_str());
+        return;
+    }
+
+    if (weapon.m_eWeaponType == weaponType)
+    {
+        weapon.m_nTotalAmmo = std::min(weapon.m_nTotalAmmo + (unsigned int)packet->ammo, MAX_TOTAL_AMMO);
+    }
+    else if (weapon.m_eWeaponType == WEAPON_UNARMED || weapon.m_nTotalAmmo == 0)
+    {
+        LoadWeaponModel(weaponType);
+        localPlayer->GiveWeapon(weaponType, packet->ammo, false);
+    }
+    else
+    {
+        // another weapon in that slot would be replaced, send the ammo back
+        Packets::Players::GiveAmmo refund{};
+        refund.targetPlayerid = sender ? sender->m_playerId : playerid_t();
+        refund.weaponType = packet->weaponType;
+        refund.ammo = packet->ammo;
+        refund.refund = true;
+        if (sender)
+            GetPacketFactory().Send(refund);
+
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} %s te quiso dar municion, pero tenes otra arma en ese lugar.", senderName.c_str());
+        return;
+    }
+
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} %s te dio %d balas.", senderName.c_str(), packet->ammo);
+}

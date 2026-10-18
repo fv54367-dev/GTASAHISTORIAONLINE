@@ -3,6 +3,16 @@
 #include "network/packet_handler.h"
 #include "network/packets/world.h"
 
+PACKET_HANDLER(ePacketType::PICKUP_SPAWN, Packets::World::PickupSpawn* pPickupSpawn, CNetworkPlayer* pNetworkPlayer)
+{
+    GetPacketFactory().SendToAll(*pPickupSpawn, pNetworkPlayer);
+}
+
+PACKET_HANDLER(ePacketType::PICKUP_REMOVE, Packets::World::PickupRemove* pPickupRemove, CNetworkPlayer* pNetworkPlayer)
+{
+    GetPacketFactory().SendToAll(*pPickupRemove, pNetworkPlayer);
+}
+
 PACKET_HANDLER(
     ePacketType::GAME_WEATHER_TIME, Packets::World::GameWeatherTime* pGameWeatherTime, CNetworkPlayer* pNetworkPlayer)
 {

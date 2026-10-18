@@ -528,6 +528,15 @@ void CChat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 return;
             }
 
+            // local commands are not sent to the others
+            if (CChatCommands::Queue(m_sInputText))
+            {
+                AddPreviousMessage(m_sInputText);
+                m_sInputText.clear();
+                m_nCaretPos = 0;
+                return;
+            }
+
             Packets::System::ChatMessage packet{};
             wcscpy_s(packet.message, m_sInputText.c_str());
             AddPlayerChatMessage(CLocalPlayer::m_Name, packet.message);

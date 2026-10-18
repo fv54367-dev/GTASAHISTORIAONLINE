@@ -202,4 +202,45 @@ private:
     }
 };
 
+// a weapon dropped by a dead ped, mirrored on every client
+class PickupSpawn : public Packet
+{
+    DEFINE_PACKET_TYPE(PickupSpawn, ePacketType::PICKUP_SPAWN, ePacketChannel::EVENT);
+
+public:
+    uint32_t pickupid{};  // creator playerid << 24 | counter
+    uint8_t weaponType{};
+    uint8_t pickupType{};
+    int32_t ammo{};
+    WorldPositionCompressed pos{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bits(stream, pickupid, 32);
+        serialize_int(stream, weaponType, 0, 46);
+        serialize_int(stream, pickupType, 0, 30);
+        serialize_int(stream, ammo, 0, 99999);
+        serialize_object(stream, pos);
+        return true;
+    }
+};
+
+class PickupRemove : public Packet
+{
+    DEFINE_PACKET_TYPE(PickupRemove, ePacketType::PICKUP_REMOVE, ePacketChannel::EVENT);
+
+public:
+    uint32_t pickupid{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bits(stream, pickupid, 32);
+        return true;
+    }
+};
+
 }  // namespace Packets::World
