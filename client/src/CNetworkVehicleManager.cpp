@@ -58,6 +58,7 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 			return;
 
 		vehicleDriverUpdate.vehicleid = pNetworkVehicle->m_vehicleId;
+		vehicleDriverUpdate.radioStation = AudioEngine.IsVehicleRadioActive() ? AudioEngine.GetCurrentRadioStationID() : -1;
 		vehicleDriverUpdate.pos = pVehicle->m_matrix->pos;
 		vehicleDriverUpdate.roll = pVehicle->m_matrix->right;
 		vehicleDriverUpdate.rot = pVehicle->m_matrix->up;

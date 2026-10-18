@@ -178,6 +178,25 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     if (pNetworkVehicle == nullptr || pNetworkPlayer == nullptr)
         return;
 
+    // the passenger hears the driver's station (only when it changes, so the passenger can still retune)
+    static int8_t lastDriverStation = -1;
+    CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+    if (pLocalPlayer && pLocalPlayer->m_nPedFlags.bInVehicle && pNetworkVehicle->m_pVehicle &&
+        pLocalPlayer->m_pVehicle == pNetworkVehicle->m_pVehicle && pNetworkVehicle->m_pVehicle->m_pDriver != pLocalPlayer)
+    {
+        int8_t station = pVehicleDriverUpdate->radioStation;
+        if (station >= 0 && station != lastDriverStation && AudioEngine.IsVehicleRadioActive() &&
+            !AudioEngine.IsRadioRetuneInProgress() && AudioEngine.GetCurrentRadioStationID() != station)
+        {
+            AudioEngine.RetuneRadio(station);
+        }
+        lastDriverStation = station;
+    }
+    else if (pLocalPlayer && !pLocalPlayer->m_nPedFlags.bInVehicle)
+    {
+        lastDriverStation = -1;  // tune again on the next ride
+    }
+
     if (pNetworkVehicle->m_bStreamedOut)
     {
         pNetworkVehicle->m_vecLastPos = pVehicleDriverUpdate->pos;
