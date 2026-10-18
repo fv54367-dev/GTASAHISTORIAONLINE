@@ -74,6 +74,41 @@ void CStatsSync::RestoreLocalStats()
         CStats::StatTypesFloat[i] = m_afSavedLocalFloatStats[i];
 }
 
+CPedClothesDesc m_lastSentClothes{};
+bool m_bClothesSent = false;
+
+void CStatsSync::SendClothes()
+{
+    CPlayerPed* pPlayer = FindPlayerPed(0);
+    if (!pPlayer || !pPlayer->m_pPlayerData || !pPlayer->m_pPlayerData->m_pPedClothesDesc)
+        return;
+
+    Packets::Players::RebuildPlayer packet{};
+    packet.clothesDesc = *pPlayer->m_pPlayerData->m_pPedClothesDesc;
+    GetPacketFactory().Send(packet);
+
+    m_lastSentClothes = packet.clothesDesc;
+    m_bClothesSent = true;
+}
+
+void CStatsSync::ProcessClothes()
+{
+    CPlayerPed* pPlayer = FindPlayerPed(0);
+    if (!pPlayer || !pPlayer->m_pPlayerData || !pPlayer->m_pPlayerData->m_pPedClothesDesc)
+        return;
+
+    if (m_bClothesSent &&
+        memcmp(pPlayer->m_pPlayerData->m_pPedClothesDesc, &m_lastSentClothes, sizeof(CPedClothesDesc)) == 0)
+        return;
+
+    SendClothes();
+}
+
+void CStatsSync::ResetClothes()
+{
+    m_bClothesSent = false;
+}
+
 void CStatsSync::NotifyChanged()
 {
     // stat changes made while processing a network player are discarded, don't send them

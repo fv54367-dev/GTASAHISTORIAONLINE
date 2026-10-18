@@ -15,5 +15,11 @@ public:
 	static void SaveLocalStats();
 	static void RestoreLocalStats();
 	static inline int ms_nRemoteProcessingDepth = 0;
+
+	// clothes/body of the local player; resent whenever they differ from the last sent ones
+	// (loading a savegame rebuilds the player without the Dress hook)
+	static void SendClothes();
+	static void ProcessClothes();
+	static void ResetClothes();
 };
 

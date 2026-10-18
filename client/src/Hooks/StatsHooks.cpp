@@ -69,9 +69,7 @@ void __fastcall CPed__Dress_Hook(CPed* This, SKIP_EDX)
 	{
 		if (This == FindPlayerPed(0))
 		{
-			Packets::Players::RebuildPlayer packet{};
-			packet.clothesDesc = *FindPlayerPed(0)->m_pPlayerData->m_pPedClothesDesc;
-			GetPacketFactory().Send(packet);
+			CStatsSync::SendClothes();
 		}
 	}
 }

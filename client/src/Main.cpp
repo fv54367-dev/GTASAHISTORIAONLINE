@@ -39,6 +39,7 @@ unsigned int lastIdleVehicleSyncTickRate = 0;
 unsigned int lastPassengerSyncTickRate = 0;
 unsigned int lastPedSyncTickRate = 0;
 unsigned int lastWeatherTimeSyncTickRate = 0;
+unsigned int lastClothesSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
@@ -200,6 +201,12 @@ public:
                 {
                     CNetworkPedManager::Update();
                     lastPedSyncTickRate = tickCount;
+                }
+
+                if (tickCount > lastClothesSyncTickRate + 1000)
+                {
+                    CStatsSync::ProcessClothes();
+                    lastClothesSyncTickRate = tickCount;
                 }
 
                 if (CLocalPlayer::m_bIsHost && tickCount > lastWeatherTimeSyncTickRate + 2000)
