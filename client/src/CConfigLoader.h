@@ -19,7 +19,8 @@ private:
 		{"report-crashlogs", "false"},
 		{"smooth-vehicles", "true"},
 		{"smooth-onfoot", "true"},
-		{"settings-version", "1"}
+		{"settings-version", "1"},
+		{"cheat-menu-key", "F8"}
 	};
 	
 public:

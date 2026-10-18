@@ -124,6 +124,7 @@ using namespace plugin;
 #include "UI/CNetworkPlayerWaypoint.h"
 #include "UI/CNetworkPlayerNameTag.h"
 #include "UI/CChat.h"
+#include "UI/CCheatMenu.h"
 #include "CNetworkVehicleManager.h"
 #include "CDebugVehicleSpawner.h"
 #include "CPassengerEnter.h"

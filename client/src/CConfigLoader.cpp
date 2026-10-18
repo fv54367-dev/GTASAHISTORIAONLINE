@@ -57,6 +57,18 @@ void CConfigLoader::Init()
     patch::RedirectCall(0x748995, SetDirMyDocuments_Hook);
 }
 
+// "F1".."F12" -> virtual key, anything else -> F8
+static int ParseFunctionKey(const char* name)
+{
+    if ((name[0] == 'F' || name[0] == 'f') && name[1])
+    {
+        int number = atoi(name + 1);
+        if (number >= 1 && number <= 12)
+            return VK_F1 + number - 1;
+    }
+    return VK_F8;
+}
+
 void CConfigLoader::Load()
 {
     EnsureCreated();
@@ -91,6 +103,19 @@ void CConfigLoader::Load()
     szSmooth[5] = 0;
     ms_bSmoothOnFoot = _strnicmp(szSmooth, "true", 5) == 0;
 
+    char szCheatKey[8];
+    DWORD cheatKeyLength = GetPrivateProfileString(
+        CONFIG_SECTION.c_str(), "cheat-menu-key", "", szCheatKey, sizeof(szCheatKey), ms_sDataPath.c_str());
+    szCheatKey[7] = 0;
+    CCheatMenu::ms_nToggleKey = ParseFunctionKey(szCheatKey);
+    bool bSaveCheatKey = cheatKeyLength == 0;  // bind it in the file the first time
+    // the game, the chat (F6) and the debug views (F9, F10) already use these
+    if (CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
+        CCheatMenu::ms_nToggleKey = VK_F8;
+
+    if (bSaveCheatKey)
+        Save();
+
     // settings-version 1: the smoothing options became enabled by default; older files saved them as false
     if (GetPrivateProfileInt(CONFIG_SECTION.c_str(), "settings-version", 0, ms_sDataPath.c_str()) < 1)
     {
@@ -120,4 +145,6 @@ void CConfigLoader::Save()
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "smooth-onfoot", ms_bSmoothOnFoot ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
+        ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());
 }

@@ -5,6 +5,7 @@
 #include "backends/imgui_impl_dx9.h"
 #include "CPacketTimeline.h"
 #include "MissionRunner.h"
+#include "UI/CCheatMenu.h"
 
 ImFont* pFont;
 
@@ -80,7 +81,7 @@ void CImGui::Init()
 
     Events::drawAfterFadeEvent += []
     {
-        if (CImGui::ms_bActive && !FrontEndMenuManager.m_bMenuActive)
+        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen) && !FrontEndMenuManager.m_bMenuActive)
         {
             ImGui_ImplDX9_NewFrame();
             ImGui_ImplWin32_NewFrame();
@@ -96,6 +97,14 @@ void CImGui::Init()
             }
 
             ImGui::PushFont(pFont);
+
+            if (CCheatMenu::ms_bOpen)
+            {
+                CCheatMenu::Draw();
+            }
+
+            if (CImGui::ms_bActive)
+            {
             ImGui::Begin("Debug", nullptr,
                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
 
@@ -120,6 +129,8 @@ void CImGui::Init()
             }
 
             ImGui::End();
+            }
+
             ImGui::PopFont();
 
             ImGui::EndFrame();
