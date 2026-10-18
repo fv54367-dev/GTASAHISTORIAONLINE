@@ -3,6 +3,7 @@
 
 :CESAR1
 script_name 'CESAR1'
+Coop.EnableSyncingThisScript()
 gosub @CESAR1_1165
 if 
   has_deatharrest_been_executed 
@@ -48,8 +49,22 @@ goto @CESAR1_147
 :CESAR1_177
 return 
 116@ = Blip.AddForCar($cs1_player_car)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $cs1_player_car, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 return 
 42@ = Blip.AddForCoord($cesarX, $cesarY, $cesarZ)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer($cesarX, $cesarY, $cesarZ, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :CESAR1_203
 Streaming.RequestCarRecording(172)
@@ -87,6 +102,13 @@ Char.SetCanBeShotInVehicle(123@, False)
 Char.SetCanBeShotInVehicle(127@, False)
 return 
 126@ = Blip.AddForCar(125@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 
 :CESAR1_489
 142@ = 1492.304
@@ -158,6 +180,7 @@ return
 :CESAR1_1165
 Stat.RegisterMissionGiven
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 Text.LoadMissionText('CESAR1')
 Player.SetGroupRecruitment($player1, False)
@@ -361,6 +384,7 @@ if and
   not Char.IsDead($scplayer)
 goto_if_false @CESAR1_2481
 Char.WarpIntoCar($scplayer, $cs1_player_car)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Text.ClearPrints
 43@ = Clock.GetGameTimer()
 gosub @CESAR1_203
@@ -444,9 +468,23 @@ Task.CarDriveToCoord(-1, 125@, 53@, 54@, 55@, 12.0, DriveMode.Accurate, 0, Drivi
 Sequence.Close(49@)
 Char.PerformSequence(123@, 49@)
 StuckCarCheck.AddWithWarp(125@, 1.0, 2000, True, True, True, 2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@)
+    end
+end
 Blip.Remove(126@)
 126@ = Blip.AddForCar(125@)
 Blip.SetAsFriendly(126@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Camera.RestoreJumpcut
 Camera.SetBehindPlayer
 Player.SetControl($player1, True)
@@ -552,8 +590,22 @@ goto_if_false @CESAR1_3746
 if 
   Char.LocateInCar3D(123@, 53@, 54@, 55@, 10.0, 10.0, 10.0, False)
 goto_if_false @CESAR1_3746
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@)
+    end
+end
 Blip.Remove(126@)
 124@ = Blip.AddForCoord(56@, 57@, 58@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(56@, 57@, 58@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.PrintNow('CES1_05', 10000, 1)
 39@ = 5
 38@ = 1
@@ -788,6 +840,15 @@ $cs1_race_is_go = 1
 return 
 
 :CESAR1_5008
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $cs1_player_car)
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@)
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(116@)
 Blip.Remove(126@)
 Blip.Remove(124@)
@@ -801,6 +862,14 @@ Car.Delete(141@)
 Streaming.UnloadSpecialCharacter(1)
 Streaming.UnloadSpecialCharacter(2)
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 if 
@@ -835,19 +904,47 @@ goto_if_false @CESAR1_5302
 if 
   38@ == 0
 goto_if_false @CESAR1_5245
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@)
+    end
+end
 Blip.Remove(126@)
 
 :CESAR1_5245
 if 
   38@ == 1
 goto_if_false @CESAR1_5268
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(124@)
 
 :CESAR1_5268
 39@ = 10
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $cs1_player_car)
+    end
+end
 Blip.Remove(116@)
 116@ = Blip.AddForCar($cs1_player_car)
 Blip.SetAsFriendly(116@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $cs1_player_car, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 35@ = 0
 
 :CESAR1_5302
@@ -873,19 +970,54 @@ goto_if_false @CESAR1_5446
 if 
   not Car.IsDead(125@)
 goto_if_false @CESAR1_5446
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@)
+    end
+end
 Blip.Remove(126@)
 126@ = Blip.AddForCar(125@)
 Blip.SetAsFriendly(126@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 125@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 
 :CESAR1_5446
 if 
   38@ == 1
 goto_if_false @CESAR1_5499
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(124@)
 124@ = Blip.AddForCoord(56@, 57@, 58@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(56@, 57@, 58@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.PrintNow('CES1_05', 10000, 1)
 
 :CESAR1_5499
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $cs1_player_car)
+    end
+end
 Blip.Remove(116@)
 39@ = 0
 35@ = 1
