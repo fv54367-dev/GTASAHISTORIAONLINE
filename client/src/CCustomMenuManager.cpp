@@ -1,5 +1,4 @@
 #include "stdafx.h"
-#include <CLaunchManager.h>
 #include "CCustomMenuManager.h"
 #include "CConfigLoader.h"
 #include <CCompatibilityChecker.h>
@@ -263,7 +262,6 @@ void DrawCustomScreen_NicknamePortIp(CMenuManager* This)
 void __fastcall CMenuManager__DrawStandardMenu_Hook(CMenuManager* This, SKIP_EDX, char a1)
 {
 	CCompatibilityChecker::Process();
-	CLaunchManager::ProcessAutoStart(This);
 
 	This->DrawStandardMenu(a1);
 	

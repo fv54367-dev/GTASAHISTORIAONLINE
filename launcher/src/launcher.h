@@ -5,7 +5,7 @@
 class Launcher
 {
 public:
-    static bool LaunchProcess(const std::string& cmdLine)
+    static void LaunchProcess(const std::string& cmdLine)
     {
 
         STARTUPINFO si = {sizeof(si)};
@@ -20,7 +20,6 @@ public:
         {
             CloseHandle(pi.hThread);
             CloseHandle(pi.hProcess);
-            return true;
         }
         else
         {
@@ -70,11 +69,10 @@ public:
                 default:
                     outErrorMessage = "Failed to launch GTA San Andreas (Error Code: " + std::to_string(err) +
                                       ").\n\n"
-                                      "Check that the launcher is in the GTA San Andreas folder.";
+                                      "If this keeps happening, ask for help in our Discord server!";
                     break;
             }
-            MessageBoxA(NULL, outErrorMessage.c_str(), "CoopAndreas Launcher Error", MB_ICONERROR | MB_OK);
+            MessageBox(NULL, outErrorMessage.c_str(), "CoopAndreas Launcher Error", MB_ICONERROR | MB_OK);
         }
-        return false;
     }
 };

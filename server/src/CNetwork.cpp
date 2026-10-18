@@ -35,10 +35,6 @@ bool CNetwork::Init(unsigned short port)
         return false;
     }
 
-    // the launcher's server list and story download, see network/query.h
-    pENetHost->intercept = CServerQuery::Intercept;
-    CStorySave::Load();
-
     printf("[!] : Server started on port %d\n", port);
 
     ENetEvent eNetEvent{};
