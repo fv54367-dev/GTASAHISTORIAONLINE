@@ -3,6 +3,7 @@
 
 :ZERO4
 script_name 'ZERO4'
+Coop.EnableSyncingThisScript()
 gosub @ZERO4_47
 if 
   has_deatharrest_been_executed 
@@ -788,6 +789,7 @@ World.ClearArea(1, -1004.097, 1000.789, 1349.749, 300.0)
 69@ = Car.Create(481, -1004.097, 1000.789, 1349.749)
 Car.FreezePosition(69@, True)
 Char.WarpIntoCar($scplayer, 69@)
+Coop.TeleportAllNetworkPlayersToHost()
 Car.LockDoors(69@, CarLock.LockedPlayerInside)
 Car.SetAreaVisible(69@, 10)
 68@ = Car.Create(441, -975.6997, 1061.162, 1344.8)
@@ -812,6 +814,7 @@ Car.SetAreaVisible(71@, 10)
 Blip.SetAsFriendly(98@, False)
 Blip.ChangeDisplay(98@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(98@, 2)
+Coop.UpdateCarBlipForAllNetworkPlayers(71@, false, BlipDisplay.Both, BlipColor.Red, 3)
 95@ = Object.Create(#MINI_MAGNET, -973.759, 1077.152, 1344.399)
 Object.AttachToCar(95@, 71@, 0.0, 0.0, -0.2, 0.0, 0.0, 0.0)
 Object.SetCollision(95@, True)
@@ -842,8 +845,11 @@ Car.SetHeading(72@, 286.4071)
 Car.SetHeading(73@, 145.4881)
 Car.SetHeading(74@, 278.5302)
 99@ = Blip.AddForCar(72@)
+Coop.UpdateCarBlipForAllNetworkPlayers(72@, false, BlipDisplay.Both, BlipColor.Red, 3)
 100@ = Blip.AddForCar(73@)
+Coop.UpdateCarBlipForAllNetworkPlayers(73@, false, BlipDisplay.Both, BlipColor.Red, 3)
 101@ = Blip.AddForCar(74@)
+Coop.UpdateCarBlipForAllNetworkPlayers(74@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.ChangeDisplay(99@, BlipDisplay.BlipOnly)
 Blip.ChangeDisplay(100@, BlipDisplay.BlipOnly)
 Blip.ChangeDisplay(101@, BlipDisplay.BlipOnly)
@@ -1035,6 +1041,7 @@ goto_if_false @ZERO4_9319
 97@ = Blip.AddForCar(68@)
 Blip.SetAsFriendly(97@, True)
 Blip.ChangeScale(97@, 2)
+Coop.UpdateCarBlipForAllNetworkPlayers(68@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :ZERO4_9319
 if 
@@ -1986,6 +1993,7 @@ Car.StartPlayback(68@, 521)
 Car.SetPlaybackSpeed(68@, 0.5)
 97@ = Blip.AddForCar(68@)
 Blip.SetAsFriendly(97@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(68@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetHealth(68@, 2000)
 Blip.ChangeScale(97@, 2)
 if 
@@ -2102,6 +2110,7 @@ goto @ZERO4_15856
 :ZERO4_15885
 Car.MarkAsNoLongerNeeded(68@)
 Car.StopPlayback(68@)
+Coop.RemoveCarBlipForAllNetworkPlayers(68@)
 Blip.Remove(97@)
 68@ = 0
 111@ -= 1
@@ -3238,6 +3247,7 @@ if
   124@ <> 99
 goto_if_false @ZERO4_23179
 Car.MarkAsNoLongerNeeded(71@)
+Coop.RemoveCarBlipForAllNetworkPlayers(71@)
 Blip.Remove(98@)
 124@ = 99
 
@@ -3752,6 +3762,7 @@ Streaming.SetAreaVisible(0)
 Player.SetControl($player1, True)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2244.669, 132.1672, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 92.111)
 
 :ZERO4_26598
@@ -3763,6 +3774,7 @@ goto @ZERO4_26598
 
 :ZERO4_26625
 Char.SetCoordinates($scplayer, -2244.669, 132.1672, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 92.111)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -3806,10 +3818,15 @@ Streaming.MarkModelAsNoLongerNeeded(441)
 Streaming.MarkModelAsNoLongerNeeded(564)
 Streaming.MarkModelAsNoLongerNeeded(501)
 Streaming.MarkModelAsNoLongerNeeded(481)
+Coop.RemoveCarBlipForAllNetworkPlayers(68@)
 Blip.Remove(97@)
+Coop.RemoveCarBlipForAllNetworkPlayers(71@)
 Blip.Remove(98@)
+Coop.RemoveCarBlipForAllNetworkPlayers(72@)
 Blip.Remove(99@)
+Coop.RemoveCarBlipForAllNetworkPlayers(73@)
 Blip.Remove(100@)
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(101@)
 World.SetPedDensityMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
@@ -3884,6 +3901,8 @@ $flag_zero_mission_counter += 1
 $timer_mobile_start = Clock.GetGameTimer()
 Player.SetControl($player1, True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

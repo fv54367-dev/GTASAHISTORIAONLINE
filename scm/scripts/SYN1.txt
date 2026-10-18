@@ -3,6 +3,7 @@
 
 :SYN1
 script_name 'SYN1'
+Coop.EnableSyncingThisScript()
 gosub @SYN1_1424
 if 
   has_deatharrest_been_executed 
@@ -31,7 +32,9 @@ goto @SYN1_77
 :SYN1_118
 return 
 379@ = Blip.AddForCoord($sy1_cesar_car_x, $sy1_cesar_car_y, $sy1_cesar_car_z)
+Coop.UpdateCheckpointForAllNetworkPlayers($sy1_cesar_car_x, $sy1_cesar_car_y, $sy1_cesar_car_z, 4.0, 4.0, 4.0)
 51@ = Blip.AddForCoord(48@, 49@, 50@)
+Coop.UpdateCheckpointForAllNetworkPlayers(48@, 49@, 50@, 4.0, 4.0, 4.0)
 
 :SYN1_148
 $sy1_cesar_car_x = -54.0
@@ -47,12 +50,15 @@ Char.SetHeading(376@, 154.672)
 Char.SetNeverTargeted(376@, True)
 CarGenerator.SuppressCarModel(567)
 Car.ChangeColor(377@, 3, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(379@)
 379@ = Blip.AddForChar(376@)
 Blip.SetAsFriendly(379@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(376@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 return 
 148@ = Char.CreateInsideCar(PedType.CivMale, 290, 377@)
 381@ = Blip.AddForCar(377@)
+Coop.UpdateCarBlipForAllNetworkPlayers(377@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :SYN1_345
 Streaming.RequestModel(510)
@@ -429,6 +435,7 @@ goto @SYN1_3506
 
 :SYN1_3538
 Char.SetCoordinates($scplayer, -2030.312, 148.0136, 27.8359)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 293.7756)
 Player.SetControl($player1, False)
 Task.UseMobilePhone($scplayer, True)
@@ -766,6 +773,7 @@ goto @SYN1_5324
 
 :SYN1_5348
 Char.SetCoordinates($scplayer, 387@, 388@, 389@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.GiveWeapon($scplayer, WeaponType.Camera, 30000)
 Streaming.LoadScene(387@, 388@, 389@)
 Streaming.LoadScene(402@, 403@, 404@)
@@ -909,6 +917,7 @@ if
   34@ == 0
 goto_if_false @SYN1_6099
 379@ = Blip.AddForCoord($sy1_cesar_car_x, $sy1_cesar_car_y, $sy1_cesar_car_z)
+Coop.UpdateCheckpointForAllNetworkPlayers($sy1_cesar_car_x, $sy1_cesar_car_y, $sy1_cesar_car_z, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(379@, 1)
 151@ = Clock.GetGameTimer()
 Text.Print('SYN1_02', 10000, 1)
@@ -1063,9 +1072,11 @@ $flag_syn1_skip1 = 1
 :SYN1_7068
 Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember(376@, $Players_Group)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(379@)
 381@ = Blip.AddForCar(377@)
 Blip.SetAsFriendly(381@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(377@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 151@ = Clock.GetGameTimer()
 151@ -= 3000
 34@ = 2
@@ -1243,8 +1254,10 @@ $flag_syn1_skip2 = 1
 :SYN1_8098
 Player.SetControl($player1, False)
 151@ = Clock.GetGameTimer()
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 52@ = Blip.AddForCoord(387@, 388@, 389@)
+Coop.UpdateCheckpointForAllNetworkPlayers(387@, 388@, 389@, 4.0, 4.0, 4.0)
 Text.PrintNow('SYN1_14', 5000, 1)
 34@ = 3
 if 
@@ -1307,8 +1320,10 @@ Char.SetProofs(376@, True, True, True, True, True)
 
 :SYN1_8613
 Player.AlterWantedLevel($player1, 0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(52@)
 Char.SetCoordinates($scplayer, 387@, 388@, 389@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.GiveWeapon($scplayer, WeaponType.Camera, 30000)
 Streaming.LoadScene(387@, 388@, 389@)
 Streaming.LoadScene(402@, 403@, 404@)
@@ -1397,6 +1412,7 @@ if
   not Char.IsInCar(391@, 392@)
 goto_if_false @SYN1_9263
 393@ = Blip.AddForChar(391@)
+Coop.UpdateCharBlipForAllNetworkPlayers(391@, false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   Char.HasBeenPhotographed(391@)
 goto_if_false @SYN1_9240
@@ -1432,6 +1448,7 @@ goto_if_false @SYN1_9430
 Char.DetachFromCar($scplayer)
 Car.Delete(386@)
 Char.SetCoordinates($scplayer, 387@, 388@, 389@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 210.0)
 Text.PrintNow('SYN1_09', 7500, 1)
 goto @SYN1_14543
@@ -1461,6 +1478,7 @@ if
   336@ == 0
 goto_if_false @SYN1_9600
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(391@)
 Blip.Remove(393@)
 gosub @SYN1_733
 337@ = 0
@@ -1548,6 +1566,7 @@ if
   not Char.IsInCar(406@, 407@)
 goto_if_false @SYN1_10151
 408@ = Blip.AddForChar(406@)
+Coop.UpdateCharBlipForAllNetworkPlayers(406@, false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   Char.HasBeenPhotographed(406@)
 goto_if_false @SYN1_10128
@@ -1583,6 +1602,7 @@ goto_if_false @SYN1_10318
 Char.DetachFromCar($scplayer)
 Car.Delete(386@)
 Char.SetCoordinates($scplayer, 387@, 388@, 389@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 210.0)
 Text.PrintNow('SYN1_09', 7500, 1)
 goto @SYN1_14543
@@ -1612,6 +1632,7 @@ if
   336@ == 0
 goto_if_false @SYN1_10488
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(406@)
 Blip.Remove(408@)
 gosub @SYN1_1218
 337@ = 0
@@ -1719,6 +1740,7 @@ if
   not Char.IsInCar(436@, 437@)
 goto_if_false @SYN1_11192
 438@ = Blip.AddForChar(436@)
+Coop.UpdateCharBlipForAllNetworkPlayers(436@, false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   Char.HasBeenPhotographed(436@)
 goto_if_false @SYN1_11169
@@ -1754,6 +1776,7 @@ goto_if_false @SYN1_11359
 Char.DetachFromCar($scplayer)
 Car.Delete(386@)
 Char.SetCoordinates($scplayer, 387@, 388@, 389@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 210.0)
 Text.PrintNow('SYN1_09', 7500, 1)
 goto @SYN1_14543
@@ -1783,6 +1806,7 @@ if
   336@ == 0
 goto_if_false @SYN1_11529
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(436@)
 Blip.Remove(438@)
 gosub @SYN1_934
 337@ = 0
@@ -1869,6 +1893,7 @@ if
   not Char.IsInCar(420@, 421@)
 goto_if_false @SYN1_12041
 422@ = Blip.AddForChar(420@)
+Coop.UpdateCharBlipForAllNetworkPlayers(420@, false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   Char.HasBeenPhotographed(420@)
 goto_if_false @SYN1_12018
@@ -1920,6 +1945,7 @@ goto_if_false @SYN1_12292
 Char.DetachFromCar($scplayer)
 Car.Delete(386@)
 Char.SetCoordinates($scplayer, 387@, 388@, 389@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 210.0)
 Text.PrintNow('SYN1_09', 7500, 1)
 goto @SYN1_14543
@@ -1949,6 +1975,7 @@ if
   336@ == 0
 goto_if_false @SYN1_12455
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(420@)
 Blip.Remove(422@)
 337@ = 0
 35@ = 13
@@ -2039,6 +2066,7 @@ Camera.PointAtPoint(-2162.657, -2411.396, 32.193, SwitchType.JumpCut)
 Char.SetCoordinates(376@, -2169.03, -2409.327, 33.618)
 Char.SetHeading(376@, 232.4401)
 Char.SetCoordinates($scplayer, -2170.245, -2410.956, 33.2969)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 322.3848)
 340@ = Sequence.Open()
 Task.GoStraightToCoord(-1, -2169.03, -2409.327, 33.618, MoveState.Walk, -2)
@@ -2101,6 +2129,7 @@ if and
 goto_if_false @SYN1_13477
 Text.ClearPrints
 Char.WarpIntoCar($scplayer, 377@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.WarpIntoCarAsPassenger(376@, 377@, 0)
 Streaming.MarkModelAsNoLongerNeeded(575)
 Streaming.UnloadSpecialCharacter(4)
@@ -2356,13 +2385,21 @@ Char.SetProofs(376@, False, False, False, False, False)
 
 :SYN1_14724
 Text.ClearHelp
+Coop.RemoveCharBlipForAllNetworkPlayers(391@)
 Blip.Remove(393@)
+Coop.RemoveCharBlipForAllNetworkPlayers(406@)
 Blip.Remove(408@)
+Coop.RemoveCharBlipForAllNetworkPlayers(436@)
 Blip.Remove(438@)
+Coop.RemoveCharBlipForAllNetworkPlayers(420@)
 Blip.Remove(422@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(52@)
+Coop.RemoveCarBlipForAllNetworkPlayers(377@)
 Blip.Remove(381@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(379@)
 Char.Delete(391@)
 Char.Delete(406@)
@@ -2405,6 +2442,8 @@ CarGenerator.Switch($car_gen_pine, 101)
 CarGenerator.Switch($5278, 101)
 CarGenerator.Switch($5279, 101)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 
@@ -2435,12 +2474,14 @@ goto_if_false @SYN1_15217
 if 
   Char.IsInCar($scplayer, 377@)
 goto_if_false @SYN1_15217
+Coop.RemoveCarBlipForAllNetworkPlayers(377@)
 Blip.Remove(381@)
 366@ = Char.StoreCarIsIn($scplayer)
 if 
   368@ == 1
 goto_if_false @SYN1_15176
 51@ = Blip.AddForCoord(48@, 49@, 50@)
+Coop.UpdateCheckpointForAllNetworkPlayers(48@, 49@, 50@, 4.0, 4.0, 4.0)
 
 :SYN1_15176
 if 
@@ -2494,10 +2535,13 @@ goto_if_false @SYN1_15455
 if 
   368@ == 1
 goto_if_false @SYN1_15448
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
+Coop.RemoveCarBlipForAllNetworkPlayers(377@)
 Blip.Remove(381@)
 381@ = Blip.AddForCar(377@)
 Blip.SetAsFriendly(381@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(377@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :SYN1_15448
 367@ = 0
@@ -2522,18 +2566,23 @@ goto_if_false @SYN1_15646
 if 
   367@ == 1
 goto_if_false @SYN1_15595
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 51@ = Blip.AddForCoord(48@, 49@, 50@)
+Coop.UpdateCheckpointForAllNetworkPlayers(48@, 49@, 50@, 4.0, 4.0, 4.0)
 goto @SYN1_15615
 
 :SYN1_15595
+Coop.RemoveCarBlipForAllNetworkPlayers(377@)
 Blip.Remove(381@)
 381@ = Blip.AddForCar(377@)
 Blip.SetAsFriendly(381@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(377@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :SYN1_15615
 Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember(376@, $Players_Group)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(379@)
 42@ = 1
 368@ = 1
@@ -2554,10 +2603,12 @@ goto_if_false @SYN1_15792
 if 
   367@ == 1
 goto_if_false @SYN1_15727
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 goto @SYN1_15732
 
 :SYN1_15727
+Coop.RemoveCarBlipForAllNetworkPlayers(377@)
 Blip.Remove(381@)
 
 :SYN1_15732
@@ -2565,6 +2616,7 @@ Skip.Clear
 Text.ClearPrints
 379@ = Blip.AddForChar(376@)
 Blip.SetAsFriendly(379@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(376@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   42@ == 1
 goto_if_false @SYN1_15785

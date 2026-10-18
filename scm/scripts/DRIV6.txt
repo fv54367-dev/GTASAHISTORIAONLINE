@@ -3,6 +3,7 @@
 
 :DRIV6
 script_name 'DRIV6'
+Coop.EnableSyncingThisScript()
 gosub @DRIV6_47
 if 
   has_deatharrest_been_executed 
@@ -149,10 +150,12 @@ CarGenerator.Switch($5280, 0)
 CarGenerator.Switch($5281, 0)
 CarGenerator.Switch($5282, 0)
 Char.SetCoordinates($scplayer, -2154.2, 645.31, 51.39)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 gosub @DRIV6_4442
 262@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(262@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Camera.SetFadingColor(0, 0, 0)
 wait 500
 Camera.DoFade(1, 1500)
@@ -178,9 +181,11 @@ goto_if_false @DRIV6_1088
 if 
   Char.IsInCar($scplayer, 34@)
 goto_if_false @DRIV6_1088
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(262@)
 137@ = 1
 263@ = Blip.AddForCoord(-1963.84, -2441.49, 30.78)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1963.84, -2441.49, 30.78, 4.0, 4.0, 4.0)
 Text.PrintNow('DRV6_19', 10000, 0)
 Text.Print('DRV6_17', 7000, 0)
 if 
@@ -216,10 +221,12 @@ if
 goto_if_false @DRIV6_1498
 Player.SetControl($player1, False)
 Skip.Clear
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(263@)
 gosub @DRIV6_4788
 264@ = Blip.AddForCoord(-1867.14, -2442.39, 31.24)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1867.14, -2442.39, 31.24, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-1867.14, -2442.39, 31.24, -1178.32, -2638.85, 10.8, 0, 4.0)
 Hud.DisplayCounterWithString($d6_door_health, CounterDisplay.Bar, 'DRV6_18')
 100@ = 0
@@ -349,11 +356,13 @@ goto_if_false @DRIV6_2301
 if 
   Car.Locate3D(34@, 0, -1867.14, -2442.39, 31.24, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_2301
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 253@ = 1
 264@ = Blip.AddForCoord(-1178.32, -2638.85, 10.8)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1178.32, -2638.85, 10.8, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-1178.32, -2638.85, 10.8, -654.95, -2469.35, 33.3, 0, 4.0)
 
 :DRIV6_2301
@@ -364,12 +373,14 @@ goto_if_false @DRIV6_2467
 if 
   Car.Locate3D(34@, 0, -1178.32, -2638.85, 10.8, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_2467
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_5926
 $d6_player_reached_first_creation_pt = 1
 264@ = Blip.AddForCoord(-654.95, -2469.35, 33.3)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-654.95, -2469.35, 33.3, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-654.95, -2469.35, 33.3, -309.54, -2248.81, 29.59, 0, 4.0)
 
 :DRIV6_2467
@@ -380,12 +391,14 @@ goto_if_false @DRIV6_2633
 if 
   Car.Locate3D(34@, 0, -654.95, -2469.35, 33.3, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_2633
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_5926
 $d6_player_reached_second_creation_pt = 1
 264@ = Blip.AddForCoord(-309.54, -2248.81, 29.59)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-309.54, -2248.81, 29.59, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-309.54, -2248.81, 29.59, -165.7, -2421.71, 35.1, 0, 4.0)
 
 :DRIV6_2633
@@ -396,12 +409,14 @@ goto_if_false @DRIV6_2799
 if 
   Car.Locate3D(34@, 0, -309.54, -2248.81, 29.59, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_2799
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_5926
 254@ = 1
 264@ = Blip.AddForCoord(-165.7, -2421.71, 35.1)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-165.7, -2421.71, 35.1, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-165.7, -2421.71, 35.1, -191.26, -2822.52, 42.09, 0, 4.0)
 
 :DRIV6_2799
@@ -412,12 +427,14 @@ goto_if_false @DRIV6_2965
 if 
   Car.Locate3D(34@, 0, -165.7, -2421.71, 35.1, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_2965
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_5926
 255@ = 1
 264@ = Blip.AddForCoord(-191.26, -2822.52, 42.09)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-191.26, -2822.52, 42.09, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-191.26, -2822.52, 42.09, -946.91, -2844.84, 67.36, 0, 4.0)
 
 :DRIV6_2965
@@ -428,12 +445,14 @@ goto_if_false @DRIV6_3125
 if 
   Car.Locate3D(34@, 0, -191.26, -2822.52, 42.09, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_3125
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_5926
 $d6_player_reached_fifth_creation_pt = 1
 264@ = Blip.AddForCoord(-946.91, -2844.84, 67.36)
 Blip.ChangeColor(264@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(-946.91, -2844.84, 67.36, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(-946.91, -2844.84, 67.36, 38@, 39@, 40@, 0, 4.0)
 
 :DRIV6_3125
@@ -444,12 +463,14 @@ goto_if_false @DRIV6_3279
 if 
   Car.Locate3D(34@, 0, -946.91, -2844.84, 67.36, 6.0, 6.0, 3.0)
 goto_if_false @DRIV6_3279
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_5926
 $d6_player_reached_sixth_creation_pt = 1
 265@ = Blip.AddForCoord(38@, 39@, 40@)
 Blip.ChangeColor(265@, BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(38@, 39@, 40@, 4.0, 4.0, 4.0)
 41@ = Checkpoint.Create(38@, 39@, 40@, 0.0, 0.0, 0.0, 2, 4.0)
 
 :DRIV6_3279
@@ -648,6 +669,7 @@ if
   Char.LocateInCar3D($scplayer, 38@, 39@, 40@, 6.0, 6.0, 3.0, True)
 goto_if_false @DRIV6_4435
 Player.SetControl($player1, False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(265@)
 Checkpoint.Delete(41@)
 gosub @DRIV6_10195
@@ -1971,9 +1993,13 @@ Streaming.MarkModelAsNoLongerNeeded(122)
 Streaming.MarkModelAsNoLongerNeeded(353)
 Streaming.MarkModelAsNoLongerNeeded(330)
 Streaming.RemoveAnimation("CAR_CHAT")
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(262@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(263@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(264@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(265@)
 gosub @DRIV6_9452
 Checkpoint.Delete(41@)
@@ -1985,6 +2011,8 @@ CarGenerator.Switch($5282, 101)
 $timer_mobile_start = Clock.GetGameTimer()
 World.SetCarDensityMultiplier(1.0)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

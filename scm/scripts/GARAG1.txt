@@ -3,6 +3,7 @@
 
 :GARAG1
 script_name 'GARAG1'
+Coop.EnableSyncingThisScript()
 gosub @GARAG1_47
 if 
   has_deatharrest_been_executed 
@@ -377,6 +378,7 @@ goto @GARAG1_3297
 34@ = Car.Create(585, -2030.628, 170.7956, 27.8359)
 Car.SetHealth(34@, 3000)
 Char.SetCoordinates($scplayer, -2031.0, 162.0, 27.83)
+Coop.TeleportAllNetworkPlayersToHost()
 Car.SetHeading(34@, 270.0)
 Streaming.LoadSpecialCharacter('TRUTH', 2)
 
@@ -622,6 +624,7 @@ if
 goto_if_false @GARAG1_5345
 127@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(127@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GAR1_22', 5000, 1)
 
 :GARAG1_4928
@@ -690,8 +693,10 @@ return
 goto @GARAG1_4928
 
 :GARAG1_5292
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(127@)
 122@(134@,5i) = Blip.AddForCoord(54@(134@,5f), 59@(134@,5f), 64@(134@,5f))
+Coop.UpdateCheckpointForAllNetworkPlayers(54@(134@,5f), 59@(134@,5f), 64@(134@,5f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(122@(134@,5i), 1)
 goto @GARAG1_5377
 
@@ -800,6 +805,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_6108
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_6108
 Car.SetCoordinates(34@, 54@(134@,5f), 59@(134@,5f), 64@(134@,5f))
@@ -1160,6 +1166,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_8261
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_8261
 Camera.SetFixedPosition(-2581.94, 580.42, 17.8189, 0.0, 0.0, 0.0)
@@ -1407,6 +1414,7 @@ goto @GARAG1_9857
 
 :GARAG1_9883
 122@(134@,5i) = Blip.AddForCoord(54@(134@,5f), 59@(134@,5f), 64@(134@,5f))
+Coop.UpdateCheckpointForAllNetworkPlayers(54@(134@,5f), 59@(134@,5f), 64@(134@,5f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(122@(134@,5i), 1)
 if 
   110@ == 14
@@ -1477,6 +1485,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_10478
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_10478
 Camera.SetFixedPosition(-2235.815, 541.4094, 35.7451, 0.0, 0.0, 0.0)
@@ -1974,6 +1983,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_13848
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_13848
 40@ = Car.GetHeading(34@)
@@ -2173,6 +2183,7 @@ return
 
 :GARAG1_15129
 122@(134@,5i) = Blip.AddForCoord(54@(134@,5f), 59@(134@,5f), 64@(134@,5f))
+Coop.UpdateCheckpointForAllNetworkPlayers(54@(134@,5f), 59@(134@,5f), 64@(134@,5f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(122@(134@,5i), 1)
 Streaming.RequestAnimation("CRIB")
 Streaming.RequestModel(465)
@@ -2276,6 +2287,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_15853
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_15853
 40@ = Car.GetHeading(34@)
@@ -2508,6 +2520,7 @@ return
 
 :GARAG1_17180
 122@(134@,5i) = Blip.AddForCoord(69@, 70@, 71@)
+Coop.UpdateCheckpointForAllNetworkPlayers(69@, 70@, 71@, 4.0, 4.0, 4.0)
 Streaming.RequestModel(588)
 
 :GARAG1_17203
@@ -2543,6 +2556,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_17447
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_17447
 Task.CarDriveToCoord($scplayer, 34@, -2039.97, 179.98, 28.08, 20.0, DriveMode.Straightline, 1, DrivingMode.PloughThrough)
@@ -2657,6 +2671,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @GARAG1_18101
 Char.WarpFromCarToCoord($scplayer, -2028.0, 177.0, 28.2)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_18101
 Streaming.RemoveAnimation("SMOKING")
@@ -2685,6 +2700,7 @@ goto @GARAG1_18203
 
 :GARAG1_18227
 Char.SetCoordinates($scplayer, -2028.0, 177.0, 28.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 267.0)
 Char.Delete(93@)
 Char.Delete(94@)
@@ -3009,6 +3025,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_20469
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GARAG1_20469
 if 
@@ -3151,11 +3168,13 @@ goto_if_false @GARAG1_21869
 if 
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @GARAG1_21869
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@(134@,5i))
 Blip.Remove(128@)
 Blip.Remove(129@)
 127@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(127@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.LoadMissionAudio(41402, 1)
 
@@ -3235,6 +3254,7 @@ goto @GARAG1_21434
 
 :GARAG1_21680
 112@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(127@)
 if or
   101@ == 1
@@ -3242,6 +3262,7 @@ if or
   103@ == 1
 goto_if_false @GARAG1_21765
 122@(134@,5i) = Blip.AddForCoord(54@(134@,5f), 59@(134@,5f), 64@(134@,5f))
+Coop.UpdateCheckpointForAllNetworkPlayers(54@(134@,5f), 59@(134@,5f), 64@(134@,5f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(122@(134@,5i), 1)
 
 :GARAG1_21765
@@ -3261,6 +3282,7 @@ if
   107@ == 1
 goto_if_false @GARAG1_21869
 122@(134@,5i) = Blip.AddForCoord(69@, 70@, 71@)
+Coop.UpdateCheckpointForAllNetworkPlayers(69@, 70@, 71@, 4.0, 4.0, 4.0)
 
 :GARAG1_21869
 goto @GARAG1_21936
@@ -3292,6 +3314,7 @@ return
 
 :GARAG1_22003
 119@ = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@(134@,5i))
 118@ = 0
 120@ = 0
@@ -3759,6 +3782,7 @@ Text.ClearHelp
 if 
   5 > 134@
 goto_if_false @GARAG1_24613
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@(134@,5i))
 134@ += 1
 goto @GARAG1_24572
@@ -3770,6 +3794,7 @@ Streaming.RemoveAnimation("CRIB")
 Streaming.RemoveAnimation("GANGS")
 Streaming.RemoveAnimation("CAR_CHAT")
 Streaming.RemoveAnimation("SMOKING")
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(127@)
 Blip.Remove(128@)
 Blip.Remove(129@)
@@ -3839,6 +3864,8 @@ $flag_is_zero_on_bike = 0
 118@ = 0
 Particle.Stop(350@)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

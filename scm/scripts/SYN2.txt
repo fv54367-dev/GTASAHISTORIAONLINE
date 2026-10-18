@@ -3,6 +3,7 @@
 
 :SYN2
 script_name 'SYN2'
+Coop.EnableSyncingThisScript()
 gosub @SYN2_47
 if 
   has_deatharrest_been_executed 
@@ -432,6 +433,7 @@ goto @SYN2_3046
 :SYN2_3070
 Streaming.SetAreaVisible(0)
 Char.SetCoordinates($scplayer, -2031.254, 161.408, 28.0391)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -551,6 +553,7 @@ World.ClearArea(1, -2623.359, 1410.786, 6.1629, 20.0)
 58@ = Char.Create(4, 290, -2623.359, 1410.786, 6.1629)
 Char.SetHeading(58@, 192.3576)
 Char.SetCoordinates($scplayer, -2622.546, 1410.95, 6.1702)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 199.6292)
 Car.CustomPlateForNextCar(575, "HO_2_HO_")
 59@ = Car.Create(575, -2625.449, 1401.681, 6.0877)
@@ -568,6 +571,7 @@ Streaming.MarkModelAsNoLongerNeeded(64)
 Car.SetCanBurstTires(59@, False)
 61@ = Blip.AddForCar(59@)
 Blip.SetAsFriendly(61@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(59@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Camera.SetNearClip(0.1)
 Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(-2622.918, 1410.891, 7.0207, 0.0, 0.0, 0.0)
@@ -637,6 +641,7 @@ Char.SetHeading(58@, 248.4552)
 
 :SYN2_4239
 Char.SetCoordinates($scplayer, -2622.974, 1402.177, 6.1322)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 86.0103)
 if 
   not Char.IsDead(58@)
@@ -761,6 +766,7 @@ Streaming.RemoveAnimation("GANGS")
 Streaming.UnloadSpecialCharacter(1)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2622.974, 1402.177, 6.1322)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 86.0103)
 Hud.SwitchWidescreen(False)
 Camera.SetBehindPlayer
@@ -805,8 +811,10 @@ goto_if_false @SYN2_5684
 if 
   Char.IsInCar($scplayer, 59@)
 goto_if_false @SYN2_5684
+Coop.RemoveCarBlipForAllNetworkPlayers(59@)
 Blip.Remove(61@)
 60@ = Blip.AddForCoord(-1929.954, 724.0631, 44.3047)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1929.954, 724.0631, 44.3047, 4.0, 4.0, 4.0)
 Text.PrintNow('SYN2_01', 7000, 1)
 Streaming.RequestModel(352)
 
@@ -842,6 +850,7 @@ goto_if_false @SYN2_5790
 if 
   Blip.DoesExist(60@)
 goto_if_false @SYN2_5783
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 
 :SYN2_5783
@@ -853,6 +862,7 @@ if
 goto_if_false @SYN2_5833
 60@ = Blip.AddForCoord(-1929.954, 724.0631, 44.3047)
 Blip.ChangeColor(60@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1929.954, 724.0631, 44.3047, 4.0, 4.0, 4.0)
 
 :SYN2_5833
 if 
@@ -876,6 +886,7 @@ goto_if_false @SYN2_6008
 $car = Char.StoreCarIsInNoSave($scplayer)
 Task.CarTempAction($scplayer, $car, TempAction.HandbrakeStraight, 2000000)
 Player.SetControl($player1, False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 35@ += 1
 
@@ -1233,7 +1244,9 @@ if
   35@ == 99
 goto_if_false @SYN2_8605
 gosub @SYN2_31023
+Coop.RemoveCarBlipForAllNetworkPlayers(59@)
 Blip.Remove(61@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 Char.Delete(67@)
 World.SetCarDensityMultiplier(1.0)
@@ -1251,6 +1264,7 @@ goto_if_false @SYN2_9192
 $girl2_timer = 120000
 60@ = Blip.AddForCoord(-2427.918, -133.4192, 34.3525)
 Blip.ChangeColor(60@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2427.918, -133.4192, 34.3525, 4.0, 4.0, 4.0)
 Text.PrintNow('SYN2_06', 10000, 1)
 Hud.DisplayTimer($girl2_timer, TimerDirection.Down)
 Streaming.RequestModel(237)
@@ -1512,12 +1526,14 @@ set_var_int_to_constant $audio_sound_file = 39058
 start_new_script @AUDIOL 68@ 0 1 1 0 
 
 :SYN2_10625
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 if 
   not Char.IsDead(71@)
 goto_if_false @SYN2_10675
 Char.GiveWeapon(71@, WeaponType.Pistol, 9999)
 64@ = Blip.AddForChar(71@)
+Coop.UpdateCharBlipForAllNetworkPlayers(71@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Task.LookAtChar(71@, $scplayer, 3000)
 
 :SYN2_10675
@@ -1791,6 +1807,7 @@ if
   35@ == 6
 goto_if_false @SYN2_12744
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(64@)
 if 
   TIMERA > 1000
@@ -2035,6 +2052,7 @@ if
 goto_if_false @SYN2_14007
 60@ = Blip.AddForCoord(-1911.919, -629.912, 23.6093)
 Blip.ChangeColor(60@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1911.919, -629.912, 23.6093, 4.0, 4.0, 4.0)
 Text.PrintNow('SYN2_14', 10000, 1)
 88@ = 0
 35@ += 1
@@ -2163,18 +2181,21 @@ Char.SetCoordinates($scplayer, -1904.041, -602.5592, 23.6067)
 if 
   Char.LocateAnyMeans3D($scplayer, 0, -1911.919, -629.912, 23.6093, 40.0, 40.0, 5.0)
 goto_if_false @SYN2_15088
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 Text.PrintNow('SYN2_15', 10000, 1)
 if 
   not Char.IsDead(75@)
 goto_if_false @SYN2_15057
 62@ = Blip.AddForChar(75@)
+Coop.UpdateCharBlipForAllNetworkPlayers(75@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN2_15057
 if 
   not Char.IsDead(76@)
 goto_if_false @SYN2_15081
 63@ = Blip.AddForChar(76@)
+Coop.UpdateCharBlipForAllNetworkPlayers(76@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN2_15081
 35@ += 1
@@ -2189,6 +2210,7 @@ goto_if_false @SYN2_15143
 if 
   Blip.DoesExist(62@)
 goto_if_false @SYN2_15143
+Coop.RemoveCharBlipForAllNetworkPlayers(75@)
 Blip.Remove(62@)
 
 :SYN2_15143
@@ -2198,6 +2220,7 @@ goto_if_false @SYN2_15180
 if 
   Blip.DoesExist(63@)
 goto_if_false @SYN2_15180
+Coop.RemoveCharBlipForAllNetworkPlayers(76@)
 Blip.Remove(63@)
 
 :SYN2_15180
@@ -2580,6 +2603,7 @@ Streaming.MarkModelAsNoLongerNeeded(245)
 Streaming.MarkModelAsNoLongerNeeded(346)
 Streaming.RemoveAnimation("CRACK")
 Streaming.RemoveAnimation("MISC")
+Coop.RemoveCarBlipForAllNetworkPlayers(59@)
 Blip.Remove(61@)
 35@ = 0
 34@ += 1
@@ -2670,6 +2694,7 @@ if
   Player.IsPlaying($player1)
 goto_if_false @SYN2_18044
 Char.WarpIntoCar($scplayer, 59@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SYN2_18044
 231@ = DecisionMakerChar.Load(DecisionMakerType.Empty)
@@ -2681,6 +2706,7 @@ Camera.DoFade(1, Fade.Out)
 :SYN2_18085
 60@ = Blip.AddForCoord(-1964.372, 724.4017, 44.2969)
 Blip.ChangeColor(60@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1964.372, 724.4017, 44.2969, 4.0, 4.0, 4.0)
 Text.PrintNow('SYN2_19', 10000, 1)
 35@ += 1
 
@@ -2715,6 +2741,7 @@ wait 0
 goto @SYN2_18284
 
 :SYN2_18308
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 start_new_script @CLEANAU 
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
@@ -2725,6 +2752,7 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 goto @SYN2_18364
 
 :SYN2_18343
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 Text.Print('SYN_M_1', 7000, 1)
 
@@ -2740,6 +2768,7 @@ if
 goto_if_false @SYN2_18460
 60@ = Blip.AddForCoord(-1964.372, 724.4017, 44.2969)
 Blip.ChangeColor(60@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1964.372, 724.4017, 44.2969, 4.0, 4.0, 4.0)
 Text.ClearThisPrint('SYN_M_1')
 Text.Print('SYN2_19', 7000, 1)
 
@@ -3331,6 +3360,7 @@ if
   not Char.IsDead(246@)
 goto_if_false @SYN2_22700
 249@ = Blip.AddForChar(246@)
+Coop.UpdateCharBlipForAllNetworkPlayers(246@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetGetOutUpsideDownCar(246@, False)
 
 :SYN2_22700
@@ -3350,12 +3380,14 @@ if
   not Char.IsDead(259@)
 goto_if_false @SYN2_22770
 263@ = Blip.AddForChar(259@)
+Coop.UpdateCharBlipForAllNetworkPlayers(259@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN2_22770
 if 
   not Char.IsDead(248@)
 goto_if_false @SYN2_22794
 264@ = Blip.AddForChar(248@)
+Coop.UpdateCharBlipForAllNetworkPlayers(248@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN2_22794
 250@ = 0
@@ -4026,6 +4058,7 @@ goto_if_false @SYN2_27001
 if 
   Blip.DoesExist(249@)
 goto_if_false @SYN2_26994
+Coop.RemoveCharBlipForAllNetworkPlayers(246@)
 Blip.Remove(249@)
 
 :SYN2_26994
@@ -4038,6 +4071,7 @@ goto_if_false @SYN2_27045
 if 
   Blip.DoesExist(263@)
 goto_if_false @SYN2_27038
+Coop.RemoveCharBlipForAllNetworkPlayers(259@)
 Blip.Remove(263@)
 
 :SYN2_27038
@@ -4050,6 +4084,7 @@ goto_if_false @SYN2_27089
 if 
   Blip.DoesExist(264@)
 goto_if_false @SYN2_27082
+Coop.RemoveCharBlipForAllNetworkPlayers(248@)
 Blip.Remove(264@)
 
 :SYN2_27082
@@ -4412,6 +4447,7 @@ if
 goto_if_false @SYN2_28994
 61@ = Blip.AddForCar(59@)
 Blip.SetAsFriendly(61@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(59@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :SYN2_28994
 goto @SYN2_29022
@@ -4420,6 +4456,7 @@ goto @SYN2_29022
 if 
   Blip.DoesExist(61@)
 goto_if_false @SYN2_29022
+Coop.RemoveCarBlipForAllNetworkPlayers(59@)
 Blip.Remove(61@)
 
 :SYN2_29022
@@ -4636,13 +4673,16 @@ goto_if_false @SYN2_31159
 Char.DetachFromCar($scplayer)
 Char.ClearTasksImmediately($scplayer)
 Char.WarpIntoCar($scplayer, 59@)
+Coop.TeleportAllNetworkPlayersToHost()
 Object.Delete(85@)
 
 :SYN2_31159
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Hud.SwitchWidescreen(False)
+Coop.RemoveCharBlipForAllNetworkPlayers(259@)
 Blip.Remove(263@)
+Coop.RemoveCharBlipForAllNetworkPlayers(248@)
 Blip.Remove(264@)
 280@ = 0
 return 
@@ -4734,11 +4774,17 @@ Streaming.MarkModelAsNoLongerNeeded(346)
 Streaming.MarkModelAsNoLongerNeeded(353)
 Streaming.MarkModelAsNoLongerNeeded(330)
 Streaming.RemoveAnimation("CAR_CHAT")
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
+Coop.RemoveCarBlipForAllNetworkPlayers(59@)
 Blip.Remove(61@)
+Coop.RemoveCharBlipForAllNetworkPlayers(75@)
 Blip.Remove(62@)
+Coop.RemoveCharBlipForAllNetworkPlayers(76@)
 Blip.Remove(63@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(64@)
+Coop.RemoveCharBlipForAllNetworkPlayers(246@)
 Blip.Remove(249@)
 DecisionMaker.Remove(232@)
 DecisionMaker.Remove(231@)
@@ -4752,6 +4798,8 @@ CarGenerator.DontSuppressCarModel(575)
 CarGenerator.DontSuppressCarModel(545)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

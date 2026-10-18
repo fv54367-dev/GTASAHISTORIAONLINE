@@ -3,6 +3,7 @@
 
 :WUZI1
 script_name 'WUZI1'
+Coop.EnableSyncingThisScript()
 gosub @WUZI1_47
 if 
   has_deatharrest_been_executed 
@@ -33,8 +34,11 @@ goto_if_false @WUZI1_231
 104@ = Car.Create(419, 0.0, 0.0, 0.0)
 157@ = Group.Create(2)
 107@ = Blip.AddForChar(35@)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 109@ = Blip.AddForChar(35@)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 108@ = Blip.AddForChar(35@)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :WUZI1_231
 wait 0
@@ -168,9 +172,11 @@ if
   not Char.IsGroupMember(35@, $Players_Group)
 goto_if_false @WUZI1_1029
 72@ = 0
+Coop.RemoveCharBlipForAllNetworkPlayers(35@)
 Blip.Remove(108@)
 108@ = Blip.AddForChar(35@)
 Blip.SetAsFriendly(108@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Blip.ChangeDisplay(107@, BlipDisplay.Neither)
 Text.ClearPrints
 Text.Print('WZ1_41', 4000, 1)
@@ -195,6 +201,7 @@ goto_if_false @WUZI1_1165
 Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember(35@, $Players_Group)
 Char.ListenToPlayerGroupCommands(35@, False)
+Coop.RemoveCharBlipForAllNetworkPlayers(35@)
 Blip.Remove(108@)
 Blip.ChangeDisplay(107@, BlipDisplay.Both)
 72@ = 1
@@ -323,10 +330,12 @@ Char.SetMaxHealth(35@, 250)
 Char.SetSuffersCriticalHits(35@, False)
 Streaming.UnloadSpecialCharacter(1)
 107@ = Blip.AddForCoord(-2244.995, 642.8972, 48.4077)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2244.995, 642.8972, 48.4077, 4.0, 4.0, 4.0)
 if 
   not Char.IsDead($scplayer)
 goto_if_false @WUZI1_2203
 Char.SetCoordinates($scplayer, -2155.266, 645.0895, 51.3516)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 
 :WUZI1_2203
@@ -626,6 +635,7 @@ Sequence.Clear(132@)
 
 :WUZI1_3728
 636@ = 6
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(107@)
 43@ = 7
 73@ = 0
@@ -1051,6 +1061,7 @@ if
 goto_if_false @WUZI1_6856
 108@ = Blip.AddForChar(35@)
 Blip.SetAsFriendly(108@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 78@ = 1
 
 :WUZI1_6856
@@ -1067,6 +1078,7 @@ goto_if_false @WUZI1_7074
 set_lvar_int_to_lvar_int 266@ = TIMERA
 266@ += 1500
 Char.RemoveFromGroup(35@)
+Coop.RemoveCharBlipForAllNetworkPlayers(35@)
 Blip.Remove(108@)
 130@ = 0
 
@@ -1207,6 +1219,7 @@ Char.ClearTasksImmediately($scplayer)
 Char.ClearTasksImmediately(35@)
 Char.SetCoordinates(35@, -2176.33, 654.2678, 48.4453)
 Char.SetCoordinates($scplayer, -2175.33, 653.2678, 48.4453)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 280.0)
 Char.SetHeading(35@, 270.0)
 Task.GoStraightToCoord($scplayer, -2173.952, 657.6135, 49.8762, MoveState.Walk, -2)
@@ -1323,6 +1336,7 @@ goto_if_false @WUZI1_9081
 Char.ClearTasksImmediately($scplayer)
 Char.ClearTasksImmediately(35@)
 Char.SetCoordinates($scplayer, -2177.034, 690.892, 52.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCoordinates(35@, -2177.995, 690.775, 52.9)
 Char.SetHeading(35@, 0.0)
 Char.SetHeading($scplayer, 0.0)
@@ -1367,6 +1381,7 @@ goto_if_false @WUZI1_9528
 Camera.SetFixedPosition(-2178.133, 693.2726, 54.0799, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-2178.13, 694.2693, 54.0, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, -2177.034, 694.913, 52.87)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCoordinates(35@, -2177.994, 696.476, 52.87)
 Char.SetHeading(35@, 0.0)
 Char.ClearTasksImmediately($scplayer)
@@ -1810,9 +1825,13 @@ Char.Delete(135@)
 Char.Delete(136@)
 Char.Delete(137@)
 111@ = Blip.AddForChar(138@)
+Coop.UpdateCharBlipForAllNetworkPlayers(138@, false, BlipDisplay.Both, BlipColor.Red, 3)
 112@ = Blip.AddForChar(139@)
+Coop.UpdateCharBlipForAllNetworkPlayers(139@, false, BlipDisplay.Both, BlipColor.Red, 3)
 113@ = Blip.AddForChar(140@)
+Coop.UpdateCharBlipForAllNetworkPlayers(140@, false, BlipDisplay.Both, BlipColor.Red, 3)
 114@ = Blip.AddForChar(141@)
+Coop.UpdateCharBlipForAllNetworkPlayers(141@, false, BlipDisplay.Both, BlipColor.Red, 3)
 134@ = Char.Create(4, 117, -2177.946, 670.3361, 50.8814)
 135@ = Char.Create(4, 118, -2182.442, 704.3199, 52.8984)
 136@ = Char.Create(4, 117, -2176.552, 702.9572, 52.8984)
@@ -1880,6 +1899,7 @@ goto_if_false @WUZI1_13014
 Char.ClearTasksImmediately(35@)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2178.972, 704.3181, 52.8971)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCoordinates(35@, -2180.423, 703.6827, 52.8971)
 Char.SetHeading($scplayer, 190.0)
 Char.SetHeading(35@, 196.0)
@@ -1894,6 +1914,7 @@ if
 goto_if_false @WUZI1_13080
 108@ = Blip.AddForChar(35@)
 Blip.SetAsFriendly(108@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember(35@, $Players_Group)
 
@@ -2088,6 +2109,7 @@ Task.GoStraightToCoord(35@, -2179.958, 641.7931, 48.4453, MoveState.Walk, -2)
 
 :WUZI1_14577
 Char.SetCoordinates($scplayer, -2176.897, 650.9794, 48.4429)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.GoStraightToCoord($scplayer, -2180.958, 641.7931, 48.4453, MoveState.Walk, -2)
 42@ = 2
 set_lvar_int_to_lvar_int 41@ = TIMERA
@@ -2154,6 +2176,7 @@ goto_if_false @WUZI1_15113
 Camera.SetFixedPosition(-2220.552, 639.9709, 53.7095, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-2219.638, 639.5733, 53.7963, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, -2178.298, 648.3584, 48.4429)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 133.2868)
 if 
   not Char.IsDead(146@)
@@ -2297,15 +2320,21 @@ Char.GiveWeapon(151@, WeaponType.MicroUzi, 500)
 Char.SetHeading(151@, 270.0)
 Char.SetStayInSamePlace(151@, True)
 120@ = Blip.AddForChar(147@)
+Coop.UpdateCharBlipForAllNetworkPlayers(147@, false, BlipDisplay.Both, BlipColor.Red, 3)
 121@ = Blip.AddForChar(148@)
+Coop.UpdateCharBlipForAllNetworkPlayers(148@, false, BlipDisplay.Both, BlipColor.Red, 3)
 122@ = Blip.AddForChar(149@)
+Coop.UpdateCharBlipForAllNetworkPlayers(149@, false, BlipDisplay.Both, BlipColor.Red, 3)
 123@ = Blip.AddForChar(150@)
+Coop.UpdateCharBlipForAllNetworkPlayers(150@, false, BlipDisplay.Both, BlipColor.Red, 3)
 124@ = Blip.AddForChar(151@)
+Coop.UpdateCharBlipForAllNetworkPlayers(151@, false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   not Char.IsDead(146@)
 goto_if_false @WUZI1_16353
 Blip.Remove(119@)
 119@ = Blip.AddForChar(146@)
+Coop.UpdateCharBlipForAllNetworkPlayers(146@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :WUZI1_16353
 Char.SetDecisionMaker(147@, 34@)
@@ -2497,6 +2526,7 @@ if
   not Car.IsDead(104@)
 goto_if_false @WUZI1_17698
 Char.SetCoordinates($scplayer, -2212.38, 643.0919, 48.4466)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Task.EnterCarAsDriver($scplayer, 104@, -2)
 Car.SetProofs(104@, True, True, True, True, True)
@@ -2692,6 +2722,7 @@ Car.SetProofs(104@, False, False, False, False, False)
 71@ = 8
 38@ = 0
 637@ = 63
+Coop.RemoveCharBlipForAllNetworkPlayers(35@)
 Blip.Remove(108@)
 
 :WUZI1_18966
@@ -2722,6 +2753,7 @@ goto_if_false @WUZI1_19124
 Task.CarMission(138@, 105@, 104@, CarMission.RamPlayerFaraway, 20.0, DrivingMode.PloughThrough)
 Car.SetHealth(105@, 800)
 109@ = Blip.AddForChar(138@)
+Coop.UpdateCharBlipForAllNetworkPlayers(138@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :WUZI1_19124
 if and
@@ -2731,6 +2763,7 @@ goto_if_false @WUZI1_19181
 Task.CarMission(140@, 106@, 104@, CarMission.RamPlayerFaraway, 20.0, DrivingMode.PloughThrough)
 Car.SetHealth(106@, 800)
 110@ = Blip.AddForChar(140@)
+Coop.UpdateCharBlipForAllNetworkPlayers(140@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :WUZI1_19181
 if 
@@ -2775,6 +2808,7 @@ goto_if_false @WUZI1_19404
 637@ = 64
 
 :WUZI1_19404
+Coop.RemoveCharBlipForAllNetworkPlayers(138@)
 Blip.Remove(109@)
 81@ = 0
 
@@ -2792,6 +2826,7 @@ goto_if_false @WUZI1_19482
 637@ = 64
 
 :WUZI1_19482
+Coop.RemoveCharBlipForAllNetworkPlayers(140@)
 Blip.Remove(110@)
 82@ = 0
 
@@ -2809,8 +2844,10 @@ goto_if_false @WUZI1_19631
 637@ = 65
 638@ = 3
 38@ = 2
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(107@)
 107@ = Blip.AddForCoord(-2151.589, 639.5962, 51.218)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2151.589, 639.5962, 51.218, 4.0, 4.0, 4.0)
 73@ = 1
 72@ = 0
 
@@ -2987,9 +3024,13 @@ Char.SetAccuracy(143@, 85)
 Char.SetAccuracy(144@, 90)
 Char.SetAccuracy(145@, 85)
 115@ = Blip.AddForChar(142@)
+Coop.UpdateCharBlipForAllNetworkPlayers(142@, false, BlipDisplay.Both, BlipColor.Red, 3)
 116@ = Blip.AddForChar(143@)
+Coop.UpdateCharBlipForAllNetworkPlayers(143@, false, BlipDisplay.Both, BlipColor.Red, 3)
 117@ = Blip.AddForChar(144@)
+Coop.UpdateCharBlipForAllNetworkPlayers(144@, false, BlipDisplay.Both, BlipColor.Red, 3)
 118@ = Blip.AddForChar(145@)
+Coop.UpdateCharBlipForAllNetworkPlayers(145@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDropsWeaponsWhenDead(142@, False)
 Char.SetDropsWeaponsWhenDead(143@, False)
 Char.SetDropsWeaponsWhenDead(144@, False)
@@ -3227,9 +3268,13 @@ Char.SetDecisionMaker(153@, 34@)
 Char.SetDecisionMaker(154@, 34@)
 Char.SetDecisionMaker(155@, 34@)
 125@ = Blip.AddForChar(152@)
+Coop.UpdateCharBlipForAllNetworkPlayers(152@, false, BlipDisplay.Both, BlipColor.Red, 3)
 126@ = Blip.AddForChar(153@)
+Coop.UpdateCharBlipForAllNetworkPlayers(153@, false, BlipDisplay.Both, BlipColor.Red, 3)
 127@ = Blip.AddForChar(154@)
+Coop.UpdateCharBlipForAllNetworkPlayers(154@, false, BlipDisplay.Both, BlipColor.Red, 3)
 128@ = Blip.AddForChar(155@)
+Coop.UpdateCharBlipForAllNetworkPlayers(155@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetSenseRange(152@, 40.0)
 Char.SetSenseRange(153@, 40.0)
 Char.SetSenseRange(154@, 40.0)
@@ -4106,9 +4151,13 @@ goto_if_false @WUZI1_28425
 Char.RemoveElegantly(35@)
 
 :WUZI1_28425
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(107@)
+Coop.RemoveCharBlipForAllNetworkPlayers(35@)
 Blip.Remove(108@)
+Coop.RemoveCharBlipForAllNetworkPlayers(138@)
 Blip.Remove(109@)
+Coop.RemoveCharBlipForAllNetworkPlayers(140@)
 Blip.Remove(110@)
 World.SetPedDensityMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
@@ -4117,6 +4166,8 @@ ScriptFire.Remove(259@)
 DecisionMaker.Remove(34@)
 Game.SwitchEmergencyServices(True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 World.SetUsesCollisionOfClosestObjectOfType(-2175.213, 662.718, 50.8582, 10.5, #CT_GATEXR, True)
 World.SetUsesCollisionOfClosestObjectOfType(-2175.213, 662.718, 50.8582, 10.5, #CHINA_TOWN_GATEB, True)
 Mission.Finish

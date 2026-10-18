@@ -3,6 +3,7 @@
 
 :SYND4
 script_name 'SYND4'
+Coop.EnableSyncingThisScript()
 gosub @SYND4_47
 if 
   has_deatharrest_been_executed 
@@ -267,7 +268,9 @@ Char.SetDecisionMaker(50@, 47@)
 Char.PerformSequence(49@, 124@)
 Char.PerformSequence(50@, 125@)
 59@ = Blip.AddForCoord(-2623.937, 1410.79, 6.1152)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2623.937, 1410.79, 6.1152, 4.0, 4.0, 4.0)
 60@ = Blip.AddForCoord(-2636.385, 1402.485, 905.4609)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2636.385, 1402.485, 905.4609, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(60@, -2661.74, 1423.483, 100.0)
 Blip.ChangeDisplay(60@, BlipDisplay.Neither)
 if 
@@ -359,6 +362,7 @@ Player.SetControl($player1, False)
 :SYND4_2456
 Player.ApplyBrakesToCar($player1, True)
 Char.SetHeading($scplayer, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 gosub @SYND4_12755
 if and
@@ -521,6 +525,7 @@ goto @SYND4_3295
 :SYND4_3349
 gosub @SYND4_12786
 61@ = Blip.AddForCoord(-2661.924, 1424.278, 22.8906)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2661.924, 1424.278, 22.8906, 4.0, 4.0, 4.0)
 if 
   70@ == 1
 goto_if_false @SYND4_3410
@@ -594,6 +599,7 @@ Task.ChatWithChar(39@, 44@, True, 1)
 Task.ChatWithChar(44@, 39@, False, 1)
 43@ = Blip.AddForChar(39@)
 Blip.ChangeDisplay(43@, BlipDisplay.Neither)
+Coop.UpdateCharBlipForAllNetworkPlayers(39@, false, BlipDisplay.Both, BlipColor.Red, 3)
 79@ = Sequence.Open()
 Task.SitDown(-1, 200000)
 Task.LookAbout(-1, 2000)
@@ -671,6 +677,7 @@ goto_if_false @SYND4_4417
 $onmission = 1
 Stat.RegisterMissionGiven
 54@ = Blip.AddForCoord(-2655.075, 1431.789, 912.4016)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2655.075, 1431.789, 912.4016, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(54@, -2661.74, 1423.483, 100.0)
 Blip.ChangeDisplay(54@, BlipDisplay.Neither)
 Camera.SetBehindPlayer
@@ -748,11 +755,14 @@ World.SwitchEntryExit('PDOMES', False)
 if 
   Blip.DoesExist(59@)
 goto_if_false @SYND4_5006
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 
 :SYND4_5006
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
 45@ = Blip.AddForCoord(-2667.368, 1427.435, 905.4609)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2667.368, 1427.435, 905.4609, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(45@, -2661.74, 1423.483, 100.0)
 if 
   not Char.IsDead($scplayer)
@@ -869,6 +879,7 @@ Char.Delete(44@)
 if 
   Blip.DoesExist(43@)
 goto_if_false @SYND4_5663
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(43@)
 
 :SYND4_5663
@@ -933,6 +944,7 @@ Char.SetHeading(37@, 180.876)
 Char.PerformSequence(37@, 80@)
 43@ = Blip.AddForChar(39@)
 Blip.ChangeDisplay(43@, BlipDisplay.Neither)
+Coop.UpdateCharBlipForAllNetworkPlayers(39@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Streaming.UnloadSpecialCharacter(1)
 40@ = 0
 
@@ -1160,6 +1172,7 @@ goto_if_false @SYND4_7832
 if 
   Blip.DoesExist(60@)
 goto_if_false @SYND4_7825
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 
 :SYND4_7825
@@ -1238,6 +1251,7 @@ Task.KillCharOnFoot(-1, $scplayer)
 Sequence.Close(76@)
 Car.ChangeColor(64@, 4, 4)
 World.ClearArea(1, -2621.81, 1398.744, 6.086, 20.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 if 
   not Char.IsDead($scplayer)
@@ -1675,6 +1689,7 @@ goto_if_false @SYND4_11069
 if 
   Blip.DoesExist(43@)
 goto_if_false @SYND4_10965
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(43@)
 
 :SYND4_10965
@@ -1718,6 +1733,7 @@ Blip.Remove(69@)
 if 
   Blip.DoesExist(43@)
 goto_if_false @SYND4_11219
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(43@)
 
 :SYND4_11219
@@ -1887,18 +1903,21 @@ goto @SYND4_12004
 if 
   Blip.DoesExist(43@)
 goto_if_false @SYND4_12025
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(43@)
 
 :SYND4_12025
 if 
   Blip.DoesExist(45@)
 goto_if_false @SYND4_12046
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
 
 :SYND4_12046
 if 
   Blip.DoesExist(54@)
 goto_if_false @SYND4_12067
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 
 :SYND4_12067
@@ -1931,18 +1950,21 @@ Text.ClearPrints
 if 
   Blip.DoesExist(43@)
 goto_if_false @SYND4_12242
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(43@)
 
 :SYND4_12242
 if 
   Blip.DoesExist(45@)
 goto_if_false @SYND4_12263
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
 
 :SYND4_12263
 if 
   Blip.DoesExist(54@)
 goto_if_false @SYND4_12284
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 
 :SYND4_12284
@@ -1985,36 +2007,42 @@ Blip.Remove(69@)
 if 
   Blip.DoesExist(59@)
 goto_if_false @SYND4_12500
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 
 :SYND4_12500
 if 
   Blip.DoesExist(43@)
 goto_if_false @SYND4_12521
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(43@)
 
 :SYND4_12521
 if 
   Blip.DoesExist(45@)
 goto_if_false @SYND4_12542
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
 
 :SYND4_12542
 if 
   Blip.DoesExist(54@)
 goto_if_false @SYND4_12563
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 
 :SYND4_12563
 if 
   Blip.DoesExist(60@)
 goto_if_false @SYND4_12584
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 
 :SYND4_12584
 if 
   Blip.DoesExist(61@)
 goto_if_false @SYND4_12605
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
 
 :SYND4_12605
@@ -2049,6 +2077,8 @@ Player.ClearWantedLevel($player1)
 Streaming.RemoveAnimation("SWAT")
 Streaming.UnloadSpecialCharacter(1)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Weather.Release
 Mission.Finish
 return 

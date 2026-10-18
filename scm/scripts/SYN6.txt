@@ -3,6 +3,7 @@
 
 :SYN6
 script_name 'SYN6'
+Coop.EnableSyncingThisScript()
 gosub @SYN6_47
 if 
   has_deatharrest_been_executed 
@@ -183,6 +184,7 @@ Audio.LoadMissionAudio(20804, 3)
 TIMERA = 0
 Hud.SwitchWidescreen(True)
 Char.SetCoordinates($scplayer, -2030.25, 148.8279, 27.8359)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 350.0)
 Camera.SetFixedPosition(-2024.214, 147.8178, 28.9808, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-2025.159, 148.1366, 29.046, SwitchType.JumpCut)
@@ -449,6 +451,7 @@ goto_if_false @SYN6_2860
 Char.ClearTasks($scplayer)
 Char.HideWeaponForScriptedCutscene($scplayer, False)
 34@ = Blip.AddForCoord(-1680.377, 705.462, 30.2209)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1680.377, 705.462, 30.2209, 4.0, 4.0, 4.0)
 84@ = -13
 85@ = 0
 
@@ -512,6 +515,7 @@ if
 goto_if_false @SYN6_3244
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -530,6 +534,7 @@ if
 goto_if_false @SYN6_3343
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -548,6 +553,7 @@ if
 goto_if_false @SYN6_3442
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -566,6 +572,7 @@ if
 goto_if_false @SYN6_3541
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -584,6 +591,7 @@ if
 goto_if_false @SYN6_3640
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -602,6 +610,7 @@ if
 goto_if_false @SYN6_3739
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -620,6 +629,7 @@ if
 goto_if_false @SYN6_3838
 84@ = -13
 Char.ClearTasks($scplayer)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 62@ = Blip.AddForPickup(63@)
 Blip.ChangeColor(62@, BlipColor.Green)
@@ -753,6 +763,7 @@ if
   not Car.IsDead(149@)
 goto_if_false @SYN6_4550
 34@ = Blip.AddForCar(149@)
+Coop.UpdateCarBlipForAllNetworkPlayers(149@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Hud.DisplayCounterWithString($health_counter, CounterDisplay.Bar, 'SYN6_05')
 Car.UnpausePlayback(149@)
 
@@ -858,6 +869,7 @@ Object.SetCollision(56@, False)
 Car.SetHeading(149@, 90.0)
 Car.LockDoors(149@, CarLock.LockoutPlayerOnly)
 Car.SetCanBeTargeted(149@, True)
+Coop.RemoveCarBlipForAllNetworkPlayers(149@)
 Blip.Remove(34@)
 Car.SetOnlyDamagedByPlayer(149@, True)
 Car.SetHealth(149@, 1500)
@@ -918,6 +930,7 @@ if
   92@ == 0
 goto_if_false @SYN6_5870
 Char.SetCoordinates($scplayer, -1683.849, 692.0139, 27.586)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 304.0)
 goto @SYN6_5955
 
@@ -1541,6 +1554,7 @@ return
 :SYN6_9238
 $tlf_underway = 2
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
+Coop.RemoveCarBlipForAllNetworkPlayers(149@)
 Blip.Remove(34@)
 Blip.Remove(62@)
 if 
@@ -1562,6 +1576,8 @@ Streaming.MarkModelAsNoLongerNeeded(330)
 Streaming.MarkModelAsNoLongerNeeded(348)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

@@ -14,6 +14,7 @@ terminate_this_script
 $onmission = 1
 Stat.RegisterMissionGiven
 script_name 'ZERO2'
+Coop.EnableSyncingThisScript()
 Player.SetControl($player1, False)
 Text.LoadMissionText('ZERO2')
 Hud.DisplayCarNames(False)
@@ -180,6 +181,7 @@ Car.FreezePosition(35@, True)
 Car.OpenDoor(35@, CarDoor.LeftRearDoor)
 Car.OpenDoor(35@, CarDoor.RightRearDoor)
 Char.WarpIntoCar($scplayer, 35@)
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.RestoreJumpcut
 Camera.SetBehindPlayer
 if 
@@ -454,6 +456,7 @@ if
   not Char.IsDead(36@(129@,5i))
 goto_if_false @ZERO2_2748
 123@(129@,5i) = Blip.AddForChar(36@(129@,5i))
+Coop.UpdateCharBlipForAllNetworkPlayers(36@(129@,5i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :ZERO2_2748
 129@ += 1
@@ -693,10 +696,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_3916
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_3936
 
 :ZERO2_3916
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_3936
 Char.SetHeading($scplayer, 90.0)
@@ -771,10 +776,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_4266
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_4286
 
 :ZERO2_4266
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_4286
 Char.SetHeading($scplayer, 90.0)
@@ -831,6 +838,7 @@ goto @ZERO2_5037
 
 :ZERO2_4516
 111@(129@,5i) = 1
+Coop.RemoveCharBlipForAllNetworkPlayers(36@(129@,5i))
 Blip.Remove(123@(129@,5i))
 Car.MarkAsNoLongerNeeded(46@(129@,5i))
 if or
@@ -1000,10 +1008,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_5421
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_5441
 
 :ZERO2_5421
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_5441
 Char.SetHeading($scplayer, 90.0)
@@ -1233,10 +1243,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_6668
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_6688
 
 :ZERO2_6668
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_6688
 Char.SetHeading($scplayer, 90.0)
@@ -1326,6 +1338,7 @@ goto @ZERO2_2890
 116@ = 1
 108@ = 0
 128@ = Blip.AddForCoord(-2237.31, 140.08, 57.23)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2237.31, 140.08, 57.23, 4.0, 4.0, 4.0)
 Audio.LoadMissionAudio(44816, 1)
 
 :ZERO2_7076
@@ -1421,10 +1434,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_7665
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_7685
 
 :ZERO2_7665
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_7685
 Char.SetHeading($scplayer, 90.0)
@@ -1549,10 +1564,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_8284
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_8304
 
 :ZERO2_8284
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_8304
 Char.SetHeading($scplayer, 90.0)
@@ -1586,10 +1603,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_8455
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_8475
 
 :ZERO2_8455
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_8475
 Char.SetHeading($scplayer, 90.0)
@@ -1740,10 +1759,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_9165
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @ZERO2_9185
 
 :ZERO2_9165
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :ZERO2_9185
 Char.SetHeading($scplayer, 90.0)
@@ -1826,10 +1847,13 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @ZERO2_9494
 Char.WarpFromCarToCoord($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 
 :ZERO2_9494
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Game.SetPoliceIgnorePlayer($player1, False)
 if 
   not Car.IsDead(35@)

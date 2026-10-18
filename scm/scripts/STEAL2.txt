@@ -3,6 +3,7 @@
 
 :STEAL2
 script_name 'STEAL2'
+Coop.EnableSyncingThisScript()
 gosub @STEAL2_47
 if 
   has_deatharrest_been_executed 
@@ -103,6 +104,7 @@ Player.SetGroupToFollowAlways($player1, True)
 Streaming.LoadScene(-2032.4, 171.8, 27.8)
 World.ClearArea(1, -2032.4, 171.8, 27.8, 1.0)
 Char.SetCoordinates($scplayer, -2032.4, 171.8, 27.8)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 308.7)
 World.ClearArea(1, -2032.3, 161.9, 28.0, 1.0)
 $cesar = Char.Create(24, 290, -2032.3, 161.9, 28.0)
@@ -137,6 +139,7 @@ Car.FreezePosition(35@, True)
 $car = Car.AddMod(#NTO_B_S, 35@)
 Game.SwitchRandomTrains(False)
 98@ = Blip.AddForCoord(-1632.9, 1207.4, 6.1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1632.9, 1207.4, 6.1, 4.0, 4.0, 4.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Player.SetControl($player1, True)
@@ -262,6 +265,7 @@ Game.ShutAllCharsUp(True)
 World.SetPedDensityMultiplier(0.0)
 World.ClearArea(1, -1662.3, 1211.0, 13.4, 15.0)
 Car.LockDoors(35@, CarLock.Unlocked)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(98@)
 World.ClearArea(1, -1656.7, 1213.8, 12.7, 1.0)
 96@ = Char.Create(24, 147, -1656.7, 1213.8, 12.7)
@@ -340,6 +344,7 @@ goto_if_false @STEAL2_2684
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -1659.6, 1203.3, 11.4, 400.0)
 Char.SetCoordinates($scplayer, -1659.6, 1203.3, 11.4)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 96.8)
 Char.ClearTasksImmediately($cesar)
 World.ClearArea(1, -1659.8, 1205.0, 11.4, 1.0)
@@ -459,6 +464,7 @@ Char.ClearTasksImmediately($cesar)
 Char.WarpIntoCar($cesar, 34@)
 Char.ClearTasksImmediately($scplayer)
 Char.WarpIntoCar($scplayer, 35@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :STEAL2_3197
 if 
@@ -865,6 +871,7 @@ World.SetPedDensityMultiplier(0.5)
 Game.ShutAllCharsUp(False)
 98@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(98@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.MarkAsNoLongerNeeded(97@)
 Char.HideWeaponForScriptedCutscene($scplayer, False)
 Hud.SwitchWidescreen(False)
@@ -3318,8 +3325,10 @@ Sequence.Clear(171@)
 if 
   Char.IsInCar($scplayer, 35@)
 goto_if_false @STEAL2_23145
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(98@)
 98@ = Blip.AddForCoord(-2024.7, 179.4, 27.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2024.7, 179.4, 27.4, 4.0, 4.0, 4.0)
 
 :STEAL2_23145
 114@ = 0
@@ -3526,6 +3535,7 @@ if
   not Char.IsInCar($scplayer, 35@)
 goto_if_false @STEAL2_24337
 Char.WarpIntoCar($scplayer, 35@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :STEAL2_24337
 171@ = Sequence.Open()
@@ -3608,6 +3618,7 @@ Streaming.LoadScene(-2045.4, 173.1, 27.8)
 Streaming.LoadSceneInDirection(-2045.4, 173.1, 27.8, 309.5)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2027.2, 179.5, 27.8)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 277.5)
 Camera.DoFade(1, 500)
 Hud.SwitchWidescreen(False)
@@ -3950,10 +3961,13 @@ Streaming.MarkModelAsNoLongerNeeded(#DYN_DUMPSTER)
 Streaming.MarkModelAsNoLongerNeeded(#DYN_RAMP)
 CarGenerator.DontSuppressAnyCarModels
 Streaming.RemoveAnimation("PLAYIDLES")
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(98@)
 Streaming.UnloadSpecialCharacter(1)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -3991,9 +4005,11 @@ goto_if_false @STEAL2_26478
 if 
   not Char.IsGroupMember($cesar, $Players_Group)
 goto_if_false @STEAL2_26478
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(98@)
 98@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(98@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 104@ = 0
 
 :STEAL2_26478
@@ -4010,8 +4026,10 @@ Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember($cesar, $Players_Group)
 
 :STEAL2_26563
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(98@)
 98@ = Blip.AddForCoord(-1632.9, 1207.4, 6.1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1632.9, 1207.4, 6.1, 4.0, 4.0, 4.0)
 104@ = 1
 
 :STEAL2_26595
@@ -4025,17 +4043,20 @@ if
   Char.IsInCar($scplayer, 35@)
 goto_if_false @STEAL2_26749
 Text.ClearThisPrint('IN_VEH')
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(98@)
 if 
   99@ == 13
 goto_if_false @STEAL2_26711
 98@ = Blip.AddForCoord(-2024.7, 179.4, 27.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2024.7, 179.4, 27.4, 4.0, 4.0, 4.0)
 Text.Print('STE2_05', 4000, 1)
 goto @STEAL2_26742
 
 :STEAL2_26711
 98@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(98@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.Print('STE2_02', 7000, 1)
 
 :STEAL2_26742
@@ -4051,9 +4072,11 @@ goto_if_false @STEAL2_26851
 Text.ClearThisPrint('STE2_05')
 Text.ClearThisPrint('STE2_02')
 Text.Print('STE2_11', 7000, 1)
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(98@)
 98@ = Blip.AddForCar(35@)
 Blip.SetAsFriendly(98@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 105@ = 0
 
 :STEAL2_26851

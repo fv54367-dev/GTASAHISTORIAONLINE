@@ -3,6 +3,7 @@
 
 :DECON
 script_name 'DECON'
+Coop.EnableSyncingThisScript()
 gosub @DECON_47
 if 
   has_deatharrest_been_executed 
@@ -588,6 +589,7 @@ Player.SetControl($player1, False)
 Camera.SetFixedPosition(-2010.461, 171.3564, 41.8495, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-2011.302, 171.8702, 41.6786, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, -2030.987, 148.5787, 27.8359)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 359.4339)
 50@ = -2011.302
 50@ += 2010.461
@@ -1031,6 +1033,7 @@ if
   Char.IsInArea3D($scplayer, 0, -2066.839, 209.6444, 28.403, -2040.101, 262.7024, 34.9146)
 goto_if_false @DECON_6948
 Char.SetCoordinates($scplayer, -2090.044, 209.4996, 33.9509)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 250.813)
 
 :DECON_6948
@@ -1515,6 +1518,7 @@ Blip.ChangeColor(125@, BlipColor.Red)
 
 :DECON_9830
 124@ = Blip.AddForCoord(-2048.644, 250.1341, 35.54)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2048.644, 250.1341, 35.54, 4.0, 4.0, 4.0)
 Text.Print('GAR2_10', 7000, 1)
 TIMERA = 0
 63@ = 0
@@ -1650,6 +1654,7 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 Text.ClearPrints
 Text.PrintNow('GAR2_36', 7000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(124@)
 Blip.Remove(125@)
 35@ += 1
@@ -1690,10 +1695,12 @@ Blip.Remove(127@)
 if 
   Blip.DoesExist(124@)
 goto_if_false @DECON_11005
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(124@)
 
 :DECON_11005
 124@ = Blip.AddForCoord(-2049.707, 240.5694, 34.762)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2049.707, 240.5694, 34.762, 4.0, 4.0, 4.0)
 168@ = 1
 
 :DECON_11032
@@ -1776,6 +1783,7 @@ if and
   190.0 > $heading
   $heading > 170.0
 goto_if_false @DECON_11545
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(124@)
 35@ = 99
 goto @DECON_11561
@@ -1809,6 +1817,7 @@ return
 if 
   Blip.DoesExist(124@)
 goto_if_false @DECON_11665
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(124@)
 
 :DECON_11665
@@ -1820,6 +1829,7 @@ if
 goto_if_false @DECON_11728
 126@ = Blip.AddForCar(85@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(85@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GAR2_36', 7000, 1)
 
 :DECON_11728
@@ -1831,6 +1841,7 @@ if
 goto_if_false @DECON_11791
 127@ = Blip.AddForCar(89@)
 Blip.SetAsFriendly(127@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(89@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GAR2_36', 7000, 1)
 
 :DECON_11791
@@ -1849,6 +1860,7 @@ goto_if_false @DECON_11899
 if 
   not Car.IsOnScreen(85@)
 goto_if_false @DECON_11899
+Coop.RemoveCarBlipForAllNetworkPlayers(85@)
 Car.Delete(85@)
 Blip.Remove(126@)
 
@@ -1857,6 +1869,7 @@ goto @DECON_11916
 
 :DECON_11906
 Car.MarkAsNoLongerNeeded(85@)
+Coop.RemoveCarBlipForAllNetworkPlayers(85@)
 Blip.Remove(126@)
 
 :DECON_11916
@@ -1874,11 +1887,13 @@ Car.SetHeading(85@, 276.2221)
 if 
   Blip.DoesExist(126@)
 goto_if_false @DECON_12053
+Coop.RemoveCarBlipForAllNetworkPlayers(85@)
 Blip.Remove(126@)
 
 :DECON_12053
 126@ = Blip.AddForCar(85@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(85@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :DECON_12068
 if 
@@ -1893,6 +1908,7 @@ goto_if_false @DECON_12174
 if 
   not Car.IsOnScreen(89@)
 goto_if_false @DECON_12174
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Car.Delete(89@)
 Blip.Remove(127@)
 
@@ -1901,6 +1917,7 @@ goto @DECON_12191
 
 :DECON_12181
 Car.MarkAsNoLongerNeeded(89@)
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(127@)
 
 :DECON_12191
@@ -1918,11 +1935,13 @@ Car.SetHeading(89@, 179.5245)
 if 
   Blip.DoesExist(127@)
 goto_if_false @DECON_12328
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(127@)
 
 :DECON_12328
 127@ = Blip.AddForCar(89@)
 Blip.SetAsFriendly(127@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(89@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :DECON_12343
 return 
@@ -1985,6 +2004,7 @@ goto @DECON_12580
 
 :DECON_12652
 Char.SetCoordinates($scplayer, -2049.734, 241.7195, 70.7037)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 176.835)
 43@ = 0
 
@@ -2032,6 +2052,7 @@ goto @DECON_12809
 :DECON_12938
 World.ClearArea(1, -2049.734, 241.7195, 34.7037, 10.0)
 Char.SetCoordinates($scplayer, -2049.734, 241.7195, 34.7037)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 176.835)
 if 
   not Car.IsDead(90@)
@@ -3162,6 +3183,7 @@ goto_if_false @DECON_19885
 if 
   Car.IsDead(85@)
 goto_if_false @DECON_19885
+Coop.RemoveCarBlipForAllNetworkPlayers(85@)
 Blip.Remove(126@)
 
 :DECON_19885
@@ -3171,6 +3193,7 @@ goto_if_false @DECON_19922
 if 
   Car.IsDead(89@)
 goto_if_false @DECON_19922
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(127@)
 
 :DECON_19922
@@ -3283,6 +3306,7 @@ if
   Char.LocateAnyMeans3D($scplayer, 0, -2049.199, 250.3882, 32.9084, 2.454, 5.042, 2.3)
 goto_if_false @DECON_20962
 Char.SetCoordinates($scplayer, -2045.189, 241.7544, 34.9462)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 186.3532)
 
 :DECON_20962
@@ -3333,9 +3357,12 @@ Blip.Remove(120@)
 Blip.Remove(121@)
 Blip.Remove(122@)
 Blip.Remove(123@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(124@)
 Blip.Remove(125@)
+Coop.RemoveCarBlipForAllNetworkPlayers(85@)
 Blip.Remove(126@)
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(127@)
 Hud.ClearTimer($portacabin_timer)
 Game.SetWantedMultiplier(1.0)
@@ -3343,6 +3370,8 @@ World.SetPedDensityMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

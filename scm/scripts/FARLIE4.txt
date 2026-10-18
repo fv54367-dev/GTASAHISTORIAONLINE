@@ -3,6 +3,7 @@
 
 :FARLIE4
 script_name 'FARLIE4'
+Coop.EnableSyncingThisScript()
 gosub @FARLIE4_47
 if 
   has_deatharrest_been_executed 
@@ -67,6 +68,7 @@ if
 goto_if_false @FARLIE4_286
 Streaming.LoadScene(-2154.998, 645.5436, 51.3516)
 Char.SetCoordinates($scplayer, -2154.998, 645.5436, 51.3516)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 271.113)
 Camera.SetBehindPlayer
 
@@ -85,7 +87,9 @@ DecisionMakerChar.AddEventResponse(146@, 17, 704, 0.0, 0.0, 100.0, 0.0, True, Tr
 DecisionMakerChar.AddEventResponse(46@, 17, 704, 0.0, 0.0, 100.0, 0.0, True, True)
 37@ = Blip.AddForCoord(-1742.273, 1422.631, 6.1842)
 Blip.ChangeDisplay(37@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1742.273, 1422.631, 6.1842, 4.0, 4.0, 4.0)
 41@ = Blip.AddForCoord(-1409.9, -303.4, 4.5)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1409.9, -303.4, 4.5, 4.0, 4.0, 4.0)
 Garage.ChangeType('FDORSFE', GarageType.ForScriptToOpenAndClose)
 Streaming.RequestModel(352)
 
@@ -138,12 +142,14 @@ goto @FARLIE4_722
 
 :FARLIE4_754
 141@ = 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 34@ = Car.Create(410, -1425.512, -21.2813, 5.0078)
 Car.SetHeading(34@, 88.7848)
 Car.FreezePosition(34@, True)
 35@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(35@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetCanBurstTires(34@, False)
 Car.SetHealth(34@, 3000)
 Car.ChangeColor(34@, 3, 3)
@@ -571,6 +577,7 @@ goto_if_false @FARLIE4_4309
 World.ClearArea(1, -2258.519, 124.3485, 34.3125, 10.0)
 109@ = Car.Create(521, -2258.519, 124.3485, 34.3125)
 129@ = Blip.AddForCar(109@)
+Coop.UpdateCarBlipForAllNetworkPlayers(109@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetDrivingStyle(109@, DrivingMode.AvoidCars)
 Car.SetHeading(109@, 179.5562)
 119@ = Char.CreateInsideCar(PedType.Mission1, 121, 109@)
@@ -602,6 +609,7 @@ goto_if_false @FARLIE4_4648
 World.ClearArea(1, -1817.805, -552.1889, 15.0039, 10.0)
 110@ = Car.Create(521, -1817.805, -552.1889, 15.0039)
 130@ = Blip.AddForCar(110@)
+Coop.UpdateCarBlipForAllNetworkPlayers(110@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(110@, 174.0251)
 Car.SetDrivingStyle(110@, DrivingMode.AvoidCars)
 121@ = Char.CreateInsideCar(PedType.Mission1, 121, 110@)
@@ -638,6 +646,7 @@ goto_if_false @FARLIE4_4987
 World.ClearArea(1, -1818.385, -621.8912, 15.312, 10.0)
 111@ = Car.Create(521, -1818.385, -621.8912, 15.312)
 131@ = Blip.AddForCar(111@)
+Coop.UpdateCarBlipForAllNetworkPlayers(111@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(111@, 1.701)
 Car.SetDrivingStyle(111@, DrivingMode.AvoidCars)
 123@ = Char.CreateInsideCar(PedType.Mission1, 121, 111@)
@@ -674,6 +683,7 @@ goto_if_false @FARLIE4_5290
 World.ClearArea(1, -2211.62, 580.9911, 34.1691, 10.0)
 162@ = Car.Create(410, -2211.62, 580.9911, 34.1691)
 167@ = Blip.AddForCar(162@)
+Coop.UpdateCarBlipForAllNetworkPlayers(162@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(162@, 176.7102)
 Car.SetDrivingStyle(162@, DrivingMode.AvoidCars)
 147@ = Char.CreateInsideCar(PedType.Mission1, 121, 162@)
@@ -704,6 +714,7 @@ goto_if_false @FARLIE4_5586
 World.ClearArea(1, -1850.127, 1096.324, 44.2969, 10.0)
 163@ = Car.Create(475, -1850.127, 1096.324, 44.2969)
 168@ = Blip.AddForCar(163@)
+Coop.UpdateCarBlipForAllNetworkPlayers(163@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(163@, 81.5282)
 Car.SetDrivingStyle(163@, DrivingMode.AvoidCars)
 149@ = Char.CreateInsideCar(PedType.Mission1, 121, 163@)
@@ -733,6 +744,7 @@ goto_if_false @FARLIE4_5882
 World.ClearArea(1, -1740.369, 1404.461, 6.1875, 10.0)
 164@ = Car.Create(543, -1740.369, 1404.461, 6.1875)
 169@ = Blip.AddForCar(164@)
+Coop.UpdateCarBlipForAllNetworkPlayers(164@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(164@, 172.1585)
 Car.SetDrivingStyle(164@, DrivingMode.AvoidCars)
 151@ = Char.CreateInsideCar(PedType.Mission1, 121, 164@)
@@ -762,6 +774,7 @@ goto_if_false @FARLIE4_6185
 World.ClearArea(1, -1892.652, 745.0367, 44.2969, 10.0)
 165@ = Car.Create(475, -1892.652, 745.0367, 44.2969)
 170@ = Blip.AddForCar(165@)
+Coop.UpdateCarBlipForAllNetworkPlayers(165@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(165@, 167.9494)
 Car.SetDrivingStyle(165@, DrivingMode.AvoidCars)
 Car.SetMission(165@, CarMission.BlockPlayerClose)
@@ -829,6 +842,7 @@ Task.Die(119@)
 if 
   Blip.DoesExist(129@)
 goto_if_false @FARLIE4_6627
+Coop.RemoveCarBlipForAllNetworkPlayers(109@)
 Blip.Remove(129@)
 
 :FARLIE4_6627
@@ -838,6 +852,7 @@ goto @FARLIE4_6655
 if 
   Blip.DoesExist(129@)
 goto_if_false @FARLIE4_6655
+Coop.RemoveCarBlipForAllNetworkPlayers(109@)
 Blip.Remove(129@)
 
 :FARLIE4_6655
@@ -850,6 +865,7 @@ goto_if_false @FARLIE4_6708
 if 
   Blip.DoesExist(130@)
 goto_if_false @FARLIE4_6708
+Coop.RemoveCarBlipForAllNetworkPlayers(110@)
 Blip.Remove(130@)
 
 :FARLIE4_6708
@@ -859,6 +875,7 @@ goto @FARLIE4_6736
 if 
   Blip.DoesExist(130@)
 goto_if_false @FARLIE4_6736
+Coop.RemoveCarBlipForAllNetworkPlayers(110@)
 Blip.Remove(130@)
 
 :FARLIE4_6736
@@ -871,6 +888,7 @@ goto_if_false @FARLIE4_6789
 if 
   Blip.DoesExist(131@)
 goto_if_false @FARLIE4_6789
+Coop.RemoveCarBlipForAllNetworkPlayers(111@)
 Blip.Remove(131@)
 
 :FARLIE4_6789
@@ -880,6 +898,7 @@ goto @FARLIE4_6817
 if 
   Blip.DoesExist(131@)
 goto_if_false @FARLIE4_6817
+Coop.RemoveCarBlipForAllNetworkPlayers(111@)
 Blip.Remove(131@)
 
 :FARLIE4_6817
@@ -892,6 +911,7 @@ goto_if_false @FARLIE4_6870
 if 
   Blip.DoesExist(167@)
 goto_if_false @FARLIE4_6870
+Coop.RemoveCarBlipForAllNetworkPlayers(162@)
 Blip.Remove(167@)
 
 :FARLIE4_6870
@@ -901,6 +921,7 @@ goto @FARLIE4_6898
 if 
   Blip.DoesExist(167@)
 goto_if_false @FARLIE4_6898
+Coop.RemoveCarBlipForAllNetworkPlayers(162@)
 Blip.Remove(167@)
 
 :FARLIE4_6898
@@ -913,6 +934,7 @@ goto_if_false @FARLIE4_6951
 if 
   Blip.DoesExist(168@)
 goto_if_false @FARLIE4_6951
+Coop.RemoveCarBlipForAllNetworkPlayers(163@)
 Blip.Remove(168@)
 
 :FARLIE4_6951
@@ -922,6 +944,7 @@ goto @FARLIE4_6979
 if 
   Blip.DoesExist(168@)
 goto_if_false @FARLIE4_6979
+Coop.RemoveCarBlipForAllNetworkPlayers(163@)
 Blip.Remove(168@)
 
 :FARLIE4_6979
@@ -934,6 +957,7 @@ goto_if_false @FARLIE4_7032
 if 
   Blip.DoesExist(169@)
 goto_if_false @FARLIE4_7032
+Coop.RemoveCarBlipForAllNetworkPlayers(164@)
 Blip.Remove(169@)
 
 :FARLIE4_7032
@@ -943,6 +967,7 @@ goto @FARLIE4_7060
 if 
   Blip.DoesExist(169@)
 goto_if_false @FARLIE4_7060
+Coop.RemoveCarBlipForAllNetworkPlayers(164@)
 Blip.Remove(169@)
 
 :FARLIE4_7060
@@ -955,6 +980,7 @@ goto_if_false @FARLIE4_7113
 if 
   Blip.DoesExist(170@)
 goto_if_false @FARLIE4_7113
+Coop.RemoveCarBlipForAllNetworkPlayers(165@)
 Blip.Remove(170@)
 
 :FARLIE4_7113
@@ -964,6 +990,7 @@ goto @FARLIE4_7141
 if 
   Blip.DoesExist(170@)
 goto_if_false @FARLIE4_7141
+Coop.RemoveCarBlipForAllNetworkPlayers(165@)
 Blip.Remove(170@)
 
 :FARLIE4_7141
@@ -1084,6 +1111,7 @@ if
   not Char.IsDead($scplayer)
 goto_if_false @FARLIE4_7797
 Char.WarpFromCarToCoord($scplayer, -1741.706, 1425.384, 6.1842)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 179.2136)
 
 :FARLIE4_7797
@@ -1106,30 +1134,35 @@ goto @FARLIE4_7851
 if 
   Blip.DoesExist(37@)
 goto_if_false @FARLIE4_7872
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(37@)
 
 :FARLIE4_7872
 if 
   Blip.DoesExist(35@)
 goto_if_false @FARLIE4_7893
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 
 :FARLIE4_7893
 if 
   Blip.DoesExist(129@)
 goto_if_false @FARLIE4_7914
+Coop.RemoveCarBlipForAllNetworkPlayers(109@)
 Blip.Remove(129@)
 
 :FARLIE4_7914
 if 
   Blip.DoesExist(130@)
 goto_if_false @FARLIE4_7935
+Coop.RemoveCarBlipForAllNetworkPlayers(110@)
 Blip.Remove(130@)
 
 :FARLIE4_7935
 if 
   Blip.DoesExist(131@)
 goto_if_false @FARLIE4_7956
+Coop.RemoveCarBlipForAllNetworkPlayers(111@)
 Blip.Remove(131@)
 
 :FARLIE4_7956
@@ -1148,12 +1181,14 @@ $flag_wuzi_mission_counter += 1
 if 
   Blip.DoesExist(37@)
 goto_if_false @FARLIE4_8041
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(37@)
 
 :FARLIE4_8041
 if 
   Blip.DoesExist(35@)
 goto_if_false @FARLIE4_8062
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 
 :FARLIE4_8062
@@ -1167,18 +1202,21 @@ Player.ClearWantedLevel($player1)
 if 
   Blip.DoesExist(129@)
 goto_if_false @FARLIE4_8138
+Coop.RemoveCarBlipForAllNetworkPlayers(109@)
 Blip.Remove(129@)
 
 :FARLIE4_8138
 if 
   Blip.DoesExist(130@)
 goto_if_false @FARLIE4_8159
+Coop.RemoveCarBlipForAllNetworkPlayers(110@)
 Blip.Remove(130@)
 
 :FARLIE4_8159
 if 
   Blip.DoesExist(131@)
 goto_if_false @FARLIE4_8180
+Coop.RemoveCarBlipForAllNetworkPlayers(111@)
 Blip.Remove(131@)
 
 :FARLIE4_8180
@@ -1245,6 +1283,8 @@ return
 
 :FARLIE4_8352
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Hud.ClearCounter($f4_car_damage)
 Path.SwitchRoadsBackToOriginal(-1478.294, -65.4014, 0.0, -1395.423, 2.7054, 10.0)
 Streaming.MarkModelAsNoLongerNeeded(121)

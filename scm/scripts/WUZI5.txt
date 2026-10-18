@@ -3,6 +3,7 @@
 
 :WUZI5
 script_name 'WUZI5'
+Coop.EnableSyncingThisScript()
 gosub @WUZI5_47
 if 
   has_deatharrest_been_executed 
@@ -26,6 +27,7 @@ goto_if_false @WUZI5_302
 63@ = Pickup.CreateWithAmmo(342, 15, 6, -2412.4, 1547.9, 25.0)
 64@ = Pickup.Create(#HEALTH, 15, -2427.8, 1547.6, 22.1)
 81@(94@,9i) = Blip.AddForChar(36@(94@,17i))
+Coop.UpdateCharBlipForAllNetworkPlayers(36@(94@,17i), false, BlipDisplay.Both, BlipColor.Red, 3)
 53@ = Car.Create(473, -2430.7, 1563.6, 0.0)
 54@ = Car.Create(473, -2442.4, 1564.6, 0.0)
 55@ = Car.Create(473, -2426.9, 1570.6, 0.0)
@@ -129,6 +131,7 @@ Char.SetLoadCollisionFlag(35@, True)
 Char.SetDecisionMaker(35@, 158@)
 World.ClearArea(1, -2168.4, 639.0, 69.9, 1.0)
 Char.SetCoordinates($scplayer, -2168.4, 639.0, 69.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 189.4)
 Streaming.LoadScene(-2168.4, 639.0, 69.9)
 
@@ -471,6 +474,7 @@ Char.HideWeaponForScriptedCutscene($scplayer, True)
 Char.DetachFromCar($scplayer)
 World.ClearArea(1, -2351.7, 1487.4, 1.0, 1.0)
 Char.SetCoordinates($scplayer, -2351.7, 1487.4, 1.0)
+Coop.TeleportAllNetworkPlayersToHost()
 113@ = 4
 115@ = 2
 116@ = 5
@@ -567,6 +571,7 @@ Char.SetCurrentWeapon($scplayer, WeaponType.Knife)
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2351.7, 1487.4, 0.0, 1.0)
 Char.SetCoordinates($scplayer, -2351.7, 1487.4, -1.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 318.0)
 if 
   not Char.IsDead(36@)
@@ -621,6 +626,7 @@ Blip.Remove(87@)
 Blip.Remove(88@)
 Blip.Remove(89@)
 80@ = Blip.AddForCoord(-2329.1, 1528.7, 0.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2329.1, 1528.7, 0.0, 4.0, 4.0, 4.0)
 Char.Delete(58@)
 100@ = Char.GetHealth($scplayer)
 if 
@@ -731,6 +737,7 @@ goto @WUZI5_20666
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2323.2, 1530.2, 16.9, 1.0)
 Char.SetCoordinates($scplayer, -2323.2, 1530.2, 16.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 3.3)
 Char.ClearTasksImmediately($scplayer)
 if 
@@ -991,11 +998,14 @@ Object.Delete(71@)
 Streaming.MarkModelAsNoLongerNeeded(#KMB_CONTAINER_RED)
 World.ClearArea(1, -2323.1, 1531.7, 16.3, 1.0)
 Char.SetCoordinates($scplayer, -2323.1, 1531.7, 16.3)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 85.2)
 Text.ClearPrints
 Text.PrintNow('WUZ4_10', 7000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(80@)
 80@ = Blip.AddForCoord(-2437.6, 1541.5, 6.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2437.6, 1541.5, 6.4, 4.0, 4.0, 4.0)
 Car.MarkAsNoLongerNeeded(34@)
 Game.ShutAllCharsUp(False)
 Char.ShutUpForScriptedSpeech($scplayer, False)
@@ -1199,8 +1209,10 @@ Task.GoStraightToCoord(-1, -2372.5, 1551.0, 1.1, MoveState.Walk, -1)
 Sequence.Close(156@)
 Char.PerformSequence(45@, 156@)
 Sequence.Clear(156@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(80@)
 80@ = Blip.AddForChar(45@)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :WUZI5_8691
 World.ClearArea(1, -2370.3, 1551.9, 1.2, 30.0)
@@ -1217,6 +1229,7 @@ Char.HideWeaponForScriptedCutscene($scplayer, True)
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2435.6, 1551.1, 4.0, 1.0)
 Char.SetCoordinates($scplayer, -2435.6, 1551.1, 4.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 280.8)
 Camera.DoFade(1, 500)
 
@@ -1532,6 +1545,7 @@ Char.SetHeading(45@, 90.0)
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2435.6, 1551.1, 4.0, 1.0)
 Char.SetCoordinates($scplayer, -2435.6, 1551.1, 4.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 280.8)
 Game.ShutAllCharsUp(False)
 Char.HideWeaponForScriptedCutscene($scplayer, False)
@@ -1623,6 +1637,7 @@ Char.ExplodeHead(45@)
 
 :WUZI5_11209
 Char.SetCoordinates($scplayer, -2374.0, 1551.0, 2.0)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :WUZI5_11229
 if 
@@ -1743,6 +1758,7 @@ if
   Char.IsDead(45@)
 goto_if_false @WUZI5_12141
 Object.MakeTargetable(79@, True)
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(80@)
 80@ = Blip.AddForObject(79@)
 if 
@@ -1818,6 +1834,7 @@ gosub @WUZI5_24711
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2373.9, 1552.1, 1.1, 1.0)
 Char.SetCoordinates($scplayer, -2373.9, 1552.1, 1.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 267.0)
 Camera.SetFixedPosition(-2375.0, 1547.2, 2.0, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-2370.9, 1555.3, 2.7, SwitchType.JumpCut)
@@ -1850,6 +1867,7 @@ Char.SetShootRate(65@, 70)
 Blip.Remove(80@)
 80@ = Blip.AddForChar(65@)
 Blip.ChangeScale(80@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(65@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDecisionMaker(65@, 158@)
 Task.PlayAnimNonInterruptable(65@, "TAI_CHI_LOOP", "PARK", 4.0, True, False, False, False, -1)
 92@ = 1
@@ -1930,6 +1948,7 @@ Sequence.Clear(156@)
 :WUZI5_13504
 World.ClearArea(1, -2376.1, 1552.5, 1.1, 1.0)
 Char.SetCoordinates($scplayer, -2376.1, 1552.5, 1.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 264.4)
 Char.HideWeaponForScriptedCutscene($scplayer, True)
 Camera.SetFixedPosition(-2376.9, 1554.3, 2.0, 0.0, 0.0, 0.0)
@@ -2334,6 +2353,7 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 World.ClearArea(1, -2466.9, 1546.9, 22.7, 30.0)
 World.ClearArea(1, -2478.4, 1539.0, 29.5, 1.0)
 Char.SetCoordinates($scplayer, -2478.4, 1539.0, 29.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Player.SetControl($player1, False)
 Hud.SwitchWidescreen(True)
@@ -2432,6 +2452,7 @@ goto_if_false @WUZI5_17511
 gosub @WUZI5_26535
 World.ClearArea(1, 140@, 141@, 142@, 1.0)
 Char.SetCoordinates($scplayer, 140@, 141@, 142@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 315.0)
 if 
   not Char.IsDead(65@)
@@ -2545,6 +2566,7 @@ Char.ClearTasksImmediately(65@)
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2475.5, 1546.7, 32.2, 1.0)
 Char.SetCoordinates($scplayer, -2475.5, 1546.7, 32.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 315.0)
 
 :WUZI5_18102
@@ -2649,6 +2671,7 @@ goto @WUZI5_20666
 if 
   Char.IsDead(65@)
 goto_if_false @WUZI5_18718
+Coop.RemoveCharBlipForAllNetworkPlayers(65@)
 Blip.Remove(80@)
 
 :WUZI5_18718
@@ -2656,12 +2679,14 @@ if
   Char.IsDead(65@)
 goto_if_false @WUZI5_18809
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(65@)
 Blip.Remove(80@)
 if 
   not Char.IsDead(62@)
 goto_if_false @WUZI5_18772
 80@ = Blip.AddForChar(62@)
 Blip.SetAsFriendly(80@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :WUZI5_18772
 Text.PrintNow('WUZ4_11', 4000, 1)
@@ -2700,6 +2725,7 @@ goto_if_false @WUZI5_19000
 if 
   Char.LocateAnyMeansChar3D($scplayer, 62@, 4.0, 4.0, 4.0, False)
 goto_if_false @WUZI5_19000
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(80@)
 Player.SetControl($player1, False)
 91@ = 1
@@ -2767,6 +2793,7 @@ Char.WarpIntoCar(62@, 55@)
 
 :WUZI5_19451
 Char.WarpIntoCar($scplayer, 53@)
+Coop.TeleportAllNetworkPlayersToHost()
 113@ = 11
 115@ = 0
 gosub @WUZI5_26535
@@ -2829,8 +2856,10 @@ goto_if_false @WUZI5_19797
 if 
   Char.IsInWater($scplayer)
 goto_if_false @WUZI5_19797
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(80@)
 80@ = Blip.AddForCoord(-2329.1, 1528.7, 0.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2329.1, 1528.7, 0.0, 4.0, 4.0, 4.0)
 Text.ClearPrints
 Text.PrintNow('WUZ4_02', 7000, 1)
 103@ = 1
@@ -2876,6 +2905,7 @@ goto @WUZI5_20666
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(1, -2323.2, 1530.2, 16.9, 1.0)
 Char.SetCoordinates($scplayer, -2323.2, 1530.2, 16.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 3.3)
 Char.ClearTasksImmediately($scplayer)
 156@ = Sequence.Open()
@@ -2899,8 +2929,10 @@ if
 goto_if_false @WUZI5_20652
 World.ClearArea(1, -2323.6, 1531.9, 16.3, 1.0)
 Char.SetCoordinates($scplayer, -2323.6, 1531.9, 16.3)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 95.3)
 Object.Delete(71@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(80@)
 if 
   90@ == 3
@@ -2909,6 +2941,7 @@ if
   91@ == 0
 goto_if_false @WUZI5_20363
 80@ = Blip.AddForCoord(-2437.9, 1551.9, 16.3)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2437.9, 1551.9, 16.3, 4.0, 4.0, 4.0)
 Text.PrintNow('WUZ4_01', 7000, 1)
 
 :WUZI5_20363
@@ -2922,6 +2955,7 @@ if
   not Char.IsDead(45@)
 goto_if_false @WUZI5_20439
 80@ = Blip.AddForChar(45@)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Text.PrintNow('WUZ4_05', 4000, 1)
 
 :WUZI5_20439
@@ -2943,6 +2977,7 @@ if
 goto_if_false @WUZI5_20535
 80@ = Blip.AddForChar(65@)
 Blip.ChangeScale(80@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(65@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :WUZI5_20535
 Text.PrintNow('BRIDGE', 7000, 1)
@@ -2956,6 +2991,7 @@ if
 goto_if_false @WUZI5_20600
 80@ = Blip.AddForChar(62@)
 Blip.SetAsFriendly(80@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :WUZI5_20600
 Text.PrintNow('WUZ4_11', 4000, 1)
@@ -2998,6 +3034,7 @@ Camera.RestoreJumpcut
 
 :WUZI5_20771
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(80@)
 Blip.Remove(81@)
 Blip.Remove(82@)
@@ -3050,6 +3087,8 @@ Pickup.Remove(72@)
 Pickup.Remove(73@)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -3152,6 +3191,7 @@ goto_if_false @WUZI5_22128
 Char.GiveWeapon(36@(94@,17i), WeaponType.Tec9, 3000)
 81@(94@,9i) = Blip.AddForChar(36@(94@,17i))
 Blip.ChangeScale(81@(94@,9i), 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(36@(94@,17i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :WUZI5_22128
 94@ += 1
@@ -3519,6 +3559,7 @@ goto_if_false @WUZI5_24702
 if 
   Char.IsDead(36@(94@,17i))
 goto_if_false @WUZI5_24688
+Coop.RemoveCharBlipForAllNetworkPlayers(36@(94@,17i))
 Blip.Remove(81@(94@,9i))
 
 :WUZI5_24688

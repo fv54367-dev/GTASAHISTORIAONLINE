@@ -3,6 +3,7 @@
 
 :SCRASH3
 script_name 'SCRASH3'
+Coop.EnableSyncingThisScript()
 gosub @SCRASH3_47
 if 
   has_deatharrest_been_executed 
@@ -92,8 +93,11 @@ if
   65@ == 20
 goto_if_false @SCRASH3_581
 57@ = Blip.AddForCoord(-1748.402, 909.7514, 23.8906)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1748.402, 909.7514, 23.8906, 4.0, 4.0, 4.0)
 60@ = Blip.AddForCoord(-1748.402, 909.7514, 23.8906)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1748.402, 909.7514, 23.8906, 4.0, 4.0, 4.0)
 59@ = Blip.AddForCoord(-1748.402, 909.7514, 23.8906)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1748.402, 909.7514, 23.8906, 4.0, 4.0, 4.0)
 37@ = Char.Create(24, 189, 0.0, 0.0, 0.0)
 $valet[0] = Char.Create(4, 189, 0.0, 0.0, 0.0)
 $valet_pickup_car = Car.Create(415, 0.0, 0.0, 0.0)
@@ -102,6 +106,7 @@ $sc3_missioncar = Car.Create(415, 0.0, 0.0, 0.0)
 
 :SCRASH3_581
 57@ = Blip.AddForCoord(-1748.402, 909.7514, 23.8906)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1748.402, 909.7514, 23.8906, 4.0, 4.0, 4.0)
 wait 500
 Camera.DoFade(1, 1000)
 281@ = 0
@@ -377,6 +382,7 @@ Char.PerformSequence(93@, 86@)
 Sequence.Clear(86@)
 
 :SCRASH3_2240
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(-1763.482, 959.9526, 25.8866, 0.0, 0.0, 0.0)
@@ -455,6 +461,7 @@ if
   not Char.IsInAnyCar($scplayer)
 goto_if_false @SCRASH3_2722
 Char.SetCoordinates($scplayer, -1747.198, 909.9226, 23.8906)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 5.6727)
 goto @SCRASH3_2756
 
@@ -477,6 +484,7 @@ if
   not Char.IsDead($valet[2])
 goto_if_false @SCRASH3_2989
 63@ = Blip.AddForChar($valet[2])
+Coop.UpdateCharBlipForAllNetworkPlayers($valet[2], false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   not Car.IsDead(92@)
 goto_if_false @SCRASH3_2989
@@ -579,6 +587,7 @@ Game.SetWantedMultiplier(1.0)
 if 
   Char.IsDead($valet[2])
 goto_if_false @SCRASH3_3751
+Coop.RemoveCharBlipForAllNetworkPlayers($valet[2])
 Blip.Remove(63@)
 96@, 97@, 98@ = World.GetDeadCharPickupCoords($valet[2])
 Game.SetWantedMultiplier(1.0)
@@ -599,6 +608,7 @@ goto @SCRASH3_3751
 :SCRASH3_3704
 Blip.Remove(61@)
 Blip.Remove(62@)
+Coop.RemoveCharBlipForAllNetworkPlayers($valet[2])
 Blip.Remove(63@)
 Text.ClearPrints
 gosub @SCRASH3_17374
@@ -711,8 +721,10 @@ goto_if_false @SCRASH3_4381
 Audio.SetMusicDoesFade(True)
 Text.ClearPrints
 Text.PrintNow('VAL_A32', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 57@ = Blip.AddForCoord(-1759.026, 960.4122, 23.8905)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1759.026, 960.4122, 23.8905, 4.0, 4.0, 4.0)
 65@ = 4
 
 :SCRASH3_4381
@@ -773,6 +785,7 @@ if and
   Streaming.HasModelLoaded(551)
   Streaming.HasCarRecordingBeenLoaded(155)
 goto_if_false @SCRASH3_4807
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 72@ = 3
 
@@ -933,6 +946,7 @@ Char.Delete(37@)
 
 :SCRASH3_5865
 Char.SetCoordinates($scplayer, -1759.631, 960.4594, 23.8905)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 194.1832)
 Streaming.RequestCollision(-1748.402, 909.7514)
 Streaming.LoadScene(-1748.402, 909.7514, 23.8906)
@@ -1150,8 +1164,11 @@ if and
   79@ <> -1
 goto_if_false @SCRASH3_7462
 Text.Print('VAL_A28', 4000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 60@ = Blip.AddForCar($sc3_missioncar)
+Coop.UpdateCarBlipForAllNetworkPlayers($sc3_missioncar, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 56@ = 0
 108@ = 1
@@ -1178,6 +1195,7 @@ if
   Char.IsInCar($scplayer, $sc3_missioncar)
 goto_if_false @SCRASH3_7599
 108@ = 2
+Coop.RemoveCarBlipForAllNetworkPlayers($sc3_missioncar)
 Blip.Remove(60@)
 
 :SCRASH3_7599
@@ -1201,8 +1219,10 @@ goto_if_false @SCRASH3_7740
 Text.PrintNow('VAL_49', 5000, 1)
 
 :SCRASH3_7740
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 57@ = Blip.AddForCoord(-1759.026, 960.4122, 23.8905)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1759.026, 960.4122, 23.8905, 4.0, 4.0, 4.0)
 69@ = 1
 
 :SCRASH3_7772
@@ -1212,6 +1232,7 @@ goto_if_false @SCRASH3_7850
 if 
   Char.LocateOnFoot3D($scplayer, 1, -1759.026, 960.4122, 23.8905, 2.0, 2.0, 2.0)
 goto_if_false @SCRASH3_7850
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 69@ = 0
 
@@ -1252,6 +1273,7 @@ goto_if_false @SCRASH3_8157
 56@ = 2
 
 :SCRASH3_8157
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 
 :SCRASH3_8162
@@ -1283,9 +1305,12 @@ goto_if_false @SCRASH3_8396
 Text.ClearPrints
 Text.Print('VAL_15', 7000, 1)
 65@ = 7
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-2045.252, 178.7994, 27.8359)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2045.252, 178.7994, 27.8359, 4.0, 4.0, 4.0)
 Car.SetHealth($sc3_missioncar, 1000)
 $sc3_countdown = 150000
 Hud.DisplayTimerWithString($sc3_countdown, TimerDirection.Down, 'VAL_21')
@@ -1313,9 +1338,11 @@ if
   85@ == 1
 goto_if_false @SCRASH3_8569
 85@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers($sc3_missioncar)
 Blip.Remove(60@)
 60@ = Blip.AddForCar($sc3_missioncar)
 Blip.SetAsFriendly(60@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers($sc3_missioncar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Blip.ChangeDisplay(59@, BlipDisplay.Neither)
 Text.ClearPrints
 Text.Print('VAL_29', 5000, 1)
@@ -1328,6 +1355,7 @@ if
   85@ == 0
 goto_if_false @SCRASH3_8625
 85@ = 1
+Coop.RemoveCarBlipForAllNetworkPlayers($sc3_missioncar)
 Blip.Remove(60@)
 Blip.ChangeDisplay(59@, BlipDisplay.BlipOnly)
 
@@ -1344,9 +1372,11 @@ goto_if_false @SCRASH3_8778
 if 
   Char.IsInCar($scplayer, $sc3_missioncar)
 goto_if_false @SCRASH3_8778
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-2045.947, 178.5964, 28.1397)
 Blip.ChangeDisplay(59@, BlipDisplay.BlipOnly)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2045.947, 178.5964, 28.1397, 4.0, 4.0, 4.0)
 Text.ClearPrints
 Garage.Open('HBGDSFS')
 65@ = 80
@@ -1433,15 +1463,18 @@ if
   not Car.IsDead($sc3_missioncar)
 goto_if_false @SCRASH3_9322
 Char.WarpIntoCar($scplayer, $sc3_missioncar)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_9322
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Hud.SwitchWidescreen(False)
 Camera.DoFade(1, 500)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-1780.069, 970.9553, 23.75)
 Blip.ChangeDisplay(59@, BlipDisplay.BlipOnly)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1780.069, 970.9553, 23.75, 4.0, 4.0, 4.0)
 65@ = 8
 Text.ClearPrints
 Text.Print('VAL_20', 5000, 1)
@@ -1456,8 +1489,10 @@ if
   not Char.LocateAnyMeans3D($scplayer, 0, -2037.239, 179.5294, 28.316, 10.0, 10.0, 10.0)
 goto_if_false @SCRASH3_9533
 65@ = 7
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-2033.626, 178.856, 27.8359)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2033.626, 178.856, 27.8359, 4.0, 4.0, 4.0)
 Text.ClearPrints
 Text.Print('VAL_51', 5000, 1)
 
@@ -1517,6 +1552,7 @@ if
   not Car.IsDead($sc3_missioncar)
 goto_if_false @SCRASH3_9877
 Char.WarpIntoCar($scplayer, $sc3_missioncar)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_9877
 Camera.SetBehindPlayer
@@ -1532,9 +1568,11 @@ wait 0
 goto @SCRASH3_9893
 
 :SCRASH3_9917
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-1780.069, 970.9553, 23.75)
 Blip.ChangeDisplay(59@, BlipDisplay.BlipOnly)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1780.069, 970.9553, 23.75, 4.0, 4.0, 4.0)
 65@ = 8
 Text.ClearPrints
 Text.Print('VAL_20', 5000, 1)
@@ -1552,8 +1590,10 @@ if
   Car.Locate3D($sc3_missioncar, 1, -1780.069, 970.9553, 23.75, 3.0, 3.0, 3.0)
 goto_if_false @SCRASH3_10127
 Text.Print('VAL_32', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-1688.214, 987.1218, 16.5855)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1688.214, 987.1218, 16.5855, 4.0, 4.0, 4.0)
 65@ = 9
 
 :SCRASH3_10127
@@ -1584,10 +1624,13 @@ goto_if_false @SCRASH3_10631
 Player.SetControl($player1, False)
 Task.LeaveAnyCar($scplayer)
 Car.LockDoors($sc3_missioncar, CarLock.LockoutPlayerOnly)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
+Coop.RemoveCarBlipForAllNetworkPlayers($sc3_missioncar)
 Blip.Remove(60@)
 59@ = Blip.AddForCoord(-1742.3, 940.8106, 23.8972)
 Blip.ChangeDisplay(59@, BlipDisplay.BlipOnly)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1742.3, 940.8106, 23.8972, 4.0, 4.0, 4.0)
 Hud.ClearTimer($sc3_countdown)
 67@ = 0
 Text.ClearPrints
@@ -1664,6 +1707,7 @@ if
 goto_if_false @SCRASH3_11018
 67@ = 0
 Player.SetControl($player1, False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 65@ = 10
 72@ = 90
@@ -1697,8 +1741,10 @@ if
 goto_if_false @SCRASH3_11215
 65@ = 7
 Text.Print('VAL_31', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-2045.252, 178.7994, 27.8359)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2045.252, 178.7994, 27.8359, 4.0, 4.0, 4.0)
 
 :SCRASH3_11215
 if 
@@ -1727,10 +1773,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @SCRASH3_11453
 Char.WarpFromCarToCoord($scplayer, -1741.792, 939.731, 23.8906)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @SCRASH3_11473
 
 :SCRASH3_11453
 Char.SetCoordinates($scplayer, -1741.792, 939.731, 23.8906)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_11473
 Char.SetHeading($scplayer, 270.0)
@@ -1805,10 +1853,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @SCRASH3_11885
 Char.WarpFromCarToCoord($scplayer, -1741.792, 939.731, 23.8906)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @SCRASH3_11905
 
 :SCRASH3_11885
 Char.SetCoordinates($scplayer, -1741.792, 939.731, 23.8906)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_11905
 Char.SetHeading($scplayer, 40.0)
@@ -2295,6 +2345,7 @@ if
   not Car.IsDead($sc3_missioncar)
 goto_if_false @SCRASH3_15094
 Char.WarpIntoCar($scplayer, $sc3_missioncar)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_15094
 wait 1000
@@ -2311,9 +2362,11 @@ wait 0
 goto @SCRASH3_15117
 
 :SCRASH3_15141
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 59@ = Blip.AddForCoord(-1780.069, 970.9553, 23.75)
 Blip.ChangeDisplay(59@, BlipDisplay.BlipOnly)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1780.069, 970.9553, 23.75, 4.0, 4.0, 4.0)
 65@ = 8
 Text.ClearPrints
 Text.Print('VAL_33', 5000, 1)
@@ -2720,6 +2773,7 @@ if
 goto_if_false @SCRASH3_17551
 $car = Char.GetCarIsUsing($scplayer)
 Char.WarpFromCarToCoord($scplayer, 0.0, 0.0, 0.0)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_17551
 World.ClearAreaOfCars(-2039.056, 182.7439, 32.4018, -2057.341, 150.5405, 27.7805)
@@ -2776,6 +2830,7 @@ if
 goto_if_false @SCRASH3_17899
 $car = Char.GetCarIsUsing($scplayer)
 Char.WarpFromCarToCoord($scplayer, 0.0, 0.0, 0.0)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SCRASH3_17899
 World.ClearAreaOfCars(-2039.056, 182.7439, 32.4018, -2057.341, 150.5405, 27.7805)
@@ -2784,6 +2839,7 @@ if
   not Car.IsDead($car)
 goto_if_false @SCRASH3_17994
 Char.WarpIntoCar($scplayer, $car)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @SCRASH3_18042
 
 :SCRASH3_17994
@@ -2850,11 +2906,15 @@ World.SetCarDensityMultiplier(1.0)
 World.SetPedDensityMultiplier(1.0)
 Path.SwitchRoadsOn(2793.814, -1987.935, 15.3045, 2754.324, -1900.369, 9.8752)
 Hud.ClearTimer($sc3_countdown)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
+Coop.RemoveCarBlipForAllNetworkPlayers($sc3_missioncar)
 Blip.Remove(60@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 Blip.Remove(61@)
 Blip.Remove(62@)
+Coop.RemoveCharBlipForAllNetworkPlayers($valet[2])
 Blip.Remove(63@)
 Blip.Remove(64@)
 World.SetUsesCollisionOfClosestObjectOfType(-1741.792, 939.731, 23.8906, 2.5, #LAMPPOST3, True)
@@ -2886,6 +2946,8 @@ Car.SetProofs($sc3_missioncar, False, False, False, False, False)
 $timer_mobile_start = Clock.GetGameTimer()
 $pause_valet_script = 0
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $freeze_creating_drop_off_cars = 0
 $sc3_missioncar_alive = 0
 $dont_clear_valets = 0

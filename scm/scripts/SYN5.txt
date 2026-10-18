@@ -3,6 +3,7 @@
 
 :SYN5
 script_name 'SYN5'
+Coop.EnableSyncingThisScript()
 gosub @SYN5_47
 if 
   has_deatharrest_been_executed 
@@ -158,8 +159,10 @@ Char.SetHeading($scplayer, 0.0)
 Camera.SetBehindPlayer
 79@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(79@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 World.ClearArea(1, -1717.5, 1281.6, 6.2, 1.0)
 Char.SetCoordinates($scplayer, -1717.5, 1281.6, 6.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 143.8)
 Game.SwitchRandomTrains(False)
 Path.SwitchPedRoadsOff(-1755.6, 1256.6, 0.0, -1598.2, 1660.1, 50.0)
@@ -293,6 +296,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @SYN5_2341
 Char.SetCoordinates($scplayer, -1728.0, 1257.4, 16.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 42.2)
 
 :SYN5_2341
@@ -307,6 +311,7 @@ Car.LockDoors(75@, CarLock.Locked)
 World.ClearArea(1, -1721.4, 1276.2, 16.9, 5.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -1722.8, 1272.5, 16.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 326.3)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, -1721.4, 1276.2, 16.9)
@@ -325,6 +330,7 @@ Task.GoStraightToCoord(-1, -1720.79, 1275.4, 16.9, MoveState.Walk, -1)
 Sequence.Close(195@)
 Char.PerformSequence($scplayer, 195@)
 Sequence.Clear(195@)
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(79@)
 132@ = 2
 134@ = 0
@@ -392,6 +398,7 @@ if
 goto_if_false @SYN5_3243
 191@ = Char.GetOffsetInWorldCoords(192@, 193@, $cesar, 0.0, 1.0, -1.0)
 Char.SetCoordinates($scplayer, 191@, 192@, 193@)
+Coop.TeleportAllNetworkPlayersToHost()
 191@ = Char.GetHeading($cesar)
 191@ += 180.0
 Char.SetHeading($scplayer, 191@)
@@ -919,6 +926,7 @@ if
 goto_if_false @SYN5_6813
 80@ = Blip.AddForChar(45@)
 Blip.ChangeScale(80@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_6813
 if 
@@ -926,6 +934,7 @@ if
 goto_if_false @SYN5_6844
 81@ = Blip.AddForChar(46@)
 Blip.ChangeScale(81@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(46@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_6844
 if 
@@ -933,6 +942,7 @@ if
 goto_if_false @SYN5_6875
 82@ = Blip.AddForChar(47@)
 Blip.ChangeScale(82@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(47@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_6875
 if 
@@ -940,6 +950,7 @@ if
 goto_if_false @SYN5_6906
 83@ = Blip.AddForChar(48@)
 Blip.ChangeScale(83@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(48@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_6906
 if 
@@ -947,6 +958,7 @@ if
 goto_if_false @SYN5_6937
 84@ = Blip.AddForChar(49@)
 Blip.ChangeScale(84@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(49@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_6937
 if 
@@ -954,6 +966,7 @@ if
 goto_if_false @SYN5_6968
 85@ = Blip.AddForChar(50@)
 Blip.ChangeScale(85@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(50@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_6968
 if 
@@ -971,6 +984,7 @@ Char.SetHeading(46@, 129.8)
 
 :SYN5_7060
 Char.SetCoordinates($scplayer, -1720.4, 1275.5, 16.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 328.4)
 Char.HideWeaponForScriptedCutscene($scplayer, False)
 Char.SetCurrentWeapon($scplayer, WeaponType.Sniper)
@@ -1302,11 +1316,17 @@ goto_if_false @SYN5_8805
 if 
   Char.IsDead(50@)
 goto_if_false @SYN5_8805
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(80@)
+Coop.RemoveCharBlipForAllNetworkPlayers(46@)
 Blip.Remove(81@)
+Coop.RemoveCharBlipForAllNetworkPlayers(47@)
 Blip.Remove(82@)
+Coop.RemoveCharBlipForAllNetworkPlayers(48@)
 Blip.Remove(83@)
+Coop.RemoveCharBlipForAllNetworkPlayers(49@)
 Blip.Remove(84@)
+Coop.RemoveCharBlipForAllNetworkPlayers(50@)
 Blip.Remove(85@)
 Char.MarkAsNoLongerNeeded(45@)
 Char.MarkAsNoLongerNeeded(46@)
@@ -1541,6 +1561,7 @@ Task.PlayAnim(38@, "WEAPON_CROUCH", "PED", 4.0, True, False, False, False, 30000
 World.ClearArea(1, -1721.4, 1276.2, 16.9, 5.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -1720.4, 1275.5, 16.9)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 328.4)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, -1721.4, 1276.2, 16.9)
@@ -2359,6 +2380,7 @@ Sequence.Clear(198@)
 Sequence.Clear(199@)
 Sequence.Clear(200@)
 79@ = Blip.AddForChar(35@)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_15665
 if 
@@ -2624,6 +2646,7 @@ if
   $player_is_completely_safe == 1
 goto_if_false @SYN5_17806
 Text.ClearPrints
+Coop.RemoveCharBlipForAllNetworkPlayers(35@)
 Blip.Remove(79@)
 Camera.DoFade(0, 1000)
 
@@ -2689,6 +2712,7 @@ Char.PerformSequence(35@, 195@)
 Sequence.Clear(195@)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -1639.9, 1410.3, 6.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 325.8)
 91@ = 0
 91@ = Char.GetAmmoInWeapon($scplayer, 29)
@@ -3129,6 +3153,7 @@ Char.SetCoordinates($ryder, -1543.9, 1401.6, 0.0)
 Task.SwimToCoord($ryder, 191@, 192@, 193@)
 Char.SetSwimSpeed($ryder, 2.3)
 79@ = Blip.AddForChar($ryder)
+Coop.UpdateCharBlipForAllNetworkPlayers($ryder, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_21309
 Car.MarkAsNoLongerNeeded(55@)
@@ -3207,6 +3232,7 @@ if
 goto_if_false @SYN5_21762
 86@ = Blip.AddForCar(66@)
 Blip.SetAsFriendly(86@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(66@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('SYN5_11', 7000, 1)
 133@ = 2
 
@@ -3236,6 +3262,7 @@ gosub @SYN5_30472
 if 
   Char.IsInAnyBoat($scplayer)
 goto_if_false @SYN5_21904
+Coop.RemoveCarBlipForAllNetworkPlayers(66@)
 Blip.Remove(86@)
 133@ = 3
 
@@ -3403,6 +3430,7 @@ Sequence.Clear(195@)
 if 
   Car.IsDead(66@)
 goto_if_false @SYN5_22893
+Coop.RemoveCarBlipForAllNetworkPlayers(66@)
 Blip.Remove(86@)
 
 :SYN5_22893
@@ -3486,18 +3514,27 @@ Camera.RestoreJumpcut
 
 :SYN5_23278
 Object.Delete(73@)
+Coop.RemoveCharBlipForAllNetworkPlayers($ryder)
 Blip.Remove(79@)
 Streaming.RemoveAnimation("DANCING")
 Streaming.RemoveAnimation("KISSING")
 Streaming.RemoveAnimation("MISC")
 Streaming.RemoveAnimation("RYDER")
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(80@)
+Coop.RemoveCharBlipForAllNetworkPlayers(46@)
 Blip.Remove(81@)
+Coop.RemoveCharBlipForAllNetworkPlayers(47@)
 Blip.Remove(82@)
+Coop.RemoveCharBlipForAllNetworkPlayers(48@)
 Blip.Remove(83@)
+Coop.RemoveCharBlipForAllNetworkPlayers(49@)
 Blip.Remove(84@)
+Coop.RemoveCharBlipForAllNetworkPlayers(50@)
 Blip.Remove(85@)
+Coop.RemoveCharBlipForAllNetworkPlayers($ryder)
 Blip.Remove(79@)
+Coop.RemoveCarBlipForAllNetworkPlayers(66@)
 Blip.Remove(86@)
 Particle.Kill(59@)
 Particle.Kill(60@)
@@ -3544,6 +3581,8 @@ Streaming.UnloadSpecialCharacter(4)
 Game.EnableAmbientCrime(True)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -4261,9 +4300,11 @@ goto_if_false @SYN5_29118
 if 
   not Char.IsGroupMember($cesar, $Players_Group)
 goto_if_false @SYN5_29118
+Coop.RemoveCharBlipForAllNetworkPlayers($ryder)
 Blip.Remove(79@)
 79@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(79@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 126@ = 0
 
 :SYN5_29118
@@ -4280,11 +4321,13 @@ Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember($cesar, $Players_Group)
 
 :SYN5_29203
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(79@)
 if 
   not Char.IsDead(35@)
 goto_if_false @SYN5_29232
 79@ = Blip.AddForChar(35@)
+Coop.UpdateCharBlipForAllNetworkPlayers(35@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :SYN5_29232
 126@ = 1

@@ -3,6 +3,7 @@
 
 :STEAL4
 script_name 'STEAL4'
+Coop.EnableSyncingThisScript()
 gosub @STEAL4_47
 if 
   has_deatharrest_been_executed 
@@ -345,6 +346,7 @@ Char.SetMaxHealth(68@, 400)
 Char.SetCantBeDraggedOut(68@, True)
 Char.SetSuffersCriticalHits(68@, False)
 Char.SetCoordinates($scplayer, -2035.53, 180.7482, 27.8359)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 209.6339)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -490,6 +492,7 @@ goto_if_false @STEAL4_3072
 35@ += 1
 Blip.Remove(108@)
 108@ = Blip.AddForCoord(-1585.63, 90.3697, 2.7752)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1585.63, 90.3697, 2.7752, 4.0, 4.0, 4.0)
 Text.PrintNow('ST4_43', 7000, 1)
 56@ = 0
 TIMERA = 0
@@ -618,6 +621,7 @@ goto_if_false @STEAL4_3782
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_3775
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 
 :STEAL4_3775
@@ -628,6 +632,7 @@ if
   not Blip.DoesExist(108@)
 goto_if_false @STEAL4_3834
 108@ = Blip.AddForCoord(-1585.63, 90.3697, 2.7752)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1585.63, 90.3697, 2.7752, 4.0, 4.0, 4.0)
 Text.PrintNow('ST4_43', 7000, 1)
 
 :STEAL4_3834
@@ -665,6 +670,7 @@ goto_if_false @STEAL4_4029
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_4022
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 $disable_crane = 1
 
@@ -676,6 +682,7 @@ if
   not Blip.DoesExist(108@)
 goto_if_false @STEAL4_4088
 108@ = Blip.AddForCoord(-1585.63, 90.3697, 2.7752)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1585.63, 90.3697, 2.7752, 4.0, 4.0, 4.0)
 Text.PrintNow('ST4_13', 7000, 1)
 $disable_crane = 0
 
@@ -685,6 +692,7 @@ if
 goto_if_false @STEAL4_4427
 $disable_crane_exit = 1
 $disable_crane_slide = 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 60@ = 30000
 61@ = 8000
@@ -998,8 +1006,10 @@ goto_if_false @STEAL4_5916
 Blip.Remove(111@)
 
 :STEAL4_5916
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 108@ = Blip.AddForCoord(156@, 157@, 158@)
+Coop.UpdateCheckpointForAllNetworkPlayers(156@, 157@, 158@, 4.0, 4.0, 4.0)
 $disable_crane_rotate = 0
 $disable_manual_control = 0
 Text.ClearHelp
@@ -1091,6 +1101,7 @@ Blip.Remove(111@)
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_6431
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 
 :STEAL4_6431
@@ -1402,8 +1413,10 @@ goto_if_false @STEAL4_8095
 Blip.Remove(111@)
 
 :STEAL4_8095
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 108@ = Blip.AddForCoord(160@, 161@, 162@)
+Coop.UpdateCheckpointForAllNetworkPlayers(160@, 161@, 162@, 4.0, 4.0, 4.0)
 Text.ClearHelp
 132@ = 0
 TIMERA = 20000
@@ -1523,6 +1536,7 @@ Blip.Remove(111@)
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_8755
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 
 :STEAL4_8755
@@ -1951,8 +1965,10 @@ goto_if_false @STEAL4_11169
 Blip.Remove(111@)
 
 :STEAL4_11169
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 108@ = Blip.AddForCoord(164@, 165@, 166@)
+Coop.UpdateCheckpointForAllNetworkPlayers(164@, 165@, 166@, 4.0, 4.0, 4.0)
 Text.ClearHelp
 132@ = 0
 TIMERA = 20000
@@ -2057,6 +2073,7 @@ Blip.Remove(111@)
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_11752
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 
 :STEAL4_11752
@@ -2890,8 +2907,11 @@ Car.SetStraightLineDistance(88@, 50)
 74@ = Char.CreateAsPassenger(PedType.Mission1, 24, 88@, 0)
 75@ = Char.CreateAsPassenger(PedType.Mission1, 24, 88@, 1)
 115@ = Blip.AddForChar(73@)
+Coop.UpdateCharBlipForAllNetworkPlayers(73@, false, BlipDisplay.Both, BlipColor.Red, 3)
 116@ = Blip.AddForChar(74@)
+Coop.UpdateCharBlipForAllNetworkPlayers(74@, false, BlipDisplay.Both, BlipColor.Red, 3)
 117@ = Blip.AddForChar(75@)
+Coop.UpdateCharBlipForAllNetworkPlayers(75@, false, BlipDisplay.Both, BlipColor.Red, 3)
 World.ClearArea(1, -1697.04, 14.7378, 2.7813, 5.0)
 if 
   not Car.IsDead(88@)
@@ -3613,9 +3633,11 @@ Camera.PointAtPoint(-1674.722, 25.8894, 3.0036, SwitchType.JumpCut)
 80@ = Char.Create(24, 24, -1676.095, 26.8479, 2.5869)
 Char.SetHeading(80@, 314.8203)
 120@ = Blip.AddForChar(80@)
+Coop.UpdateCharBlipForAllNetworkPlayers(80@, false, BlipDisplay.Both, BlipColor.Red, 3)
 81@ = Char.Create(24, 24, -1674.404, 23.8107, 2.6233)
 Char.SetHeading(81@, 314.8204)
 121@ = Blip.AddForChar(81@)
+Coop.UpdateCharBlipForAllNetworkPlayers(81@, false, BlipDisplay.Both, BlipColor.Red, 3)
 43@ = 0
 
 :STEAL4_20137
@@ -3732,6 +3754,7 @@ if
 goto_if_false @STEAL4_20790
 119@ = Blip.AddForCar(86@)
 Blip.SetAsFriendly(119@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(86@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :STEAL4_20790
 if 
@@ -3947,6 +3970,7 @@ goto_if_false @STEAL4_22033
 if 
   Char.IsInCar($scplayer, 86@)
 goto_if_false @STEAL4_22033
+Coop.RemoveCarBlipForAllNetworkPlayers(86@)
 Blip.Remove(119@)
 
 :STEAL4_22033
@@ -3961,6 +3985,7 @@ if
 goto_if_false @STEAL4_22090
 119@ = Blip.AddForCar(86@)
 Blip.SetAsFriendly(119@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(86@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :STEAL4_22090
 return 
@@ -3996,17 +4021,21 @@ if
   35@ == 0
 goto_if_false @STEAL4_22362
 Text.PrintNow('ST4_26', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 108@ = Blip.AddForCoord(-2024.7, 179.4, 27.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2024.7, 179.4, 27.4, 4.0, 4.0, 4.0)
 if 
   Blip.DoesExist(120@)
 goto_if_false @STEAL4_22298
+Coop.RemoveCharBlipForAllNetworkPlayers(80@)
 Blip.Remove(120@)
 
 :STEAL4_22298
 if 
   Blip.DoesExist(121@)
 goto_if_false @STEAL4_22319
+Coop.RemoveCharBlipForAllNetworkPlayers(81@)
 Blip.Remove(121@)
 
 :STEAL4_22319
@@ -4148,6 +4177,7 @@ if
 goto_if_false @STEAL4_23055
 119@ = Blip.AddForCar(86@)
 Blip.SetAsFriendly(119@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(86@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('ST4_05', 5000, 1)
 goto @STEAL4_23055
 
@@ -4155,6 +4185,7 @@ goto @STEAL4_23055
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_23076
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 
 :STEAL4_23076
@@ -4222,6 +4253,7 @@ goto @STEAL4_23612
 if 
   Blip.DoesExist(119@)
 goto_if_false @STEAL4_23560
+Coop.RemoveCarBlipForAllNetworkPlayers(86@)
 Blip.Remove(119@)
 
 :STEAL4_23560
@@ -4229,6 +4261,7 @@ if
   not Blip.DoesExist(108@)
 goto_if_false @STEAL4_23612
 108@ = Blip.AddForCoord(-2024.7, 179.4, 27.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2024.7, 179.4, 27.4, 4.0, 4.0, 4.0)
 Text.PrintNow('ST4_26', 7000, 1)
 
 :STEAL4_23612
@@ -4241,6 +4274,7 @@ goto_if_false @STEAL4_23675
 if 
   Blip.DoesExist(119@)
 goto_if_false @STEAL4_23668
+Coop.RemoveCarBlipForAllNetworkPlayers(86@)
 Blip.Remove(119@)
 
 :STEAL4_23668
@@ -4252,6 +4286,7 @@ if
 goto_if_false @STEAL4_23706
 119@ = Blip.AddForCar(86@)
 Blip.SetAsFriendly(119@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(86@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :STEAL4_23706
 if 
@@ -4276,6 +4311,7 @@ TIMERB = 0
 if 
   Blip.DoesExist(108@)
 goto_if_false @STEAL4_23839
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 
 :STEAL4_23839
@@ -4286,6 +4322,7 @@ if
   not Blip.DoesExist(108@)
 goto_if_false @STEAL4_23898
 108@ = Blip.AddForCoord(-2024.7, 179.4, 27.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2024.7, 179.4, 27.4, 4.0, 4.0, 4.0)
 Text.PrintNow('ST4_26', 7000, 1)
 
 :STEAL4_23898
@@ -4363,6 +4400,7 @@ if
   not Char.IsInCar($scplayer, 86@)
 goto_if_false @STEAL4_24376
 Char.WarpIntoCar($scplayer, 86@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :STEAL4_24376
 if 
@@ -4513,6 +4551,7 @@ goto @STEAL4_25077
 
 :STEAL4_25110
 Char.SetCoordinates($scplayer, -1569.625, 122.3311, 2.5469)
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetFixedPosition(-1571.141, 131.4032, 3.3235, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-1571.685, 132.226, 3.4872, SwitchType.JumpCut)
 Streaming.LoadSceneInDirection(-1571.685, 132.226, 3.4872, 0.0)
@@ -4584,6 +4623,7 @@ goto @STEAL4_25540
 
 :STEAL4_25564
 Char.SetCoordinates($scplayer, -2027.2, 179.5, 27.3)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 277.5)
 Streaming.LoadScene(-2045.4, 173.1, 27.8)
 Streaming.LoadSceneInDirection(-2045.4, 173.1, 27.8, 309.5)
@@ -4597,6 +4637,7 @@ goto @STEAL4_25633
 
 :STEAL4_25660
 Char.SetCoordinates($scplayer, -2027.2, 179.5, 27.3)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 277.5)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -4943,6 +4984,7 @@ goto_if_false @STEAL4_27731
 if 
   Char.IsDead(80@)
 goto_if_false @STEAL4_27731
+Coop.RemoveCharBlipForAllNetworkPlayers(80@)
 Blip.Remove(120@)
 
 :STEAL4_27731
@@ -4952,6 +4994,7 @@ goto_if_false @STEAL4_27768
 if 
   Char.IsDead(81@)
 goto_if_false @STEAL4_27768
+Coop.RemoveCharBlipForAllNetworkPlayers(81@)
 Blip.Remove(121@)
 
 :STEAL4_27768
@@ -5078,8 +5121,11 @@ Car.SetStraightLineDistance(87@, 100)
 71@ = Char.CreateAsPassenger(PedType.Mission1, 24, 87@, 0)
 72@ = Char.CreateAsPassenger(PedType.Mission1, 24, 87@, 1)
 112@ = Blip.AddForChar(70@)
+Coop.UpdateCharBlipForAllNetworkPlayers(70@, false, BlipDisplay.Both, BlipColor.Red, 3)
 113@ = Blip.AddForChar(71@)
+Coop.UpdateCharBlipForAllNetworkPlayers(71@, false, BlipDisplay.Both, BlipColor.Red, 3)
 114@ = Blip.AddForChar(72@)
+Coop.UpdateCharBlipForAllNetworkPlayers(72@, false, BlipDisplay.Both, BlipColor.Red, 3)
 43@ = 0
 
 :STEAL4_28489
@@ -5305,6 +5351,7 @@ if
 goto_if_false @STEAL4_29887
 107@ = Blip.AddForChar(68@)
 Blip.SetAsFriendly(107@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(68@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :STEAL4_29887
 if 
@@ -5313,6 +5360,7 @@ goto_if_false @STEAL4_29927
 107@ = Blip.AddForChar(68@)
 Blip.SetAsFriendly(107@, True)
 Blip.ChangeDisplay(107@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(68@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :STEAL4_29927
 if 
@@ -5321,6 +5369,7 @@ goto_if_false @STEAL4_29967
 107@ = Blip.AddForChar(68@)
 Blip.SetAsFriendly(107@, True)
 Blip.ChangeDisplay(107@, BlipDisplay.Neither)
+Coop.UpdateCharBlipForAllNetworkPlayers(68@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :STEAL4_29967
 return 
@@ -5556,8 +5605,10 @@ Streaming.MarkModelAsNoLongerNeeded(537)
 Streaming.MarkModelAsNoLongerNeeded(569)
 Streaming.MarkModelAsNoLongerNeeded(24)
 Streaming.MarkModelAsNoLongerNeeded(404)
+Coop.RemoveCharBlipForAllNetworkPlayers(68@)
 Blip.Remove(107@)
 Blip.Remove(118@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 43@ = 0
 
@@ -5570,10 +5621,13 @@ Blip.Remove(112@(43@,6i))
 goto @STEAL4_31213
 
 :STEAL4_31254
+Coop.RemoveCarBlipForAllNetworkPlayers(86@)
 Blip.Remove(119@)
 Blip.Remove(109@)
 Blip.Remove(110@)
+Coop.RemoveCharBlipForAllNetworkPlayers(80@)
 Blip.Remove(120@)
+Coop.RemoveCharBlipForAllNetworkPlayers(81@)
 Blip.Remove(121@)
 DecisionMaker.Remove(168@)
 DecisionMaker.Remove(171@)
@@ -5583,6 +5637,8 @@ World.SetCarDensityMultiplier(1.0)
 Game.SetWantedMultiplier(1.0)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

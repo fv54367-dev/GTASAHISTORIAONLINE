@@ -15,6 +15,7 @@ World.DisableAllEntryExits(True)
 Game.SetScriptLimitToGangSize(0)
 Stat.RegisterMissionGiven
 script_name 'ZERO1'
+Coop.EnableSyncingThisScript()
 Player.SetControl($player1, False)
 Text.LoadMissionText('ZERO1')
 Camera.SetFadingColor(0, 0, 0)
@@ -30,6 +31,7 @@ goto @ZERO1_97
 :ZERO1_121
 Streaming.SetAreaVisible(6)
 Char.SetCoordinates($scplayer, -2214.436, 123.9208, 56.4219)
+Coop.TeleportAllNetworkPlayersToHost()
 359@, 360@ = Clock.GetTimeOfDay()
 if or
   359@ > 21
@@ -159,6 +161,7 @@ Object.SetCollision(34@, False)
 Char.SetCurrentWeapon($scplayer, WeaponType.Unarmed)
 Player.SetControl($player1, False)
 Char.SetCoordinates($scplayer, -2214.436, 123.9208, 56.4219)
+Coop.TeleportAllNetworkPlayersToHost()
 Object.SetHeading(34@, 90.0)
 Hud.DisplayTimerWithString($mission_countdown_zero1, TimerDirection.Down, 'ZER1_26')
 Hud.DisplayCounterWithString($transmitter_overallhealth, CounterDisplay.Bar, 'ZER1_20')
@@ -340,12 +343,15 @@ if
 goto_if_false @ZERO1_2259
 178@(328@,10i) = Blip.AddForCar(35@(328@,10i))
 Blip.ChangeDisplay(178@(328@,10i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@(328@,10i), false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @ZERO1_2295
 
 :ZERO1_2259
+Coop.RemoveCarBlipForAllNetworkPlayers(35@(328@,10i))
 Blip.Remove(178@(328@,10i))
 178@(328@,10i) = Blip.AddForCar(35@(328@,10i))
 Blip.ChangeDisplay(178@(328@,10i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@(328@,10i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :ZERO1_2295
 Car.SetStatus(35@(328@,10i), EntityStatus.Physics)
@@ -390,12 +396,15 @@ if
 goto_if_false @ZERO1_2777
 178@(328@,10i) = Blip.AddForCar(35@(328@,10i))
 Blip.ChangeDisplay(178@(328@,10i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@(328@,10i), false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @ZERO1_2813
 
 :ZERO1_2777
+Coop.RemoveCarBlipForAllNetworkPlayers(35@(328@,10i))
 Blip.Remove(178@(328@,10i))
 178@(328@,10i) = Blip.AddForCar(35@(328@,10i))
 Blip.ChangeDisplay(178@(328@,10i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@(328@,10i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :ZERO1_2813
 Car.SetStatus(35@(328@,10i), EntityStatus.Physics)
@@ -669,6 +678,7 @@ if
 goto_if_false @ZERO1_4515
 177@ = 5
 Char.SetCoordinates($scplayer, -2239.703, 119.9904, 56.5985)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 if 
   Object.DoesExist(34@)
@@ -812,6 +822,7 @@ Car.MarkAsNoLongerNeeded(35@(328@,10i))
 if 
   Blip.DoesExist(178@(328@,10i))
 goto_if_false @ZERO1_5238
+Coop.RemoveCarBlipForAllNetworkPlayers(35@(328@,10i))
 Blip.Remove(178@(328@,10i))
 
 :ZERO1_5238
@@ -1473,6 +1484,7 @@ goto_if_false @ZERO1_9097
 if 
   Blip.DoesExist(178@(328@,10i))
 goto_if_false @ZERO1_8978
+Coop.RemoveCarBlipForAllNetworkPlayers(35@(328@,10i))
 Blip.Remove(178@(328@,10i))
 
 :ZERO1_8978
@@ -1571,6 +1583,7 @@ goto_if_false @ZERO1_10087
 if 
   Blip.DoesExist(178@(328@,10i))
 goto_if_false @ZERO1_9474
+Coop.RemoveCarBlipForAllNetworkPlayers(35@(328@,10i))
 Blip.Remove(178@(328@,10i))
 
 :ZERO1_9474
@@ -2468,6 +2481,7 @@ Plane.GotoCoords(42@, 77@(329@,4f), 81@(329@,4f), 76@, -1.0, 0.5)
 return 
 178@(328@,10i) = Blip.AddForCar(35@(328@,10i))
 Blip.ChangeDisplay(178@(328@,10i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@(328@,10i), false, BlipDisplay.Both, BlipColor.Red, 3)
 return 
 
 :ZERO1_15235
@@ -2846,6 +2860,7 @@ if
 goto_if_false @ZERO1_17135
 Char.SetProofs($scplayer, False, False, False, False, False)
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.AchieveHeading($scplayer, 90.0)
 
 :ZERO1_17135
@@ -2898,6 +2913,7 @@ if
 goto_if_false @ZERO1_17407
 Char.SetProofs($scplayer, False, False, False, False, False)
 Char.SetCoordinates($scplayer, -2244.444, 136.8633, 34.3203)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.AchieveHeading($scplayer, 90.0)
 
 :ZERO1_17407
@@ -2928,6 +2944,8 @@ Weather.Release
 Camera.SetFadingColor(0, 0, 0)
 World.RemoveAllScriptFires
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Game.SetPoliceIgnorePlayer($player1, False)
 Game.SetWantedMultiplier(1.0)
 Rc.RemoveBuggy

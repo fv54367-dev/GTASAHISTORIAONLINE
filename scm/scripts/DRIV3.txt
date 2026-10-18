@@ -3,6 +3,7 @@
 
 :DRIV3
 script_name 'DRIV3'
+Coop.EnableSyncingThisScript()
 gosub @DRIV3_47
 if 
   has_deatharrest_been_executed 
@@ -67,6 +68,8 @@ goto @DRIV3_204
 Cutscene.Clear
 Streaming.SetAreaVisible(0)
 127@ = Blip.AddForCoord(-2071.0, 209.0, 35.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2071.0, 209.0, 35.0, 4.0, 4.0, 4.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 80@ = -1906.656
 81@ = 283.016
@@ -306,6 +309,7 @@ goto @DRIV3_2014
 Car.SetHeading(38@, 204.0)
 114@ = Blip.AddForCar(38@)
 Blip.SetAsFriendly(114@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetHealth(38@, 2500)
 113@ = Game.FindMaxNumberOfGroupMembers()
 Game.SetScriptLimitToGangSize(113@)
@@ -467,6 +471,7 @@ goto_if_false @DRIV3_2911
 Group.SetMember(53@, $Players_Group)
 
 :DRIV3_2911
+Coop.RemoveCarBlipForAllNetworkPlayers(38@)
 Blip.Remove(114@)
 Streaming.MarkModelAsNoLongerNeeded(426)
 TIMERB = 0
@@ -787,6 +792,7 @@ goto @DRIV3_2965
 :DRIV3_4398
 Text.ClearHelp
 Blip.Remove(116@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 Streaming.RequestModel(463)
 
@@ -803,6 +809,7 @@ Hud.DisplayCounterWithString($int_distance_player_girl, CounterDisplay.Bar, 'DRI
 Car.ChangeColor(35@, 6, 0)
 115@ = Blip.AddForCar(35@)
 Blip.ChangeDisplay(115@, BlipDisplay.MarkerOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.SetHeading(35@, 84@)
 41@ = Char.CreateInsideCar(PedType.Mission1, 123, 35@)
 Char.SetProofs(41@, True, False, False, False, False)
@@ -1234,6 +1241,7 @@ if
   not Char.IsDead(42@(131@,9i))
 goto_if_false @DRIV3_7043
 124@(131@,3i) = Blip.AddForChar(42@(131@,9i))
+Coop.UpdateCharBlipForAllNetworkPlayers(42@(131@,9i), false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   not Car.IsDead(35@)
 goto_if_false @DRIV3_7004
@@ -1275,6 +1283,7 @@ goto_if_false @DRIV3_7166
 Char.SetProofs(41@, False, False, False, False, False)
 Char.SetSuffersCriticalHits(41@, True)
 117@ = Blip.AddForChar(41@)
+Coop.UpdateCharBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.PerformSequence(41@, 173@)
 
 :DRIV3_7166
@@ -1314,6 +1323,7 @@ Sequence.Close(173@)
 Char.PerformSequence(51@, 173@)
 Sequence.Clear(173@)
 118@ = Blip.AddForChar(51@)
+Coop.UpdateCharBlipForAllNetworkPlayers(51@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :DRIV3_7370
 if 
@@ -1346,6 +1356,7 @@ Sequence.Close(173@)
 Char.PerformSequence(52@, 173@)
 Sequence.Clear(173@)
 119@ = Blip.AddForChar(52@)
+Coop.UpdateCharBlipForAllNetworkPlayers(52@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :DRIV3_7539
 Text.PrintNow('DRI2_12', 5000, 1)
@@ -1406,6 +1417,7 @@ goto_if_false @DRIV3_7906
 if 
   Blip.DoesExist(124@(131@,3i))
 goto_if_false @DRIV3_7906
+Coop.RemoveCharBlipForAllNetworkPlayers(42@(131@,9i))
 Blip.Remove(124@(131@,3i))
 
 :DRIV3_7906
@@ -1438,6 +1450,7 @@ goto_if_false @DRIV3_8045
 if 
   Blip.DoesExist(117@)
 goto_if_false @DRIV3_8045
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(117@)
 
 :DRIV3_8045
@@ -1453,14 +1466,17 @@ goto_if_false @DRIV3_8170
 Blip.Remove(124@)
 Blip.Remove(125@)
 Blip.Remove(126@)
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(117@)
 if 
   Char.IsDead(51@)
 goto_if_false @DRIV3_8170
+Coop.RemoveCharBlipForAllNetworkPlayers(51@)
 Blip.Remove(118@)
 if 
   Char.IsDead(52@)
 goto_if_false @DRIV3_8170
+Coop.RemoveCharBlipForAllNetworkPlayers(52@)
 Blip.Remove(119@)
 90@ = 0
 94@ = 1
@@ -1538,10 +1554,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @DRIV3_8564
 Char.WarpFromCarToCoord($scplayer, 77@, 78@, 79@)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @DRIV3_8578
 
 :DRIV3_8564
 Char.SetCoordinates($scplayer, 77@, 78@, 79@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :DRIV3_8578
 77@ = Car.GetOffsetInWorldCoords(78@, 79@, 35@, -1.0, -3.5, -0.2)
@@ -1653,6 +1671,7 @@ Char.SetCoordinates(53@, 77@, 78@, 79@)
 Char.SetStayInSamePlace(53@, True)
 77@ = Car.GetOffsetInWorldCoords(78@, 79@, 35@, 3.0, -20.0, 0.0)
 Char.SetCoordinates($scplayer, 77@, 78@, 79@)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.TurnCharToFaceCoord($scplayer, 56@, 57@, 58@)
 
 :DRIV3_9391
@@ -1805,6 +1824,7 @@ if
   Car.IsDead(35@)
 goto_if_false @DRIV3_10578
 96@ = 1
+Coop.RemoveCarBlipForAllNetworkPlayers(35@)
 Blip.Remove(115@)
 Player.AlterWantedLevelNoDrop($player1, 2)
 TIMERB = 0
@@ -1866,10 +1886,12 @@ if
   100@ == 0
 goto_if_false @DRIV3_10539
 123@ = Blip.AddForCoord(-1734.05, -579.94, 15.56)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1734.05, -579.94, 15.56, 4.0, 4.0, 4.0)
 goto @DRIV3_10578
 
 :DRIV3_10539
 120@ = Blip.AddForCoord(59@, 60@, 61@)
+Coop.UpdateCheckpointForAllNetworkPlayers(59@, 60@, 61@, 4.0, 4.0, 4.0)
 if 
   108@ == 0
 goto_if_false @DRIV3_10578
@@ -1942,6 +1964,7 @@ goto_if_false @DRIV3_10891
 if 
   96@ == 1
 goto_if_false @DRIV3_11220
+Coop.RemoveCarBlipForAllNetworkPlayers(35@)
 Blip.Remove(115@)
 if 
   Char.LocateAnyMeansChar3D($scplayer, 53@, 30.0, 30.0, 30.0, False)
@@ -1953,6 +1976,7 @@ if
   not Blip.DoesExist(123@)
 goto_if_false @DRIV3_11020
 123@ = Blip.AddForCoord(-1734.05, -579.94, 15.56)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1734.05, -579.94, 15.56, 4.0, 4.0, 4.0)
 Text.PrintNow('DRI2_34', 5000, 1)
 
 :DRIV3_11020
@@ -1963,6 +1987,7 @@ if
   not Blip.DoesExist(120@)
 goto_if_false @DRIV3_11098
 120@ = Blip.AddForCoord(59@, 60@, 61@)
+Coop.UpdateCheckpointForAllNetworkPlayers(59@, 60@, 61@, 4.0, 4.0, 4.0)
 Text.PrintNow('DRI2_25', 5000, 1)
 if 
   108@ == 0
@@ -2190,6 +2215,7 @@ goto_if_false @DRIV3_12301
 if 
   Blip.DoesExist(123@)
 goto_if_false @DRIV3_12301
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 if 
   not Player.IsWantedLevelGreater($player1, 3)
@@ -2448,12 +2474,14 @@ Text.Print('DRI2_46', 5000, 1)
 if 
   Blip.DoesExist(123@)
 goto_if_false @DRIV3_13581
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 
 :DRIV3_13581
 if 
   Blip.DoesExist(120@)
 goto_if_false @DRIV3_13602
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 
 :DRIV3_13602
@@ -2524,6 +2552,7 @@ if
   not Blip.DoesExist(120@)
 goto_if_false @DRIV3_14017
 120@ = Blip.AddForCoord(59@, 60@, 61@)
+Coop.UpdateCheckpointForAllNetworkPlayers(59@, 60@, 61@, 4.0, 4.0, 4.0)
 Text.PrintNow('DRI2_25', 5000, 1)
 if 
   108@ == 0
@@ -2553,23 +2582,27 @@ Text.PrintNow('DRI2_3', 5000, 1)
 if 
   Blip.DoesExist(120@)
 goto_if_false @DRIV3_14130
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 
 :DRIV3_14130
 if 
   Blip.DoesExist(123@)
 goto_if_false @DRIV3_14151
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 
 :DRIV3_14151
 if 
   Blip.DoesExist(127@)
 goto_if_false @DRIV3_14172
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 
 :DRIV3_14172
 121@ = Blip.AddForChar(40@)
 Blip.SetAsFriendly(121@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 110@ = 1
 
 :DRIV3_14194
@@ -2586,6 +2619,7 @@ Group.SetMember(40@, $Players_Group)
 
 :DRIV3_14275
 110@ = 0
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Blip.Remove(121@)
 if 
   109@ == 0
@@ -2600,6 +2634,7 @@ if
   not Blip.DoesExist(120@)
 goto_if_false @DRIV3_14412
 120@ = Blip.AddForCoord(59@, 60@, 61@)
+Coop.UpdateCheckpointForAllNetworkPlayers(59@, 60@, 61@, 4.0, 4.0, 4.0)
 Text.PrintNow('DRI2_25', 5000, 1)
 if 
   108@ == 0
@@ -2620,6 +2655,7 @@ Text.PrintNow('DRI2_46', 5000, 1)
 if 
   Blip.DoesExist(123@)
 goto_if_false @DRIV3_14488
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 
 :DRIV3_14488
@@ -2630,6 +2666,7 @@ if
   not Blip.DoesExist(123@)
 goto_if_false @DRIV3_14531
 123@ = Blip.AddForCoord(-1734.05, -579.94, 15.56)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1734.05, -579.94, 15.56, 4.0, 4.0, 4.0)
 
 :DRIV3_14531
 Text.PrintNow('DRI2_34', 5000, 1)
@@ -2661,18 +2698,21 @@ Text.PrintNow('DRI2_32', 5000, 1)
 if 
   Blip.DoesExist(120@)
 goto_if_false @DRIV3_14685
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 
 :DRIV3_14685
 if 
   Blip.DoesExist(127@)
 goto_if_false @DRIV3_14706
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 
 :DRIV3_14706
 if 
   Blip.DoesExist(123@)
 goto_if_false @DRIV3_14727
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 
 :DRIV3_14727
@@ -2684,6 +2724,7 @@ Blip.Remove(116@)
 :DRIV3_14748
 122@ = Blip.AddForChar(53@)
 Blip.SetAsFriendly(122@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(53@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 109@ = 1
 
 :DRIV3_14770
@@ -2703,6 +2744,7 @@ Group.SetMember(53@, $Players_Group)
 
 :DRIV3_14867
 109@ = 0
+Coop.RemoveCharBlipForAllNetworkPlayers(53@)
 Blip.Remove(122@)
 if 
   110@ == 0
@@ -2720,6 +2762,7 @@ if
   not Blip.DoesExist(120@)
 goto_if_false @DRIV3_15022
 120@ = Blip.AddForCoord(59@, 60@, 61@)
+Coop.UpdateCheckpointForAllNetworkPlayers(59@, 60@, 61@, 4.0, 4.0, 4.0)
 Text.PrintNow('DRI2_25', 5000, 1)
 if 
   108@ == 0
@@ -2740,6 +2783,7 @@ Text.PrintNow('DRI2_46', 5000, 1)
 if 
   Blip.DoesExist(123@)
 goto_if_false @DRIV3_15098
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 
 :DRIV3_15098
@@ -2750,6 +2794,7 @@ if
   not Blip.DoesExist(123@)
 goto_if_false @DRIV3_15141
 123@ = Blip.AddForCoord(-1734.05, -579.94, 15.56)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1734.05, -579.94, 15.56, 4.0, 4.0, 4.0)
 
 :DRIV3_15141
 Text.PrintNow('DRI2_34', 5000, 1)
@@ -2766,6 +2811,7 @@ if
   not Blip.DoesExist(127@)
 goto_if_false @DRIV3_15236
 127@ = Blip.AddForCoord(-2071.0, 209.0, 35.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2071.0, 209.0, 35.0, 4.0, 4.0, 4.0)
 
 :DRIV3_15236
 if and
@@ -2776,6 +2822,7 @@ if
   not Blip.DoesExist(127@)
 goto_if_false @DRIV3_15297
 127@ = Blip.AddForCoord(-1772.0, 152.0, 152.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1772.0, 152.0, 152.0, 4.0, 4.0, 4.0)
 
 :DRIV3_15297
 if and
@@ -2786,6 +2833,7 @@ if
   not Blip.DoesExist(127@)
 goto_if_false @DRIV3_15352
 116@ = Blip.AddForCoord(71@, 72@, 73@)
+Coop.UpdateCheckpointForAllNetworkPlayers(71@, 72@, 73@, 4.0, 4.0, 4.0)
 
 :DRIV3_15352
 if 
@@ -2855,11 +2903,13 @@ if
   not Blip.DoesExist(127@)
 goto_if_false @DRIV3_15700
 127@ = Blip.AddForCoord(-2071.0, 209.0, 35.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2071.0, 209.0, 35.0, 4.0, 4.0, 4.0)
 
 :DRIV3_15700
 if 
   $flag_phone_dialog_driv3 == 8
 goto_if_false @DRIV3_15730
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 102@ = 1
 
@@ -2868,12 +2918,14 @@ if
   $flag_phone_dialog_driv3 == 11
 goto_if_false @DRIV3_15768
 127@ = Blip.AddForCoord(-1772.0, 152.0, 152.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1772.0, 152.0, 152.0, 4.0, 4.0, 4.0)
 
 :DRIV3_15768
 if 
   $flag_phone_dialog_driv3 == 14
 goto_if_false @DRIV3_15798
 102@ = 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 
 :DRIV3_15798
@@ -2881,6 +2933,7 @@ if
   $flag_phone_dialog_driv3 == 18
 goto_if_false @DRIV3_15830
 116@ = Blip.AddForCoord(71@, 72@, 73@)
+Coop.UpdateCheckpointForAllNetworkPlayers(71@, 72@, 73@, 4.0, 4.0, 4.0)
 
 :DRIV3_15830
 106@ = 2
@@ -2922,6 +2975,8 @@ return
 
 :DRIV3_16025
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $flag_is_farlie3_running = 0
 if 
   Player.IsPlaying($player1)
