@@ -7,12 +7,25 @@
 
 CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector pos, unsigned char createdBy, char specialModelName[])
 {
+    m_pedId = pedid;
+    m_nPedType = pedType;
+    m_bSyncing = false;
+    m_nCreatedBy = createdBy;
+
+    // reject ids that are not ped models (a corrupted/foreign packet would crash the streaming code)
+    if (modelId < 0 || modelId > 299 || !CModelInfo::ms_modelInfoPtrs[modelId]
+        || CModelInfo::ms_modelInfoPtrs[modelId]->GetModelType() != MODEL_INFO_PED)
+        return;
+
     if (modelId >= 290 && modelId <= 299)
         CStreaming::RequestSpecialModel(modelId, specialModelName, 0);
     else
         CStreaming::RequestModel(modelId, 0);
 
     CStreaming::LoadAllRequestedModels(false);
+
+    if (CStreaming::ms_aInfoForModel[modelId].m_nLoadState != LOADSTATE_LOADED)
+        return;
 
     if (pedType == PED_TYPE_COP)
     {
@@ -49,8 +62,10 @@ CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector p
         m_pPed = new CCivilianPed(pedType, modelId);
     }
 
-    assert(m_pPed && "could not allocate a slot for a new network ped, ped pool limit reached");
-    
+    // ped pool limit reached; the caller drops this network ped
+    if (!m_pPed)
+        return;
+
     m_pPed->RegisterReference((CEntity**)&m_pPed);
 
     m_pPed->m_nCreatedBy = 2;
@@ -63,11 +78,6 @@ CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector p
     m_pPed->SetPosn(pos);
     m_pPed->SetOrientation(0.f, 0.f, 0.f);
     CWorld::Add(m_pPed);
-
-    m_pedId = pedid;
-    m_nPedType = pedType;
-    m_bSyncing = false;
-    m_nCreatedBy = createdBy;
 
     // THIS IS AN EXPERIMENTAL SOLUTION FOR THE 0x4D68BA CRASH
     m_pPed->m_bStreamingDontDelete = true;

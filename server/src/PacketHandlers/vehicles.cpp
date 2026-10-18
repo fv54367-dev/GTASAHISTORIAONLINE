@@ -147,9 +147,15 @@ PACKET_HANDLER(
 PACKET_HANDLER(ePacketType::VEHICLE_COMPONENT_ADD, Packets::Vehicles::VehicleComponentAdd* pVehicleComponentAdd,
     CNetworkPlayer* pNetworkPlayer)
 {
+    // vehicle upgrade models are 1000..1193
+    if (pVehicleComponentAdd->componentid < 1000 || pVehicleComponentAdd->componentid > 1193)
+        return;
+
     if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleComponentAdd->vehicleid))
     {
-        pNetworkVehicle->m_pComponents.push_back(pVehicleComponentAdd->componentid);
+        auto& components = pNetworkVehicle->m_pComponents;
+        if (std::find(components.begin(), components.end(), pVehicleComponentAdd->componentid) == components.end())
+            components.push_back(pVehicleComponentAdd->componentid);
 
         GetPacketFactory().SendToAll(*pVehicleComponentAdd, pNetworkPlayer);
     }

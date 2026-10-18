@@ -6,12 +6,10 @@ CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos
 {
     if (auto vehicle = CNetworkVehicleManager::GetVehicle(vehicleid))
     {
-        if (vehicle->m_pVehicle && vehicle->m_pVehicle->IsVTableValid())
-        {
-            CWorld::Remove(vehicle->m_pVehicle);
-            delete vehicle->m_pVehicle;
-        }
+        // duplicated id: drop the old one completely (the destructor removes and deletes its game vehicle)
+        vehicle->m_bSyncing = false;
         CNetworkVehicleManager::Remove(vehicle);
+        delete vehicle;
     }
 
     m_vehicleId = vehicleid;
@@ -26,6 +24,10 @@ CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos
 
 bool CNetworkVehicle::CreateVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2)
 {
+    if (modelid < 400 || modelid > 611 || !CModelInfo::ms_modelInfoPtrs[modelid]
+        || CModelInfo::ms_modelInfoPtrs[modelid]->GetModelType() != MODEL_INFO_VEHICLE)
+        return false;
+
     unsigned char oldFlags = CStreaming::ms_aInfoForModel[modelid].m_nFlags;
     CStreaming::RequestModel(modelid, GAME_REQUIRED);
     CStreaming::LoadAllRequestedModels(false);
@@ -35,6 +37,9 @@ bool CNetworkVehicle::CreateVehicle(vehicleid_t vehicleid, int modelid, CVector 
         CStreaming::SetModelIsDeletable(modelid);
         CStreaming::SetModelTxdIsDeletable(modelid);
     }
+
+    if (CStreaming::ms_aInfoForModel[modelid].m_nLoadState != LOADSTATE_LOADED)
+        return false;
 
     switch (((CVehicleModelInfo*)CModelInfo::ms_modelInfoPtrs[modelid])->m_nVehicleType)
     {

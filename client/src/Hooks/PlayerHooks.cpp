@@ -80,7 +80,7 @@ static void CollectShotSnapshot(Packets::Players::PlayerBulletShot& packet, CEnt
     {
         packet.endPos = *endPoint;
     }
-    if (!owner)
+    if (!victim)
     {
         packet.bHitSomething = false;
         packet.bHitNetworkEntity = false;
@@ -88,7 +88,7 @@ static void CollectShotSnapshot(Packets::Players::PlayerBulletShot& packet, CEnt
     else
     {
         packet.bHitSomething = true;
-        switch (owner->m_nType)
+        switch (victim->m_nType)
         {
             case ENTITY_TYPE_VEHICLE:
             case ENTITY_TYPE_PED:
@@ -102,7 +102,7 @@ static void CollectShotSnapshot(Packets::Players::PlayerBulletShot& packet, CEnt
     if (packet.bHitNetworkEntity)
     {
         packet.hitEntity.SetEntity(victim);
-        if (owner->m_nType == ENTITY_TYPE_PED)
+        if (victim->m_nType == ENTITY_TYPE_PED)
         {
             packet.pedPiece = (ePedPieceTypes)colPoint->m_nSurfaceTypeB;
         }

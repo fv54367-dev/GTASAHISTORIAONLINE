@@ -14,6 +14,20 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
     CNetworkPed* pNetworkPed = new CNetworkPed(pPedSpawn->pedid, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos,
         pPedSpawn->createdBy, pPedSpawn->specialModelName);
 
+    if (!pNetworkPed->m_pPed)
+    {
+        delete pNetworkPed;
+        return;
+    }
+
+    if (auto pOldNetworkPed = CNetworkPedManager::GetPed(pPedSpawn->pedid))
+    {
+        // duplicated id: drop the old one locally without telling the server to remove the new one
+        pOldNetworkPed->m_bSyncing = false;
+        CNetworkPedManager::Remove(pOldNetworkPed);
+        delete pOldNetworkPed;
+    }
+
     CNetworkPedManager::Add(pNetworkPed);
 }
 

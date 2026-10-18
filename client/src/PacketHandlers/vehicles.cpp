@@ -15,6 +15,14 @@ PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVeh
     CNetworkVehicle* pNetworkVehicle =
         new CNetworkVehicle(pVehicleSpawn->vehicleid, pVehicleSpawn->modelid, pVehicleSpawn->pos,
             pVehicleSpawn->rot.m_angle, pVehicleSpawn->color1, pVehicleSpawn->color2, pVehicleSpawn->createdBy);
+
+    // invalid model, train or vehicle pool full
+    if (!pNetworkVehicle->m_pVehicle)
+    {
+        delete pNetworkVehicle;
+        return;
+    }
+
     CNetworkVehicleManager::Add(pNetworkVehicle);
 }
 
@@ -265,6 +273,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_COMPONENT_ADD, Packets::Vehicles::VehicleCom
         return;
     }
 
+    // vehicle upgrade models are 1000..1193
+    if (pVehicleComponentAdd->componentid < 1000 || pVehicleComponentAdd->componentid > 1193)
+        return;
+
     CStreaming::RequestModel(pVehicleComponentAdd->componentid, eStreamingFlags::GAME_REQUIRED);
     CStreaming::LoadAllRequestedModels(false);
     CStreaming::RequestVehicleUpgrade(pVehicleComponentAdd->componentid, eStreamingFlags::GAME_REQUIRED);
@@ -296,6 +308,9 @@ PACKET_HANDLER(
     {
         return;
     }
+
+    if (pVehicleComponentRemove->componentid < 1000 || pVehicleComponentRemove->componentid > 1193)
+        return;
 
     pVehicle->RemoveVehicleUpgrade(pVehicleComponentRemove->componentid);
 }
