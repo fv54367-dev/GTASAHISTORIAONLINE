@@ -44,6 +44,7 @@ PACKET_HANDLER(
             GetPacketFactory().SendToAll(*pVehicleRemove, pNetworkPlayer);
 
             CNetworkVehicleManager::Remove(vehicle);
+            delete vehicle;
         }
         else
         {

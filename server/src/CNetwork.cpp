@@ -314,7 +314,10 @@ void CNetwork::SendPacket(CNetworkPlayer* pNetworkPlayer, const uint8_t* data, i
     ENetPacket* pENetPacket = enet_packet_create(data, dataSize, eNetPacketFlags);
     if (pENetPacket != nullptr)
     {
-        enet_peer_send(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket);
+        if (enet_peer_send(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket) < 0)
+        {
+            enet_packet_destroy(pENetPacket);
+        }
     }
 }
 
@@ -340,6 +343,12 @@ void CNetwork::SendPacketToAll(const uint8_t* data, int dataSize, ePacketChannel
             {
                 enet_peer_send(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket);
             }
+        }
+
+        // enet only frees packets it queued; if nobody received it, free it here
+        if (pENetPacket->referenceCount == 0)
+        {
+            enet_packet_destroy(pENetPacket);
         }
     }
 }

@@ -20,7 +20,8 @@ static void BuildPacketStream(Packet& packet, serialize::WriteStream& writeStrea
 
     if (packet.GetChannel() != ePacketChannel::SYSTEM)
     {
-        if (packet.serverTime == 0)
+        // a missing or far-future client timestamp would make receivers buffer the packet; use the server clock
+        if (packet.serverTime == 0 || packet.serverTime > g_serverTime + 1000)
         {
             packet.serverTime = g_serverTime;
         }

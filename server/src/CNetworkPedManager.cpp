@@ -43,6 +43,12 @@ void CNetworkPedManager::RemoveAllHostedAndNotify(CNetworkPlayer* player)
         {
             packet.pedid = (*it)->m_pedId;
             GetPacketFactory().SendToAll(packet, player);
+            for (CNetworkPlayer* pOther : CNetworkPlayerManager::m_pPlayers)
+            {
+                auto claimIt = std::find(pOther->m_vPedClaims.begin(), pOther->m_vPedClaims.end(), *it);
+                if (claimIt != pOther->m_vPedClaims.end())
+                    pOther->m_vPedClaims.erase(claimIt);
+            }
             delete *it;
             it = CNetworkPedManager::m_pPeds.erase(it);
         }

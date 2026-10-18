@@ -595,6 +595,21 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     textParamCount = header.stringParamCount;
     if (textParamCount > NUM_SYNCED_PARAMS) textParamCount = NUM_SYNCED_PARAMS;
 
+    {
+        // reject opcodes that are not in the synced whitelist even when they carry no int params
+        bool opcodeKnown = false;
+        for (int knownIdx = 0; knownIdx < ARRAY_SIZE(syncedOpcodes); knownIdx++)
+        {
+            if (syncedOpcodes[knownIdx].m_wOpCode == header.opcode)
+            {
+                opcodeKnown = true;
+                break;
+            }
+        }
+        if (!opcodeKnown)
+            return;
+    }
+
     if (scriptParamCount)
     {
         int idx = 0;
@@ -886,7 +901,9 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 
     if ((header.opcode & 0x7FFF) < CCustomCommandMgr::MIN_CUSTOM_COMMAND)
     {
-        CRunningScript::CommandHandlerTable[(header.opcode & 0x7FFF) / 100](&script, header.opcode & 0x7FFF);
+        // CommandHandlerTable has 27 entries; ignore out-of-range opcodes from the network
+        if ((header.opcode & 0x7FFF) / 100 < 27)
+            CRunningScript::CommandHandlerTable[(header.opcode & 0x7FFF) / 100](&script, header.opcode & 0x7FFF);
     }
     else
     {

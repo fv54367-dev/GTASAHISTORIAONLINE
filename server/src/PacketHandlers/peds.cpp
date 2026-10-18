@@ -116,6 +116,7 @@ PACKET_HANDLER(ePacketType::PED_REMOVE, Packets::Peds::PedRemove* pPedRemove, CN
 
     GetPacketFactory().SendToAll(*pPedRemove, pNetworkPlayer);
     CNetworkPedManager::Remove(pNetworkPed);
+    delete pNetworkPed;
 }
 
 PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot, CNetworkPlayer* pNetworkPlayer)
