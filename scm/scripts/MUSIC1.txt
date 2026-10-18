@@ -3,6 +3,7 @@
 
 :MUSIC1
 script_name 'MUSIC1'
+Coop.EnableSyncingThisScript()
 gosub @MUSIC1_47
 if 
   has_deatharrest_been_executed 
@@ -17,6 +18,7 @@ terminate_this_script
 Stat.RegisterMissionGiven
 Text.LoadMissionText('STRAP1')
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 34@ = 526.84
 35@ = -1885.19
@@ -326,6 +328,7 @@ Path.SwitchPedRoadsOff(502.15, -1913.39, -5.0, 558.86, -1838.87, 10.0)
 Streaming.LoadScene(809.5818, -1630.573, 12.5469)
 Weather.ForceNow(WeatherType.SunnyLa)
 Char.SetCoordinates($scplayer, 809.5818, -1630.573, 12.5469)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 176.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -334,12 +337,26 @@ wait 500
 Camera.DoFade(1, 1500)
 Player.SetControl($player1, True)
 271@ = Blip.AddForCoord(58@, 59@, 60@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(58@, 59@, 60@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.PrintNow('MUS1_5', 10000, 0)
 if 
   192@ == 1
 goto_if_false @MUSIC1_2489
 47@ = Car.Create(413, 0.0, 0.0, -100.0)
 272@ = Blip.AddForCar(47@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 47@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 55@ = Char.Create(24, 13, 0.0, 0.0, -100.0)
 181@ = Sequence.Open()
 Task.StandStill(-1, -2)
@@ -478,6 +495,13 @@ if and
   not Char.IsDead(55@)
   Char.LocateOnFoot3D($scplayer, 1, 58@, 59@, 60@, 1.2, 1.2, 2.0)
 goto_if_false @MUSIC1_3314
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(271@)
 Char.ClearTasks(55@)
 Char.SetHeading(55@, 110.0)
@@ -487,6 +511,7 @@ Text.PrintHelp('TALK_1')
 196@ = 0
 Player.SetControl($player1, False)
 Char.SetCoordinates($scplayer, 58@, 59@, 2.3)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 290.0)
 Camera.SetPositionUnfixed(0.031, -2.152)
 wait 1000
@@ -532,6 +557,7 @@ goto @MUSIC1_3500
 Char.SetCoordinates($scplayer, 533.81, -1891.64, -100.0)
 
 :MUSIC1_3500
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetCurrentWeapon($scplayer, WeaponType.Unarmed)
 World.ClearArea(0, 533.81, -1891.64, 2.27, 10.0)
 170@ = 0
@@ -639,6 +665,13 @@ Char.PerformSequence(55@, 181@)
 195@ = 0
 196@ = 0
 271@ = Blip.AddForCoord(58@, 59@, 60@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(58@, 59@, 60@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :MUSIC1_4208
 goto @MUSIC1_4324
@@ -655,6 +688,13 @@ Char.SetHeading(55@, 51@)
 Char.PerformSequence(55@, 181@)
 195@ = 0
 271@ = Blip.AddForCoord(58@, 59@, 60@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(58@, 59@, 60@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :MUSIC1_4324
 if and
@@ -727,6 +767,13 @@ goto_if_false @MUSIC1_4786
 if 
   Char.LocateOnFoot3D($scplayer, 1, 58@, 59@, 60@, 1.2, 1.2, 2.0)
 goto_if_false @MUSIC1_4779
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(271@)
 Char.ClearTasks(55@)
 Char.SetHeading(55@, 110.0)
@@ -753,6 +800,13 @@ Char.FreezePosition(55@, False)
 Task.EnterCarAsPassenger(55@, 47@, 0, -1)
 272@ = Blip.AddForCar(47@)
 Blip.SetAsFriendly(272@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 47@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 200@ = 0
 201@ = 1
 Text.Print('MUS1_7', 10000, 0)
@@ -789,6 +843,13 @@ Char.PerformSequence(55@, 181@)
 200@ = 0
 196@ = 0
 271@ = Blip.AddForCoord(58@, 59@, 60@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(58@, 59@, 60@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :MUSIC1_5111
 goto @MUSIC1_5227
@@ -805,6 +866,13 @@ Char.SetHeading(55@, 51@)
 Char.PerformSequence(55@, 181@)
 200@ = 0
 271@ = Blip.AddForCoord(58@, 59@, 60@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(58@, 59@, 60@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :MUSIC1_5227
 if and
@@ -931,6 +999,13 @@ goto_if_false @MUSIC1_5927
 if 
   Char.IsInCar($scplayer, 47@)
 goto_if_false @MUSIC1_5927
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 47@)
+    end
+end
 Blip.Remove(272@)
 207@ = 1
 208@ = 1
@@ -938,6 +1013,13 @@ Car.FreezePosition(47@, False)
 Camera.SetBehindPlayer
 Text.PrintNow('MUS1_19', 7000, 0)
 273@ = Blip.AddForCoord(52@, 53@, 54@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(52@, 53@, 54@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :MUSIC1_5927
 if 
@@ -1919,6 +2001,7 @@ if
   not Char.IsInAnyCar($scplayer)
 goto_if_false @MUSIC1_12185
 Char.WarpIntoCar($scplayer, 47@)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 
 :MUSIC1_12185
 wait 500
@@ -2030,6 +2113,7 @@ goto @MUSIC1_12778
 Char.SetCoordinates($scplayer, 52@, 53@, 54@)
 
 :MUSIC1_12778
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 180.0)
 Car.Delete(47@)
 Hud.SwitchWidescreen(False)
@@ -2314,9 +2398,23 @@ goto_if_false @MUSIC1_14793
 if 
   not Char.IsInCar($scplayer, 47@)
 goto_if_false @MUSIC1_14786
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(273@)
 272@ = Blip.AddForCar(47@)
 Blip.SetAsFriendly(272@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 47@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Text.PrintNow('MUS1_6', 7000, 0)
 208@ = 0
 
@@ -2327,8 +2425,22 @@ goto @MUSIC1_14854
 if 
   Char.IsInCar($scplayer, 47@)
 goto_if_false @MUSIC1_14854
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 47@)
+    end
+end
 Blip.Remove(272@)
 273@ = Blip.AddForCoord(52@, 53@, 54@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(52@, 53@, 54@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.PrintNow('MUS1_19', 7000, 0)
 208@ = 1
 
@@ -2501,8 +2613,29 @@ Streaming.RemoveAnimation("BAR")
 Streaming.RemoveAnimation("DANCING")
 Streaming.RemoveAnimation("BEACH")
 Streaming.RemoveAnimation("SCRATCHING")
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(271@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 47@)
+    end
+end
 Blip.Remove(272@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(273@)
 Particle.Kill(37@)
 Particle.Kill(38@)
@@ -2538,6 +2671,14 @@ Zone.SwitchAudio('BEACH', False)
 Path.SwitchPedRoadsBackToOriginal(502.15, -1913.39, -5.0, 558.86, -1838.87, 10.0)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Mission.Finish
 return 
 

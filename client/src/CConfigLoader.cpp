@@ -87,20 +87,9 @@ void CConfigLoader::Load()
     CNetwork::m_nPort =
         GetPrivateProfileInt(CONFIG_SECTION.c_str(), "port", Config::DEFAULT_PORT, ms_sDataPath.c_str());
 
-    char szReports[6];
-    DWORD result = GetPrivateProfileString(
-        CONFIG_SECTION.c_str(), "report-crashlogs", "false", szReports, sizeof(szReports), ms_sDataPath.c_str());
-    szReports[5] = 0;
-
-    if (result == 0)
-    {
-        CCrashReporter::ms_bReportingEnabled = true;
-        Save();
-    }
-    else
-    {
-        CCrashReporter::ms_bReportingEnabled = _strnicmp(szReports, "true", 5) == 0;
-    }
+    // crash logs went to the original author's server: this project never sends them (they stay in
+    // CoopAndreas_crashes), whatever the file says
+    CCrashReporter::ms_bReportingEnabled = false;
 
     auto readBool = [](const char* key)
     {
