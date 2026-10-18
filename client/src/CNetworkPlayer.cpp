@@ -62,12 +62,20 @@ void CNetworkPlayer::DestroyPed()
 
     m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
 
+    // the game doesn't clear CWorld::Players[n].m_pPed when the ped is deleted
+    int internalId = GetInternalId();
+
     if (m_pPed->IsVTableValid())
     {
         CWorld::Remove(m_pPed);
         delete m_pPed;
     }
     m_pPed = nullptr;
+
+    if (internalId >= 2)
+    {
+        CWorld::Players[internalId].m_pPed = nullptr;
+    }
 }
 
 void CNetworkPlayer::Respawn()
@@ -83,6 +91,12 @@ void CNetworkPlayer::Respawn()
 int CNetworkPlayer::GetInternalId()  // most used for CWorld::PlayerInFocus
 {
     byte playerNumber = 0;
+
+    // a null ped would match any unused slot
+    if (!m_pPed)
+    {
+        return -1;
+    }
 
     for (; playerNumber < Config::MAX_SERVER_PLAYERS + 2; playerNumber++)
     {

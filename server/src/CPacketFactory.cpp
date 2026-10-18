@@ -8,7 +8,7 @@
 
 static uint8_t packetBuffer[10 * 1024];
 
-static void BuildPacketStream(Packet& packet, serialize::WriteStream& writeStream, ePacketChannel& outPacketChannel,
+static bool BuildPacketStream(Packet& packet, serialize::WriteStream& writeStream, ePacketChannel& outPacketChannel,
     ePacketReliability& outPacketReliability)
 {
     memset(packetBuffer, 0, sizeof(packetBuffer));  // is this necessary?
@@ -31,12 +31,13 @@ static void BuildPacketStream(Packet& packet, serialize::WriteStream& writeStrea
     if (!packet.SerializeWrite(writeStream))
     {
         logger::warn("SerializeWrite (packet type #%d) returned false", packetType);
-        return;
+        return false;
     }
     writeStream.Flush();
 
     outPacketChannel = packet.GetChannel();
     outPacketReliability = GetChannelReliability(outPacketChannel);
+    return true;
 }
 
 void CPacketFactory::Send(Packet& packet, CNetworkPlayer* pNetworkPlayer)
@@ -44,7 +45,8 @@ void CPacketFactory::Send(Packet& packet, CNetworkPlayer* pNetworkPlayer)
     serialize::WriteStream writeStream;
     ePacketChannel packetChannel{};
     ePacketReliability packetReliability{};
-    BuildPacketStream(packet, writeStream, packetChannel, packetReliability);
+    if (!BuildPacketStream(packet, writeStream, packetChannel, packetReliability))
+        return;
 
     CNetwork::SendPacket(
         pNetworkPlayer, writeStream.GetData(), writeStream.GetBytesProcessed(), packetChannel, packetReliability);
@@ -55,7 +57,8 @@ void CPacketFactory::SendPacketNoAuth_ENet(Packet& packet, ENetPeer* pENetPeer)
     serialize::WriteStream writeStream;
     ePacketChannel packetChannel{};
     ePacketReliability packetReliability{};
-    BuildPacketStream(packet, writeStream, packetChannel, packetReliability);
+    if (!BuildPacketStream(packet, writeStream, packetChannel, packetReliability))
+        return;
 
     CNetwork::SendPacketNoAuth_ENet(
         pENetPeer, writeStream.GetData(), writeStream.GetBytesProcessed(), packetChannel, packetReliability);
@@ -66,7 +69,8 @@ void CPacketFactory::SendToAll(Packet& packet, CNetworkPlayer* pNetworkPlayerToI
     serialize::WriteStream writeStream;
     ePacketChannel packetChannel{};
     ePacketReliability packetReliability{};
-    BuildPacketStream(packet, writeStream, packetChannel, packetReliability);
+    if (!BuildPacketStream(packet, writeStream, packetChannel, packetReliability))
+        return;
 
     CNetwork::SendPacketToAll(writeStream.GetData(), writeStream.GetBytesProcessed(), packetChannel, packetReliability,
         pNetworkPlayerToIgnore);
