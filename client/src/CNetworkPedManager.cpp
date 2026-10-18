@@ -117,12 +117,15 @@ void CNetworkPedManager::Update()
                 if (pVehicle->m_nVehicleType == VEHICLE_AUTOMOBILE)
                 {
                     CAutomobile* pAutomobile = (CAutomobile*)pVehicle;
-                    packet.bikeLean = pAutomobile->m_wMiscComponentAngle;
+                    packet.miscComponentAngle = pAutomobile->m_wMiscComponentAngle;
                 }
                 packet.locked = pVehicle->m_eDoorLock;
                 packet.gasPedal = pVehicle->m_fGasPedal;
                 packet.breakPedal = pVehicle->m_fBreakPedal;
                 packet.steerAngle = pVehicle->m_fSteerAngle;
+
+                packet.horn = pVehicle->m_nHornCounter != 0;
+                packet.siren = pVehicle->m_nVehicleFlags.bSirenOrAlarm;
 
                 GetPacketFactory().Send(packet);
             }

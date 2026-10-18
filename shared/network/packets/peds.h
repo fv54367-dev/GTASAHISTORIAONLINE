@@ -138,6 +138,9 @@ public:
     float breakPedal = 0.0f;
     float steerAngle = 0.0f;
 
+    bool horn{};
+    bool siren{};
+
     // subType specific fields
     float bikeLean{};               // bike/bmx
     float controlPedaling{};        // bmx
@@ -221,6 +224,8 @@ private:
             serialize_compressed_float(stream, breakPedal, -1.0f, 1.0f, 0.01f);
             serialize_compressed_float(stream, steerAngle, -1.0f, 1.0f, 0.01f);
         }
+        serialize_bool(stream, horn);
+        serialize_bool(stream, siren);
 #pragma endregion
 #pragma region type specific
 
