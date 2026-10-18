@@ -92,4 +92,6 @@ public:
 	static bool IsLocalMissionRunning();
 	static bool IsSyncedMissionRunning();
 	static void ProcessOnscreenTimerSync();
+	// a text that reaches a client twice (synced opcode + Coop.Print*ForNetworkPlayer of the same mission) is shown once
+	static bool ShouldShowNetworkText(const char* key, int kind);
 };

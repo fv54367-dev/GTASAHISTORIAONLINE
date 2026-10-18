@@ -222,7 +222,34 @@ private:
     }
 };
 
-// the host's on-screen mission clock (e.g. the Vigilante time limit), sent periodically while a synced mission runs
+// the host's on-screen mission HUD: clock (e.g. the Vigilante time limit) and the 4 counters/bars (e.g. Sweet's
+// health in Sweet's Girl), sent periodically while a synced mission runs
+struct SOnscreenCounterState
+{
+    bool enabled{};
+    int32_t varOffset{};  // byte offset of the global var in CTheScripts::ScriptSpace
+    char textKey[10]{};
+    uint8_t type{};       // 0 number, 1 bar, 2 number/number
+    uint8_t colour{};
+    int32_t value{};
+
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bool(stream, enabled);
+        if (enabled)
+        {
+            serialize_int(stream, varOffset, 0, 200000 - (int)sizeof(int));
+            serialize_string(stream, textKey, 10);
+            textKey[ARRAY_SIZE(textKey) - 1] = '\0';
+            serialize_int(stream, type, 0, 2);
+            serialize_uint8(stream, colour);
+            serialize_int(stream, value, -100000000, 100000000);
+        }
+        return true;
+    }
+};
+
 class OnscreenTimerSync : public Packet
 {
     DEFINE_PACKET_TYPE(OnscreenTimerSync, ePacketType::ONSCREEN_TIMER_SYNC, ePacketChannel::SCRIPT);
@@ -234,6 +261,7 @@ public:
     uint8_t direction{};
     int32_t value{};
     bool paused{};
+    SOnscreenCounterState counters[4]{};
 
 private:
     template <typename Stream>
@@ -246,6 +274,10 @@ private:
         serialize_int(stream, direction, 0, 1);
         serialize_int(stream, value, -100000000, 100000000);
         serialize_bool(stream, paused);
+        for (auto& counter : counters)
+        {
+            serialize_object(stream, counter);
+        }
         return true;
     }
 };

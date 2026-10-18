@@ -158,7 +158,19 @@ void CFireSync::HandleStart(Packets::World::FireStart* packet)
         if (target->m_nType == ENTITY_TYPE_VEHICLE && ((CVehicle*)target)->m_pFire)
             return;
 
+        // network players are fireproof here (their own client handles their damage), which also stops the game
+        // from setting them on fire: lift it only to attach the visual fire
+        CPhysical* physical = (CPhysical*)target;
+        bool wasFireProof = physical->m_nPhysicalFlags.bFireProof;
+        bool isNetworkPlayer = target->m_nType == ENTITY_TYPE_PED && target != FindPlayerPed(0) &&
+                               CNetworkPlayerManager::GetPlayer(target) != nullptr;
+        if (isNetworkPlayer)
+            physical->m_nPhysicalFlags.bFireProof = false;
+
         fire = gFireManager.StartFire(target, nullptr, packet->strength, 1, burnTime, 0);
+
+        if (isNetworkPlayer)
+            physical->m_nPhysicalFlags.bFireProof = wasFireProof;
     }
     else
     {

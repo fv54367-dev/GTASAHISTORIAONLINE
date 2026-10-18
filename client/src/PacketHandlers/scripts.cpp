@@ -58,6 +58,13 @@ PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pA
 	strncpy_s(gxt, pAddMessageGXT->gxt, 8);
 	gxt[7] = '\0';
 
+	// the host's texts are also synced as opcodes; show each one once
+	int kind = pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT_BIG    ? 1
+	           : pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT_HELP ? 2
+	                                                                                                           : 0;
+	if (!COpCodeSync::ShouldShowNetworkText(gxt, kind))
+		return;
+
 	if (pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT)
 	{
 		Command<Commands::PRINT>(gxt, pAddMessageGXT->time, pAddMessageGXT->flag);
@@ -173,17 +180,19 @@ static void ApplyOddjobReward(Packets::Scripts::OddjobReward* pPacket)
 	CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Reward unlocked!");
 }
 
-PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimerSync* pOnscreenTimerSync)
+static bool IsValidOnscreenVarOffset(int32_t offset)
+{
+    return offset > 0 && offset <= 200000 - (int32_t)sizeof(int) && offset % sizeof(int) == 0;
+}
+
+static void ApplyNetworkClock(Packets::Scripts::OnscreenTimerSync* pPacket)
 {
     static bool bClockFromNetwork = false;
     static uint32_t networkClockVarId = 0;
 
-    if (CLocalPlayer::m_bIsHost)
-        return;
-
     COnscreenTimer& timer = CUserDisplay::OnscnTimer;
 
-    if (!pOnscreenTimerSync->enabled)
+    if (!pPacket->enabled || !IsValidOnscreenVarOffset(pPacket->varOffset))
     {
         if (bClockFromNetwork && timer.m_Clock.m_nVarId == networkClockVarId)
             timer.ClearClock(networkClockVarId);
@@ -192,30 +201,73 @@ PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimer
         return;
     }
 
-    // playing an individual mission, don't touch its globals or clock
-    if (COpCodeSync::IsLocalMissionRunning())
-        return;
-
-    if (pOnscreenTimerSync->varOffset <= 0 || pOnscreenTimerSync->varOffset % sizeof(int) != 0)
-        return;
-
     // a clock that isn't ours is on screen
     if (timer.m_Clock.m_nVarId != 0 && !bClockFromNetwork)
         return;
 
-    *(int*)&CTheScripts::ScriptSpace[pOnscreenTimerSync->varOffset] = pOnscreenTimerSync->value;
+    *(int*)&CTheScripts::ScriptSpace[pPacket->varOffset] = pPacket->value;
 
-    if (!bClockFromNetwork || timer.m_Clock.m_nVarId != (uint32_t)pOnscreenTimerSync->varOffset)
+    if (!bClockFromNetwork || timer.m_Clock.m_nVarId != (uint32_t)pPacket->varOffset)
     {
         if (bClockFromNetwork && timer.m_Clock.m_nVarId == networkClockVarId)
             timer.ClearClock(networkClockVarId);
 
-        timer.AddClock(pOnscreenTimerSync->varOffset, pOnscreenTimerSync->textKey, pOnscreenTimerSync->direction != 0);
-        networkClockVarId = pOnscreenTimerSync->varOffset;
+        timer.AddClock(pPacket->varOffset, pPacket->textKey, pPacket->direction != 0);
+        networkClockVarId = pPacket->varOffset;
         bClockFromNetwork = true;
     }
 
-    timer.m_bPaused = pOnscreenTimerSync->paused;
+    timer.m_bPaused = pPacket->paused;
+}
+
+static void ApplyNetworkCounter(int index, Packets::Scripts::SOnscreenCounterState& state)
+{
+    static bool abCounterFromNetwork[4] = {};
+    static uint32_t aNetworkCounterVarId[4] = {};
+
+    COnscreenCounterEntry& counter = CUserDisplay::OnscnTimer.m_aCounters[index];
+
+    if (!state.enabled || !IsValidOnscreenVarOffset(state.varOffset))
+    {
+        if (abCounterFromNetwork[index] && counter.m_nVarId == aNetworkCounterVarId[index])
+            CUserDisplay::OnscnTimer.ClearCounter(aNetworkCounterVarId[index]);
+
+        abCounterFromNetwork[index] = false;
+        return;
+    }
+
+    // a counter that isn't ours uses this slot
+    if (counter.m_nVarId != 0 && !abCounterFromNetwork[index])
+        return;
+
+    *(int*)&CTheScripts::ScriptSpace[state.varOffset] = state.value;
+
+    if (!abCounterFromNetwork[index] || counter.m_nVarId != (uint32_t)state.varOffset)
+    {
+        if (abCounterFromNetwork[index] && counter.m_nVarId == aNetworkCounterVarId[index])
+            CUserDisplay::OnscnTimer.ClearCounter(aNetworkCounterVarId[index]);
+
+        CUserDisplay::OnscnTimer.AddCounter(state.varOffset, state.type, state.textKey, (unsigned short)index);
+        aNetworkCounterVarId[index] = state.varOffset;
+        abCounterFromNetwork[index] = true;
+    }
+
+    counter.m_nColourId = state.colour;
+}
+
+PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimerSync* pOnscreenTimerSync)
+{
+    if (CLocalPlayer::m_bIsHost)
+        return;
+
+    // playing an individual mission, don't touch its globals or HUD
+    if (COpCodeSync::IsLocalMissionRunning())
+        return;
+
+    ApplyNetworkClock(pOnscreenTimerSync);
+
+    for (int i = 0; i < 4; i++)
+        ApplyNetworkCounter(i, pOnscreenTimerSync->counters[i]);
 }
 
 PACKET_HANDLER(ePacketType::ODDJOB_REWARD, Packets::Scripts::OddjobReward* pOddjobReward)

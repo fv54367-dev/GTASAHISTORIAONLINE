@@ -46,6 +46,8 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x00BA},  // print_big {key} [gxt_key] {time} [int] {style} [TextStyle]
     {0x00BE},  // clear_prints
     {0x01E3},  // print_with_number_big {key} [gxt_key] {num} [int] {duration} [int] {style}[TextStyle]
+    {COMMAND_PRINT},                       // {key} [gxt_key] {duration} [int] {flag} [int]
+    {COMMAND_PRINT_NOW},                   // {key} [gxt_key] {duration} [int] {flag} [int]
     {COMMAND_PRINT_WITH_NUMBER_NOW},       // {key} [gxt_key] {num} [int] {duration} [int] {flag} [int]
     {COMMAND_PRINT_STRING_IN_STRING_NOW},  // {key} [gxt_key] {key2} [gxt_key] {duration} [int] {style} [TextStyle]
     {0x0318},  // register_mission_passed {key} [gxt_key]
@@ -264,30 +266,72 @@ bool COpCodeSync::IsLocalMissionRunning()
     return false;
 }
 
+bool COpCodeSync::ShouldShowNetworkText(const char* key, int kind)
+{
+    static std::unordered_map<std::string, DWORD> lastShown;
+
+    std::string id = std::to_string(kind) + ":" + std::string(key, strnlen(key, 8));
+    DWORD now = GetTickCount();
+
+    auto it = lastShown.find(id);
+    if (it != lastShown.end() && now - it->second < 2000)
+        return false;
+
+    if (lastShown.size() > 256)
+        lastShown.clear();
+
+    lastShown[id] = now;
+    return true;
+}
+
+static bool IsValidGlobalVarOffset(unsigned int offset)
+{
+    return offset != 0 && offset <= 200000 - sizeof(int);
+}
+
 void COpCodeSync::ProcessOnscreenTimerSync()
 {
-    static bool lastSentEnabled = false;
+    static bool lastSentAnything = false;
 
-    COnscreenTimerEntry& clock = CUserDisplay::OnscnTimer.m_Clock;
-    bool enabled = CLocalPlayer::m_bIsHost && clock.m_nVarId != 0 && clock.m_nVarId <= 200000 - sizeof(int) &&
-                   IsSyncedMissionRunning();
-
-    if (!enabled && !lastSentEnabled)
-        return;
+    bool hostMission = CLocalPlayer::m_bIsHost && IsSyncedMissionRunning();
 
     Packets::Scripts::OnscreenTimerSync packet{};
-    packet.enabled = enabled;
-    if (enabled)
+    bool anything = false;
+
+    COnscreenTimerEntry& clock = CUserDisplay::OnscnTimer.m_Clock;
+    if (hostMission && IsValidGlobalVarOffset(clock.m_nVarId))
     {
+        packet.enabled = true;
         packet.varOffset = clock.m_nVarId;
         strncpy_s(packet.textKey, clock.m_szDescriptionTextKey, sizeof(packet.textKey) - 1);
         packet.direction = clock.m_nTimerDirection ? 1 : 0;
         packet.value = *(int*)&CTheScripts::ScriptSpace[clock.m_nVarId];
         packet.paused = CUserDisplay::OnscnTimer.m_bPaused;
+        anything = true;
     }
-    GetPacketFactory().Send(packet);
 
-    lastSentEnabled = enabled;
+    for (int i = 0; i < 4; i++)
+    {
+        COnscreenCounterEntry& counter = CUserDisplay::OnscnTimer.m_aCounters[i];
+        if (!hostMission || !IsValidGlobalVarOffset(counter.m_nVarId) || counter.m_nType > 2)
+            continue;
+
+        auto& state = packet.counters[i];
+        state.enabled = true;
+        state.varOffset = counter.m_nVarId;
+        strncpy_s(state.textKey, counter.m_szDescriptionTextKey, sizeof(state.textKey) - 1);
+        state.type = (uint8_t)counter.m_nType;
+        state.colour = counter.m_nColourId;
+        state.value = *(int*)&CTheScripts::ScriptSpace[counter.m_nVarId];
+        anything = true;
+    }
+
+    // one last packet with everything disabled clears the copies
+    if (!anything && !lastSentAnything)
+        return;
+
+    GetPacketFactory().Send(packet);
+    lastSentAnything = anything;
 }
 
 bool COpCodeSync::IsSyncedMissionRunning()
@@ -593,23 +637,33 @@ void BuildAndSendOpcode()
     int dataSize = 0;
     std::vector<uint8_t> buffer = COpCodeSync::SerializeOpcode(idx, dataSize);
 
-    // countdowns print the same number every frame with a short duration; only send when it changes
-    // (the receiver keeps it on screen longer, see HandlePacket)
-    if (lastOpCodeProcessed == COMMAND_PRINT_WITH_NUMBER_NOW)
+    // missions print the same text every frame (countdowns, "get back in the car"...); only send it again when it
+    // changes or after a second (the receiver keeps short texts on screen longer, see HandlePacket)
+    switch (lastOpCodeProcessed)
     {
-        static std::vector<uint8_t> lastNumberPrint;
-        static DWORD lastNumberPrintTime = 0;
-        DWORD now = GetTickCount();
-        if (buffer == lastNumberPrint && now - lastNumberPrintTime < 1000)
+        case COMMAND_PRINT:
+        case COMMAND_PRINT_NOW:
+        case COMMAND_PRINT_WITH_NUMBER_NOW:
+        case COMMAND_PRINT_STRING_IN_STRING_NOW:
+        case 0x00BA:  // print_big
+        case 0x01E3:  // print_with_number_big
+        case 0x03E5:  // print_help
         {
-            memset(textParamBuffer, 0, sizeof textParamBuffer);
-            memset(textLengthBuffer, 0, sizeof textLengthBuffer);
-            scriptParamCount = 0;
-            textParamCount = 0;
-            return;
+            static std::unordered_map<uint16_t, std::pair<std::vector<uint8_t>, DWORD>> lastTexts;
+            DWORD now = GetTickCount();
+            auto& last = lastTexts[lastOpCodeProcessed];
+            if (buffer == last.first && now - last.second < 1000)
+            {
+                memset(textParamBuffer, 0, sizeof textParamBuffer);
+                memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+                scriptParamCount = 0;
+                textParamCount = 0;
+                return;
+            }
+            last.first = buffer;
+            last.second = now;
+            break;
         }
-        lastNumberPrint = buffer;
-        lastNumberPrintTime = now;
     }
 
     // TODO(v0.3.1-alpha): serialize directly into the packet structure avoiding std::vector creation
@@ -913,10 +967,35 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
         current += textLengthBuffer[i];
     }
 
-    // the sender only resends a number print when it changes, keep it on screen until the next one
+    // the sender only resends a repeated text after a second, keep short ones on screen until the next one
     if (header.opcode == COMMAND_PRINT_WITH_NUMBER_NOW && scriptParamCount >= 2 && scriptParamsBuffer[1].value < 1500)
     {
         scriptParamsBuffer[1].value = 1500;
+    }
+    if (header.opcode == COMMAND_PRINT_NOW && scriptParamCount >= 1 && scriptParamsBuffer[0].value < 1500)
+    {
+        scriptParamsBuffer[0].value = 1500;
+    }
+
+    // the same mission may also send this text with Coop.Print*ForNetworkPlayer
+    if (textParamCount >= 1)
+    {
+        int kind = -1;
+        switch (header.opcode)
+        {
+            case COMMAND_PRINT:
+            case COMMAND_PRINT_NOW:
+                kind = 0;
+                break;
+            case 0x00BA:  // print_big
+                kind = 1;
+                break;
+            case 0x03E5:  // print_help
+                kind = 2;
+                break;
+        }
+        if (kind != -1 && !COpCodeSync::ShouldShowNetworkText(textParamBuffer[0], kind))
+            return;
     }
 
     static CRunningScript script;
