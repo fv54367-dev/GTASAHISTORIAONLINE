@@ -3,6 +3,7 @@
 
 :HOODS5
 script_name 'HOODS5'
+Coop.EnableSyncingThisScript()
 gosub @HOODS5_251
 if 
   has_deatharrest_been_executed 
@@ -30,6 +31,7 @@ goto_if_false @HOODS5_251
 :HOODS5_251
 Stat.RegisterMissionGiven
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 Player.SetGroupToFollowAlways($player1, True)
 154@ = 14
 155@ = 15
@@ -292,6 +294,13 @@ goto @HOODS5_1500
 Cutscene.Clear
 Streaming.SetAreaVisible(0)
 48@ = Blip.AddForCoord(2775.793, -1942.909, 15.6576)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2775.793, -1942.909, 15.6576, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.SetCoordAppearance(48@, 2)
 49@ = Blip.AddSpriteForCoord(18, 2444.895, -1981.524, 13.933)
 Pickup.Remove($emmets_gun)
@@ -301,6 +310,7 @@ Blip.ChangeDisplay(167@, BlipDisplay.MarkerOnly)
 Streaming.RequestCollision(2770.116, -1915.896)
 Char.SetCoordinates($scplayer, 2770.116, -1915.896, 11.651)
 Char.ClearTasksImmediately($scplayer)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Streaming.LoadScene(2770.116, -1915.896, 11.651)
 Camera.SetFixedPosition(2770.897, -1915.951, 12.6746, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2770.337, -1916.334, 13.4091, SwitchType.JumpCut)
@@ -513,6 +523,7 @@ if
 goto_if_false @HOODS5_3345
 Streaming.RequestCollision(2518.789, -1677.22)
 Char.SetCoordinates($scplayer, 2518.448, -1677.224, 13.4109)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 90.691)
 Streaming.LoadScene(2510.284, -1674.066, 14.5338)
 set_lvar_int_to_lvar_int 35@ = TIMERA
@@ -541,7 +552,21 @@ World.SetPedDensityMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
 34@ = Char.GetScriptTaskStatus($scplayer, 1833)
 Text.Print('SW5_A2', 6000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_A2', 6000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.Print('SW5_17', 6000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_17', 6000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Player.SetControl($player1, True)
 Player.MakeGangReappear
 Hud.SwitchWidescreen(False)
@@ -568,6 +593,13 @@ if
 goto_if_false @HOODS5_3616
 $sw5_sweet_health = 0
 Text.Print('SW5_L', 4000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_L', 4000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 125@ = 1
 
 :HOODS5_3616
@@ -580,6 +612,13 @@ goto_if_false @HOODS5_4349
 Game.SetCreateRandomGangMembers(False)
 97@ = 1
 Text.Print('SW5_J', 4000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_J', 4000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 106@ = 2761.516
 112@ = -1972.028
 118@ = 12.5459
@@ -637,7 +676,25 @@ goto @HOODS5_3971
 53@ = Blip.AddForChar(39@)
 54@ = Blip.AddForChar(40@)
 55@ = Blip.AddForChar(41@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 Blip.Remove(48@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Char.SetDecisionMaker(37@, 47@)
 Char.SetDecisionMaker(38@, 47@)
 Char.SetDecisionMaker(39@, 47@)
@@ -667,6 +724,13 @@ if
 goto_if_false @HOODS5_4474
 146@ = 1
 Text.PrintHelp('SW5_19')
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintHelpForNetworkPlayer('SW5_19', $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :HOODS5_4474
 36@ = 0
@@ -680,6 +744,13 @@ if
   Char.IsDead(37@(36@,6i))
 goto_if_false @HOODS5_4549
 Blip.Remove(51@(36@,6i))
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@(36@,6i))
+    end
+end
 57@ += 1
 goto @HOODS5_4573
 
@@ -778,9 +849,23 @@ if
 goto_if_false @HOODS5_5151
 Task.UseMobilePhone($scplayer, False)
 48@ = Blip.AddForCoord(2764.272, -1979.494, 12.5394)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2764.272, -1979.494, 12.5394, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Path.SwitchRoadsBackToOriginal(2793.814, -1987.935, 15.3045, 2754.324, -1900.369, 9.8752)
 Path.SwitchPedRoadsBackToOriginal(2793.814, -1987.935, 15.3045, 2754.324, -1900.369, 9.8752)
 Text.Print('SW5_14', 5000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_14', 5000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 127@ = 4
 
 :HOODS5_5151
@@ -805,6 +890,13 @@ if
   61@ == 0
 goto_if_false @HOODS5_5308
 Text.PrintNow('SW5_G', 5000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintNowForNetworkPlayer('SW5_G', 5000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 61@ = 1
 
 :HOODS5_5308
@@ -836,6 +928,13 @@ goto @HOODS5_5415
 127@ = 5
 148@ = 0
 Blip.Remove(48@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 goto @HOODS5_5481
 
 :HOODS5_5465
@@ -1126,6 +1225,13 @@ Car.SetAirResistanceMultiplier(63@, 0.1)
 
 :HOODS5_7458
 73@ = Blip.AddForCoord(2509.062, -1672.527, 12.386)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2509.062, -1672.527, 12.386, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.SetAsFriendly(73@, True)
 if and
   not Char.IsDead(75@)
@@ -1177,6 +1283,13 @@ Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Text.ClearPrints
 Text.Print('SW5_I', 5000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_I', 5000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 127@ = 6
 125@ = 1
 set_lvar_int_to_lvar_int 153@ = TIMERA
@@ -1331,14 +1444,35 @@ if
 goto_if_false @HOODS5_8609
 69@ = 1
 Text.Print('SW5_T', 4000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_T', 4000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 if 
   not Blip.DoesExist(71@)
 goto_if_false @HOODS5_8604
 71@ = Blip.AddForChar(75@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 75@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Blip.SetAsFriendly(71@, True)
 
 :HOODS5_8604
 Blip.Remove(73@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :HOODS5_8609
 if and
@@ -1349,10 +1483,24 @@ goto_if_false @HOODS5_8712
 Group.SetMember(75@, $Players_Group)
 Char.ListenToPlayerGroupCommands(75@, False)
 Blip.Remove(71@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 75@)
+    end
+end
 if 
   70@ == 0
 goto_if_false @HOODS5_8712
 73@ = Blip.AddForCoord(2509.062, -1672.527, 12.386)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2509.062, -1672.527, 12.386, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :HOODS5_8712
 if 
@@ -1366,14 +1514,35 @@ if
 goto_if_false @HOODS5_8824
 70@ = 1
 Text.Print('SW5_U', 4000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer('SW5_U', 4000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 if 
   not Blip.DoesExist(72@)
 goto_if_false @HOODS5_8819
 72@ = Blip.AddForChar(43@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Blip.SetAsFriendly(72@, True)
 
 :HOODS5_8819
 Blip.Remove(73@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :HOODS5_8824
 if and
@@ -1384,10 +1553,24 @@ goto_if_false @HOODS5_8934
 Group.SetMember(43@, $Players_Group)
 Char.ListenToPlayerGroupCommands(43@, False)
 Blip.Remove(72@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@)
+    end
+end
 if 
   69@ == 0
 goto_if_false @HOODS5_8934
 73@ = Blip.AddForCoord(2509.062, -1672.527, 12.386)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2509.062, -1672.527, 12.386, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.SetAsFriendly(73@, True)
 
 :HOODS5_8934
@@ -2231,6 +2414,13 @@ goto_if_false @HOODS5_14899
 Audio.PlayMissionAudio(351@)
 Text.ClearPrints
 Text.Print(228@(352@,40s), 10000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintForNetworkPlayer(228@(352@,40s), 10000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 355@ += 1
 404@ = 0
 352@ += 1
@@ -2358,6 +2548,14 @@ return
 
 :HOODS5_15329
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 CarGenerator.Switch($gen_car7, 101)
 Game.SetScriptLimitToGangSize(99)
 if 
