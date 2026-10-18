@@ -150,6 +150,26 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
     pNetworkVehicle->m_pVehicle->m_eDoorLock = pVehicleIdleUpdate->locked;
 }
 
+// the driver's game moved his vehicle far away at once (a mod shop puts it in a hidden interior, scripts warp it...):
+// a local passenger would be dragged into a place his game isn't prepared to show (frozen screen, broken colours),
+// so he gets off right where the vehicle was and waits there
+static void LeavePassengerSeatIfVehicleWarps(CVehicle* pVehicle, const CVector& newPos)
+{
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer || !localPlayer->m_nPedFlags.bInVehicle || localPlayer->m_pVehicle != pVehicle ||
+        pVehicle->m_pDriver == localPlayer)
+        return;
+
+    CVector oldPos = pVehicle->GetPosition();
+    if (DistanceBetweenPoints(oldPos, newPos) < 30.0f)
+        return;
+
+    CVector exitPos = oldPos + pVehicle->m_matrix->right * 3.0f;
+    plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(CPools::GetPedRef(localPlayer), exitPos.x, exitPos.y, exitPos.z);
+    CHud::SetHelpMessage("Tu companero entro a un taller o fue teletransportado: esperalo aca y volve a subir cuando salga.",
+        true, false, false);
+}
+
 PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDriverUpdate* pVehicleDriverUpdate)
 {
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDriverUpdate->vehicleid);
@@ -168,6 +188,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_matrix == nullptr ||
         pNetworkPlayer->m_pPed == nullptr)
         return;
+
+    LeavePassengerSeatIfVehicleWarps(pVehicle, pVehicleDriverUpdate->pos);
 
     if (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle)
     {
