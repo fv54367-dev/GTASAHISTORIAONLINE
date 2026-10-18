@@ -170,26 +170,13 @@ static void LeavePassengerSeatIfVehicleWarps(CVehicle* pVehicle, const CVector& 
         true, false, false);
 }
 
-// diagnostic: why a remote driver is not put into his vehicle (at most one message every 3 s)
-static void DiagDriver(const char* reason, int modelId)
-{
-    static DWORD lastTick = 0;
-    if (GetTickCount() - lastTick < 3000)
-        return;
-    lastTick = GetTickCount();
-    CChat::AddMessage("{ff8080}[DIAG]{d6dce8} conductor remoto sin auto: %s (modelo %d)", reason, modelId);
-}
-
 PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDriverUpdate* pVehicleDriverUpdate)
 {
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDriverUpdate->vehicleid);
     CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pVehicleDriverUpdate->senderPlayerid);
 
     if (pNetworkVehicle == nullptr || pNetworkPlayer == nullptr)
-    {
-        DiagDriver(pNetworkVehicle == nullptr ? "el auto no existe en este cliente" : "el jugador no existe", 0);
         return;
-    }
 
     // the passenger hears the driver's station (only when it changes, so the passenger can still retune)
     static int8_t lastDriverStation = -1;
@@ -227,18 +214,13 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     if (pNetworkVehicle->m_bStreamedOut)
     {
         pNetworkVehicle->m_vecLastPos = pVehicleDriverUpdate->pos;
-        if (!pNetworkVehicle->StreamIn())
-            DiagDriver("no se pudo crear el auto (modelo no cargado?)", pNetworkVehicle->m_nModelId);
+        pNetworkVehicle->StreamIn();
     }
 
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
     if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_matrix == nullptr ||
         pNetworkPlayer->m_pPed == nullptr)
-    {
-        DiagDriver(pVehicle == nullptr ? "auto nulo" : (pNetworkPlayer->m_pPed == nullptr ? "ped nulo" : "auto invalido"),
-            pNetworkVehicle->m_nModelId);
         return;
-    }
 
     LeavePassengerSeatIfVehicleWarps(pVehicle, pVehicleDriverUpdate->pos);
 
@@ -513,15 +495,6 @@ PACKET_HANDLER(
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("forcing enter passenger %s", to_string(pNetworkPlayer->m_playerId).c_str());
 #endif
-
-        static DWORD lastDiag = 0;
-        if (GetTickCount() - lastDiag > 3000)
-        {
-            lastDiag = GetTickCount();
-            CChat::AddMessage("{ff8080}[DIAG]{d6dce8} pasajero remoto re-subido al asiento %d (en auto: %d, mismo auto: %d)",
-                (int)pVehiclePassengerUpdate->seatid, (int)pPlayerPed->m_nPedFlags.bInVehicle,
-                (int)(pPlayerPed->m_pVehicle == pVehicle));
-        }
 
         pNetworkPlayer->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pVehiclePassengerUpdate->seatid);
     }

@@ -1,12 +1,13 @@
 #include "stdafx.h"
 #include "PedHooks.h"
 #include "CNetworkPed.h"
+#include "CStreamingSync.h"
 #include <CPedGroups.h>
 
 static void __cdecl CPopulation__Update_Hook(bool generate)
 {
     if (CNetwork::m_bAuthenticated)
-        CPopulation::Update(generate);
+        CPopulation::Update(generate && !CStreamingSync::IsOtherPlayerGeneratingNearby());
 }
 
 CPed* pPed = nullptr;

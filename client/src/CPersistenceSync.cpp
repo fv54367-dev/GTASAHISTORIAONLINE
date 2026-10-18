@@ -62,37 +62,12 @@ static void LoadWeaponModel(eWeaponType weaponType)
 
 void CPersistenceSync::Apply(const Packets::Players::SPersistData& data)
 {
+    // money, weapons, health, position and the rest belong to the game's own save slots,
+    // the server only keeps the clothes and the physique
     CPlayerPed* pPlayer = FindPlayerPed(0);
-    CPlayerInfo& info = CWorld::Players[0];
 
-    for (int i = 0; i < 224; i++)
-        CStats::StatTypesInt[i] = data.intStats[i];
-
-    for (int i = 0; i < 83; i++)
-        CStats::StatTypesFloat[i] = data.floatStats[i];
-
-    info.m_nMoney = data.money;
-    info.m_nDisplayMoney = data.money;
-
-    float maxHealth = std::clamp(CStats::GetStatValue(STAT_MAX_HEALTH) / 5.69f, 100.0f, 176.0f);
-    info.m_nMaxHealth = (unsigned char)maxHealth;
-    pPlayer->m_fMaxHealth = maxHealth;
-    pPlayer->m_fHealth = std::clamp(data.health, 1.0f, maxHealth);
-    pPlayer->m_fArmour = std::clamp(data.armour, 0.0f, (float)std::max<unsigned char>(info.m_nMaxArmour, 100));
-
-    pPlayer->m_nFightingStyle = data.fightingStyle;
-
-    pPlayer->ClearWeapons();
-    for (int slot = 0; slot < 13; slot++)
-    {
-        eWeaponType weaponType = (eWeaponType)data.weaponTypes[slot];
-        if (weaponType == WEAPON_UNARMED)
-            continue;
-
-        LoadWeaponModel(weaponType);
-        pPlayer->GiveWeapon(weaponType, std::max(data.weaponAmmo[slot], 1u), false);
-    }
-    pPlayer->SetCurrentWeapon((int)data.activeWeaponSlot);
+    CStats::StatTypesFloat[STAT_FAT] = data.floatStats[STAT_FAT];
+    CStats::StatTypesFloat[STAT_MUSCLE] = data.floatStats[STAT_MUSCLE];
 
     // the clothes are resent to the others by CStatsSync::ProcessClothes
     *pPlayer->m_pPlayerData->m_pPedClothesDesc = data.clothes;
@@ -101,19 +76,8 @@ void CPersistenceSync::Apply(const Packets::Players::SPersistData& data)
         CClothes::RebuildPlayer(pPlayer, false);
     }
 
-    if (data.hasPosition && !pPlayer->m_nPedFlags.bInVehicle)
-    {
-        CVector pos(data.position[0], data.position[1], data.position[2]);
-        CStreaming::LoadScene(&pos);
-        pPlayer->Teleport(pos, false);
-        pPlayer->m_fCurrentRotation = data.heading;
-        pPlayer->m_fAimingRotation = data.heading;
-        pPlayer->SetHeading(data.heading);
-        pPlayer->UpdateRwMatrix();
-    }
-
     CStatsSync::NotifyChanged();
-    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Se restauro tu estado guardado en el servidor.");
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Se restauro tu ropa guardada en el servidor.");
 }
 
 bool CPersistenceSync::Collect(Packets::Players::SPersistData& data)

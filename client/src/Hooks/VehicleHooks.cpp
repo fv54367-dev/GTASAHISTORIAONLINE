@@ -371,6 +371,10 @@ bool __fastcall CCarGenerator__CheckForBlockage_Hook(CCarGenerator* This, SKIP_E
 // to create traffic vehicles without conflicts
 void CCarCtrl__GenerateOneRandomCar_Hook()
 {
+    // a nearby player with a lower id already generates the traffic for both
+    if (CStreamingSync::IsOtherPlayerGeneratingNearby())
+        return;
+
     int numCarsInRadius = 0;
     CVector pos = FindPlayerCoors(0);
     CPlayerPed* player = FindPlayerPed(0);

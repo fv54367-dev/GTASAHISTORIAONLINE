@@ -14,7 +14,14 @@ public:
     static constexpr float PED_STREAM_IN = 120.0f;
     static constexpr float PED_STREAM_OUT = 150.0f;
 
+    // players closer than this share the ambient traffic/pedestrians: only the one with the lowest id generates them
+    static constexpr float SHARED_GENERATION_RADIUS = 300.0f;
+
     static void Process();
+
+    // true if another player with a lower id is within SHARED_GENERATION_RADIUS, this client must not generate
+    // new ambient vehicles/peds (he already fills the area and every client receives them)
+    static bool IsOtherPlayerGeneratingNearby();
 
     // should a remote ambient entity spawned at this position be created right away?
     static bool ShouldCreateVehicleAt(int modelId, unsigned char createdBy, const CVector& pos);

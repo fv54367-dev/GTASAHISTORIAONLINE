@@ -38,6 +38,25 @@ static float DistanceToLocalPlayer(const CVector& pos)
     return DistanceBetweenPoints(FindPlayerCoors(0), pos);
 }
 
+bool CStreamingSync::IsOtherPlayerGeneratingNearby()
+{
+    if (!CNetwork::m_bAuthenticated)
+        return false;
+
+    CVector localPos = FindPlayerCoors(0);
+
+    for (CNetworkPlayer* networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!networkPlayer->m_pPed || networkPlayer->m_playerId.value() > CNetworkPlayerManager::m_localPlayerId.value())
+            continue;
+
+        if (DistanceBetweenPoints(localPos, networkPlayer->m_pPed->GetPosition()) < SHARED_GENERATION_RADIUS)
+            return true;
+    }
+
+    return false;
+}
+
 bool CStreamingSync::ShouldCreateVehicleAt(int modelId, unsigned char createdBy, const CVector& pos)
 {
     if (!IsAmbientVehicle(createdBy))
