@@ -65010,6 +65010,48 @@
                         "is_static": true
                     },
                     "short_desc": "coop_teleport_all_network_players_to_host"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "missionId",
+                            "type": "int"
+                        }
+                    ],
+                    "id": "1D26",
+                    "name": "coop_launch_mission_for_network_players",
+                    "num_params": 1,
+                    "class": "Coop",
+                    "member": "LaunchMissionForNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_launch_mission_for_network_players"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "gameId",
+                            "type": "int"
+                        },
+                        {
+                            "name": "score",
+                            "type": "int"
+                        },
+                        {
+                            "name": "state",
+                            "type": "int"
+                        }
+                    ],
+                    "id": "1D27",
+                    "name": "coop_minigame_vs_report",
+                    "num_params": 3,
+                    "class": "Coop",
+                    "member": "MinigameVsReport",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_minigame_vs_report"
                 }
             ]
         }

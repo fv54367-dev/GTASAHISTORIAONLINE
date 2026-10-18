@@ -28,6 +28,8 @@
 #include "Commands/CCommandPedTakeHost.h"
 #include "Commands/CCommandGetNetworkPlayerInternalId.h"
 #include "Commands/CCommandTeleportPlayersToHostSafely.h"
+#include "Commands/CCommandLaunchMissionForNetworkPlayers.h"
+#include "Commands/CCommandMinigameVsReport.h"
 #include "Commands/CCommandGrantOddjobRewardToNetworkPlayers.h"
 #include "Commands/CCommandsForAllNetworkPlayers.h"
 
@@ -72,5 +74,7 @@ public:
 		CCustomCommandMgr::RegisterCommand(0x1D23, new CCommandRemoveCarBlipForAllNetworkPlayers());
 		CCustomCommandMgr::RegisterCommand(0x1D24, new CCommandClearAllEntityBlipsForAllNetworkPlayers());
 		CCustomCommandMgr::RegisterCommand(0x1D25, new CCommandTeleportAllNetworkPlayersToHost());
+		CCustomCommandMgr::RegisterCommand(0x1D26, new CCommandLaunchMissionForNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D27, new CCommandMinigameVsReport());
 	}
 };

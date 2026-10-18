@@ -341,4 +341,42 @@ private:
     }
 };
 
+class LaunchMissionLocal : public Packet
+{
+    DEFINE_PACKET_TYPE(LaunchMissionLocal, ePacketType::LAUNCH_MISSION_LOCAL, ePacketChannel::SCRIPT);
+
+public:
+    int missionId = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, missionId, 0, 200);
+        return true;
+    }
+};
+
+class MinigameVsScore : public Packet
+{
+    DEFINE_PACKET_TYPE(MinigameVsScore, ePacketType::MINIGAME_VS_SCORE, ePacketChannel::SCRIPT);
+
+public:
+    playerid_t playerid{};  // filled by the server with the sender
+    uint8_t gameId = 0;
+    int32_t score = 0;
+    uint8_t state = 0;  // 0 playing, 1 finished, 2 abandoned
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerid);
+        serialize_uint8(stream, gameId);
+        serialize_int(stream, score, -100000000, 100000000);
+        serialize_uint8(stream, state);
+        return true;
+    }
+};
+
 }  // namespace Packets::Scripts

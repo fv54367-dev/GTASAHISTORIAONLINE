@@ -1754,6 +1754,7 @@ goto_if_false @LOWR_11907
 if 
   Pad.IsButtonPressed(PadId.Pad1, Button.Triangle)
 goto_if_false @LOWR_12351
+Coop.MinigameVsReport(2, $lowrider_pscore, 2)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Hud.SwitchWidescreen(False)
@@ -2415,6 +2416,7 @@ goto_if_false @LOWR_17504
 if 
   $lowrider_game_is_active == 1
 goto_if_false @LOWR_17497
+Coop.MinigameVsReport(2, $lowrider_pscore, 0)
 if 
   132@ == 0
 goto_if_false @LOWR_16815
@@ -2545,6 +2547,7 @@ save_float_to_debug_file 52@
 goto @LOWR_17504
 
 :LOWR_17497
+Coop.MinigameVsReport(2, $lowrider_pscore, 1)
 35@ += 1
 
 :LOWR_17504

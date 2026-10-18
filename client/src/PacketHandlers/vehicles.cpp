@@ -3,10 +3,32 @@
 #include "stdafx.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
+#include <COpCodeSync.h>
 
 static bool IsAmbientCreatedBy(int createdBy)
 {
     return createdBy == RANDOM_VEHICLE || createdBy == PARKED_VEHICLE;
+}
+
+// a mission vehicle owned by this client (created by its own SCM), not a remote copy
+static bool IsLocalMissionVehicle(CVehicle* vehicle)
+{
+    CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
+    return networkVehicle == nullptr || networkVehicle->m_bSyncing;
+}
+
+static bool IsLocalMissionVehicleNear(const CVector& pos, float radius)
+{
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE || !IsLocalMissionVehicle(vehicle))
+            continue;
+
+        if (DistanceBetweenPoints(vehicle->GetPosition(), pos) <= radius)
+            return true;
+    }
+
+    return false;
 }
 
 static bool HasAnyOccupant(CVehicle* vehicle)
@@ -72,6 +94,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVeh
         pVehicleSpawn->rot.m_angle);
 #endif
 
+    // each player runs his own copy of the mission: a remote mission vehicle over ours must not collide with it
+    bool bGhost = pVehicleSpawn->createdBy == MISSION_VEHICLE && COpCodeSync::IsLocalOnlyMissionRunning() &&
+                  IsLocalMissionVehicleNear(pVehicleSpawn->pos, 4.0f);
+
     bool createNow =
         CStreamingSync::ShouldCreateVehicleAt(pVehicleSpawn->modelid, pVehicleSpawn->createdBy, pVehicleSpawn->pos);
 
@@ -86,7 +112,11 @@ PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVeh
         return;
     }
 
+    pNetworkVehicle->m_bGhost = bGhost;
     CNetworkVehicleManager::Add(pNetworkVehicle);
+
+    if (bGhost && pNetworkVehicle->m_pVehicle)
+        pNetworkVehicle->m_pVehicle->m_bUsesCollision = false;
 }
 
 PACKET_HANDLER(ePacketType::VEHICLE_REMOVE, Packets::Vehicles::VehicleRemove* pVehicleRemove)

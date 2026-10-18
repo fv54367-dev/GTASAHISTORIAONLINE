@@ -91,6 +91,7 @@ public:
 	static bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx = nullptr, bool ignoreOpCodeSync = false);
 	static bool IsLocalMissionRunning();
 	static bool IsSyncedMissionRunning();
+	static bool IsLocalOnlyMissionRunning();
 	static bool IsScriptSynced(CRunningScript* script);
 	static void ProcessOnscreenTimerSync();
 	// a text that reaches a client twice (synced opcode + Coop.Print*ForNetworkPlayer of the same mission) is shown once

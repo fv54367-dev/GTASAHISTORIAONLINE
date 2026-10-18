@@ -34,6 +34,7 @@
 #include <CNetworkEntityBlip.h>
 #include <CCutsceneSkipVote.h>
 #include <CObjectSync.h>
+#include <CMinigameVs.h>
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -268,6 +269,8 @@ public:
                 CAimSync::ProcessSyncing();
 
                 CNetworkPedManager::Process();
+
+                CMinigameVs::Process();
 
                 CNetworkEntityBlip::Update();
 

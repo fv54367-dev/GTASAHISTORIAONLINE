@@ -11,6 +11,22 @@ PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFla
     }
 }
 
+PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    if (pNetworkPlayer->m_bIsHost)
+    {
+        GetPacketFactory().SendToAll(*pLaunchMissionLocal, pNetworkPlayer);
+    }
+}
+
+PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore* pMinigameVsScore,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    pMinigameVsScore->playerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pMinigameVsScore, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::ENEX_SYNC, Packets::Scripts::EnExSync* pEnExSync, CNetworkPlayer* pNetworkPlayer)
 {
     if (pNetworkPlayer->m_bIsHost)

@@ -209,6 +209,7 @@ return
 switch_start 7@ total_jumps 1 default_jump 0 @DANCE_2084 jumps 1 @DANCE_1153 -1 @DANCE_2084 -1 @DANCE_2084 -1 @DANCE_2084 -1 @DANCE_2084 -1 @DANCE_2084 -1 @DANCE_2084
 
 :DANCE_1153
+Coop.MinigameVsReport(1, $iDanceScore, 0)
 gosub @DANCE_5692
 gosub @DANCE_8068
 gosub @DANCE_5723
@@ -501,6 +502,7 @@ gosub @DANCE_2932
 if 
   18@ == 100
 goto_if_false @DANCE_2620
+Coop.MinigameVsReport(1, $iDanceScore, 2)
 $iDanceScore = 0
 6@ = 2
 7@ = 0
@@ -1407,6 +1409,7 @@ goto_if_false @DANCE_8129
 if 
   13@ == 33
 goto_if_false @DANCE_8129
+Coop.MinigameVsReport(1, $iDanceScore, 1)
 6@ = 2
 7@ = 0
 

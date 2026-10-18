@@ -241,6 +241,7 @@ public:
     uint8_t areaCode{};
     bool visible = true;
     bool collision = true;
+    bool broken = false;
 
 private:
     template <typename Stream>
@@ -254,6 +255,7 @@ private:
         serialize_uint8(stream, areaCode);
         serialize_bool(stream, visible);
         serialize_bool(stream, collision);
+        serialize_bool(stream, broken);
         return true;
     }
 };

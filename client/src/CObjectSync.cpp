@@ -14,6 +14,7 @@ struct SSentObject
     uint8_t areaCode;
     bool visible;
     bool collision;
+    bool broken;
 };
 
 static std::unordered_map<int, SSentObject> ms_sent;  // host: object handle -> what the others have
@@ -21,6 +22,7 @@ static uint32_t ms_nNextId = 1;
 static bool ms_bResendAll = false;
 
 static std::unordered_map<uint32_t, CObject*> ms_copies;  // the others: objectid -> local copy
+static std::unordered_set<uint32_t> ms_brokenCopies;  // the others: objectids whose copy was already broken
 
 static void DestroyCopy(CObject*& pObject)
 {
@@ -40,6 +42,7 @@ static void RemoveAllCopies()
     for (auto& [id, pObject] : ms_copies)
         DestroyCopy(pObject);
     ms_copies.clear();
+    ms_brokenCopies.clear();
 }
 
 void CObjectSync::ResendAll()
@@ -51,7 +54,8 @@ static bool HasChanged(const SSentObject& sent, const Packets::World::ObjectSync
 {
     return (sent.pos - now.pos).Magnitude() > 0.02f || (sent.right - now.right).Magnitude() > 0.005f ||
            (sent.forward - now.forward).Magnitude() > 0.005f || sent.areaCode != now.areaCode ||
-           sent.visible != now.visible || sent.collision != now.collision || sent.modelId != now.modelId;
+           sent.visible != now.visible || sent.collision != now.collision || sent.broken != now.broken ||
+           sent.modelId != now.modelId;
 }
 
 void CObjectSync::Process()
@@ -95,6 +99,11 @@ void CObjectSync::Process()
             packet.areaCode = pObject->m_nAreaCode;
             packet.visible = pObject->m_bIsVisible;
             packet.collision = pObject->m_bUsesCollision;
+            packet.broken = pObject->m_nObjectFlags.bIsBroken;
+
+            // a broken bottle/glass object also stops being visible and collidable without the flag
+            if (!packet.broken && !packet.visible && !packet.collision && pObject->m_nColDamageEffect >= 200)
+                packet.broken = true;
 
             auto it = ms_sent.find(handle);
             if (it != ms_sent.end() && !ms_bResendAll && !HasChanged(it->second, packet))
@@ -116,6 +125,7 @@ void CObjectSync::Process()
             it->second.areaCode = packet.areaCode;
             it->second.visible = packet.visible;
             it->second.collision = packet.collision;
+            it->second.broken = packet.broken;
         }
     }
     ms_bResendAll = false;
@@ -154,7 +164,16 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
     CObject*& pObject = ms_copies[pPacket->objectid];
 
     if (pObject && pObject->m_nModelIndex != pPacket->modelId)
+    {
         DestroyCopy(pObject);
+        ms_brokenCopies.erase(pPacket->objectid);
+    }
+
+    // no copy yet: any remembered broken state belongs to an older copy
+    if (!pObject)
+        ms_brokenCopies.erase(pPacket->objectid);
+
+    bool wasBroken = ms_brokenCopies.count(pPacket->objectid) != 0;
 
     bool created = false;
     if (!pObject)
@@ -202,17 +221,53 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
     pMatrix->pos = pPacket->pos;
 
     pObject->m_nAreaCode = pPacket->areaCode;
-    pObject->m_bIsVisible = pPacket->visible;
-    pObject->m_bUsesCollision = pPacket->collision;
+
+    bool breakNow = pPacket->broken && !wasBroken;
+    if (created && pPacket->broken)
+    {
+        // it was already broken on the host: a hidden copy, no effect
+        pObject->m_bIsVisible = false;
+        pObject->m_bUsesCollision = false;
+        ms_brokenCopies.insert(pPacket->objectid);
+    }
+    else if (wasBroken)
+    {
+        // the game already broke this copy: leave its visibility/collision to it
+    }
+    else if (breakNow)
+    {
+        // the break effect needs a visible, solid object
+        pObject->m_bIsVisible = true;
+        pObject->m_bUsesCollision = true;
+    }
+    else
+    {
+        pObject->m_bIsVisible = pPacket->visible;
+        pObject->m_bUsesCollision = pPacket->collision;
+    }
 
     pObject->UpdateRwMatrix();
     pObject->UpdateRwFrame();
     CWorld::Add(pObject);
+
+    if (breakNow)
+    {
+        ms_brokenCopies.insert(pPacket->objectid);
+        Command<Commands::BREAK_OBJECT>(CPools::GetObjectRef(pObject), 1);
+        if (!pObject->m_nObjectFlags.bIsBroken)
+        {
+            CVector fxPos = pObject->GetPosition();
+            pObject->ObjectDamage(10000.0f, &fxPos, nullptr, nullptr, WEAPON_PISTOL);
+        }
+    }
+
     (void)created;
 }
 
 void CObjectSync::HandleRemove(Packets::World::ObjectRemove* pPacket)
 {
+    ms_brokenCopies.erase(pPacket->objectid);
+
     auto it = ms_copies.find(pPacket->objectid);
     if (it == ms_copies.end())
         return;

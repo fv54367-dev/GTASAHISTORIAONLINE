@@ -9,6 +9,8 @@ public:
 	int m_nModelId = 0;
 	char m_nPaintJob = -1;
 	bool m_bSyncing = false;
+	// a remote mission vehicle overlapping our own individual mission vehicle (collision disabled)
+	bool m_bGhost = false;
 	// forced hydraulics of a remote lowrider (VehicleHydraulicSync): applied while the vehicle processes
 	bool m_bHasHydraulicState = false;
 	uint16_t m_hydraulicAngle = 0;

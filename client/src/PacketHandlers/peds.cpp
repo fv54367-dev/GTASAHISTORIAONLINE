@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
+#include <CBulletTraces.h>
 
 PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
 {
@@ -330,12 +331,35 @@ PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotS
 
     if (pNetworkPed && pNetworkPed->m_pPed)
     {
-        if (pNetworkPed->m_pPed->GetWeapon().m_eWeaponType != pPedShotSync->weaponType)
+        CPed* pPed = pNetworkPed->m_pPed;
+        if (pPed->GetWeapon().m_eWeaponType != pPedShotSync->weaponType)
         {
-            pNetworkPed->m_pPed->SetCurrentWeapon(pPedShotSync->weaponType);
+            pPed->SetCurrentWeapon(pPedShotSync->weaponType);
         }
-        pNetworkPed->m_pPed->GetWeapon().Fire(
-            pNetworkPed->m_pPed, &pPedShotSync->origin, &pPedShotSync->effect, nullptr, &pPedShotSync->target, nullptr);
+
+        // Fire does nothing without ammo and a ready state
+        CWeapon& weapon = pPed->GetWeapon();
+        if (weapon.m_eWeaponType == pPedShotSync->weaponType)
+        {
+            if (weapon.m_nAmmoInClip < 1)
+                weapon.m_nAmmoInClip = 1;
+            if (weapon.m_nTotalAmmo < 1)
+                weapon.m_nTotalAmmo = 1;
+            weapon.m_nState = WEAPONSTATE_READY;
+        }
+
+        bool fired = weapon.Fire(
+            pPed, &pPedShotSync->origin, &pPedShotSync->effect, nullptr, &pPedShotSync->target, nullptr);
+
+        if (!fired)
+        {
+            CWeaponInfo* pWeaponInfo = CWeaponInfo::GetWeaponInfo(pPedShotSync->weaponType, WEAPSKILL_STD);
+            if (pWeaponInfo && pWeaponInfo->m_nWeaponFire == WEAPON_FIRE_INSTANT_HIT)
+            {
+                CBulletTraces::AddTrace(
+                    &pPedShotSync->origin, &pPedShotSync->target, (int)pPedShotSync->weaponType, pPed);
+            }
+        }
     }
 }
 

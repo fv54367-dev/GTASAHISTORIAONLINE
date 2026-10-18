@@ -3,6 +3,27 @@
 #include <CKeySync.h>
 #include "CNetworkVehicleManager.h"
 
+// a mission vehicle owned by this client (created by its own SCM), not a remote copy
+static bool IsLocalMissionVehicle(CVehicle* vehicle)
+{
+	CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
+	return networkVehicle == nullptr || networkVehicle->m_bSyncing;
+}
+
+static bool IsLocalMissionVehicleNear(const CVector& pos, float radius)
+{
+	for (auto vehicle : CPools::ms_pVehiclePool)
+	{
+		if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE || !IsLocalMissionVehicle(vehicle))
+			continue;
+
+		if (DistanceBetweenPoints(vehicle->GetPosition(), pos) <= radius)
+			return true;
+	}
+
+	return false;
+}
+
 CNetworkVehicle* CNetworkVehicleManager::GetVehicle(vehicleid_t vehicleid)
 {
 	if (!vehicleid.valid())
@@ -113,6 +134,27 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 void CNetworkVehicleManager::UpdateIdle()
 {
 	CNetworkVehicleManager::RemoveHostedUnused();
+
+	// a ghosted remote mission vehicle gets its collision back once it is far from our own mission vehicles
+	for (auto pNetworkVehicle : m_pVehicles)
+	{
+		if (!pNetworkVehicle->m_bGhost)
+			continue;
+
+		CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
+		if (pVehicle == nullptr)
+			continue;
+
+		if (IsLocalMissionVehicleNear(pVehicle->GetPosition(), 6.0f))
+		{
+			pVehicle->m_bUsesCollision = false;
+		}
+		else
+		{
+			pVehicle->m_bUsesCollision = true;
+			pNetworkVehicle->m_bGhost = false;
+		}
+	}
 
 	for (auto pNetworkVehicle : m_pVehicles)
 	{

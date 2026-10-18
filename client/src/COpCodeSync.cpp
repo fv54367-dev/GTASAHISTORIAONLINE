@@ -384,6 +384,26 @@ bool COpCodeSync::IsSyncedMissionRunning()
     return false;
 }
 
+// missions that run individually on every client (their actors are local, never synced)
+bool COpCodeSync::IsLocalOnlyMissionRunning()
+{
+    static const char* localOnlyMissions[] = {"SWEET6", "LOWR"};
+
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (!script->m_bIsMission || IsScriptSynced(script))
+            continue;
+
+        for (const char* missionName : localOnlyMissions)
+        {
+            if (strnicmp(missionName, script->m_szName, 7) == 0)
+                return true;
+        }
+    }
+
+    return false;
+}
+
 // see `OpcodeParameter` for the format
 static bool IsEntityParam(int idx, int paramIdx)
 {

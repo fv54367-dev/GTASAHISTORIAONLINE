@@ -9,6 +9,34 @@
 #include <CTaskSequenceSync.h>
 #include <CCutsceneSkipVote.h>
 #include <Hooks/MissionAudioHooks.h>
+#include <CMinigameVs.h>
+
+PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal)
+{
+	if (CLocalPlayer::m_bIsHost)
+		return;
+
+	if (pLaunchMissionLocal->missionId < 0 || pLaunchMissionLocal->missionId > 200)
+		return;
+
+	if (COpCodeSync::IsLocalMissionRunning())
+		return;
+
+	CPlayerPed* pPlayer = FindPlayerPed(0);
+	if (!pPlayer || pPlayer->m_fHealth <= 0.0f)
+		return;
+
+	if (CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
+		CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
+		return;
+
+	Command<Commands::LOAD_AND_LAUNCH_MISSION_INTERNAL>(pLaunchMissionLocal->missionId);
+
+	if (CTheScripts::OnAMissionFlag != 0)
+		CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = 1;
+
+	CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Mision individual: cada uno juega la suya.");
+}
 
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync)
 {
@@ -289,4 +317,9 @@ PACKET_HANDLER(ePacketType::OPCODE_SYNC, Packets::Scripts::OpCodeSync* pOpCodeSy
 PACKET_HANDLER(ePacketType::PERFORM_TASK_SEQUENCE, Packets::Scripts::PerformTaskSequence* pPerformTaskSequence)
 {
 	CTaskSequenceSync::HandlePacket(pPerformTaskSequence->buffer, pPerformTaskSequence->size);
+}
+
+PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore* pMinigameVsScore)
+{
+	CMinigameVs::OnPacket(*pMinigameVsScore);
 }

@@ -3411,6 +3411,8 @@ UpdateCarBlipForAllNetworkPlayers,1D22,0,0,("car: Car" "isFriendly: bool" "displ
 RemoveCarBlipForAllNetworkPlayers,1D23,0,0,("car: Car")
 ClearAllEntityBlipsForAllNetworkPlayers,1D24,0,0,()
 TeleportAllNetworkPlayersToHost,1D25,0,0,()
+LaunchMissionForNetworkPlayers,1D26,0,0,("missionId: int")
+MinigameVsReport,1D27,0,0,("gameId: int" "score: int" "state: int")
 $END
 
 #EOF

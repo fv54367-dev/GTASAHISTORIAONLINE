@@ -8,6 +8,7 @@
 #include <CEntryExitTransitionSync.h>
 #include <CShotInfo.h>
 #include <game_sa/CTagManager.h>
+#include <COpCodeSync.h>
 
 // static void __cdecl CWeather__ForceWeather_Hook(short id)
 // {
@@ -95,7 +96,8 @@ static void __cdecl CWorld__Add_Hook(CEntity* entity)
         {
             CPed* ped = (CPed*)entity;
 
-            if (ped->m_nPedType > 1)
+            // local actors of an individual mission stay local: the other players run their own copy
+            if (ped->m_nPedType > 1 && !(ped->m_nCreatedBy == 2 && COpCodeSync::IsLocalOnlyMissionRunning()))
             {
                 CNetworkPed* networkPed = CNetworkPed::CreateHosted(ped);
             }
