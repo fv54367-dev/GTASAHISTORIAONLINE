@@ -13,19 +13,24 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn, CNetw
 
     if (pPedSpawn->modelId >= MODEL_SPECIAL01 && pPedSpawn->modelId <= MODEL_SPECIAL10)
     {
-        bool isSpecialModelValid = false;
+        bool isKnownSpecialModel = false;
 
         for (int i = 0; i < ARRAY_SIZE(allowedSpecialActors); i++)
         {
-            if (strncasecmp(pPedSpawn->specialModelName, allowedSpecialActors[i], strlen(allowedSpecialActors[i])))
+            if (strncasecmp(pPedSpawn->specialModelName, allowedSpecialActors[i], strlen(allowedSpecialActors[i])) == 0)
             {
-                isSpecialModelValid = true;
+                isKnownSpecialModel = true;
                 break;
             }
         }
 
-        if (!isSpecialModelValid)
-            return;
+        // the list doesn't hold every special actor the missions load, so an unknown one is only logged
+        // (blocking it would break a mission; the old check accepted everything by mistake)
+        if (!isKnownSpecialModel)
+        {
+            logger::warn("%s created a ped with an unlisted special model '%.8s'", pNetworkPlayer->GetName().c_str(),
+                pPedSpawn->specialModelName);
+        }
     }
 
     // the id is allocated by its creator, a player can only create peds in its own id space

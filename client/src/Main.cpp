@@ -253,6 +253,7 @@ public:
                     lastWeatherTimeSyncTickRate = tickCount;
                 }
                 CNetworkVehicleManager::UpdateDamageSync();
+                CNetworkVehicleManager::ProcessPendingComponents();
 
                 CAimSync::ProcessSyncing();
 

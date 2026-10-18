@@ -52,34 +52,27 @@ static void __declspec(naked) ProcessCheat_Hook2()
     }
 }
 
-CEntity* pEntity = nullptr;
-DWORD dwJmpAddress = 0x0;
 DWORD CRenderer__AddEntityToRenderList_Hook_Continue = 0x5534B5;
-DWORD CRenderer__AddEntityToRenderList_Hook_Return = 0x553533;
+// CRenderer::AddEntityToRenderList(CEntity* entity, float distance) is cdecl: the entity is the first stack argument.
+// An entity without RwObject (m_pRwObject, +0x18) is skipped, it would crash in CVisibilityPlugins::GetClumpAlpha
 static void __declspec(naked) CRenderer__AddEntityToRenderList_Hook()
 {
     __asm
     {
-        mov pEntity, ecx
-        pushad
-    }
-    if ((RwObject*)((DWORD)pEntity + 0x18) == nullptr)
-    {
-        __asm
-        {
-            popad
-            retn
-        }
-    }
-    else
-    {
-        __asm
-        {
-            popad
-            push esi
-            mov esi, [esp + 4 + 4]
-            jmp CRenderer__AddEntityToRenderList_Hook_Continue
-        }
+        mov eax, [esp + 4]
+        test eax, eax
+        jz skip
+        mov eax, [eax + 0x18]
+        test eax, eax
+        jz skip
+
+        // the replaced instructions
+        push esi
+        mov esi, [esp + 4 + 4]
+        jmp CRenderer__AddEntityToRenderList_Hook_Continue
+
+    skip:
+        retn
     }
 }
 
@@ -90,7 +83,8 @@ static void __cdecl CTheZones__Update_Hook()
 {
     plugin::CallDyn(CTheZones__Update_Dest);
 
-    if (!CNetwork::m_bAuthenticated)
+    CPlayerPed* pPlayerPed = FindPlayerPed(0);
+    if (!CNetwork::m_bAuthenticated || !pPlayerPed)
     {
         return;
     }
@@ -111,8 +105,8 @@ static void __cdecl CTheZones__Update_Hook()
 
     Packets::Players::KeyPressed keyPressed{};
     CKeySync::CollectState(keyPressed.keySnapshot);
-    keyPressed.currentRotation = FindPlayerPed(0)->m_fCurrentRotation;
-    keyPressed.aimingRotation = FindPlayerPed(0)->m_fAimingRotation;
+    keyPressed.currentRotation = pPlayerPed->m_fCurrentRotation;
+    keyPressed.aimingRotation = pPlayerPed->m_fAimingRotation;
     GetPacketFactory().Send(keyPressed);
 }
 

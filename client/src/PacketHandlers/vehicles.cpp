@@ -393,17 +393,14 @@ PACKET_HANDLER(ePacketType::VEHICLE_COMPONENT_ADD, Packets::Vehicles::VehicleCom
     CStreaming::LoadAllRequestedModels(false);
     CStreaming::RequestVehicleUpgrade(pVehicleComponentAdd->componentid, eStreamingFlags::GAME_REQUIRED);
 
-    uint8_t count = 10;
-    while (!CStreaming::HasVehicleUpgradeLoaded(pVehicleComponentAdd->componentid) && count)
+    if (CStreaming::HasVehicleUpgradeLoaded(pVehicleComponentAdd->componentid))
     {
-        Sleep(5);
-        count--;
+        pVehicle->AddVehicleUpgrade(pVehicleComponentAdd->componentid);
+        return;
     }
 
-    if (!count)
-        return;
-
-    pVehicle->AddVehicleUpgrade(pVehicleComponentAdd->componentid);
+    // not loaded yet: added in a later frame instead of waiting here (the game thread used to sleep up to 50 ms)
+    CNetworkVehicleManager::AddPendingComponent(pVehicleComponentAdd->vehicleid, pVehicleComponentAdd->componentid);
 }
 
 PACKET_HANDLER(

@@ -233,8 +233,9 @@ static void __declspec(naked) CGarage__Update_Hook()
         }
 
     pPlayerPed = FindPlayerPed(0);
-    pVehicle = pPlayerPed->m_pVehicle;
-    if (pPlayerPed == pVehicle->m_pDriver)
+    pVehicle = pPlayerPed ? pPlayerPed->m_pVehicle : nullptr;
+    // on foot (no vehicle) the garage works as usual
+    if (!pVehicle || pPlayerPed == pVehicle->m_pDriver)
     {
         __asm
         {

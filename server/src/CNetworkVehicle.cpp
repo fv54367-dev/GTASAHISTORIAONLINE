@@ -34,6 +34,10 @@ void CNetworkVehicle::SetOccupant(int8_t seatid, CNetworkPlayer* player)
     if (seatid < 0 || seatid > 7)
         return;
 
+    // a player sits in one seat only: leave the previous one (another seat or another vehicle)
+    if (player && (player->m_vehicleId != this->m_vehicleId || player->m_nSeatId != seatid))
+        player->RemoveFromVehicle();
+
     if (this->m_pPlayers[seatid])
     {
         this->m_pPlayers[seatid]->m_vehicleId = vehicleid_t();

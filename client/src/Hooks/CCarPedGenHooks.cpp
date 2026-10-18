@@ -75,6 +75,13 @@ bool __fastcall CEntity__GetIsOnScreen_Hook(CEntity* This, SKIP_EDX)
     {
         return true;
     }
+
+    CBaseModelInfo* pModelInfo = CModelInfo::ms_modelInfoPtrs[This->m_nModelIndex];
+    if (!pModelInfo || !pModelInfo->m_pColModel)
+    {
+        return false;
+    }
+
     float fRadius;
     CVector origin;
     This->TransformFromObjectSpace(

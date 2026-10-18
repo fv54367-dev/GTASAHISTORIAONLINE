@@ -201,6 +201,38 @@ void CNetworkVehicleManager::RemoveHostedUnused()
 	}
 }
 
+struct SPendingComponent
+{
+    vehicleid_t vehicleid;
+    int componentId;
+    uint32_t requestedAt;
+};
+static std::vector<SPendingComponent> ms_pendingComponents;
+
+void CNetworkVehicleManager::AddPendingComponent(vehicleid_t vehicleid, int componentId)
+{
+    ms_pendingComponents.push_back({vehicleid, componentId, GetTickCount()});
+}
+
+void CNetworkVehicleManager::ProcessPendingComponents()
+{
+    for (auto it = ms_pendingComponents.begin(); it != ms_pendingComponents.end();)
+    {
+        bool done = GetTickCount() - it->requestedAt > 5000;  // give up, the model never came
+
+        if (!done && CStreaming::HasVehicleUpgradeLoaded(it->componentId))
+        {
+            CNetworkVehicle* pNetworkVehicle = GetVehicle(it->vehicleid);
+            CVehicle* pVehicle = pNetworkVehicle ? pNetworkVehicle->m_pVehicle : nullptr;
+            if (pVehicle && pVehicle->IsVTableValid())
+                pVehicle->AddVehicleUpgrade(it->componentId);
+            done = true;
+        }
+
+        it = done ? ms_pendingComponents.erase(it) : it + 1;
+    }
+}
+
 void CNetworkVehicleManager::UpdateDamageSync()
 {
 	for (auto pNetworkVehicle : m_pVehicles)

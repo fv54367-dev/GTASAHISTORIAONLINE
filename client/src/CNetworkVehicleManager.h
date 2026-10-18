@@ -17,5 +17,9 @@ public:
     static void ResetIdAllocator();
     static void RemoveHostedUnused();
     static void UpdateDamageSync();
+
+    // vehicle upgrades received before their model was loaded
+    static void AddPendingComponent(vehicleid_t vehicleid, int componentId);
+    static void ProcessPendingComponents();
 };
 

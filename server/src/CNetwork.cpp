@@ -108,11 +108,14 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
         return;
     }
 
-    CNetworkVehicle* vehicle = CNetworkVehicleManager::GetVehicle(pNetworkPlayer->m_vehicleId);
-
-    if (vehicle != nullptr)
+    // nothing may keep pointing at the player, it is deleted below
+    for (auto pVehicle : CNetworkVehicleManager::m_pVehicles)
     {
-        vehicle->m_pPlayers[pNetworkPlayer->m_nSeatId] = nullptr;
+        for (auto& pOccupant : pVehicle->m_pPlayers)
+        {
+            if (pOccupant == pNetworkPlayer)
+                pOccupant = nullptr;
+        }
     }
 
     if (Packets::Scripts::g_pLastEnExPlayerOwner == pNetworkPlayer)
@@ -131,6 +134,8 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
     GetPacketFactory().SendToAll(playerDisconnected);
 
     printf("[Game] : %s Disconnected.\n", to_string(pNetworkPlayer->m_playerId).c_str());
+
+    delete pNetworkPlayer;
 
     CNetworkPlayerManager::AssignHostToFirstPlayer();
 }

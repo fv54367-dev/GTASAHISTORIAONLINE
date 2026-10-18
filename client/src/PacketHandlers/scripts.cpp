@@ -148,7 +148,9 @@ static void ApplyOddjobReward(Packets::Scripts::OddjobReward* pPacket)
 		return;
 
 	int* pDone = nullptr;
-	if (pPacket->doneFlagOffset >= 0)
+	// a global variable of main.scm: aligned and inside the script space
+	if (pPacket->doneFlagOffset >= 0 && pPacket->doneFlagOffset % 4 == 0 &&
+		pPacket->doneFlagOffset <= 200000 - (int)sizeof(int))
 		pDone = (int*)&CTheScripts::ScriptSpace[pPacket->doneFlagOffset];
 
 	if (pDone && *pDone != 0)
