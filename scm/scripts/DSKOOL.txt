@@ -2,7 +2,7 @@
 // Originally: Back to School
 
 :DSKOOL
-script_name 'DSKOOL'
+script_name 'DSKSOLO'
 gosub @DSKOOL_47
 if 
   has_deatharrest_been_executed 
@@ -15,6 +15,55 @@ terminate_this_script
 
 :DSKOOL_47
 $onmission = 1
+92@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    93@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            93@ = 1
+        end
+    end
+    if
+      93@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Escuela de manejo]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        94@ = Clock.GetGameTimer()
+
+        :DSKOOL_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            92@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                95@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 95@ -= 94@
+                if
+                  5000 > 95@
+                then
+                    goto @DSKOOL_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  92@ == 1
+then
+    script_name 'DSKOOL'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Escuela de manejo]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Escuela de manejo]{ffffff} Modo individual")
+end
 if 
   $driving_test_passed == 0
 goto_if_false @DSKOOL_74
@@ -137,6 +186,7 @@ Player.SetControl($player1, False)
 Hud.SwitchWidescreen(True)
 Char.HideWeaponForScriptedCutscene($scplayer, True)
 Char.SetCoordinates($scplayer, -2031.7, -116.4, 1034.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 86.9)
 Streaming.RequestModel(50)
 Streaming.LoadAllModelsNow
@@ -263,6 +313,7 @@ $mission_selection = 13
 Streaming.SetAreaVisible(0)
 Char.SetAreaVisible($scplayer, 0)
 Char.SetCoordinates($scplayer, -2035.4, -119.1, 33.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.LoadScene(-2035.4, -119.1, 33.2)
 Audio.LoadMissionAudio(3800, 3)
 
@@ -622,6 +673,7 @@ Streaming.SetAreaVisible(3)
 Streaming.RequestCollision(-2031.1, -118.2)
 Streaming.LoadScene(-2031.1, -118.2, 1034.2)
 Char.SetCoordinates($scplayer, -2029.7, -115.5, 1034.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 if 
   not Car.IsDead($instructor_car)
@@ -4058,6 +4110,7 @@ Text.ClearPrints
 World.SetCarDensityMultiplier(0.5)
 Streaming.LoadScene($perfect_positionx, $perfect_positiony, $perfect_positionz)
 35@ = Blip.AddForCoord($cone_coords_x, $cone_coords_y, $cone_coords_z)
+Coop.UpdateCheckpointForAllNetworkPlayers($cone_coords_x, $cone_coords_y, $cone_coords_z, 4.0, 4.0, 4.0)
 42@ = Checkpoint.Create($cone_coords_x, $cone_coords_y, $cone_coords_z, $perfect_positionx, $perfect_positiony, $perfect_positionz, 0, 5.0)
 Text.PrintBig('DSTART', 5000, TextStyle.MiddleSmaller)
 Text.PrintNow('DS1_31', 5000, 4)
@@ -4114,8 +4167,10 @@ goto_if_false @DSKOOL_23373
 if 
   Car.Locate3D($instructor_car, 0, $cone_coords_x, $cone_coords_y, $cone_coords_z, 4.0, 4.0, 4.0)
 goto_if_false @DSKOOL_23373
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(35@)
 35@ = Blip.AddForCoord($perfect_positionx, $perfect_positiony, $perfect_positionz)
+Coop.UpdateCheckpointForAllNetworkPlayers($perfect_positionx, $perfect_positiony, $perfect_positionz, 4.0, 4.0, 4.0)
 Checkpoint.Delete(42@)
 42@ = Checkpoint.Create($perfect_positionx, $perfect_positiony, $perfect_positionz, $perfect_positionx, $perfect_positiony, $perfect_positionz, 1, 5.0)
 $lap_counter = 1
@@ -4127,6 +4182,7 @@ goto_if_false @DSKOOL_23445
 if 
   Car.Locate3D($instructor_car, 0, $perfect_positionx, $perfect_positiony, $perfect_positionz, 4.0, 4.0, 4.0)
 goto_if_false @DSKOOL_23445
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(35@)
 $lap_counter = 2
 
@@ -4282,6 +4338,7 @@ Streaming.RequestCollision(-2031.1, -118.2)
 Streaming.LoadScene(-2031.1, -118.2, 1034.2)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2029.7, -115.5, 1034.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Char.ClearTasksImmediately($scplayer)
 Car.Delete($instructor_car)
@@ -4304,6 +4361,7 @@ goto @DSKOOL_24495
 
 :DSKOOL_24385
 gosub @DSKOOL_35152
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(35@)
 Checkpoint.Delete(42@)
 World.SetCarDensityMultiplier(1.0)
@@ -4524,11 +4582,14 @@ Txd.Remove
 World.SetCarDensityMultiplier(1.0)
 Hud.Display(True)
 Hud.DisplayRadar(True)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(35@)
 Checkpoint.Delete(42@)
 Game.EnableAmbientCrime(True)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

@@ -2,7 +2,7 @@
 // Originally: Bike School
 
 :BSKOOL
-script_name 'BSKOOL'
+script_name 'BSKSOLO'
 gosub @BSKOOL_47
 if 
   has_deatharrest_been_executed 
@@ -22,6 +22,55 @@ Stat.RegisterMissionGiven
 
 :BSKOOL_78
 $onmission = 1
+71@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    72@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            72@ = 1
+        end
+    end
+    if
+      72@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Escuela de motos]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        73@ = Clock.GetGameTimer()
+
+        :BSKOOL_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            71@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                74@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 74@ -= 73@
+                if
+                  5000 > 74@
+                then
+                    goto @BSKOOL_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  71@ == 1
+then
+    script_name 'BSKOOL'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Escuela de motos]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Escuela de motos]{ffffff} Modo individual")
+end
 Text.LoadMissionText('BS')
 Camera.SetFadingColor(0, 0, 0)
 wait 0
@@ -58,6 +107,7 @@ $noticeboard_x = 1173.93
 $noticeboard_y = 1351.066
 $noticeboard_z = 9.9219
 Char.SetCoordinates($scplayer, 1171.521, 1351.183, 9.9219)
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.RequestModel(581)
 Streaming.RequestModel(521)
 Streaming.RequestModel(461)
@@ -2156,6 +2206,7 @@ goto @BSKOOL_11765
 
 :BSKOOL_11789
 Char.SetCoordinates($scplayer, 1171.521, 1351.183, 9.9219)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 11.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -2331,6 +2382,8 @@ $bs_bronze_rewardgiven = 2
 
 :BSKOOL_12663
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

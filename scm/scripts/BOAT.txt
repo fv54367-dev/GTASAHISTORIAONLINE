@@ -2,7 +2,7 @@
 // Originally: Boat School
 
 :BOAT
-script_name 'BOAT'
+script_name 'BOASOLO'
 gosub @BOAT_416
 if 
   has_deatharrest_been_executed 
@@ -41,6 +41,55 @@ goto @BOAT_330
 
 :BOAT_416
 $onmission = 1
+253@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    254@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            254@ = 1
+        end
+    end
+    if
+      254@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Escuela de botes]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        255@ = Clock.GetGameTimer()
+
+        :BOAT_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            253@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                256@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 256@ -= 255@
+                if
+                  5000 > 256@
+                then
+                    goto @BOAT_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  253@ == 1
+then
+    script_name 'BOAT'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Escuela de botes]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Escuela de botes]{ffffff} Modo individual")
+end
 if 
   $boat_passed_once == 0
 goto_if_false @BOAT_443
@@ -151,6 +200,7 @@ Txd.LoadSprite("RIBBW", 7)
 Txd.LoadSprite("BLKDOT", 8)
 Txd.LoadSprite("TVBASE", 9)
 Char.SetCoordinates($scplayer, 174@, 175@, 176@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 177@)
 Char.SetDrownsInWater($scplayer, False)
 38@ = Char.Create(24, 210, 178@, 179@, 180@)
@@ -3710,10 +3760,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @BOAT_24986
 Char.WarpFromCarToCoord($scplayer, 174@, 175@, 176@)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @BOAT_25000
 
 :BOAT_24986
 Char.SetCoordinates($scplayer, 174@, 175@, 176@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :BOAT_25000
 goto @BOAT_25058
@@ -3723,10 +3775,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @BOAT_25044
 Char.WarpFromCarToCoord($scplayer, 174@, 175@, 176@)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @BOAT_25058
 
 :BOAT_25044
 Char.SetCoordinates($scplayer, 174@, 175@, 176@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :BOAT_25058
 wait 0
@@ -4922,6 +4976,7 @@ Car.SetHeading(41@, 160.0)
 Car.SetHeading(44@, 182.0)
 45@ = Char.CreateInsideCar(PedType.Mission1, 210, 44@)
 Char.WarpIntoCar($scplayer, 37@)
+Coop.TeleportAllNetworkPlayersToHost()
 Car.LockDoors(37@, CarLock.LockedPlayerInside)
 wait 1000
 Camera.DoFade(0, 2000)
@@ -5442,6 +5497,8 @@ $boat_bronze_rewardgiven = 2
 
 :BOAT_38532
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

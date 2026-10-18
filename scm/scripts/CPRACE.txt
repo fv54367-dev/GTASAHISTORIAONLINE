@@ -28,7 +28,56 @@ terminate_this_script
 :CPRACE_112
 $onmission = 1
 $disable_mod_garage = 1
-script_name 'CPRACE'
+script_name 'CPRSOLO'
+743@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    744@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            744@ = 1
+        end
+    end
+    if
+      744@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Carrera]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        745@ = Clock.GetGameTimer()
+
+        :CPRACE_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            743@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                746@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 746@ -= 745@
+                if
+                  5000 > 746@
+                then
+                    goto @CPRACE_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  743@ == 1
+then
+    script_name 'CPRACE'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Carrera]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Carrera]{ffffff} Modo individual")
+end
 wait 0
 World.DisableAllEntryExits(True)
 Text.LoadMissionText('RACETOR')
@@ -93,6 +142,7 @@ if
   is_int_lvar_equal_to_constant 49@ == 10
 goto_if_false @CPRACE_1239
 54@ = Blip.AddForCoord($x, $y, $z)
+Coop.UpdateCheckpointForAllNetworkPlayers($x, $y, $z, 4.0, 4.0, 4.0)
 449@ = Checkpoint.Create($x, $y, $z, $x, $y, $z, 205@, 6.0)
 
 :CPRACE_488
@@ -1112,6 +1162,7 @@ Char.ClearTasksImmediately($scplayer)
 
 :CPRACE_8708
 Char.SetCoordinates($scplayer, 454@, 536@, 618@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetAreaVisible($scplayer, 221@)
 Streaming.SetAreaVisible(221@)
 Streaming.RequestCollision(454@, 536@)
@@ -1261,6 +1312,7 @@ if
   221@ == 0
 goto_if_false @CPRACE_9738
 412@(253@,16i) = Blip.AddForChar(395@(253@,16i))
+Coop.UpdateCharBlipForAllNetworkPlayers(395@(253@,16i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :CPRACE_9738
 Blip.ChangeDisplay(412@(253@,16i), BlipDisplay.MarkerOnly)
@@ -1380,6 +1432,7 @@ Car.ChangeColor(379@(442@,16i), 209@(442@,6i), 215@(442@,6i))
 
 :CPRACE_11058
 Char.WarpIntoCar($scplayer, 379@(442@,16i))
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CPRACE_11070
 Car.SetAreaVisible(379@(442@,16i), 221@)
@@ -1642,6 +1695,7 @@ if
   207@ == 1
 goto_if_false @CPRACE_13352
 Text.ClearThisPrint('RACES21')
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 363@(253@,16f) -= 1000.0
 if 
@@ -1660,6 +1714,7 @@ if
 goto_if_false @CPRACE_12970
 412@(254@,16i) = Blip.AddForChar(395@(254@,16i))
 Blip.ChangeDisplay(412@(254@,16i), BlipDisplay.MarkerOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(395@(254@,16i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :CPRACE_12970
 254@ += 1
@@ -1670,6 +1725,7 @@ goto @CPRACE_12904
 Blip.ChangeColor(54@, BlipColor.Red)
 Blip.ChangeDisplay(54@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(54@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(331@(253@,16f), 347@(253@,16f), 363@(253@,16f), 4.0, 4.0, 4.0)
 if and
   is_int_lvar_equal_to_int_lvar 257@(253@,16i) == 249@
   is_int_lvar_equal_to_int_lvar 273@(253@,16i) == 251@
@@ -1716,6 +1772,7 @@ if
   207@ == 0
 goto_if_false @CPRACE_13507
 Checkpoint.Delete(449@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 254@ = 0
 set_lvar_int_to_lvar_int 36@ = 256@
@@ -1725,6 +1782,7 @@ set_lvar_int_to_lvar_int 36@ = 256@
 if 
   is_int_lvar_greater_than_int_lvar 36@ > 254@
 goto_if_false @CPRACE_13451
+Coop.RemoveCharBlipForAllNetworkPlayers(395@(254@,16i))
 Blip.Remove(412@(254@,16i))
 254@ += 1
 goto @CPRACE_13409
@@ -1732,6 +1790,7 @@ goto @CPRACE_13409
 :CPRACE_13451
 54@ = Blip.AddForCar(379@(442@,16i))
 Blip.SetAsFriendly(54@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(379@(442@,16i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 363@(253@,16f) += 1000.0
 set_lvar_int_to_var_int 446@ = $game_timer
 446@ += 25400
@@ -2084,6 +2143,7 @@ if
   221@ == 0
 goto_if_false @CPRACE_15809
 Audio.ReportMissionAudioEventAtPosition(0.0, 0.0, 0.0, 1058)
+Coop.RemoveCarBlipForAllNetworkPlayers(379@(442@,16i))
 Blip.Remove(54@)
 
 :CPRACE_15809
@@ -2133,6 +2193,7 @@ Stat.RegisterFastestTime(StatId.BestLapTimeDirttrack, 448@)
 
 :CPRACE_16119
 Checkpoint.Delete(449@)
+Coop.RemoveCarBlipForAllNetworkPlayers(379@(442@,16i))
 Blip.Remove(54@)
 49@ = 13
 if 
@@ -2274,6 +2335,7 @@ goto_if_false @CPRACE_17066
 Blip.ChangeColor(54@, BlipColor.Red)
 Blip.ChangeDisplay(54@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(54@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(331@(253@,16f), 347@(253@,16f), 363@(253@,16f), 4.0, 4.0, 4.0)
 Checkpoint.Delete(449@)
 
 :CPRACE_17066
@@ -2415,6 +2477,7 @@ if
   not World.IsPointObscuredByAMissionEntity(732@, 733@, 734@, 2.5, 2.5, 2.5)
 goto_if_false @CPRACE_18419
 257@(253@,16i) = 1
+Coop.RemoveCharBlipForAllNetworkPlayers(395@(253@,16i))
 Blip.Remove(412@(253@,16i))
 Car.MarkAsNoLongerNeeded(379@(253@,16i))
 Char.MarkAsNoLongerNeeded(395@(253@,16i))
@@ -2455,6 +2518,7 @@ goto_if_false @CPRACE_18529
 if 
   not Char.IsInWater(395@(253@,16i))
 goto_if_false @CPRACE_18576
+Coop.RemoveCharBlipForAllNetworkPlayers(395@(253@,16i))
 Blip.Remove(412@(253@,16i))
 Char.MarkAsNoLongerNeeded(395@(253@,16i))
 Car.MarkAsNoLongerNeeded(379@(253@,16i))
@@ -6460,6 +6524,7 @@ set_var_float_to_var_float $z = $traceZ($menu_mode,4f)
 :CPRACE_51763
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, $x, $y, $z)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, $heading)
 World.ClearArea(0, $x, $y, $z, 0.5)
 Streaming.RequestCollision($x, $y)
@@ -6490,6 +6555,7 @@ Char.MarkAsNoLongerNeeded(395@(253@,16i))
 :CPRACE_51937
 Streaming.MarkModelAsNoLongerNeeded(700@(253@,16i))
 Streaming.MarkModelAsNoLongerNeeded(716@(253@,16i))
+Coop.RemoveCharBlipForAllNetworkPlayers(395@(253@,16i))
 Blip.Remove(412@(253@,16i))
 253@ += 1
 goto @CPRACE_51858
@@ -6526,6 +6592,7 @@ goto_if_false @CPRACE_52113
 CarGenerator.Switch($gen_car_flying[1], 101)
 
 :CPRACE_52113
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 Checkpoint.Delete(449@)
 Object.Delete(430@)
@@ -6553,6 +6620,8 @@ Char.SetAreaVisible($scplayer, 0)
 $disable_all_cranes = 0
 $disable_mod_garage = 0
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
