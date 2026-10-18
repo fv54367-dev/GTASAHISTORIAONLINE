@@ -190,6 +190,14 @@ public:
                         onFootUpdate.iFightingStyle = localPlayer->m_nFightingStyle;
                         CKeySync::CollectState(onFootUpdate.keySnapshot);
 
+                        if (localPlayer->m_pPlayerData)
+                        {
+                            float maxBreath = CStats::GetFatAndMuscleModifier(STAT_MOD_AIR_IN_LUNG);
+                            if (maxBreath > 0.0f)
+                                onFootUpdate.breathPercent = (uint8_t)std::clamp(
+                                    localPlayer->m_pPlayerData->m_fBreath * 100.0f / maxBreath, 0.0f, 100.0f);
+                        }
+
                         GetPacketFactory().Send(onFootUpdate);
 
                         lastOnFootSyncTickRate = tickCount;

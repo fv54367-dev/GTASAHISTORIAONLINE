@@ -173,6 +173,20 @@ void CNetworkPlayerNameTag::Process()
 			);
 		}
 		
+		// draw breath bar (under water), below the health bar
+		if (player->m_onFootSnapshotInterpolated.breathPercent < 100 && !player->m_pPed->m_nPedFlags.bInVehicle)
+		{
+			DrawBarChartScale(
+				out.x,
+				out.y + PROPORION_X(12) * scale,
+				(uint16_t)(PROPORION_X(100) * scale),
+				(uint8_t)(PROPORION_Y(14) * scale),
+				scale,
+				player->m_onFootSnapshotInterpolated.breathPercent,
+				CRGBA(172, 203, 241, alpha)
+			);
+		}
+
 		float nicknameOffsetY = (player->m_onFootSnapshotInterpolated.healthSnapshot.iArmour > 0.0f ? 12.0f * scale + 12.0f * scale : 12.0f * scale);
 		DrawNickName(
 			out.x + PROPORION_X(4.8f),
