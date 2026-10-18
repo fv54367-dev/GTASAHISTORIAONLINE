@@ -60,6 +60,11 @@ void OpenSequence()
     m_bSequenceOpened = true;
 
     int sequenceId = CTaskSequences::ms_iActiveSequence;
+    if (sequenceId < 0 || sequenceId >= CTaskSequences::NUM_SEQUENCES)
+    {
+        m_bSequenceOpened = false;
+        return;
+    }
 
     for (int i = 0; i < CTaskSequences::NUM_TASKS; ++i)
     {
@@ -77,6 +82,8 @@ void ClearSequence()
 {
     int sequenceId =
         CTheScripts::GetActualScriptThingIndex(COpCodeSync::scriptParamsBuffer[0].value, SCRIPT_THING_SEQUENCE_TASK);
+    if (sequenceId < 0 || sequenceId >= CTaskSequences::NUM_SEQUENCES)
+        return;
 
     for (int i = 0; i < CTaskSequences::NUM_TASKS; ++i)
     {
@@ -107,6 +114,8 @@ void PerformSequence()
 
     int sequenceId =
         CTheScripts::GetActualScriptThingIndex(COpCodeSync::scriptParamsBuffer[1].value, SCRIPT_THING_SEQUENCE_TASK);
+    if (sequenceId < 0 || sequenceId >= CTaskSequences::NUM_SEQUENCES)
+        return;
 
     /*
     packet structure:
@@ -163,6 +172,9 @@ void PerformSequence()
 void AddNewTask(eScriptCommands opcode)
 {
     int sequenceId = CTaskSequences::ms_iActiveSequence;
+    if (sequenceId < 0 || sequenceId >= CTaskSequences::NUM_SEQUENCES || m_sequenceTaskCount >= CTaskSequences::NUM_TASKS)
+        return;
+
     int idx = -1;
     COpCodeSync::IsOpcodeSyncable(opcode, &idx, true);
 
@@ -230,15 +242,6 @@ void CTaskSequenceSync::HandlePacket(void* pData, int size)
     if (count == 0)
         return;
 
-    int sequenceId = -1;
-    Command<Commands::OPEN_SEQUENCE_TASK>(&sequenceId);
-
-    if (sequenceId == -1)
-    {
-        // CChat::AddMessage("CTaskSequenceSync::HandlePacket: can't open a new sequence");
-        return;
-    }
-
     CPed* ped = nullptr;
 
     if (!pedid.valid())
@@ -265,13 +268,42 @@ void CTaskSequenceSync::HandlePacket(void* pData, int size)
         ped = FindPlayerPed(0);
     }
 
+    if (ped == nullptr)
+        return;
+
+    // open the sequence only once we know it can be performed, otherwise the slot would leak
+    int sequenceId = -1;
+    Command<Commands::OPEN_SEQUENCE_TASK>(&sequenceId);
+
+    if (sequenceId == -1)
+    {
+        // CChat::AddMessage("CTaskSequenceSync::HandlePacket: can't open a new sequence");
+        return;
+    }
+
     CTaskSequenceSync::ms_bFailedToProcessSequence = false;
 
     int ptr = Packets::Scripts::PerformTaskSequence::HEADER_SIZE;
     for (int i = 0; i < count; i++)
     {
+        if (ptr + 1 > size)
+        {
+            COpCodeSync::ms_bProcessingTaskSequence = false;
+            Command<Commands::CLOSE_SEQUENCE_TASK>(sequenceId);
+            Command<Commands::CLEAR_SEQUENCE_TASK>(sequenceId);
+            return;
+        }
+
         uint8_t len = *(uint8_t*)((int)pData + ptr);
         ptr++;
+
+        if (ptr + len > size)  // truncated / malformed packet
+        {
+            COpCodeSync::ms_bProcessingTaskSequence = false;
+            Command<Commands::CLOSE_SEQUENCE_TASK>(sequenceId);
+            Command<Commands::CLEAR_SEQUENCE_TASK>(sequenceId);
+            return;
+        }
 
         COpCodeSync::ms_bProcessingTaskSequence = true;
         COpCodeSync::HandlePacket((uint8_t*)((int)pData + ptr), len);
@@ -282,6 +314,7 @@ void CTaskSequenceSync::HandlePacket(void* pData, int size)
             {
                 ms_vTaskSequences.emplace_back((uint8_t*)pData, (uint8_t*)pData + size);
             }
+            COpCodeSync::ms_bProcessingTaskSequence = false;
             Command<Commands::CLOSE_SEQUENCE_TASK>(sequenceId);
             Command<Commands::CLEAR_SEQUENCE_TASK>(sequenceId);
             return;
