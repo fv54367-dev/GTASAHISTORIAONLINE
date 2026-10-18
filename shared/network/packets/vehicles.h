@@ -169,6 +169,7 @@ public:
     float planeGearState{};
     eDoorLock locked{};
     int8_t radioStation = -1;  // the driver's radio, the passengers tune to it (-1: unknown/off)
+    vehicleid_t trailerid{};  // the trailer the vehicle tows, if any
 
 private:
     template <typename Stream>
@@ -259,6 +260,12 @@ private:
 
         serialize_int(stream, (int&)locked, DOORLOCK_NOT_USED, DOORLOCK_SKIP_SHUT_DOORS);
         serialize_int(stream, radioStation, -1, 13);
+        bool hasTrailer = trailerid.valid();
+        serialize_bool(stream, hasTrailer);
+        if (hasTrailer)
+            serialize_vehicleid(stream, trailerid);
+        else if (Stream::IsReading)
+            trailerid = vehicleid_t();
 
         return true;
     }

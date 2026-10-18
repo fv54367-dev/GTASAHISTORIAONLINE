@@ -197,6 +197,20 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
         lastDriverStation = -1;  // tune again on the next ride
     }
 
+    // the driver's trailer (attached/detached on the driver's side)
+    if (CVehicle* pTractor = pNetworkVehicle->m_pVehicle)
+    {
+        CNetworkVehicle* pNetworkTrailer = CNetworkVehicleManager::GetVehicle(pVehicleDriverUpdate->trailerid);
+        CVehicle* pTrailer = pNetworkTrailer ? pNetworkTrailer->m_pVehicle : nullptr;
+        if (pTractor->m_pTrailer != pTrailer)
+        {
+            if (pTractor->m_pTrailer)
+                pTractor->m_pTrailer->BreakTowLink();
+            if (pTrailer && !pTrailer->m_pTractor)
+                pTrailer->SetTowLink(pTractor, true);
+        }
+    }
+
     if (pNetworkVehicle->m_bStreamedOut)
     {
         pNetworkVehicle->m_vecLastPos = pVehicleDriverUpdate->pos;
