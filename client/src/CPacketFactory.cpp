@@ -53,7 +53,8 @@ void CPacketFactory::Receive(const uint8_t* data, int dataSize)
     }
     ePacketType packetType = static_cast<ePacketType>(tempPacketType);
 
-    Packet* pProtPacket = m_map[packetType];
+    auto itProt = m_map.find(packetType);
+    Packet* pProtPacket = itProt != m_map.end() ? itProt->second : nullptr;
     if (pProtPacket == nullptr)
     {
         logger::warn("Couldn't find packet instance of #%d", packetType);

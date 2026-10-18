@@ -14,6 +14,14 @@ void CPacketBuffer::Receive(Packet* pPacket)
         return;
     }
 
+    // safety cap: if processing stalls (e.g. server time stopped) drop the oldest packets instead of growing forever
+    static constexpr size_t MAX_BUFFERED_PACKETS = 20000;
+    while (m_packets.size() >= MAX_BUFFERED_PACKETS)
+    {
+        delete m_packets.front();
+        m_packets.pop_front();
+    }
+
     if (m_packets.empty() || pPacket->serverTime >= m_packets.back()->serverTime)
     {
         m_packets.push_back(pPacket);
