@@ -227,6 +227,53 @@ private:
     }
 };
 
+// a mission object of the host's coop mission: created, moved or changed (see CObjectSync)
+class ObjectSync : public Packet
+{
+    DEFINE_PACKET_TYPE(ObjectSync, ePacketType::OBJECT_SYNC, ePacketChannel::EVENT);
+
+public:
+    uint32_t objectid{};
+    uint16_t modelId{};
+    WorldPositionCompressed pos{};
+    NormalizedVector right{};
+    NormalizedVector forward{};
+    uint8_t areaCode{};
+    bool visible = true;
+    bool collision = true;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bits(stream, objectid, 32);
+        serialize_int(stream, modelId, 0, 19999);
+        serialize_object(stream, pos);
+        serialize_object(stream, right);
+        serialize_object(stream, forward);
+        serialize_uint8(stream, areaCode);
+        serialize_bool(stream, visible);
+        serialize_bool(stream, collision);
+        return true;
+    }
+};
+
+class ObjectRemove : public Packet
+{
+    DEFINE_PACKET_TYPE(ObjectRemove, ePacketType::OBJECT_REMOVE, ePacketChannel::EVENT);
+
+public:
+    uint32_t objectid{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bits(stream, objectid, 32);
+        return true;
+    }
+};
+
 class PickupRemove : public Packet
 {
     DEFINE_PACKET_TYPE(PickupRemove, ePacketType::PICKUP_REMOVE, ePacketChannel::EVENT);

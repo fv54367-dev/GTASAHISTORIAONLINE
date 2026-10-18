@@ -13,6 +13,19 @@ PACKET_HANDLER(ePacketType::FIRE_REMOVE, Packets::World::FireRemove* pFireRemove
     GetPacketFactory().SendToAll(*pFireRemove, pNetworkPlayer);
 }
 
+// mission objects only come from the host
+PACKET_HANDLER(ePacketType::OBJECT_SYNC, Packets::World::ObjectSync* pObjectSync, CNetworkPlayer* pNetworkPlayer)
+{
+    if (pNetworkPlayer->m_bIsHost)
+        GetPacketFactory().SendToAll(*pObjectSync, pNetworkPlayer);
+}
+
+PACKET_HANDLER(ePacketType::OBJECT_REMOVE, Packets::World::ObjectRemove* pObjectRemove, CNetworkPlayer* pNetworkPlayer)
+{
+    if (pNetworkPlayer->m_bIsHost)
+        GetPacketFactory().SendToAll(*pObjectRemove, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::PICKUP_SPAWN, Packets::World::PickupSpawn* pPickupSpawn, CNetworkPlayer* pNetworkPlayer)
 {
     GetPacketFactory().SendToAll(*pPickupSpawn, pNetworkPlayer);

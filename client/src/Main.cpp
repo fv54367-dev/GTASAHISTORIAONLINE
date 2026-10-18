@@ -33,6 +33,7 @@
 #include <network/packets/scripts.h>
 #include <CNetworkEntityBlip.h>
 #include <CCutsceneSkipVote.h>
+#include <CObjectSync.h>
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -238,6 +239,7 @@ public:
 
                 if (tickCount > lastPickupSyncTickRate + 100)
                 {
+                    CObjectSync::Process();
                     CPickupSync::Process();
                     lastPickupSyncTickRate = tickCount;
                 }

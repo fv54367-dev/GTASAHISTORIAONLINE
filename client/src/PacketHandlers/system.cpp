@@ -5,6 +5,7 @@
 #include "stdafx.h"
 #include <CWeatherSync.h>
 #include <CMoonSync.h>
+#include <CObjectSync.h>
 #include <game_sa/CTagManager.h>
 
 PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* pPlayerConnected)
@@ -24,6 +25,7 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
     // TODO REFACTOR
     if (CLocalPlayer::m_bIsHost)
     {
+        CObjectSync::ResendAll();
         CNetworkStaticBlip::ms_bNeedToSendAfterThisFrame = true;
         CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame = true;
         CTagSync::SyncCurrentState();

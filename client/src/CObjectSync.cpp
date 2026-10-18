@@ -1,0 +1,222 @@
+#include "stdafx.h"
+#include "CObjectSync.h"
+#include "COpCodeSync.h"
+#include <CObject.h>
+#include <unordered_set>
+
+struct SSentObject
+{
+    uint32_t objectid;
+    uint16_t modelId;
+    CVector pos;
+    CVector right;
+    CVector forward;
+    uint8_t areaCode;
+    bool visible;
+    bool collision;
+};
+
+static std::unordered_map<int, SSentObject> ms_sent;  // host: object handle -> what the others have
+static uint32_t ms_nNextId = 1;
+static bool ms_bResendAll = false;
+
+static std::unordered_map<uint32_t, CObject*> ms_copies;  // the others: objectid -> local copy
+
+static void DestroyCopy(CObject*& pObject)
+{
+    if (pObject && pObject->IsVTableValid())
+    {
+        CObject* pToDelete = pObject;
+        pToDelete->CleanUpOldReference((CEntity**)&pObject);
+        CWorld::Remove(pToDelete);
+        CWorld::RemoveReferencesToDeletedObject(pToDelete);
+        delete pToDelete;
+    }
+    pObject = nullptr;
+}
+
+static void RemoveAllCopies()
+{
+    for (auto& [id, pObject] : ms_copies)
+        DestroyCopy(pObject);
+    ms_copies.clear();
+}
+
+void CObjectSync::ResendAll()
+{
+    ms_bResendAll = true;
+}
+
+static bool HasChanged(const SSentObject& sent, const Packets::World::ObjectSync& now)
+{
+    return (sent.pos - now.pos).Magnitude() > 0.02f || (sent.right - now.right).Magnitude() > 0.005f ||
+           (sent.forward - now.forward).Magnitude() > 0.005f || sent.areaCode != now.areaCode ||
+           sent.visible != now.visible || sent.collision != now.collision || sent.modelId != now.modelId;
+}
+
+void CObjectSync::Process()
+{
+    if (!CNetwork::m_bAuthenticated)
+    {
+        RemoveAllCopies();
+        ms_sent.clear();
+        return;
+    }
+
+    if (!CLocalPlayer::m_bIsHost)
+    {
+        ms_sent.clear();
+        return;
+    }
+
+    // we just became the host: the copies of the old host's objects go away
+    if (!ms_copies.empty())
+        RemoveAllCopies();
+
+    bool active = COpCodeSync::IsSyncedMissionRunning();
+    std::unordered_set<int> seen;
+
+    if (active && CPools::ms_pObjectPool)
+    {
+        for (int i = 0; i < CPools::ms_pObjectPool->m_nSize; i++)
+        {
+            CObject* pObject = CPools::ms_pObjectPool->GetAt(i);
+            if (!pObject || pObject->m_nObjectType != OBJECT_MISSION || !pObject->m_matrix)
+                continue;
+
+            int handle = CPools::GetObjectRef(pObject);
+            seen.insert(handle);
+
+            Packets::World::ObjectSync packet{};
+            packet.modelId = (uint16_t)pObject->m_nModelIndex;
+            packet.pos = pObject->m_matrix->pos;
+            packet.right = pObject->m_matrix->right;
+            packet.forward = pObject->m_matrix->up;  // CMatrix::up is the forward axis (y)
+            packet.areaCode = pObject->m_nAreaCode;
+            packet.visible = pObject->m_bIsVisible;
+            packet.collision = pObject->m_bUsesCollision;
+
+            auto it = ms_sent.find(handle);
+            if (it != ms_sent.end() && !ms_bResendAll && !HasChanged(it->second, packet))
+                continue;
+
+            if (it == ms_sent.end())
+            {
+                it = ms_sent.emplace(handle, SSentObject{}).first;
+                it->second.objectid = ms_nNextId++;
+            }
+
+            packet.objectid = it->second.objectid;
+            GetPacketFactory().Send(packet);
+
+            it->second.modelId = packet.modelId;
+            it->second.pos = packet.pos;
+            it->second.right = packet.right;
+            it->second.forward = packet.forward;
+            it->second.areaCode = packet.areaCode;
+            it->second.visible = packet.visible;
+            it->second.collision = packet.collision;
+        }
+    }
+    ms_bResendAll = false;
+
+    // deleted (or mission over): remove the copies
+    for (auto it = ms_sent.begin(); it != ms_sent.end();)
+    {
+        if (seen.count(it->first))
+        {
+            ++it;
+            continue;
+        }
+
+        Packets::World::ObjectRemove packet{};
+        packet.objectid = it->second.objectid;
+        GetPacketFactory().Send(packet);
+        it = ms_sent.erase(it);
+    }
+}
+
+static bool LoadModel(int modelId)
+{
+    if (CStreaming::ms_aInfoForModel[modelId].m_nLoadState == LOADSTATE_LOADED)
+        return true;
+
+    CStreaming::RequestModel(modelId, eStreamingFlags::MISSION_REQUIRED);
+    CStreaming::LoadAllRequestedModels(false);
+    return CStreaming::ms_aInfoForModel[modelId].m_nLoadState == LOADSTATE_LOADED;
+}
+
+void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
+{
+    if (CLocalPlayer::m_bIsHost)
+        return;
+
+    CObject*& pObject = ms_copies[pPacket->objectid];
+
+    if (pObject && pObject->m_nModelIndex != pPacket->modelId)
+        DestroyCopy(pObject);
+
+    bool created = false;
+    if (!pObject)
+    {
+        if (pPacket->modelId == 0 || !LoadModel(pPacket->modelId))
+        {
+            ms_copies.erase(pPacket->objectid);
+            return;
+        }
+
+        CObject* pNew = CObject::Create(pPacket->modelId);
+        if (!pNew)
+        {
+            ms_copies.erase(pPacket->objectid);
+            return;
+        }
+
+        pNew->m_nObjectType = OBJECT_MISSION;  // the game must not remove it
+        // a copy only shows where the host's object is
+        pNew->SetIsStatic(true);
+        pNew->m_nPhysicalFlags.bDisableMoveForce = true;
+        pNew->m_nPhysicalFlags.bInfiniteMass = true;
+        pObject = pNew;
+        pObject->RegisterReference((CEntity**)&pObject);
+        created = true;
+    }
+    else
+    {
+        CWorld::Remove(pObject);
+    }
+
+    CMatrixLink* pMatrix = pObject->m_matrix;
+    if (!pMatrix)
+    {
+        pObject->AllocateMatrix();
+        pMatrix = pObject->m_matrix;
+    }
+
+    CVector right = pPacket->right;
+    CVector forward = pPacket->forward;
+    pMatrix->right = right;
+    pMatrix->up = forward;
+    pMatrix->at = CVector(right.y * forward.z - right.z * forward.y, right.z * forward.x - right.x * forward.z,
+        right.x * forward.y - right.y * forward.x);
+    pMatrix->pos = pPacket->pos;
+
+    pObject->m_nAreaCode = pPacket->areaCode;
+    pObject->m_bIsVisible = pPacket->visible;
+    pObject->m_bUsesCollision = pPacket->collision;
+
+    pObject->UpdateRwMatrix();
+    pObject->UpdateRwFrame();
+    CWorld::Add(pObject);
+    (void)created;
+}
+
+void CObjectSync::HandleRemove(Packets::World::ObjectRemove* pPacket)
+{
+    auto it = ms_copies.find(pPacket->objectid);
+    if (it == ms_copies.end())
+        return;
+
+    DestroyCopy(it->second);
+    ms_copies.erase(it);
+}

@@ -6,6 +6,17 @@
 #include <game_sa/CTagManager.h>
 #include <CPickupSync.h>
 #include <CFireSync.h>
+#include <CObjectSync.h>
+
+PACKET_HANDLER(ePacketType::OBJECT_SYNC, Packets::World::ObjectSync* pObjectSync)
+{
+    CObjectSync::HandleSync(pObjectSync);
+}
+
+PACKET_HANDLER(ePacketType::OBJECT_REMOVE, Packets::World::ObjectRemove* pObjectRemove)
+{
+    CObjectSync::HandleRemove(pObjectRemove);
+}
 
 PACKET_HANDLER(ePacketType::FIRE_START, Packets::World::FireStart* pFireStart)
 {
