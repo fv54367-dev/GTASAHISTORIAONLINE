@@ -90,6 +90,9 @@ const SSyncedOpCode syncedOpcodes[] = {
     {COMMAND_CAMERA_SET_LERP_FOV},  // {from} {to} {time} {ease}
     {COMMAND_CAMERA_PERSIST_FOV},  // {state}
     {COMMAND_SET_DARKNESS_EFFECT},  // {state} {pedsAlpha}
+    {COMMAND_SET_TIME_SCALE},  // {scale}, slow motion scenes
+    {COMMAND_ADD_SPARKS},  // {x} {y} {z} {velocity} {density}
+    {COMMAND_SET_CAR_HYDRAULICS, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
     {COMMAND_SET_PLAYER_DRUNKENNESS, true, {eSyncedParamType::PLAYER}},
 
     // Scenes
