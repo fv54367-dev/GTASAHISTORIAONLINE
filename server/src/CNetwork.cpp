@@ -10,6 +10,7 @@
 #include <network/packets/peds.h>
 #include <network/packets/scripts.h>
 #include "CPersistence.h"
+#include "CStorySave.h"
 
 bool CNetwork::Init(unsigned short port)
 {
@@ -33,6 +34,10 @@ bool CNetwork::Init(unsigned short port)
         printf("[ERROR] : ENET_UDP_SERVER_SOCKET FAILED TO CREATE\n");
         return false;
     }
+
+    // the launcher's server list and story download, see network/query.h
+    pENetHost->intercept = CServerQuery::Intercept;
+    CStorySave::Load();
 
     printf("[!] : Server started on port %d\n", port);
 

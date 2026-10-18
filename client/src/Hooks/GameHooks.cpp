@@ -3,6 +3,7 @@
 #include "CKeySync.h"
 #include <CCutsceneMgr.h>
 #include <CCutsceneSkipVote.h>
+#include <CStorySync.h>
 #include <CWeatherSync.h>
 #include <CCoronas.h>
 
@@ -198,6 +199,7 @@ void GameHooks::InjectHooks()
     // patch::RedirectCall(0x48072B, CCutsceneMgr__StartCutscene_Hook);
 
     CCutsceneSkipVote::InjectHooks();
+    CStorySync::InjectHooks();
 
     patch::RedirectJump(PURECALL, __purecall_Hook);
 

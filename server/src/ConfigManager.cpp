@@ -30,11 +30,17 @@ void CConfigManager::CreateConfig()
 	{
 		file << key << " = " << value << "\n";
 	}
+	file << "name = Servidor CoopAndreas\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
 {
 	return (uint16_t)ms_pReader->GetUnsigned("", "port", ms_umDefaultConfig.at("port"));
+}
+
+std::string CConfigManager::GetConfigName()
+{
+	return ms_pReader->Get("", "name", "Servidor CoopAndreas");
 }
 
 bool CConfigManager::GetConfigPersistence()

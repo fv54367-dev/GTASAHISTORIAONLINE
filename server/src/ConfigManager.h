@@ -21,4 +21,6 @@ public:
     static uint16_t GetConfigMaxPlayers();
     // keep each player's state (money, weapons, stats, clothes, health, position) between sessions
     static bool GetConfigPersistence();
+    // shown in the launcher's server list
+    static std::string GetConfigName();
 };

@@ -253,13 +253,14 @@ target("launcher", function ()
 
     add_files("launcher/src/*.cpp")
     add_headerfiles("launcher/src/*.h")
+    add_includedirs("shared")
     add_files("launcher/version.rc")
     
     add_defines(
         "_WINDOWS"
     )
 
-    add_syslinks("kernel32", "user32", "comctl32", "shell32")
+    add_syslinks("kernel32", "user32", "comctl32", "shell32", "ws2_32", "iphlpapi", "gdi32")
 
     if is_mode("debug") then
         add_defines("_DEBUG")

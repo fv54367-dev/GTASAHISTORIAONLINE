@@ -574,6 +574,31 @@ private:
     }
 };
 
+// host -> server: a piece of the savegame the host just saved (the story progress shared with everyone)
+class StorySaveChunk : public Packet
+{
+    DEFINE_PACKET_TYPE(StorySaveChunk, ePacketType::STORY_SAVE_CHUNK, ePacketChannel::EVENT);
+
+public:
+    static constexpr uint16_t MAX_CHUNK_SIZE = 8000;
+
+    uint32_t totalSize = 0;
+    uint32_t offset = 0;
+    uint16_t length = 0;
+    uint8_t data[MAX_CHUNK_SIZE]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_uint32(stream, totalSize);
+        serialize_uint32(stream, offset);
+        serialize_int(stream, length, 0, MAX_CHUNK_SIZE);
+        serialize_bytes(stream, data, length);
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

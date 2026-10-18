@@ -2,6 +2,7 @@
 #include "CConfigLoader.h"
 #include "CCustomMenuManager.h"
 #include <CCrashReporter.h>
+#include <CLaunchManager.h>
 
 void CConfigLoader::BuildPath()
 {
@@ -44,6 +45,7 @@ void CConfigLoader::SetDirMyDocuments_Hook()
 {
     BuildPath();
     Load();
+    CLaunchManager::ApplyOverrides();
 
     CCrashReporter::FetchIP();  // init crash reporting stuff AFTER loading the config
 
