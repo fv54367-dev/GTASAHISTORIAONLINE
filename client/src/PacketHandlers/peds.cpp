@@ -107,7 +107,16 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
     }
 
     pNetworkPed->ApplyWeaponSnapshot(pPedOnFoot->weaponSnapshot);
-    pPed->SetPosn(pPedOnFoot->pos);
+    if (CConfigLoader::ms_bSmoothOnFoot)
+    {
+        pPed->SetPosn(NetworkSmoothing::ApplyTarget(pPed->GetPosition(), pPedOnFoot->pos, pNetworkPed->m_vecPosError,
+            pNetworkPed->m_bHasPosError, 3.0f));
+    }
+    else
+    {
+        pPed->SetPosn(pPedOnFoot->pos);
+        pNetworkPed->m_bHasPosError = false;
+    }
 
     pNetworkPed->m_fCurrentRotation = pPed->m_fCurrentRotation = pPedOnFoot->currentRotation.m_angle;
     pNetworkPed->m_fAimingRotation = pPed->m_fAimingRotation = pPedOnFoot->aimingRotation.m_angle;
@@ -184,8 +193,7 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
         pNetworkPed->WarpIntoVehicleDriver(pVehicle);
     }
     pNetworkVehicle->ApplyNetworkPosition(pPedDriverUpdate->pos);
-    pVehicle->m_matrix->right = pPedDriverUpdate->roll;
-    pVehicle->m_matrix->up = pPedDriverUpdate->rot;
+    pNetworkVehicle->ApplyNetworkRotation(pPedDriverUpdate->roll, pPedDriverUpdate->rot);
     pNetworkPed->m_vecVelocity = pPedDriverUpdate->velocity;
     pVehicle->m_vecMoveSpeed = pPedDriverUpdate->velocity;
     pVehicle->m_vecTurnSpeed = pPedDriverUpdate->turnSpeed;

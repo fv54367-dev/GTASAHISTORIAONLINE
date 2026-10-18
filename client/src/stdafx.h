@@ -132,6 +132,8 @@ using namespace plugin;
 #include "CDebugPedTasks.h"
 #include "network/eNetworkEntityType.h"
 #include "CStatsSync.h"
+#include "CConfigLoader.h"
+#include "CNetworkSmoothing.h"
 #include "CPickupSync.h"
 #include "CChatCommands.h"
 

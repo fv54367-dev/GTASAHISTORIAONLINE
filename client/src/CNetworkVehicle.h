@@ -17,12 +17,17 @@ public:
 	// smooth error correction for remote vehicles (see ApplyNetworkPosition / ProcessPositionError)
 	CVector m_vecPosError{};
 	bool m_bHasPosError = false;
+	CVector m_vecRightError{};
+	CVector m_vecForwardError{};
+	bool m_bHasRotError = false;
 
 	~CNetworkVehicle();
 	CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy);
 	bool CreateVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2);
 	bool HasDriver();
 	void ApplyNetworkPosition(const CVector& target);
+	// right = matrix right (x axis), forward = matrix "up" in plugin-sdk naming (y axis)
+	void ApplyNetworkRotation(const CVector& right, const CVector& forward);
 	void ProcessPositionError();
 	
 	static CNetworkVehicle* CreateHosted(CVehicle* vehicle);

@@ -54,11 +54,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
 
     pNetworkVehicle->ApplyNetworkPosition(pVehicleIdleUpdate->pos);
 
-    // if (CUtil::IsPositionUpdateNeeded(pNetworkVehicle->m_pVehicle->m_matrix->right, pVehicleIdleUpdate->roll, 1))
-    pNetworkVehicle->m_pVehicle->m_matrix->right = pVehicleIdleUpdate->roll;
+    pNetworkVehicle->ApplyNetworkRotation(pVehicleIdleUpdate->roll, pVehicleIdleUpdate->rot);
 
-    // if (CUtil::IsPositionUpdateNeeded(pNetworkVehicle->m_pVehicle->m_matrix->up, pVehicleIdleUpdate->rot, 1))
-    pNetworkVehicle->m_pVehicle->m_matrix->up = pVehicleIdleUpdate->rot;
 
     pNetworkVehicle->m_pVehicle->m_vecMoveSpeed = pVehicleIdleUpdate->velocity;
     pNetworkVehicle->m_pVehicle->m_vecTurnSpeed = pVehicleIdleUpdate->turnSpeed;
@@ -99,8 +96,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     }
 
     pNetworkVehicle->ApplyNetworkPosition(pVehicleDriverUpdate->pos);
-    pVehicle->m_matrix->right = pVehicleDriverUpdate->roll;
-    pVehicle->m_matrix->up = pVehicleDriverUpdate->rot;
+    pNetworkVehicle->ApplyNetworkRotation(pVehicleDriverUpdate->roll, pVehicleDriverUpdate->rot);
     pVehicle->m_vecMoveSpeed = pVehicleDriverUpdate->velocity;
     pVehicle->m_vecTurnSpeed = pVehicleDriverUpdate->turnSpeed;
 

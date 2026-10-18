@@ -26,7 +26,16 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
         pNetworkPlayer->RemoveFromVehicle(pPlayerPed->m_pVehicle);
     }
 
-    pNetworkPlayer->m_pPed->SetPosn(pOnFootUpdate->vecPos);
+    if (CConfigLoader::ms_bSmoothOnFoot && !pOnFootUpdate->bHasJetpack)
+    {
+        pPlayerPed->SetPosn(NetworkSmoothing::ApplyTarget(pPlayerPed->GetPosition(), pOnFootUpdate->vecPos,
+            pNetworkPlayer->m_vecPosError, pNetworkPlayer->m_bHasPosError, 3.0f));
+    }
+    else
+    {
+        pPlayerPed->SetPosn(pOnFootUpdate->vecPos);
+        pNetworkPlayer->m_bHasPosError = false;
+    }
     pNetworkPlayer->m_pPed->m_vecMoveSpeed = pOnFootUpdate->vecMoveSpeed;
 
     pNetworkPlayer->ApplyWeaponSnapshot(pOnFootUpdate->weaponSnapshot);

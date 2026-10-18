@@ -32,6 +32,10 @@ public:
 
 	bool m_bExtrapolating = false;
 
+	// smooth on-foot error correction (smooth-onfoot)
+	CVector m_vecPosError{};
+	bool m_bHasPosError = false;
+
 	bool m_bRequestedDuckTask = false;
 
 	bool m_bIsHost = false;

@@ -34,6 +34,14 @@ static void __fastcall CPlayerPed__ProcessControl_Hook(CPlayerPed* This)
         return;
     }
 
+    if (player->m_bHasPosError)
+    {
+        if (CConfigLoader::ms_bSmoothOnFoot && !This->m_nPedFlags.bInVehicle)
+            This->SetPosn(This->GetPosition() + NetworkSmoothing::Step(player->m_vecPosError, player->m_bHasPosError));
+        else
+            player->m_bHasPosError = false;
+    }
+
     CWorld::PlayerInFocus = playerNum;
 
     CKeySync::ApplyNetworkPlayerContext(player);

@@ -206,6 +206,14 @@ void CNetworkPedManager::Process()
         if (ped == nullptr)
             continue;
 
+        if (networkPed->m_bHasPosError)
+        {
+            if (CConfigLoader::ms_bSmoothOnFoot && !ped->m_nPedFlags.bInVehicle)
+                ped->SetPosn(ped->GetPosition() + NetworkSmoothing::Step(networkPed->m_vecPosError, networkPed->m_bHasPosError));
+            else
+                networkPed->m_bHasPosError = false;
+        }
+
         if (!ped->m_nPedFlags.bInVehicle)
         {
             ped->m_fAimingRotation = networkPed->m_fAimingRotation;

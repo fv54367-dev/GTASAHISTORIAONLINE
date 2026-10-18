@@ -192,8 +192,86 @@ void CNetworkVehicle::ApplyNetworkPosition(const CVector& target)
     m_bHasPosError = true;
 }
 
+static float Dot(const CVector& a, const CVector& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+static CVector Cross(const CVector& a, const CVector& b)
+{
+    return CVector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+static void SetOrthonormalRotation(CMatrix* matrix, CVector right, CVector forward)
+{
+    right.Normalise();
+    forward -= right * Dot(right, forward);
+    forward.Normalise();
+
+    matrix->right = right;
+    matrix->up = forward;
+    matrix->at = Cross(right, forward);
+}
+
+void CNetworkVehicle::ApplyNetworkRotation(const CVector& right, const CVector& forward)
+{
+    if (m_pVehicle == nullptr || m_pVehicle->m_matrix == nullptr)
+        return;
+
+    CMatrix* matrix = m_pVehicle->m_matrix;
+
+    if (!CConfigLoader::ms_bSmoothVehicles || m_bSyncing)
+    {
+        matrix->right = right;
+        matrix->up = forward;
+        m_bHasRotError = false;
+        return;
+    }
+
+    // big turns (respawn, flip, warp) are applied at once
+    if (Dot(matrix->right, right) < 0.94f || Dot(matrix->up, forward) < 0.94f)
+    {
+        SetOrthonormalRotation(matrix, right, forward);
+        m_bHasRotError = false;
+        return;
+    }
+
+    CVector rightError = right - matrix->right;
+    CVector forwardError = forward - matrix->up;
+
+    SetOrthonormalRotation(matrix, matrix->right + rightError * 0.3f, matrix->up + forwardError * 0.3f);
+    m_vecRightError = rightError * 0.7f;
+    m_vecForwardError = forwardError * 0.7f;
+    m_bHasRotError = true;
+}
+
 void CNetworkVehicle::ProcessPositionError()
 {
+    if (m_bHasRotError)
+    {
+        if (m_bSyncing || !CConfigLoader::ms_bSmoothVehicles || m_pVehicle == nullptr || m_pVehicle->m_matrix == nullptr)
+        {
+            m_bHasRotError = false;
+        }
+        else
+        {
+            float fraction = CTimer::ms_fTimeStep * 0.02f / 0.1f;
+            if (fraction > 1.0f)
+                fraction = 1.0f;
+
+            CVector rightStep = m_vecRightError * fraction;
+            CVector forwardStep = m_vecForwardError * fraction;
+            m_vecRightError -= rightStep;
+            m_vecForwardError -= forwardStep;
+
+            CMatrix* matrix = m_pVehicle->m_matrix;
+            SetOrthonormalRotation(matrix, matrix->right + rightStep, matrix->up + forwardStep);
+
+            if (m_vecRightError.Magnitude() < 0.002f && m_vecForwardError.Magnitude() < 0.002f)
+                m_bHasRotError = false;
+        }
+    }
+
     if (!m_bHasPosError)
         return;
 

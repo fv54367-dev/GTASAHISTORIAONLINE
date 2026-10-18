@@ -10,6 +10,10 @@ public:
 	ePedType m_nPedType;
 	unsigned char m_nCreatedBy;
 	CVector m_vecVelocity{0.0f, 0.0f, 0.0f};
+
+	// smooth on-foot error correction (smooth-onfoot)
+	CVector m_vecPosError{};
+	bool m_bHasPosError = false;
 	float m_fAimingRotation = 0.0f;
 	float m_fCurrentRotation = 0.0f;
 	float m_fLookDirection = 0.0f;
