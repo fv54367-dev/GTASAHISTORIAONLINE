@@ -43,6 +43,7 @@ unsigned int lastClothesSyncTickRate = 0;
 unsigned int lastOnscreenTimerSyncTickRate = 0;
 unsigned int lastPickupSyncTickRate = 0;
 unsigned int lastStreamingSyncTickRate = 0;
+unsigned int lastFireSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
@@ -207,6 +208,12 @@ public:
                 }
 
                 CChatCommands::Process();
+
+                if (tickCount > lastFireSyncTickRate + 200)
+                {
+                    CFireSync::Process();
+                    lastFireSyncTickRate = tickCount;
+                }
 
                 if (tickCount > lastStreamingSyncTickRate + 500)
                 {

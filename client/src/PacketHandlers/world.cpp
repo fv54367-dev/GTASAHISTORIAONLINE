@@ -5,6 +5,17 @@
 #include <CMoonSync.h>
 #include <game_sa/CTagManager.h>
 #include <CPickupSync.h>
+#include <CFireSync.h>
+
+PACKET_HANDLER(ePacketType::FIRE_START, Packets::World::FireStart* pFireStart)
+{
+    CFireSync::HandleStart(pFireStart);
+}
+
+PACKET_HANDLER(ePacketType::FIRE_REMOVE, Packets::World::FireRemove* pFireRemove)
+{
+    CFireSync::HandleRemove(pFireRemove);
+}
 
 PACKET_HANDLER(ePacketType::PICKUP_SPAWN, Packets::World::PickupSpawn* pPickupSpawn)
 {

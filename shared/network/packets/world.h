@@ -243,4 +243,54 @@ private:
     }
 };
 
+// a fire that started on the sender's client (see CFireSync)
+class FireStart : public Packet
+{
+    DEFINE_PACKET_TYPE(FireStart, ePacketType::FIRE_START, ePacketChannel::EVENT);
+
+public:
+    uint32_t fireid{};  // owner playerid << 24 | counter
+    WorldPositionCompressed pos{};
+    float strength{};
+    uint32_t remainingTime{};
+    bool hasTarget{};
+    CNetworkEntitySerializer target{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bits(stream, fireid, 32);
+        serialize_object(stream, pos);
+        serialize_compressed_float(stream, strength, 0.0f, 10.0f, 0.01f);
+        serialize_int(stream, remainingTime, 0, 600000);
+        serialize_bool(stream, hasTarget);
+        if (hasTarget)
+        {
+            serialize_object(stream, target);
+        }
+        return true;
+    }
+};
+
+// extinguishRequest = false: the owner's fire ended, remove the copies
+// extinguishRequest = true: a copy was put out, the owner should put the original out
+class FireRemove : public Packet
+{
+    DEFINE_PACKET_TYPE(FireRemove, ePacketType::FIRE_REMOVE, ePacketChannel::EVENT);
+
+public:
+    uint32_t fireid{};
+    bool extinguishRequest{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bits(stream, fireid, 32);
+        serialize_bool(stream, extinguishRequest);
+        return true;
+    }
+};
+
 }  // namespace Packets::World
