@@ -83,13 +83,21 @@ void CConfigLoader::Load()
     }
 
     char szSmooth[6];
-    GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "false", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
+    GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
     szSmooth[5] = 0;
     ms_bSmoothVehicles = _strnicmp(szSmooth, "true", 5) == 0;
 
-    GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-onfoot", "false", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
+    GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-onfoot", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
     szSmooth[5] = 0;
     ms_bSmoothOnFoot = _strnicmp(szSmooth, "true", 5) == 0;
+
+    // settings-version 1: the smoothing options became enabled by default; older files saved them as false
+    if (GetPrivateProfileInt(CONFIG_SECTION.c_str(), "settings-version", 0, ms_sDataPath.c_str()) < 1)
+    {
+        ms_bSmoothVehicles = true;
+        ms_bSmoothOnFoot = true;
+        Save();
+    }
 
 #if DEBUG
     logger::info("CConfigLoader::Load - Name %s Address %s Port %d ReportCrashlogs %s\n", CLocalPlayer::m_Name,
@@ -111,4 +119,5 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "smooth-vehicles", ms_bSmoothVehicles ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "smooth-onfoot", ms_bSmoothOnFoot ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
 }
