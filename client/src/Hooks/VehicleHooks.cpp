@@ -219,9 +219,31 @@ bool __fastcall CCarGenerator__CheckForBlockage_Hook(CCarGenerator* This, SKIP_E
 
     for (auto vehicle : CPools::ms_pVehiclePool)
     {
-        if ((vehicle->GetPosition() - position).Magnitude() <= 3.0f)
+        if ((vehicle->GetPosition() - position).Magnitude() <= 5.0f)
         {
             return true;
+        }
+    }
+
+    // only the player closest to the generator creates its car, otherwise every client creates its own copy
+    // on the same spot and the overlapping vehicles explode
+    if (CNetwork::m_bAuthenticated)
+    {
+        CVector2D localPos = FindPlayerCoors(0);
+        float localDistance = (CVector2D(position) - localPos).Magnitude();
+
+        for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+        {
+            if (!networkPlayer->m_pPed)
+                continue;
+
+            float distance = (CVector2D(position) - CVector2D(networkPlayer->m_pPed->GetPosition())).Magnitude();
+            if (distance < localDistance ||
+                (distance == localDistance &&
+                    networkPlayer->m_playerId.value() < CNetworkPlayerManager::m_localPlayerId.value()))
+            {
+                return true;
+            }
         }
     }
 

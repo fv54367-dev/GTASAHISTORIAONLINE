@@ -4,8 +4,68 @@
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
 
+static bool IsAmbientCreatedBy(int createdBy)
+{
+    return createdBy == RANDOM_VEHICLE || createdBy == PARKED_VEHICLE;
+}
+
+static bool HasAnyOccupant(CVehicle* vehicle)
+{
+    if (vehicle->m_pDriver)
+        return true;
+
+    for (int i = 0; i < 8; i++)
+    {
+        if (vehicle->m_apPassengers[i])
+            return true;
+    }
+
+    return false;
+}
+
+// two clients created an ambient vehicle on the same spot (parked car generators, traffic): keep the one created
+// by the lower player id on every client, otherwise both copies overlap and explode.
+// returns true if the incoming vehicle must not be created here
+static bool ResolveAmbientVehicleOverlap(Packets::Vehicles::VehicleSpawn* pVehicleSpawn)
+{
+    if (!IsAmbientCreatedBy(pVehicleSpawn->createdBy))
+        return false;
+
+    playerid_t remoteCreator = pVehicleSpawn->vehicleid.creator();
+
+    for (size_t i = 0; i < CNetworkVehicleManager::m_pVehicles.size(); i++)
+    {
+        CNetworkVehicle* local = CNetworkVehicleManager::m_pVehicles[i];
+        CVehicle* vehicle = local->m_pVehicle;
+
+        if (!local->m_bSyncing || !vehicle || !vehicle->m_matrix || !IsAmbientCreatedBy(vehicle->m_nCreatedBy))
+            continue;
+
+        if ((vehicle->m_matrix->pos - pVehicleSpawn->pos).Magnitude() > 4.0f || HasAnyOccupant(vehicle))
+            continue;
+
+        if (CNetworkPlayerManager::m_localPlayerId.value() < remoteCreator.value())
+            return true;  // ours stays, the other client removes its copy
+
+        // theirs stays: remove ours here and on the other clients
+        Packets::Vehicles::VehicleRemove packet{};
+        packet.vehicleid = local->m_vehicleId;
+        GetPacketFactory().Send(packet);
+
+        local->m_bSyncing = false;  // the destructor now deletes the game vehicle without sending another remove
+        CNetworkVehicleManager::Remove(local);
+        delete local;
+        return false;
+    }
+
+    return false;
+}
+
 PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVehicleSpawn)
 {
+    if (ResolveAmbientVehicleOverlap(pVehicleSpawn))
+        return;
+
 #ifdef PACKET_DEBUG_MESSAGES
     CChat::AddMessage("VEHICLE SPAWN %s %d %.1f %.1f %.1f %.1f", to_string(pVehicleSpawn->vehicleid).c_str(),
         pVehicleSpawn->modelid, pVehicleSpawn->pos.x, pVehicleSpawn->pos.y, pVehicleSpawn->pos.z,
