@@ -2,7 +2,7 @@
 #include "CNetworkVehicle.h"
 #include "CConfigLoader.h"
 
-CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy)
+CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy, bool createNow)
 {
     if (auto vehicle = CNetworkVehicleManager::GetVehicle(vehicleid))
     {
@@ -16,6 +16,16 @@ CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos
     m_bSyncing = false;
     m_nModelId = modelid;
     m_nCreatedBy = createdBy;
+    m_vecLastPos = pos;
+    m_fLastHeading = rotation;
+    m_nLastColor1 = color1;
+    m_nLastColor2 = color2;
+
+    if (!createNow)
+    {
+        m_bStreamedOut = true;
+        return;
+    }
 
     if (!CreateVehicle(vehicleid, modelid, pos, rotation, color1, color2))
         return;
@@ -107,18 +117,84 @@ CNetworkVehicle::~CNetworkVehicle()
     }
     else
     {
-        if (m_pVehicle && m_pVehicle->IsVTableValid())
-        {
-            if (m_nBlipHandle != -1)
-            {
-                CRadar::ClearBlipForEntity(eBlipType::BLIP_CAR, CPools::GetVehicleRef(m_pVehicle));
-            }
-            CWorld::Remove(m_pVehicle);
-            //CWorld::RemoveReferencesToDeletedObject(m_pVehicle); // ?
-            delete m_pVehicle;
-        }
+        DestroyGameVehicle();
     }
     m_pVehicle = nullptr;
+}
+
+void CNetworkVehicle::DestroyGameVehicle()
+{
+    if (m_pVehicle && m_pVehicle->IsVTableValid())
+    {
+        m_pVehicle->CleanUpOldReference((CEntity**)&m_pVehicle);
+
+        if (m_nBlipHandle != -1)
+        {
+            CRadar::ClearBlipForEntity(eBlipType::BLIP_CAR, CPools::GetVehicleRef(m_pVehicle));
+            m_nBlipHandle = -1;
+        }
+        CWorld::Remove(m_pVehicle);
+        //CWorld::RemoveReferencesToDeletedObject(m_pVehicle); // ?
+        delete m_pVehicle;
+    }
+    m_pVehicle = nullptr;
+}
+
+void CNetworkVehicle::StreamOut()
+{
+    if (m_bSyncing || !m_pVehicle || !m_pVehicle->m_matrix)
+        return;
+
+    m_vecLastPos = m_pVehicle->m_matrix->pos;
+    m_fLastHeading = m_pVehicle->GetHeading();
+    m_nLastColor1 = m_pVehicle->m_nPrimaryColor;
+    m_nLastColor2 = m_pVehicle->m_nSecondaryColor;
+    m_fLastHealth = m_pVehicle->m_fHealth;
+    m_nPaintJob = (char)m_pVehicle->GetRemapIndex();
+
+    if (m_pVehicle->m_nVehicleType == VEHICLE_AUTOMOBILE)
+    {
+        m_oldDamageState = ((CAutomobile*)m_pVehicle)->m_damageManager;
+        m_bHasDamageState = true;
+    }
+
+    DestroyGameVehicle();
+    m_bHasPosError = false;
+    m_bHasRotError = false;
+    m_bStreamedOut = true;
+}
+
+bool CNetworkVehicle::StreamIn()
+{
+    if (!m_bStreamedOut)
+        return m_pVehicle != nullptr;
+
+    if (!CreateVehicle(m_vehicleId, m_nModelId, m_vecLastPos, m_fLastHeading, m_nLastColor1, m_nLastColor2))
+        return false;
+
+    m_bStreamedOut = false;
+
+    m_pVehicle->m_fHealth = m_fLastHealth;
+
+    if (m_nPaintJob >= 0)
+        m_pVehicle->SetRemap(m_nPaintJob);
+
+    if (m_bHasDamageState && m_pVehicle->m_nVehicleType == VEHICLE_AUTOMOBILE)
+    {
+        CAutomobile* pAutomobile = (CAutomobile*)m_pVehicle;
+        pAutomobile->m_damageManager = m_oldDamageState;
+        pAutomobile->SetupDamageAfterLoad();
+    }
+
+    for (int componentId : m_aComponents)
+    {
+        CStreaming::RequestVehicleUpgrade(componentId, eStreamingFlags::GAME_REQUIRED);
+        CStreaming::LoadAllRequestedModels(false);
+        if (CStreaming::HasVehicleUpgradeLoaded(componentId))
+            m_pVehicle->AddVehicleUpgrade(componentId);
+    }
+
+    return true;
 }
 
 bool CNetworkVehicle::HasDriver()

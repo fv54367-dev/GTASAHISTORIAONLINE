@@ -11,10 +11,12 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
         pPedSpawn->pos.x, pPedSpawn->pos.y, pPedSpawn->pos.z, pPedSpawn->pedType, pPedSpawn->createdBy);
 #endif
 
-    CNetworkPed* pNetworkPed = new CNetworkPed(pPedSpawn->pedid, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos,
-        pPedSpawn->createdBy, pPedSpawn->specialModelName);
+    bool createNow = CStreamingSync::ShouldCreatePedAt(pPedSpawn->createdBy, pPedSpawn->pos);
 
-    if (!pNetworkPed->m_pPed)
+    CNetworkPed* pNetworkPed = new CNetworkPed(pPedSpawn->pedid, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos,
+        pPedSpawn->createdBy, pPedSpawn->specialModelName, createNow);
+
+    if (!pNetworkPed->m_pPed && !pNetworkPed->m_bStreamedOut)
     {
         delete pNetworkPed;
         return;
@@ -71,6 +73,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("SYNCING PED %s", to_string(pAssignPedSyncer->pedid).c_str());
 #endif
+        pNetworkPed->StreamIn();
         pNetworkPed->m_bSyncing = true;
         pNetworkPed->m_bClaimOnRelease = false;
 
@@ -87,6 +90,13 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
 
     if (!pNetworkPed)
     {
+        return;
+    }
+
+    if (pNetworkPed->m_bStreamedOut)
+    {
+        pNetworkPed->m_vecLastPos = pPedOnFoot->pos;
+        pNetworkPed->m_fHealth = pPedOnFoot->healthSnapshot.iHealth;
         return;
     }
 
@@ -167,6 +177,24 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pPedDriverUpdate->vehicleid);
     if (pNetworkVehicle == nullptr)
     {
+        return;
+    }
+
+    if (CNetworkPed* pDriver = CNetworkPedManager::GetPed(pPedDriverUpdate->pedid))
+    {
+        if (pDriver->m_bStreamedOut)
+        {
+            pDriver->m_vecLastPos = pPedDriverUpdate->pos;
+            pDriver->m_fHealth = pPedDriverUpdate->pedHealth.iHealth;
+            if (!pNetworkVehicle->m_bStreamedOut)
+                pDriver->StreamIn();
+        }
+    }
+
+    if (pNetworkVehicle->m_bStreamedOut)
+    {
+        pNetworkVehicle->m_vecLastPos = pPedDriverUpdate->pos;
+        pNetworkVehicle->m_fLastHealth = pPedDriverUpdate->health;
         return;
     }
 
@@ -252,6 +280,16 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
 
     if (pNetworkVehicle == nullptr || pNetworkPed == nullptr)
         return;
+
+    if (pNetworkPed->m_bStreamedOut)
+    {
+        pNetworkPed->m_vecLastPos = pNetworkVehicle->m_bStreamedOut || !pNetworkVehicle->m_pVehicle
+            ? pNetworkVehicle->m_vecLastPos
+            : pNetworkVehicle->m_pVehicle->GetPosition();
+        pNetworkPed->m_fHealth = pPedPassengerSync->healthSnapshot.iHealth;
+        if (!pNetworkVehicle->m_bStreamedOut)
+            pNetworkPed->StreamIn();
+    }
 
     if (pNetworkVehicle->m_pVehicle == nullptr)
         return;

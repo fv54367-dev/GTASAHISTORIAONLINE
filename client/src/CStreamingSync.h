@@ -1,0 +1,22 @@
+#pragma once
+
+// Stream in/out of remote ambient vehicles and peds: far away ones only keep their CNetworkVehicle/CNetworkPed record
+// (last position, health, damage...) and get created again when the local player comes close. This keeps the game's
+// vehicle/ped pools and the model streaming free of entities nobody near us can see.
+// Never streamed out: entities synced by this client, mission entities and vehicles with a player inside.
+class CStreamingSync
+{
+public:
+    static constexpr float VEHICLE_STREAM_IN = 220.0f;
+    static constexpr float VEHICLE_STREAM_OUT = 260.0f;
+    static constexpr float AIRCRAFT_STREAM_IN = 450.0f;
+    static constexpr float AIRCRAFT_STREAM_OUT = 500.0f;
+    static constexpr float PED_STREAM_IN = 120.0f;
+    static constexpr float PED_STREAM_OUT = 150.0f;
+
+    static void Process();
+
+    // should a remote ambient entity spawned at this position be created right away?
+    static bool ShouldCreateVehicleAt(int modelId, unsigned char createdBy, const CVector& pos);
+    static bool ShouldCreatePedAt(unsigned char createdBy, const CVector& pos);
+};

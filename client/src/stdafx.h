@@ -134,6 +134,7 @@ using namespace plugin;
 #include "CStatsSync.h"
 #include "CConfigLoader.h"
 #include "CNetworkSmoothing.h"
+#include "CStreamingSync.h"
 #include "CPickupSync.h"
 #include "CChatCommands.h"
 

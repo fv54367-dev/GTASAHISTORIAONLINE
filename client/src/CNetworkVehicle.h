@@ -21,8 +21,21 @@ public:
 	CVector m_vecForwardError{};
 	bool m_bHasRotError = false;
 
+	// stream in/out (see CStreamingSync): a remote ambient vehicle far away keeps only this record
+	bool m_bStreamedOut = false;
+	CVector m_vecLastPos{};
+	float m_fLastHeading = 0.0f;
+	unsigned char m_nLastColor1 = 0;
+	unsigned char m_nLastColor2 = 0;
+	float m_fLastHealth = 1000.0f;
+	bool m_bHasDamageState = false;
+	std::vector<int> m_aComponents;
+	void DestroyGameVehicle();
+	void StreamOut();
+	bool StreamIn();
+
 	~CNetworkVehicle();
-	CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy);
+	CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy, bool createNow = true);
 	bool CreateVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2);
 	bool HasDriver();
 	void ApplyNetworkPosition(const CVector& target);

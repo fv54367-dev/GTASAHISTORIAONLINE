@@ -27,6 +27,16 @@ public:
 	int m_nBlipHandle = -1;
 	bool m_bClaimOnRelease = false;
 
+	// stream in/out (see CStreamingSync): a remote ambient ped far away keeps only this record
+	int m_nModelId = 0;
+	char m_szSpecialModelName[8]{};
+	CVector m_vecLastPos{};
+	bool m_bStreamedOut = false;
+	bool CreateGamePed(CVector pos);
+	void DestroyGamePed();
+	void StreamOut();
+	bool StreamIn();
+
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);
 	void WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid);
@@ -36,7 +46,7 @@ public:
 
 	void ApplyWeaponSnapshot(Packets::Players::SWeaponSnapshot& weaponSnapshot);
 
-	CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector pos, unsigned char createdBy, char specialModelName[]);
+	CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector pos, unsigned char createdBy, char specialModelName[], bool createNow = true);
 	~CNetworkPed();
 };
 

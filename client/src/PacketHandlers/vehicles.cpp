@@ -72,12 +72,15 @@ PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVeh
         pVehicleSpawn->rot.m_angle);
 #endif
 
+    bool createNow =
+        CStreamingSync::ShouldCreateVehicleAt(pVehicleSpawn->modelid, pVehicleSpawn->createdBy, pVehicleSpawn->pos);
+
     CNetworkVehicle* pNetworkVehicle =
         new CNetworkVehicle(pVehicleSpawn->vehicleid, pVehicleSpawn->modelid, pVehicleSpawn->pos,
-            pVehicleSpawn->rot.m_angle, pVehicleSpawn->color1, pVehicleSpawn->color2, pVehicleSpawn->createdBy);
+            pVehicleSpawn->rot.m_angle, pVehicleSpawn->color1, pVehicleSpawn->color2, pVehicleSpawn->createdBy, createNow);
 
     // invalid model, train or vehicle pool full
-    if (!pNetworkVehicle->m_pVehicle)
+    if (!pNetworkVehicle->m_pVehicle && !pNetworkVehicle->m_bStreamedOut)
     {
         delete pNetworkVehicle;
         return;
@@ -105,6 +108,16 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
 
     if (pNetworkVehicle == nullptr)
         return;
+
+    if (pNetworkVehicle->m_bStreamedOut)
+    {
+        pNetworkVehicle->m_vecLastPos = pVehicleIdleUpdate->pos;
+        pNetworkVehicle->m_fLastHealth = pVehicleIdleUpdate->health;
+        pNetworkVehicle->m_nLastColor1 = pVehicleIdleUpdate->color1;
+        pNetworkVehicle->m_nLastColor2 = pVehicleIdleUpdate->color2;
+        pNetworkVehicle->m_nPaintJob = pVehicleIdleUpdate->paintjob;
+        return;
+    }
 
     if (!pNetworkVehicle->m_pVehicle)
         return;
@@ -144,6 +157,12 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
 
     if (pNetworkVehicle == nullptr || pNetworkPlayer == nullptr)
         return;
+
+    if (pNetworkVehicle->m_bStreamedOut)
+    {
+        pNetworkVehicle->m_vecLastPos = pVehicleDriverUpdate->pos;
+        pNetworkVehicle->StreamIn();
+    }
 
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
     if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_matrix == nullptr ||
@@ -211,6 +230,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_ENTER, Packets::Vehicles::VehicleEnter* pVeh
     {
         return;
     }
+
+    pNetworkVehicle->StreamIn();
 
     CPlayerPed* pPlayerPed = pNetworkPlayer->m_pPed;
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
@@ -299,6 +320,12 @@ PACKET_HANDLER(ePacketType::VEHICLE_DAMAGE, Packets::Vehicles::VehicleDamage* pV
 
     if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDamage->vehicleid))
     {
+        if (pNetworkVehicle->m_bStreamedOut)
+        {
+            pNetworkVehicle->m_oldDamageState = pVehicleDamage->damageManager;
+            pNetworkVehicle->m_bHasDamageState = true;
+        }
+
         if (auto pVehicle = pNetworkVehicle->m_pVehicle)
         {
             if (pVehicle->IsVTableValid())
@@ -321,6 +348,13 @@ PACKET_HANDLER(ePacketType::VEHICLE_COMPONENT_ADD, Packets::Vehicles::VehicleCom
     if (pNetworkVehicle == nullptr)
     {
         return;
+    }
+
+    if (pVehicleComponentAdd->componentid >= 1000 && pVehicleComponentAdd->componentid <= 1193 &&
+        std::find(pNetworkVehicle->m_aComponents.begin(), pNetworkVehicle->m_aComponents.end(),
+            pVehicleComponentAdd->componentid) == pNetworkVehicle->m_aComponents.end())
+    {
+        pNetworkVehicle->m_aComponents.push_back(pVehicleComponentAdd->componentid);
     }
 
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
@@ -359,6 +393,10 @@ PACKET_HANDLER(
         return;
     }
 
+    auto& components = pNetworkVehicle->m_aComponents;
+    components.erase(std::remove(components.begin(), components.end(), pVehicleComponentRemove->componentid),
+        components.end());
+
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
     if (!pVehicle || !pVehicle->IsVTableValid())
     {
@@ -381,6 +419,8 @@ PACKET_HANDLER(
     {
         return;
     }
+
+    pNetworkVehicle->StreamIn();
 
     CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
     CPlayerPed* pPlayerPed = pNetworkPlayer->m_pPed;
@@ -451,6 +491,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_VEHICLE, Packets::Vehicles::AssignVehicleSync
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("SYNCING VEHICLE %s", to_string(pAssignVehicleSyncer->vehicleid).c_str());
 #endif
+        pNetworkVehicle->StreamIn();
         pNetworkVehicle->m_bSyncing = true;
 
         if (auto pVehicle = pNetworkVehicle->m_pVehicle)

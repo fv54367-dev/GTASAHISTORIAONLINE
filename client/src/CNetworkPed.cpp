@@ -5,17 +5,39 @@
 #include <CTaskSimpleCarSetPedOut.h>
 #include <Hooks/PedHooks.h>
 
-CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector pos, unsigned char createdBy, char specialModelName[])
+CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector pos, unsigned char createdBy, char specialModelName[], bool createNow)
 {
     m_pedId = pedid;
     m_nPedType = pedType;
     m_bSyncing = false;
     m_nCreatedBy = createdBy;
+    m_nModelId = modelId;
+    m_vecLastPos = pos;
+    if (specialModelName)
+    {
+        memcpy(m_szSpecialModelName, specialModelName, sizeof(m_szSpecialModelName));
+        m_szSpecialModelName[sizeof(m_szSpecialModelName) - 1] = '\0';
+    }
+
+    if (!createNow)
+    {
+        m_bStreamedOut = true;
+        return;
+    }
+
+    CreateGamePed(pos);
+}
+
+bool CNetworkPed::CreateGamePed(CVector pos)
+{
+    int modelId = m_nModelId;
+    ePedType pedType = m_nPedType;
+    char* specialModelName = m_szSpecialModelName;
 
     // reject ids that are not ped models (a corrupted/foreign packet would crash the streaming code)
     if (modelId < 0 || modelId > 299 || !CModelInfo::ms_modelInfoPtrs[modelId]
         || CModelInfo::ms_modelInfoPtrs[modelId]->GetModelType() != MODEL_INFO_PED)
-        return;
+        return false;
 
     if (modelId >= 290 && modelId <= 299)
         CStreaming::RequestSpecialModel(modelId, specialModelName, 0);
@@ -25,7 +47,7 @@ CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector p
     CStreaming::LoadAllRequestedModels(false);
 
     if (CStreaming::ms_aInfoForModel[modelId].m_nLoadState != LOADSTATE_LOADED)
-        return;
+        return false;
 
     if (pedType == PED_TYPE_COP)
     {
@@ -64,7 +86,7 @@ CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector p
 
     // ped pool limit reached; the caller drops this network ped
     if (!m_pPed)
-        return;
+        return false;
 
     m_pPed->RegisterReference((CEntity**)&m_pPed);
 
@@ -81,30 +103,24 @@ CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector p
 
     // THIS IS AN EXPERIMENTAL SOLUTION FOR THE 0x4D68BA CRASH
     m_pPed->m_bStreamingDontDelete = true;
+
+    m_pPed->m_fHealth = m_fHealth;
+    m_bStreamedOut = false;
+    return true;
 }
 
-CNetworkPed::~CNetworkPed()
+void CNetworkPed::DestroyGamePed()
 {
     if (m_pPed)
     {
         m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
-    }
 
-    if (m_bSyncing)
-    {
-        Packets::Peds::PedRemove packet{};
-        packet.pedid = m_pedId;
-        GetPacketFactory().Send(packet);
-    }
-    else
-    {
-
-        if (m_pPed && m_pPed->m_matrix->m_pOwner)
+        if (m_pPed->m_matrix && m_pPed->m_matrix->m_pOwner)
         {
             if (m_nBlipHandle != -1)
             {
                 CRadar::ClearBlipForEntity(eBlipType::BLIP_CHAR, CPools::GetPedRef(m_pPed));
-                //CChat::AddMessage("REMOVE THE FUCKING BLIP");
+                m_nBlipHandle = -1;
             }
 
             if (m_pPed->m_nPedFlags.bInVehicle)
@@ -117,6 +133,46 @@ CNetworkPed::~CNetworkPed()
             m_pPed->Remove();
             delete m_pPed;
         }
+    }
+    m_pPed = nullptr;
+}
+
+void CNetworkPed::StreamOut()
+{
+    if (m_bSyncing || !m_pPed)
+        return;
+
+    m_vecLastPos = m_pPed->GetPosition();
+    m_fHealth = m_pPed->m_fHealth;
+    DestroyGamePed();
+    m_bHasPosError = false;
+    m_bStreamedOut = true;
+}
+
+bool CNetworkPed::StreamIn()
+{
+    if (!m_bStreamedOut)
+        return m_pPed != nullptr;
+
+    return CreateGamePed(m_vecLastPos);
+}
+
+CNetworkPed::~CNetworkPed()
+{
+    if (m_bSyncing)
+    {
+        if (m_pPed)
+        {
+            m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
+        }
+
+        Packets::Peds::PedRemove packet{};
+        packet.pedid = m_pedId;
+        GetPacketFactory().Send(packet);
+    }
+    else
+    {
+        DestroyGamePed();
     }
     m_pPed = nullptr;
 }
