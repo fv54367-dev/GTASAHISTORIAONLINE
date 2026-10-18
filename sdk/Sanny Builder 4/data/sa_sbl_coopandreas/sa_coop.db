@@ -3403,6 +3403,14 @@ PedTakeHost,1D1A,0,0,("char: Char" "allowReturnToPreviousHost: bool")
 GetNetworkPlayerInternalId,1D1B,0,0,("char: Char" "playerId: int")
 TeleportPlayersToHostSafely,1D1C,0,0,("player1: Char" "player2: Char" "player3: Char")
 GrantOddjobRewardToNetworkPlayers,1D1D,0,0,("rewardId: int" "doneFlag: int" "player1: Char" "player2: Char" "player3: Char")
+UpdateCheckpointForAllNetworkPlayers,1D1E,0,0,("posX: float" "posY: float" "posZ: float" "radiusX: float" "radiusY: float" "radiusZ: float")
+RemoveCheckpointForAllNetworkPlayers,1D1F,0,0,()
+UpdateCharBlipForAllNetworkPlayers,1D20,0,0,("char: Char" "isFriendly: bool" "display: BlipDisplay" "color: BlipColor" "scale: int")
+RemoveCharBlipForAllNetworkPlayers,1D21,0,0,("char: Char")
+UpdateCarBlipForAllNetworkPlayers,1D22,0,0,("car: Car" "isFriendly: bool" "display: BlipDisplay" "color: BlipColor" "scale: int")
+RemoveCarBlipForAllNetworkPlayers,1D23,0,0,("car: Car")
+ClearAllEntityBlipsForAllNetworkPlayers,1D24,0,0,()
+TeleportAllNetworkPlayersToHost,1D25,0,0,()
 $END
 
 #EOF

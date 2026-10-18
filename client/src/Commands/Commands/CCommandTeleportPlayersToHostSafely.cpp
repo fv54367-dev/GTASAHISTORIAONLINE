@@ -58,6 +58,11 @@ void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 		}
 	}
 
+	TeleportToHost(networkPlayers, playerCount);
+}
+
+void CCommandTeleportPlayersToHostSafely::TeleportToHost(CNetworkPlayer** networkPlayers, int playerCount)
+{
 	if (playerCount == 0) return;
 
 	CVector positions[MAX_TELEPORT_SLOTS];
@@ -77,4 +82,18 @@ void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 		packet.heading = FindPlayerPed(0)->m_fCurrentRotation;
 		GetPacketFactory().Send(packet);
 	}
+}
+
+
+// every network player (up to 3, like the mission scripts), no parameters: saves mission script space
+void CCommandTeleportAllNetworkPlayersToHost::Process(CRunningScript* script)
+{
+	CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
+	int playerCount = 0;
+	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+	{
+		if (playerCount < MAX_TELEPORT_SLOTS && networkPlayer->m_pPed)
+			networkPlayers[playerCount++] = networkPlayer;
+	}
+	CCommandTeleportPlayersToHostSafely::TeleportToHost(networkPlayers, playerCount);
 }

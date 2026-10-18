@@ -64616,35 +64616,35 @@
                             "name": "pos_x",
                             "type": "float"
                         },
-						{
+                        {
                             "name": "pos_y",
                             "type": "float"
                         },
-						{
+                        {
                             "name": "pos_z",
                             "type": "float"
                         },
-						{
+                        {
                             "name": "radius_x",
                             "type": "float"
                         },
-						{
+                        {
                             "name": "radius_y",
                             "type": "float"
                         },
-						{
+                        {
                             "name": "radius_z",
                             "type": "float"
                         },
-						{
+                        {
                             "name": "model1",
                             "type": "int"
                         },
-						{
+                        {
                             "name": "model2",
                             "type": "int"
                         },
-						{
+                        {
                             "name": "model3",
                             "type": "int"
                         }
@@ -64714,7 +64714,7 @@
                     "member": "IsSyncingThisPed",
                     "attrs": {
                         "is_static": true,
-						"is_condition": true
+                        "is_condition": true
                     },
                     "short_desc": "coop_is_syncing_this_ped"
                 },
@@ -64741,7 +64741,7 @@
                             "name": "char",
                             "type": "Char"
                         },
-						{
+                        {
                             "name": "allowReturnToPreviousHost",
                             "type": "bool"
                         }
@@ -64763,12 +64763,12 @@
                             "type": "Char"
                         }
                     ],
-					"output": [
-						{
-							"name": "playerId",
+                    "output": [
+                        {
+                            "name": "playerId",
                             "type": "int"
-						}
-					],
+                        }
+                    ],
                     "id": "1D1B",
                     "name": "get_network_player_internal_id",
                     "num_params": 2,
@@ -64837,6 +64837,179 @@
                         "is_static": true
                     },
                     "short_desc": "coop_grant_oddjob_reward_to_network_players"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "posX",
+                            "type": "float"
+                        },
+                        {
+                            "name": "posY",
+                            "type": "float"
+                        },
+                        {
+                            "name": "posZ",
+                            "type": "float"
+                        },
+                        {
+                            "name": "radiusX",
+                            "type": "float"
+                        },
+                        {
+                            "name": "radiusY",
+                            "type": "float"
+                        },
+                        {
+                            "name": "radiusZ",
+                            "type": "float"
+                        }
+                    ],
+                    "id": "1D1E",
+                    "name": "coop_update_checkpoint_for_all_network_players",
+                    "num_params": 6,
+                    "class": "Coop",
+                    "member": "UpdateCheckpointForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_update_checkpoint_for_all_network_players"
+                },
+                {
+                    "input": [],
+                    "id": "1D1F",
+                    "name": "coop_remove_checkpoint_for_all_network_players",
+                    "num_params": 0,
+                    "class": "Coop",
+                    "member": "RemoveCheckpointForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_remove_checkpoint_for_all_network_players"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "char",
+                            "type": "Char"
+                        },
+                        {
+                            "name": "isFriendly",
+                            "type": "bool"
+                        },
+                        {
+                            "name": "display",
+                            "type": "BlipDisplay"
+                        },
+                        {
+                            "name": "color",
+                            "type": "BlipColor"
+                        },
+                        {
+                            "name": "scale",
+                            "type": "int"
+                        }
+                    ],
+                    "id": "1D20",
+                    "name": "coop_update_char_blip_for_all_network_players",
+                    "num_params": 5,
+                    "class": "Coop",
+                    "member": "UpdateCharBlipForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_update_char_blip_for_all_network_players"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "char",
+                            "type": "Char"
+                        }
+                    ],
+                    "id": "1D21",
+                    "name": "coop_remove_char_blip_for_all_network_players",
+                    "num_params": 1,
+                    "class": "Coop",
+                    "member": "RemoveCharBlipForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_remove_char_blip_for_all_network_players"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "car",
+                            "type": "Car"
+                        },
+                        {
+                            "name": "isFriendly",
+                            "type": "bool"
+                        },
+                        {
+                            "name": "display",
+                            "type": "BlipDisplay"
+                        },
+                        {
+                            "name": "color",
+                            "type": "BlipColor"
+                        },
+                        {
+                            "name": "scale",
+                            "type": "int"
+                        }
+                    ],
+                    "id": "1D22",
+                    "name": "coop_update_car_blip_for_all_network_players",
+                    "num_params": 5,
+                    "class": "Coop",
+                    "member": "UpdateCarBlipForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_update_car_blip_for_all_network_players"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "car",
+                            "type": "Car"
+                        }
+                    ],
+                    "id": "1D23",
+                    "name": "coop_remove_car_blip_for_all_network_players",
+                    "num_params": 1,
+                    "class": "Coop",
+                    "member": "RemoveCarBlipForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_remove_car_blip_for_all_network_players"
+                },
+                {
+                    "input": [],
+                    "id": "1D24",
+                    "name": "coop_clear_all_entity_blips_for_all_network_players",
+                    "num_params": 0,
+                    "class": "Coop",
+                    "member": "ClearAllEntityBlipsForAllNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_clear_all_entity_blips_for_all_network_players"
+                },
+                {
+                    "input": [],
+                    "id": "1D25",
+                    "name": "coop_teleport_all_network_players_to_host",
+                    "num_params": 0,
+                    "class": "Coop",
+                    "member": "TeleportAllNetworkPlayersToHost",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_teleport_all_network_players_to_host"
                 }
             ]
         }

@@ -29,6 +29,7 @@
 #include "Commands/CCommandGetNetworkPlayerInternalId.h"
 #include "Commands/CCommandTeleportPlayersToHostSafely.h"
 #include "Commands/CCommandGrantOddjobRewardToNetworkPlayers.h"
+#include "Commands/CCommandsForAllNetworkPlayers.h"
 
 class CCustomCommandRegistrar
 {
@@ -63,5 +64,13 @@ public:
 		CCustomCommandMgr::RegisterCommand(0x1D1B, new CCommandGetNetworkPlayerInternalId());
 		CCustomCommandMgr::RegisterCommand(0x1D1C, new CCommandTeleportPlayersToHostSafely());
 		CCustomCommandMgr::RegisterCommand(0x1D1D, new CCommandGrantOddjobRewardToNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D1E, new CCommandUpdateCheckpointForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D1F, new CCommandRemoveCheckpointForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D20, new CCommandUpdateCharBlipForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D21, new CCommandRemoveCharBlipForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D22, new CCommandUpdateCarBlipForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D23, new CCommandRemoveCarBlipForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D24, new CCommandClearAllEntityBlipsForAllNetworkPlayers());
+		CCustomCommandMgr::RegisterCommand(0x1D25, new CCommandTeleportAllNetworkPlayersToHost());
 	}
 };
