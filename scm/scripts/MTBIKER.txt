@@ -18,7 +18,56 @@ goto_if_false @MTBIKER_67
 Stat.RegisterMissionGiven
 
 :MTBIKER_67
-script_name 'MTBIKER'
+script_name 'MTBSOLO'
+781@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    782@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            782@ = 1
+        end
+    end
+    if
+      782@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Chiliad]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        783@ = Clock.GetGameTimer()
+
+        :MTBIKER_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            781@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                784@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 784@ -= 783@
+                if
+                  5000 > 784@
+                then
+                    goto @MTBIKER_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  781@ == 1
+then
+    script_name 'MTBIKER'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Chiliad]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Chiliad]{ffffff} Modo individual")
+end
 Text.LoadMissionText('RACETOR')
 Text.SetMessageFormatting(True, 355, 370)
 wait 0
@@ -526,6 +575,7 @@ goto @MTBIKER_4359
 
 :MTBIKER_4403
 755@ = Blip.AddForCoord(103@, 223@, 343@)
+Coop.UpdateCheckpointForAllNetworkPlayers(103@, 223@, 343@, 4.0, 4.0, 4.0)
 756@ = 0
 
 :MTBIKER_4424
@@ -540,6 +590,7 @@ if
   not Char.IsDead($scplayer)
 goto_if_false @MTBIKER_4651
 Char.SetCoordinates($scplayer, 103@, 223@, 343@)
+Coop.TeleportAllNetworkPlayersToHost()
 if 
   Char.LocateAnyMeans2D($scplayer, 0, 104@, 224@, 100.0, 100.0)
 goto_if_false @MTBIKER_4651
@@ -690,8 +741,10 @@ $x = Car.GetOffsetInWorldCoords($y, $z, 774@, 8.6397, 2.419, -0.8)
 769@ = Char.CreateRandom($x, $y, $z)
 Task.TurnCharToFaceCoord(769@, 103@, 223@, 343@)
 Car.Delete(774@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(755@)
 755@ = Blip.AddForCoord(714@(647@,6f), 720@(647@,6f), 726@(647@,6f))
+Coop.UpdateCheckpointForAllNetworkPlayers(714@(647@,6f), 720@(647@,6f), 726@(647@,6f), 4.0, 4.0, 4.0)
 World.SetCarDensityMultiplier(0.5)
 set_lvar_int_to_var_int 738@(644@,6i) = $scplayer
 set_lvar_int_to_lvar_int 757@ = 644@
@@ -709,6 +762,7 @@ goto_if_false @MTBIKER_6266
 Car.SetHealth(732@(757@,6i), 500)
 Car.ClearLastDamageEntity(732@(757@,6i))
 Char.SetCoordinates($scplayer, 714@(757@,6f), 720@(757@,6f), 726@(757@,6f))
+Coop.TeleportAllNetworkPlayersToHost()
 Car.SetHeading(732@(757@,6i), 463@)
 Camera.SetBehindPlayer
 
@@ -1244,12 +1298,14 @@ if
   656@ == 0
 goto_if_false @MTBIKER_10301
 Checkpoint.Delete(780@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(755@)
 if 
   not Car.IsDead(732@(757@,6i))
 goto_if_false @MTBIKER_10256
 755@ = Blip.AddForCar(732@(757@,6i))
 Blip.SetAsFriendly(755@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(732@(757@,6i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :MTBIKER_10256
 set_lvar_int_to_lvar_int 666@ = 644@
@@ -1378,6 +1434,7 @@ if
   656@ == 1
 goto_if_false @MTBIKER_11343
 Text.ClearThisPrint('RACES50')
+Coop.RemoveCarBlipForAllNetworkPlayers(732@(757@,6i))
 Blip.Remove(755@)
 720@(644@,6f) -= 1000.0
 645@ = 0
@@ -1387,6 +1444,7 @@ set_lvar_int_to_lvar_int 647@ = 92@
 Blip.ChangeColor(755@, BlipColor.Red)
 Blip.ChangeDisplay(755@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(755@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(714@(666@,6f), 720@(666@,6f), 726@(666@,6f), 4.0, 4.0, 4.0)
 if 
   is_int_lvar_equal_to_int_lvar 745@(666@,10i) == 713@
 goto_if_false @MTBIKER_11245
@@ -1569,6 +1627,7 @@ if
   is_int_lvar_equal_to_int_var 738@(644@,6i) == $scplayer
 goto_if_false @MTBIKER_12546
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(755@)
 
 :MTBIKER_12546
@@ -1686,6 +1745,7 @@ set_lvar_float_to_lvar_float 779@ = 343@(647@,120f)
 Blip.ChangeColor(755@, BlipColor.Red)
 Blip.ChangeDisplay(755@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(755@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(714@(644@,6f), 720@(644@,6f), 726@(644@,6f), 4.0, 4.0, 4.0)
 if 
   756@ == 1
 goto_if_false @MTBIKER_13486
@@ -1871,6 +1931,8 @@ return
 
 :MTBIKER_14694
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 if 
   not Car.IsDead(732@)
 goto_if_false @MTBIKER_14738

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCommandTeleportPlayersToHostSafely.h"
+#include "COpCodeSync.h"
 #include <CGeneral.h>
 #include <CPedPlacement.h>
 
@@ -91,6 +92,9 @@ void CCommandTeleportPlayersToHostSafely::TeleportToHost(CNetworkPlayer** networ
 // every network player (up to 3, like the mission scripts), no parameters: saves mission script space
 void CCommandTeleportAllNetworkPlayersToHost::Process(CRunningScript* script)
 {
+	if (!COpCodeSync::IsScriptSynced(script))
+		return;  // a side mission the host plays individually
+
 	CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
 	int playerCount = 0;
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)

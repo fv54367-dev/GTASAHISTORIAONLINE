@@ -18,7 +18,56 @@ goto_if_false @TRIA_67
 Stat.RegisterMissionGiven
 
 :TRIA_67
-script_name 'TRIA'
+script_name 'TRISOLO'
+964@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    965@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            965@ = 1
+        end
+    end
+    if
+      965@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Beat the Cock]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        966@ = Clock.GetGameTimer()
+
+        :TRIA_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            964@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                967@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 967@ -= 966@
+                if
+                  5000 > 967@
+                then
+                    goto @TRIA_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  964@ == 1
+then
+    script_name 'TRIA'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Beat the Cock]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Beat the Cock]{ffffff} Modo individual")
+end
 Text.LoadMissionText('RACETOR')
 Text.SetMessageFormatting(True, 355, 370)
 wait 0
@@ -967,6 +1016,7 @@ goto @TRIA_8930
 
 :TRIA_8974
 939@ = Blip.AddForCoord(143@, 263@, 383@)
+Coop.UpdateCheckpointForAllNetworkPlayers(143@, 263@, 383@, 4.0, 4.0, 4.0)
 940@ = 0
 
 :TRIA_8995
@@ -981,6 +1031,7 @@ if
   not Char.IsDead($scplayer)
 goto_if_false @TRIA_9266
 Char.SetCoordinates($scplayer, 143@, 263@, 383@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCurrentWeapon($scplayer, WeaponType.Unarmed)
 Player.GiveClothesOutsideShop($player1, "BBSHORTWHT", "BOXINGSHORT", BodyPart.Legs)
 Player.BuildModel($player1)
@@ -1170,8 +1221,10 @@ Task.TurnCharToFaceCoord(952@, 143@, 263@, 383@)
 $x = Car.GetOffsetInWorldCoords($y, $z, 768@, 8.6397, 2.419, -0.8)
 953@ = Char.CreateRandom($x, $y, $z)
 Task.TurnCharToFaceCoord(953@, 143@, 263@, 383@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(939@)
 939@ = Blip.AddForCoord(854@(762@,12f), 866@(762@,12f), 878@(762@,12f))
+Coop.UpdateCheckpointForAllNetworkPlayers(854@(762@,12f), 866@(762@,12f), 878@(762@,12f), 4.0, 4.0, 4.0)
 World.SetCarDensityMultiplier(0.5)
 set_lvar_int_to_var_int 914@(759@,12i) = $scplayer
 set_lvar_int_to_lvar_int 941@ = 759@
@@ -1196,6 +1249,7 @@ if
   Player.IsPlaying($player1)
 goto_if_false @TRIA_11257
 Char.SetCoordinates($scplayer, 854@(941@,12f), 866@(941@,12f), 878@(941@,12f))
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 503@)
 Camera.SetBehindPlayer
 
@@ -1883,12 +1937,14 @@ if
   782@ == 0
 goto_if_false @TRIA_16658
 Checkpoint.Delete(963@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(939@)
 if 
   not Car.IsDead(902@(941@,12i))
 goto_if_false @TRIA_16613
 939@ = Blip.AddForCar(902@(941@,12i))
 Blip.SetAsFriendly(939@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(902@(941@,12i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TRIA_16613
 set_lvar_int_to_lvar_int 799@ = 759@
@@ -1951,6 +2007,7 @@ if
   782@ == 1
 goto_if_false @TRIA_17226
 Text.ClearThisPrint('RACES50')
+Coop.RemoveCarBlipForAllNetworkPlayers(902@(941@,12i))
 Blip.Remove(939@)
 866@(759@,12f) -= 1000.0
 760@ = 0
@@ -1960,6 +2017,7 @@ set_lvar_int_to_lvar_int 762@ = 118@
 Blip.ChangeColor(939@, BlipColor.Red)
 Blip.ChangeDisplay(939@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(939@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(854@(799@,12f), 866@(799@,12f), 878@(799@,12f), 4.0, 4.0, 4.0)
 if 
   is_int_lvar_equal_to_int_lvar 927@(799@,12i) == 853@
 goto_if_false @TRIA_17128
@@ -2006,12 +2064,14 @@ if
 goto_if_false @TRIA_17468
 902@(941@,12i) = Char.StoreCarIsIn($scplayer)
 Checkpoint.Delete(963@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(939@)
 if 
   not Car.IsDead(902@(941@,12i))
 goto_if_false @TRIA_17423
 939@ = Blip.AddForCar(902@(941@,12i))
 Blip.SetAsFriendly(939@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(902@(941@,12i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TRIA_17423
 set_lvar_int_to_lvar_int 799@ = 759@
@@ -2056,6 +2116,7 @@ if
   782@ == 1
 goto_if_false @TRIA_17928
 Text.ClearThisPrint('RACES48')
+Coop.RemoveCarBlipForAllNetworkPlayers(902@(941@,12i))
 Blip.Remove(939@)
 866@(759@,12f) -= 1000.0
 760@ = 0
@@ -2065,6 +2126,7 @@ set_lvar_int_to_lvar_int 762@ = 118@
 Blip.ChangeColor(939@, BlipColor.Red)
 Blip.ChangeDisplay(939@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(939@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(854@(799@,12f), 866@(799@,12f), 878@(799@,12f), 4.0, 4.0, 4.0)
 if 
   is_int_lvar_equal_to_int_lvar 927@(799@,12i) == 853@
 goto_if_false @TRIA_17830
@@ -2103,12 +2165,14 @@ if
 goto_if_false @TRIA_18138
 902@(941@,12i) = Char.StoreCarIsIn($scplayer)
 Checkpoint.Delete(963@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(939@)
 if 
   not Car.IsDead(902@(941@,12i))
 goto_if_false @TRIA_18093
 939@ = Blip.AddForCar(902@(941@,12i))
 Blip.SetAsFriendly(939@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(902@(941@,12i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TRIA_18093
 set_lvar_int_to_lvar_int 799@ = 759@
@@ -2153,6 +2217,7 @@ if
   782@ == 1
 goto_if_false @TRIA_18598
 Text.ClearThisPrint('RACES48')
+Coop.RemoveCarBlipForAllNetworkPlayers(902@(941@,12i))
 Blip.Remove(939@)
 866@(759@,12f) -= 1000.0
 760@ = 0
@@ -2162,6 +2227,7 @@ set_lvar_int_to_lvar_int 762@ = 118@
 Blip.ChangeColor(939@, BlipColor.Red)
 Blip.ChangeDisplay(939@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(939@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(854@(799@,12f), 866@(799@,12f), 878@(799@,12f), 4.0, 4.0, 4.0)
 if 
   is_int_lvar_equal_to_int_lvar 927@(799@,12i) == 853@
 goto_if_false @TRIA_18500
@@ -2411,6 +2477,7 @@ Text.PrintHelp('TRAI4')
 
 :TRIA_20128
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(939@)
 762@ += 1
 set_lvar_float_to_lvar_float 960@ = 143@(762@,120f)
@@ -2420,6 +2487,7 @@ set_lvar_float_to_lvar_float 962@ = 383@(762@,120f)
 Blip.ChangeColor(939@, BlipColor.Red)
 Blip.ChangeDisplay(939@, BlipDisplay.BlipOnly)
 Blip.ChangeScale(939@, 3)
+Coop.UpdateCheckpointForAllNetworkPlayers(854@(759@,12f), 866@(759@,12f), 878@(759@,12f), 4.0, 4.0, 4.0)
 if 
   940@ == 1
 goto_if_false @TRIA_20303
@@ -2723,6 +2791,8 @@ return
 
 :TRIA_22919
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Streaming.MarkModelAsNoLongerNeeded(829@)
 Streaming.MarkModelAsNoLongerNeeded(830@)
 Streaming.MarkModelAsNoLongerNeeded(831@)

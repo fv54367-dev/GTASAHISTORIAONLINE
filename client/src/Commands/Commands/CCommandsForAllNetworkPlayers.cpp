@@ -1,11 +1,13 @@
 #include "stdafx.h"
 #include "CCommandsForAllNetworkPlayers.h"
+#include "COpCodeSync.h"
 
 template <typename PacketT, typename Fill>
-static void SendToEveryNetworkPlayer(Fill fill)
+static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
 {
-    // a mission the local player runs alone (not the host) must not touch the others
-    if (!CLocalPlayer::m_bIsHost)
+    // only the host's coop missions: not a mission the local player runs alone (not host, or a side mission
+    // the host chose to play individually, whose script isn't synced)
+    if (!CLocalPlayer::m_bIsHost || !COpCodeSync::IsScriptSynced(script))
         return;
 
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
@@ -22,7 +24,7 @@ void CCommandUpdateCheckpointForAllNetworkPlayers::Process(CRunningScript* scrip
     script->CollectParameters(6);
     CVector position = *(CVector*)&ScriptParams[0];
     CVector radius = *(CVector*)&ScriptParams[3];
-    SendToEveryNetworkPlayer<Packets::Blips::UpdateCheckpoint>([&](auto& packet)
+    SendToEveryNetworkPlayer<Packets::Blips::UpdateCheckpoint>(script, [&](auto& packet)
     {
         packet.position = position;
         packet.radius = radius;
@@ -31,15 +33,15 @@ void CCommandUpdateCheckpointForAllNetworkPlayers::Process(CRunningScript* scrip
 
 void CCommandRemoveCheckpointForAllNetworkPlayers::Process(CRunningScript* script)
 {
-    SendToEveryNetworkPlayer<Packets::Blips::RemoveCheckpoint>([](auto&) {});
+    SendToEveryNetworkPlayer<Packets::Blips::RemoveCheckpoint>(script, [](auto&) {});
 }
 
-static void UpdateEntityBlip(CEntity* pEntity, int friendly, int display, int color, int scale)
+static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int friendly, int display, int color, int scale)
 {
     if (!pEntity)
         return;
 
-    SendToEveryNetworkPlayer<Packets::Blips::UpdateEntityBlip>([&](auto& packet)
+    SendToEveryNetworkPlayer<Packets::Blips::UpdateEntityBlip>(script, [&](auto& packet)
     {
         packet.entity.SetEntity(pEntity);
         packet.isFriendly = friendly != 0;
@@ -49,41 +51,41 @@ static void UpdateEntityBlip(CEntity* pEntity, int friendly, int display, int co
     });
 }
 
-static void RemoveEntityBlip(CEntity* pEntity)
+static void RemoveEntityBlip(CRunningScript* script, CEntity* pEntity)
 {
     if (!pEntity)
         return;
 
-    SendToEveryNetworkPlayer<Packets::Blips::RemoveEntityBlip>([&](auto& packet) { packet.entity.SetEntity(pEntity); });
+    SendToEveryNetworkPlayer<Packets::Blips::RemoveEntityBlip>(script, [&](auto& packet) { packet.entity.SetEntity(pEntity); });
 }
 
 // char, isFriendly, display, color, scale
 void CCommandUpdateCharBlipForAllNetworkPlayers::Process(CRunningScript* script)
 {
     script->CollectParameters(5);
-    UpdateEntityBlip(CPools::GetPed(ScriptParams[0]), ScriptParams[1], ScriptParams[2], ScriptParams[3], ScriptParams[4]);
+    UpdateEntityBlip(script, CPools::GetPed(ScriptParams[0]), ScriptParams[1], ScriptParams[2], ScriptParams[3], ScriptParams[4]);
 }
 
 void CCommandRemoveCharBlipForAllNetworkPlayers::Process(CRunningScript* script)
 {
     script->CollectParameters(1);
-    RemoveEntityBlip(CPools::GetPed(ScriptParams[0]));
+    RemoveEntityBlip(script, CPools::GetPed(ScriptParams[0]));
 }
 
 // car, isFriendly, display, color, scale
 void CCommandUpdateCarBlipForAllNetworkPlayers::Process(CRunningScript* script)
 {
     script->CollectParameters(5);
-    UpdateEntityBlip(CPools::GetVehicle(ScriptParams[0]), ScriptParams[1], ScriptParams[2], ScriptParams[3], ScriptParams[4]);
+    UpdateEntityBlip(script, CPools::GetVehicle(ScriptParams[0]), ScriptParams[1], ScriptParams[2], ScriptParams[3], ScriptParams[4]);
 }
 
 void CCommandRemoveCarBlipForAllNetworkPlayers::Process(CRunningScript* script)
 {
     script->CollectParameters(1);
-    RemoveEntityBlip(CPools::GetVehicle(ScriptParams[0]));
+    RemoveEntityBlip(script, CPools::GetVehicle(ScriptParams[0]));
 }
 
 void CCommandClearAllEntityBlipsForAllNetworkPlayers::Process(CRunningScript* script)
 {
-    SendToEveryNetworkPlayer<Packets::Blips::ClearEntityBlips>([](auto&) {});
+    SendToEveryNetworkPlayer<Packets::Blips::ClearEntityBlips>(script, [](auto&) {});
 }

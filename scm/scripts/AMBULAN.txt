@@ -6,7 +6,56 @@ terminate_this_script
 :AMBULAN_16
 $onmission = 1
 $flag_player_on_ambulance_mission = 1
-script_name 'AMBULAN'
+script_name 'AMBSOLO'
+241@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    242@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            242@ = 1
+        end
+    end
+    if
+      242@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Paramedico]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        243@ = Clock.GetGameTimer()
+
+        :AMBULAN_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            241@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                244@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 244@ -= 243@
+                if
+                  5000 > 244@
+                then
+                    goto @AMBULAN_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  241@ == 1
+then
+    script_name 'AMBULAN'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Paramedico]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Paramedico]{ffffff} Modo individual")
+end
 if 
   $done_ambulance_progress == 0
 goto_if_false @AMBULAN_61
@@ -417,6 +466,7 @@ if
   $onmission == 0
 goto_if_false @AMBULAN_3149
 47@ = Blip.AddForCoord(167@, 168@, 169@)
+Coop.UpdateCheckpointForAllNetworkPlayers(167@, 168@, 169@, 4.0, 4.0, 4.0)
 
 :AMBULAN_3149
 Hud.ClearTimer($ped_time_limit)
@@ -540,6 +590,7 @@ Char.SetHeading(81@, 188@)
 82@ = Blip.AddForChar(81@)
 Blip.SetAsFriendly(82@, True)
 Blip.ChangeScale(82@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(81@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 100@ = 1
 
 :AMBULAN_3874
@@ -556,6 +607,7 @@ Char.SetHeading(84@, 188@)
 85@ = Blip.AddForChar(84@)
 Blip.SetAsFriendly(85@, True)
 Blip.ChangeScale(85@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(84@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(84@, True)
 Char.SetLoadCollisionFlag(84@, False)
 101@ = 1
@@ -574,6 +626,7 @@ Char.SetHeading(87@, 188@)
 88@ = Blip.AddForChar(87@)
 Blip.SetAsFriendly(88@, True)
 Blip.ChangeScale(88@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(87@, True)
 Char.SetLoadCollisionFlag(87@, False)
 102@ = 1
@@ -592,6 +645,7 @@ Char.SetHeading(90@, 188@)
 91@ = Blip.AddForChar(90@)
 Blip.SetAsFriendly(91@, True)
 Blip.ChangeScale(91@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(90@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(90@, True)
 Char.SetLoadCollisionFlag(90@, False)
 103@ = 1
@@ -610,6 +664,7 @@ Char.SetHeading(93@, 188@)
 94@ = Blip.AddForChar(93@)
 Blip.SetAsFriendly(94@, True)
 Blip.ChangeScale(94@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(93@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(93@, True)
 Char.SetLoadCollisionFlag(93@, False)
 104@ = 1
@@ -628,6 +683,7 @@ Char.SetHeading(56@, 188@)
 57@ = Blip.AddForChar(56@)
 Blip.SetAsFriendly(57@, True)
 Blip.ChangeScale(57@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(56@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(56@, True)
 Char.SetLoadCollisionFlag(56@, False)
 105@ = 1
@@ -646,6 +702,7 @@ Char.SetHeading(59@, 188@)
 60@ = Blip.AddForChar(59@)
 Blip.SetAsFriendly(60@, True)
 Blip.ChangeScale(60@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(59@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(59@, True)
 Char.SetLoadCollisionFlag(59@, False)
 106@ = 1
@@ -664,6 +721,7 @@ Char.SetHeading(62@, 188@)
 63@ = Blip.AddForChar(62@)
 Blip.SetAsFriendly(63@, True)
 Blip.ChangeScale(63@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(62@, True)
 Char.SetLoadCollisionFlag(62@, False)
 107@ = 1
@@ -682,6 +740,7 @@ Char.SetHeading(65@, 188@)
 66@ = Blip.AddForChar(65@)
 Blip.SetAsFriendly(66@, True)
 Blip.ChangeScale(66@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(65@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(65@, True)
 Char.SetLoadCollisionFlag(65@, False)
 108@ = 1
@@ -700,6 +759,7 @@ Char.SetHeading(68@, 188@)
 69@ = Blip.AddForChar(68@)
 Blip.SetAsFriendly(69@, True)
 Blip.ChangeScale(69@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(68@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(68@, True)
 Char.SetLoadCollisionFlag(68@, False)
 109@ = 1
@@ -718,6 +778,7 @@ Char.SetHeading(71@, 188@)
 72@ = Blip.AddForChar(71@)
 Blip.SetAsFriendly(72@, True)
 Blip.ChangeScale(72@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(71@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(71@, True)
 Char.SetLoadCollisionFlag(71@, False)
 110@ = 1
@@ -736,6 +797,7 @@ Char.SetHeading(74@, 188@)
 75@ = Blip.AddForChar(74@)
 Blip.SetAsFriendly(75@, True)
 Blip.ChangeScale(75@, 2)
+Coop.UpdateCharBlipForAllNetworkPlayers(74@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.FreezePositionAndDontLoadCollision(74@, True)
 Char.SetLoadCollisionFlag(74@, False)
 111@ = 1
@@ -2080,18 +2142,31 @@ add_int_lvar_to_int_lvar 55@ += 46@
 36@ = 0
 Player.AddScore($player1, 44@)
 52@ = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
+Coop.RemoveCharBlipForAllNetworkPlayers(81@)
 Blip.Remove(82@)
+Coop.RemoveCharBlipForAllNetworkPlayers(84@)
 Blip.Remove(85@)
+Coop.RemoveCharBlipForAllNetworkPlayers(87@)
 Blip.Remove(88@)
+Coop.RemoveCharBlipForAllNetworkPlayers(90@)
 Blip.Remove(91@)
+Coop.RemoveCharBlipForAllNetworkPlayers(93@)
 Blip.Remove(94@)
+Coop.RemoveCharBlipForAllNetworkPlayers(56@)
 Blip.Remove(57@)
+Coop.RemoveCharBlipForAllNetworkPlayers(59@)
 Blip.Remove(60@)
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(63@)
+Coop.RemoveCharBlipForAllNetworkPlayers(65@)
 Blip.Remove(66@)
+Coop.RemoveCharBlipForAllNetworkPlayers(68@)
 Blip.Remove(69@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(72@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(75@)
 Stat.RegisterInt(StatId.AmbulanceLevel, $db_ambulance_level)
 $db_ambulance_level += 1
@@ -2246,18 +2321,31 @@ Char.MarkAsNoLongerNeeded(68@)
 Char.MarkAsNoLongerNeeded(71@)
 Char.MarkAsNoLongerNeeded(74@)
 52@ = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
+Coop.RemoveCharBlipForAllNetworkPlayers(81@)
 Blip.Remove(82@)
+Coop.RemoveCharBlipForAllNetworkPlayers(84@)
 Blip.Remove(85@)
+Coop.RemoveCharBlipForAllNetworkPlayers(87@)
 Blip.Remove(88@)
+Coop.RemoveCharBlipForAllNetworkPlayers(90@)
 Blip.Remove(91@)
+Coop.RemoveCharBlipForAllNetworkPlayers(93@)
 Blip.Remove(94@)
+Coop.RemoveCharBlipForAllNetworkPlayers(56@)
 Blip.Remove(57@)
+Coop.RemoveCharBlipForAllNetworkPlayers(59@)
 Blip.Remove(60@)
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(63@)
+Coop.RemoveCharBlipForAllNetworkPlayers(65@)
 Blip.Remove(66@)
+Coop.RemoveCharBlipForAllNetworkPlayers(68@)
 Blip.Remove(69@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(72@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(75@)
 DecisionMaker.Remove(235@)
 Game.SetWantedMultiplier(1.0)
@@ -2289,6 +2377,8 @@ goto @AMBULAN_13808
 
 :AMBULAN_13938
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $flag_player_on_ambulance_mission = 0
 Mission.Finish
 if 
@@ -2428,6 +2518,7 @@ if
   52@ == 0
 goto_if_false @AMBULAN_14704
 47@ = Blip.AddForCoord(167@, 168@, 169@)
+Coop.UpdateCheckpointForAllNetworkPlayers(167@, 168@, 169@, 4.0, 4.0, 4.0)
 52@ = 1
 
 :AMBULAN_14704

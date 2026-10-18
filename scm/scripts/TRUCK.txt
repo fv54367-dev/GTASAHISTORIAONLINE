@@ -2,7 +2,7 @@
 // Originally: Trucking
 
 :TRUCK
-script_name 'TRUCK'
+script_name 'TRUSOLO'
 gosub @TRUCK_47
 if 
   has_deatharrest_been_executed 
@@ -21,6 +21,55 @@ Stat.RegisterMissionGiven
 
 :TRUCK_67
 $onmission = 1
+115@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    116@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            116@ = 1
+        end
+    end
+    if
+      116@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Camionero]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        117@ = Clock.GetGameTimer()
+
+        :TRUCK_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            115@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                118@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 118@ -= 117@
+                if
+                  5000 > 118@
+                then
+                    goto @TRUCK_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  115@ == 1
+then
+    script_name 'TRUCK'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Camionero]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Camionero]{ffffff} Modo individual")
+end
 $flag_player_on_oddjob = 1
 34@ = 0
 35@ = 0
@@ -45,8 +94,11 @@ write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 74@ = Car.Create(514, 0.0, 0.0, 0.0)
 75@ = Car.Create(584, 0.0, 0.0, 0.0)
 78@ = Blip.AddForCar(74@)
+Coop.UpdateCarBlipForAllNetworkPlayers(74@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 77@ = Blip.AddForCar(74@)
+Coop.UpdateCarBlipForAllNetworkPlayers(74@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 79@ = Blip.AddForCar(75@)
+Coop.UpdateCarBlipForAllNetworkPlayers(75@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TRUCK_324
 Text.LoadMissionText('TRUCK')
@@ -62,6 +114,7 @@ if
   not Char.IsDead($scplayer)
 goto_if_false @TRUCK_450
 Char.SetCoordinates($scplayer, -76.9664, -1134.639, 0.0781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 14.7291)
 Camera.SetBehindPlayer
 Player.SetControl($player1, True)
@@ -85,6 +138,7 @@ if
   not Char.IsDead($scplayer)
 goto_if_false @TRUCK_583
 Char.SetCoordinates($scplayer, -76.9664, -1134.639, 0.0781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 14.7291)
 Camera.SetBehindPlayer
 Player.SetControl($player1, True)
@@ -220,6 +274,7 @@ gosub @TRUCK_3636
 gosub @TRUCK_5170
 77@ = Blip.AddForCar(74@)
 Blip.SetAsFriendly(77@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(74@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 113@ = 0
 37@ += 1
 
@@ -230,6 +285,7 @@ goto_if_false @TRUCK_1285
 if 
   Char.IsInCar($scplayer, 74@)
 goto_if_false @TRUCK_1285
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(77@)
 37@ = 99
 
@@ -267,6 +323,7 @@ if
 goto_if_false @TRUCK_1679
 76@ = Blip.AddForCoord(102@, 103@, 104@)
 Blip.ChangeScale(76@, 4)
+Coop.UpdateCheckpointForAllNetworkPlayers(102@, 103@, 104@, 4.0, 4.0, 4.0)
 106@ = 0
 gosub @TRUCK_5875
 switch_start 88@ total_jumps 6 default_jump 1 @TRUCK_1648 jumps 1 @TRUCK_1510 2 @TRUCK_1533 3 @TRUCK_1556 4 @TRUCK_1579 5 @TRUCK_1602 6 @TRUCK_1625 -1 @TRUCK_1672
@@ -464,10 +521,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @TRUCK_2724
 Char.WarpFromCarToCoord($scplayer, -47.0873, -1122.146, 0.4453)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @TRUCK_2744
 
 :TRUCK_2724
 Char.SetCoordinates($scplayer, -47.0873, -1122.146, 0.4453)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :TRUCK_2744
 Car.MarkAsNoLongerNeeded(74@)
@@ -529,6 +588,7 @@ if and
   not Camera.GetFadingStatus
 goto_if_false @TRUCK_3244
 Char.SetCoordinates($scplayer, 59@, 60@, 61@)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 62@)
 Streaming.LoadScene(59@, 60@, 61@)
 Hud.SwitchWidescreen(False)
@@ -829,10 +889,13 @@ if and
 goto_if_false @TRUCK_5281
 84@ = 0
 105@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(78@)
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(79@)
 76@ = Blip.AddForCoord(102@, 103@, 104@)
 Blip.ChangeScale(76@, 4)
+Coop.UpdateCheckpointForAllNetworkPlayers(102@, 103@, 104@, 4.0, 4.0, 4.0)
 Text.ClearSmallPrints
 return 
 
@@ -842,7 +905,9 @@ if
   250 > 50@
 goto_if_false @TRUCK_5320
 Text.ClearSmallPrints
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(78@)
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(79@)
 
 :TRUCK_5320
@@ -859,7 +924,9 @@ if
 goto_if_false @TRUCK_5474
 39@ = 1
 Text.ClearSmallPrints
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(78@)
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(79@)
 72@ = 0
 if 
@@ -897,6 +964,7 @@ Text.PrintWithNumber('TRK_H5', 84@, 1000, 1)
 if 
   Blip.DoesExist(79@)
 goto_if_false @TRUCK_5583
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(79@)
 
 :TRUCK_5583
@@ -905,6 +973,7 @@ if
 goto_if_false @TRUCK_5614
 78@ = Blip.AddForCar(74@)
 Blip.SetAsFriendly(78@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(74@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TRUCK_5614
 goto @TRUCK_5736
@@ -925,11 +994,13 @@ if
 goto_if_false @TRUCK_5715
 79@ = Blip.AddForCar(75@)
 Blip.SetAsFriendly(79@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(75@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TRUCK_5715
 if 
   Blip.DoesExist(78@)
 goto_if_false @TRUCK_5736
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(78@)
 
 :TRUCK_5736
@@ -944,6 +1015,7 @@ goto_if_false @TRUCK_5873
 set_lvar_int_to_lvar_int 80@ = 47@
 80@ += 1000
 105@ = 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(76@)
 Text.AddNextMessageToPreviousBriefs(False)
 if 
@@ -2415,6 +2487,7 @@ goto @TRUCK_15240
 World.ClearArea(0, 102@, 103@, 104@, 0.5)
 Char.SetHeading($scplayer, 0.0)
 Char.SetCoordinates($scplayer, 102@, 103@, -101.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetBehindPlayer
 return 
 
@@ -2472,6 +2545,7 @@ gosub @TRUCK_16342
 World.ClearArea(1, $truckX, $truckY, $truckZ, 100.0)
 Streaming.LoadScene($truckX, $truckY, $truckZ)
 Char.SetCoordinates($scplayer, -76.9664, -1134.639, 0.0781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 14.7291)
 Camera.SetBehindPlayer
 World.SetCarDensityMultiplier(0.0)
@@ -2710,9 +2784,13 @@ return
 :TRUCK_16753
 Car.MarkAsNoLongerNeeded(74@)
 Car.MarkAsNoLongerNeeded(75@)
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(77@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(76@)
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(78@)
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(79@)
 Hud.ClearCounter($g_Truck_cashKM)
 Hud.ClearCounter($g_Truck_damageKM)
@@ -2731,6 +2809,8 @@ $timer_mobile_start = Clock.GetGameTimer()
 Text.DrawOddjobTitleBeforeFade(True)
 $flag_player_on_oddjob = 0
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

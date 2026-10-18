@@ -2,7 +2,7 @@
 // Originally: Burglary Sub-Mission
 
 :BURGJB
-script_name 'BURGJB'
+script_name 'BURSOLO'
 gosub @BURGJB_65
 if 
   has_deatharrest_been_executed 
@@ -18,6 +18,55 @@ goto_if_false @BURGJB_65
 
 :BURGJB_65
 $onmission = 1
+113@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    114@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            114@ = 1
+        end
+    end
+    if
+      114@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Robo]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        115@ = Clock.GetGameTimer()
+
+        :BURGJB_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            113@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                116@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 116@ -= 115@
+                if
+                  5000 > 116@
+                then
+                    goto @BURGJB_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  113@ == 1
+then
+    script_name 'BURGJB'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Robo]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Robo]{ffffff} Modo individual")
+end
 Stat.RegisterMissionGiven
 wait 0
 Camera.SetFadingColor(0, 0, 0)
@@ -589,6 +638,7 @@ goto_if_false @BURGJB_3221
 52@ = Blip.AddForCar(50@)
 Blip.ChangeDisplay(52@, BlipDisplay.BlipOnly)
 Blip.SetAsFriendly(52@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(50@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 97@ = 1
 
 :BURGJB_3221
@@ -600,6 +650,7 @@ if
   97@ == 1
 goto_if_false @BURGJB_3272
 108@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(50@)
 Blip.Remove(52@)
 97@ = 0
 
@@ -624,6 +675,7 @@ if
   99@ == 0
 goto_if_false @BURGJB_3396
 51@ = Blip.AddForCoord(54@(35@,3f), 57@(35@,3f), 60@(35@,3f))
+Coop.UpdateCheckpointForAllNetworkPlayers(54@(35@,3f), 57@(35@,3f), 60@(35@,3f), 4.0, 4.0, 4.0)
 99@ = 1
 
 :BURGJB_3396
@@ -724,6 +776,7 @@ if
 goto_if_false @BURGJB_4110
 Text.ClearPrints
 Text.Print('BURG50', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 99@ = 0
 
@@ -737,6 +790,7 @@ goto_if_false @BURGJB_4193
 Text.ClearPrints
 Text.Print('BURG26', 5000, 1)
 51@ = Blip.AddForCoord(54@(35@,3f), 57@(35@,3f), 60@(35@,3f))
+Coop.UpdateCheckpointForAllNetworkPlayers(54@(35@,3f), 57@(35@,3f), 60@(35@,3f), 4.0, 4.0, 4.0)
 99@ = 1
 goto @BURGJB_5259
 
@@ -778,6 +832,7 @@ goto_if_false @BURGJB_4427
 goto @BURGJB_4378
 
 :BURGJB_4434
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 set_lvar_int_to_lvar_int 34@ = 48@
 34@ *= 20
@@ -983,6 +1038,7 @@ goto_if_false @BURGJB_5425
 Object.SetAreaVisible(49@, 37@)
 
 :BURGJB_5425
+Coop.RemoveCarBlipForAllNetworkPlayers(50@)
 Blip.Remove(52@)
 Char.ShutUp($scplayer, True)
 Hud.SetRadarZoom(90)
@@ -1013,6 +1069,7 @@ if
 goto_if_false @BURGJB_5574
 52@ = Blip.AddForCar(50@)
 Blip.SetAsFriendly(52@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(50@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :BURGJB_5574
 Hud.SetRadarZoom(0)
@@ -1589,7 +1646,9 @@ Garage.ChangeType(s$burglary_garage[0], GarageType.Burglary)
 Garage.ChangeType(s$burglary_garage[1], GarageType.Burglary)
 Garage.ChangeType(s$burglary_garage[2], GarageType.Burglary)
 Car.MarkAsNoLongerNeeded(50@)
+Coop.RemoveCarBlipForAllNetworkPlayers(50@)
 Blip.Remove(52@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 Hud.ClearCounter($burglary_player_stealth)
 Hud.ClearTimer($burglary_time_to_daylight)
@@ -1598,6 +1657,8 @@ Hud.ClearCounter($burglary_session_made)
 Hud.ClearCounter($burglary_time_to_get_out)
 $flag_player_on_burglary_mission = 0
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 

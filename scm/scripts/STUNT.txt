@@ -17,7 +17,56 @@ goto_if_false @STUNT_63
 Stat.RegisterMissionGiven
 
 :STUNT_63
-script_name 'STUNT'
+script_name 'STUSOLO'
+194@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    195@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            195@ = 1
+        end
+    end
+    if
+      195@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Stunt]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        196@ = Clock.GetGameTimer()
+
+        :STUNT_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            194@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                197@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 197@ -= 196@
+                if
+                  5000 > 197@
+                then
+                    goto @STUNT_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  194@ == 1
+then
+    script_name 'STUNT'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Stunt]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Stunt]{ffffff} Modo individual")
+end
 wait 0
 Text.LoadMissionText('STUNT')
 
@@ -48,6 +97,7 @@ if
   $onmission == 0
 goto_if_false @STUNT_229
 57@ = Blip.AddForCoord($x, $y, $z)
+Coop.UpdateCheckpointForAllNetworkPlayers($x, $y, $z, 4.0, 4.0, 4.0)
 
 :STUNT_229
 58@ = 0
@@ -126,6 +176,7 @@ if
   35@ == 1
 goto_if_false @STUNT_856
 Text.ClearThisPrint('STUNT_1')
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 56@ = 0
 
@@ -138,6 +189,7 @@ if
 goto_if_false @STUNT_835
 82@(56@,20i) = Blip.AddForCoord(127@(56@,20f), 147@(56@,20f), 167@(56@,20f))
 Blip.ChangeColor(82@(56@,20i), BlipColor.Red)
+Coop.UpdateCheckpointForAllNetworkPlayers(127@(56@,20f), 147@(56@,20f), 167@(56@,20f), 4.0, 4.0, 4.0)
 102@(56@,20i) = Checkpoint.Create(127@(56@,20f), 147@(56@,20f), 167@(56@,20f), 127@(56@,20f), 147@(56@,20f), 167@(56@,20f), 3, 0.8)
 
 :STUNT_835
@@ -169,6 +221,7 @@ goto_if_false @STUNT_1017
 if 
   Char.LocateInCar3D($scplayer, 127@(56@,20f), 147@(56@,20f), 167@(56@,20f), 2.5, 2.5, 2.5, False)
 goto_if_false @STUNT_1159
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@(56@,20i))
 Checkpoint.Delete(102@(56@,20i))
 Audio.ReportMissionAudioEventAtPosition(127@(56@,20f), 147@(56@,20f), 167@(56@,20f), 1058)
@@ -194,6 +247,7 @@ goto_if_false @STUNT_1336
 if 
   is_int_lvar_greater_than_int_lvar 187@ > 56@
 goto_if_false @STUNT_1256
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@(56@,20i))
 Checkpoint.Delete(102@(56@,20i))
 56@ += 1
@@ -202,6 +256,7 @@ goto @STUNT_1205
 :STUNT_1256
 57@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(57@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   $stunt_timer > 25400
 goto_if_false @STUNT_1313
@@ -352,15 +407,19 @@ Text.ClearThisPrint('STUNT_3')
 if 
   is_int_lvar_greater_than_int_lvar 187@ > 56@
 goto_if_false @STUNT_2108
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@(56@,20i))
 Checkpoint.Delete(102@(56@,20i))
 56@ += 1
 goto @STUNT_2057
 
 :STUNT_2108
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(57@)
 Hud.ClearTimer($stunt_timer)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

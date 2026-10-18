@@ -2,7 +2,7 @@
 // Originally: Freight Train Sub-Mission
 
 :FREIGHT
-script_name 'FREIGHT'
+script_name 'FRESOLO'
 gosub @FREIGHT_80
 if 
   has_deatharrest_been_executed 
@@ -25,6 +25,55 @@ Player.ClearWantedLevel($player1)
 Game.SetWantedMultiplier(0.0)
 135@ = 999999.0
 $onmission = 1
+138@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    139@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            139@ = 1
+        end
+    end
+    if
+      139@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Tren]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        140@ = Clock.GetGameTimer()
+
+        :FREIGHT_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            138@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                141@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 141@ -= 140@
+                if
+                  5000 > 141@
+                then
+                    goto @FREIGHT_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  138@ == 1
+then
+    script_name 'FREIGHT'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Tren]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Tren]{ffffff} Modo individual")
+end
 $flag_player_on_freight_mission = 1
 130@ = 0
 126@ = 0
@@ -221,6 +270,7 @@ goto_if_false @FREIGHT_1245
 :FREIGHT_1245
 gosub @FREIGHT_3353
 105@(125@,20i) = Blip.AddForCoord(45@(125@,20f), 65@(125@,20f), 85@(125@,20f))
+Coop.UpdateCheckpointForAllNetworkPlayers(45@(125@,20f), 65@(125@,20f), 85@(125@,20f), 4.0, 4.0, 4.0)
 if 
   133@ == 0
 goto_if_false @FREIGHT_1319
@@ -408,6 +458,7 @@ goto_if_false @FREIGHT_2522
 if 
   Blip.DoesExist(105@(125@,20i))
 goto_if_false @FREIGHT_2287
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(105@(125@,20i))
 
 :FREIGHT_2287
@@ -486,6 +537,7 @@ Hud.DisplayTimerWithString($freight_remaining, TimerDirection.Down, 'FREI_14')
 Hud.DisplayNthCounterWithString($ft_distance, CounterDisplay.Number, 1, 'FREI_10')
 Hud.DisplayNthCounterWithString($ft_speed, CounterDisplay.Number, 2, 'FREI_11')
 105@(125@,20i) = Blip.AddForCoord(45@(125@,20f), 65@(125@,20f), 85@(125@,20f))
+Coop.UpdateCheckpointForAllNetworkPlayers(45@(125@,20f), 65@(125@,20f), 85@(125@,20f), 4.0, 4.0, 4.0)
 132@ = 0
 
 :FREIGHT_2759
@@ -510,6 +562,7 @@ return
 if 
   Blip.DoesExist(105@(125@,20i))
 goto_if_false @FREIGHT_2848
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(105@(125@,20i))
 
 :FREIGHT_2848
@@ -586,6 +639,7 @@ return
 if 
   Blip.DoesExist(105@(125@,20i))
 goto_if_false @FREIGHT_3207
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(105@(125@,20i))
 
 :FREIGHT_3207
@@ -595,6 +649,8 @@ Streaming.MarkModelAsNoLongerNeeded(569)
 Streaming.MarkModelAsNoLongerNeeded(538)
 Streaming.MarkModelAsNoLongerNeeded(537)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $flag_player_on_freight_mission = 0
 Player.ClearWantedLevel($player1)
 Hud.ClearCounter($ft_distance)

@@ -2,7 +2,7 @@
 // Originally: Arena Mission: Kickstart
 
 :KICKSTA
-script_name 'KICKSTA'
+script_name 'KICSOLO'
 gosub @KICKSTA_54
 if 
   has_deatharrest_been_executed 
@@ -17,6 +17,55 @@ terminate_this_script
 :KICKSTA_54
 Text.ClearThisPrintBigNow(TextStyle.Middle)
 $onmission = 1
+259@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    260@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            260@ = 1
+        end
+    end
+    if
+      260@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Kickstart]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        261@ = Clock.GetGameTimer()
+
+        :KICKSTA_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            259@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                262@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 262@ -= 261@
+                if
+                  5000 > 262@
+                then
+                    goto @KICKSTA_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  259@ == 1
+then
+    script_name 'KICKSTA'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Kickstart]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Kickstart]{ffffff} Modo individual")
+end
 48@ = 0
 249@ = 1.5
 253@ = 0
@@ -233,6 +282,7 @@ Game.SetIsInStadium(True)
 Streaming.SetAreaVisible(14)
 Streaming.RequestCollision(-1473.187, 1565.173)
 Char.SetCoordinates($scplayer, -1473.187, 1565.173, 1051.589)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetAreaVisible($scplayer, 14)
 Hud.DisplayRadar(True)
 Char.SetHeading($scplayer, 266.488)
@@ -256,6 +306,7 @@ Car.SetHeading(34@, 266.488)
 Car.SetProofs(34@, True, True, True, True, True)
 36@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(36@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetStrong(34@, True)
 44@ = Sphere.Create(-1464.32, 1556.69, 1051.75, 3.0)
 256@ = 0
@@ -355,10 +406,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_2705
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_2725
 
 :KICKSTA_2705
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_2725
 wait 1500
@@ -410,10 +463,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_2984
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_3004
 
 :KICKSTA_2984
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_3004
 wait 1500
@@ -469,10 +524,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_3343
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_3363
 
 :KICKSTA_3343
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_3363
 wait 1500
@@ -519,10 +576,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_3582
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_3602
 
 :KICKSTA_3582
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_3602
 wait 1500
@@ -579,10 +638,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_3876
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_3896
 
 :KICKSTA_3876
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_3896
 wait 1500
@@ -623,10 +684,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_4105
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_4125
 
 :KICKSTA_4105
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_4125
 wait 1500
@@ -663,10 +726,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_4346
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_4366
 
 :KICKSTA_4346
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_4366
 wait 1500
@@ -759,6 +824,7 @@ goto @KICKSTA_4437
 
 :KICKSTA_4886
 Hud.SwitchWidescreen(False)
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(36@)
 Player.SetControl($player1, True)
 Text.PrintNow('KICK_26', 5000, 1)
@@ -844,10 +910,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_5378
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_5398
 
 :KICKSTA_5378
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_5398
 wait 1500
@@ -890,10 +958,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_5641
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_5661
 
 :KICKSTA_5641
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_5661
 wait 1500
@@ -930,10 +1000,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_5882
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_5902
 
 :KICKSTA_5882
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_5902
 wait 1500
@@ -945,6 +1017,7 @@ if
   1050.0 > 39@
 goto_if_false @KICKSTA_5979
 Char.SetCoordinates($scplayer, -1473.187, 1565.173, 1051.789)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 266.488)
 
 :KICKSTA_5979
@@ -976,10 +1049,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_6144
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_6164
 
 :KICKSTA_6144
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_6164
 wait 1500
@@ -1007,6 +1082,7 @@ if
 goto_if_false @KICKSTA_6361
 36@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(36@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   47@ == 2
 goto_if_false @KICKSTA_6354
@@ -1099,10 +1175,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_6835
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_6855
 
 :KICKSTA_6835
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_6855
 wait 1500
@@ -1116,6 +1194,7 @@ Text.ClearThisPrint('KICK_27')
 if 
   35@ == 1
 goto_if_false @KICKSTA_6915
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(36@)
 35@ = 0
 
@@ -1166,10 +1245,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_7169
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_7189
 
 :KICKSTA_7169
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_7189
 wait 1500
@@ -1211,10 +1292,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @KICKSTA_7416
 Char.WarpFromCarToCoord($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @KICKSTA_7436
 
 :KICKSTA_7416
 Char.SetCoordinates($scplayer, 1105.21, 1604.649, 12.0546)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :KICKSTA_7436
 wait 1500
@@ -1248,6 +1331,8 @@ return
 Hud.DisplayRadar(True)
 World.ClearExtraColors(False)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Text.ClearPrints
 World.ClearExtraColors(False)
 Sphere.Remove(44@)

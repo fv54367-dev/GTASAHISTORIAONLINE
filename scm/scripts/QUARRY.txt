@@ -2,7 +2,7 @@
 // Originally: Quarry
 
 :QUARRY
-script_name 'QUARRY'
+script_name 'QUASOLO'
 gosub @QUARRY_47
 if 
   has_deatharrest_been_executed 
@@ -21,6 +21,55 @@ Stat.RegisterMissionGiven
 
 :QUARRY_67
 $onmission = 1
+297@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    298@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            298@ = 1
+        end
+    end
+    if
+      298@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Cantera]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        299@ = Clock.GetGameTimer()
+
+        :QUARRY_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            297@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                300@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 300@ -= 299@
+                if
+                  5000 > 300@
+                then
+                    goto @QUARRY_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  297@ == 1
+then
+    script_name 'QUARRY'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Cantera]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Cantera]{ffffff} Modo individual")
+end
 $flag_player_on_oddjob = 1
 82@ = 0
 83@ = 0
@@ -126,10 +175,15 @@ goto_if_false @QUARRY_923
 goto_if_false @QUARRY_997
 197@ = Checkpoint.Create(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2, 0.0)
 125@ = Blip.AddForCar(87@)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 126@ = Blip.AddForCar(88@)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 130@ = Blip.AddForCar(89@)
+Coop.UpdateCarBlipForAllNetworkPlayers(89@, false, BlipDisplay.Both, BlipColor.Red, 3)
 141@ = Blip.AddForCar(90@)
+Coop.UpdateCarBlipForAllNetworkPlayers(90@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 152@ = Blip.AddForCar(91@)
+Coop.UpdateCarBlipForAllNetworkPlayers(91@, false, BlipDisplay.Both, BlipColor.Red, 3)
 127@ = Blip.AddForCoord(0.0, 0.0, 0.0)
 128@ = Blip.AddForCoord(0.0, 0.0, 0.0)
 131@ = Blip.AddForCoord(0.0, 0.0, 0.0)
@@ -161,6 +215,7 @@ if
 goto_if_false @QUARRY_1424
 Text.PrintNow('VAL_C1', 5000, 1)
 Char.SetCoordinates($scplayer, 827.9296, 857.7913, 11.311)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 120.0)
 Camera.SetBehindPlayer
 Player.SetControl($player1, True)
@@ -373,6 +428,7 @@ if
 goto_if_false @QUARRY_2722
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 230@ = 0
 233@ = 0
 234@ = 0
@@ -413,8 +469,10 @@ if
   230@ == 1
 goto_if_false @QUARRY_2819
 Blip.Remove(128@)
+Coop.RemoveCarBlipForAllNetworkPlayers(87@)
 Blip.Remove(125@)
 Blip.Remove(129@)
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(130@)
 35@ = 99
 
@@ -428,8 +486,10 @@ goto_if_false @QUARRY_2968
 if 
   Blip.DoesExist(125@)
 goto_if_false @QUARRY_2961
+Coop.RemoveCarBlipForAllNetworkPlayers(87@)
 Blip.Remove(125@)
 128@ = Blip.AddForCoord(212@, 213@, 214@)
+Coop.UpdateCheckpointForAllNetworkPlayers(212@, 213@, 214@, 4.0, 4.0, 4.0)
 Text.ClearThisPrint('QUAR_35')
 if 
   234@ == 0
@@ -442,6 +502,7 @@ if
 goto_if_false @QUARRY_2961
 130@ = Blip.AddForCar(89@)
 Blip.ChangeColor(130@, BlipColor.Green)
+Coop.UpdateCarBlipForAllNetworkPlayers(89@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :QUARRY_2961
 goto @QUARRY_3030
@@ -452,8 +513,11 @@ if
 goto_if_false @QUARRY_3030
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 Blip.Remove(129@)
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(130@)
 Text.PrintNow('QUAR_35', 5000, 1)
 
@@ -482,6 +546,7 @@ if
   Car.Locate3D(89@, 0, 212@, 213@, 214@, 4.0, 4.0, 4.0)
 goto_if_false @QUARRY_3279
 233@ = 1
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(130@)
 Car.FreezePosition(89@, True)
 Car.SetCollision(89@, False)
@@ -573,6 +638,7 @@ goto_if_false @QUARRY_3809
 234@ = 0
 127@ = Blip.AddForCoord(705.1055, 916.3154, -19.6407)
 Blip.SetAsFriendly(127@, True)
+Coop.UpdateCheckpointForAllNetworkPlayers(705.1055, 916.3154, -19.6407, 4.0, 4.0, 4.0)
 240@ = 1
 35@ += 1
 
@@ -591,6 +657,7 @@ goto_if_false @QUARRY_3898
 if 
   231@ == 1
 goto_if_false @QUARRY_3898
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 Car.SetHeavy(88@, True)
 35@ = 99
@@ -688,10 +755,12 @@ goto_if_false @QUARRY_4612
 if 
   Char.LocateAnyMeans3D($scplayer, 0, 705.1055, 916.3154, -19.6407, 4.0, 4.0, 1.2)
 goto_if_false @QUARRY_4612
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 240@ = 0
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_06', 7000, 1)
 
 :QUARRY_4612
@@ -797,6 +866,7 @@ goto_if_false @QUARRY_5208
 if 
   is_int_lvar_greater_than_int_lvar 46@ > 172@
 goto_if_false @QUARRY_5208
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 Checkpoint.Delete(197@)
 35@ = 99
@@ -808,6 +878,7 @@ goto_if_false @QUARRY_5373
 if 
   Blip.DoesExist(126@)
 goto_if_false @QUARRY_5359
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 Text.ClearThisPrint('QUAR_36')
 if 
@@ -818,6 +889,7 @@ goto @QUARRY_5359
 
 :QUARRY_5291
 128@ = Blip.AddForCoord(212@, 213@, 214@)
+Coop.UpdateCheckpointForAllNetworkPlayers(212@, 213@, 214@, 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 75@ = 213@
 75@ -= 5.0
 197@ = Checkpoint.Create(212@, 75@, 214@, 0.0, 0.0, 0.0, 2, 5.0)
@@ -832,6 +904,8 @@ if
 goto_if_false @QUARRY_5453
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 Checkpoint.Delete(197@)
 Blip.Remove(131@)
@@ -861,6 +935,7 @@ goto_if_false @QUARRY_5698
 Blip.Remove(131@)
 238@ = 0
 128@ = Blip.AddForCoord(212@, 213@, 214@)
+Coop.UpdateCheckpointForAllNetworkPlayers(212@, 213@, 214@, 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 75@ = 213@
 75@ -= 5.0
 197@ = Checkpoint.Create(212@, 75@, 214@, 0.0, 0.0, 0.0, 2, 5.0)
@@ -977,6 +1052,7 @@ goto_if_false @QUARRY_6462
 goto_if_false @QUARRY_6316
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_11', 10000, 1)
 50@ = 1
 50@ -= 1
@@ -1011,6 +1087,7 @@ goto_if_false @QUARRY_6663
 if 
   Char.IsInCar($scplayer, 87@)
 goto_if_false @QUARRY_6656
+Coop.RemoveCarBlipForAllNetworkPlayers(87@)
 Blip.Remove(125@)
 Text.ClearThisPrint('QUAR_35')
 48@ = 0
@@ -1042,6 +1119,7 @@ Blip.Remove(133@(48@,7i))
 goto_if_false @QUARRY_6689
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_35', 5000, 1)
 goto @QUARRY_8899
 
@@ -1353,6 +1431,7 @@ goto_if_false @QUARRY_9242
 goto_if_false @QUARRY_9050
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_15', 10000, 1)
 set_var_int_to_lvar_int $g_Quarry_timerKM = 174@
 Hud.DisplayTimerWithString($g_Quarry_timerKM, TimerDirection.Down, 'QUAR_D3')
@@ -1397,6 +1476,7 @@ goto_if_false @QUARRY_9466
 if 
   Char.IsInCar($scplayer, 87@)
 goto_if_false @QUARRY_9459
+Coop.RemoveCarBlipForAllNetworkPlayers(87@)
 Blip.Remove(125@)
 Text.ClearThisPrint('QUAR_35')
 
@@ -1408,10 +1488,12 @@ if
   not Char.IsInCar($scplayer, 87@)
 goto_if_false @QUARRY_9533
 Blip.Remove(140@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 251@ = 0
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_35', 5000, 1)
 
 :QUARRY_9533
@@ -1446,6 +1528,7 @@ if
 goto_if_false @QUARRY_9843
 261@ = 1
 Blip.Remove(140@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 251@ = 0
 Text.PrintNow('QUAR_21', 7000, 1)
@@ -1488,6 +1571,7 @@ if
   80@ == 1
 goto_if_false @QUARRY_10222
 Blip.Remove(140@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 251@ = 0
 261@ = 0
@@ -1566,6 +1650,7 @@ switch_start 204@ total_jumps 4 default_jump 0 @QUARRY_10787 jumps 0 @QUARRY_106
 
 :QUARRY_10634
 128@ = Blip.AddForCoord(830.4274, 889.852, 12.3516)
+Coop.UpdateCheckpointForAllNetworkPlayers(830.4274, 889.852, 12.3516, 4.0, 4.0, 4.0)
 goto @QUARRY_10787
 
 :QUARRY_10661
@@ -1573,20 +1658,24 @@ if
   261@ == 0
 goto_if_false @QUARRY_10706
 128@ = Blip.AddForCoord(678.5786, 981.4282, -13.749)
+Coop.UpdateCheckpointForAllNetworkPlayers(678.5786, 981.4282, -13.749, 4.0, 4.0, 4.0)
 goto @QUARRY_10726
 
 :QUARRY_10706
 128@ = Blip.AddForCoord(660.666, 913.719, -41.4059)
+Coop.UpdateCheckpointForAllNetworkPlayers(660.666, 913.719, -41.4059, 4.0, 4.0, 4.0)
 
 :QUARRY_10726
 goto @QUARRY_10787
 
 :QUARRY_10733
 128@ = Blip.AddForCoord(648.9208, 916.257, -42.2287)
+Coop.UpdateCheckpointForAllNetworkPlayers(648.9208, 916.257, -42.2287, 4.0, 4.0, 4.0)
 goto @QUARRY_10787
 
 :QUARRY_10760
 128@ = Blip.AddForCoord(632.4524, 810.3196, -43.9609)
+Coop.UpdateCheckpointForAllNetworkPlayers(632.4524, 810.3196, -43.9609, 4.0, 4.0, 4.0)
 goto @QUARRY_10787
 
 :QUARRY_10787
@@ -1703,6 +1792,7 @@ if
 goto_if_false @QUARRY_11607
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 gosub @QUARRY_19814
 Text.PrintNow('QUAR_22', 10000, 1)
 235@ = 0
@@ -1731,6 +1821,7 @@ if
 goto_if_false @QUARRY_11701
 Blip.Remove(132@)
 239@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 35@ = 99
 
@@ -1906,16 +1997,19 @@ goto_if_false @QUARRY_12994
 if 
   Blip.DoesExist(126@)
 goto_if_false @QUARRY_12987
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 Text.ClearThisPrint('QUAR_36')
 if 
   238@ == 1
 goto_if_false @QUARRY_12973
 128@ = Blip.AddForCoord(215@, 216@, 217@)
+Coop.UpdateCheckpointForAllNetworkPlayers(215@, 216@, 217@, 4.0, 4.0, 4.0)
 goto @QUARRY_12987
 
 :QUARRY_12973
 128@ = Blip.AddForCoord(212@, 213@, 214@)
+Coop.UpdateCheckpointForAllNetworkPlayers(212@, 213@, 214@, 4.0, 4.0, 4.0)
 
 :QUARRY_12987
 goto @QUARRY_13046
@@ -1924,9 +2018,11 @@ goto @QUARRY_13046
 if 
   not Blip.DoesExist(126@)
 goto_if_false @QUARRY_13046
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_36', 5000, 1)
 
 :QUARRY_13046
@@ -1964,6 +2060,7 @@ Text.PrintNow('QUAR_24', 7000, 1)
 Blip.Remove(131@)
 238@ = 0
 128@ = Blip.AddForCoord(212@, 213@, 214@)
+Coop.UpdateCheckpointForAllNetworkPlayers(212@, 213@, 214@, 4.0, 4.0, 4.0)
 
 :QUARRY_13327
 if 
@@ -1992,6 +2089,7 @@ goto_if_false @QUARRY_13602
 205@ = Car.GetHealth(88@)
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 50@ = 5
 50@ -= 1
 set_var_int_to_var_int $g_Quarry_timerKM = $g_Quarry_recordsKM(50@,7i)
@@ -2155,8 +2253,10 @@ goto_if_false @QUARRY_14578
 if 
   not Blip.DoesExist(128@)
 goto_if_false @QUARRY_14571
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 128@ = Blip.AddForCoord(212@, 213@, 214@)
+Coop.UpdateCheckpointForAllNetworkPlayers(212@, 213@, 214@, 4.0, 4.0, 4.0)
 Text.ClearThisPrint('QUAR_36')
 
 :QUARRY_14571
@@ -2166,9 +2266,11 @@ goto @QUARRY_14630
 if 
   not Blip.DoesExist(126@)
 goto_if_false @QUARRY_14630
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_36', 5000, 1)
 
 :QUARRY_14630
@@ -2331,7 +2433,9 @@ goto_if_false @QUARRY_15223
 if 
   35@ == 99
 goto_if_false @QUARRY_15691
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 gosub @QUARRY_21060
 
@@ -2361,6 +2465,7 @@ goto_if_false @QUARRY_15966
 265@ = 0
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 50@ = 6
 50@ -= 1
 set_var_int_to_var_int $g_Quarry_timerKM = $g_Quarry_recordsKM(50@,7i)
@@ -2438,6 +2543,7 @@ if
   265@ == 0
 goto_if_false @QUARRY_16320
 265@ = 1
+Coop.RemoveCarBlipForAllNetworkPlayers(87@)
 Blip.Remove(125@)
 Text.ClearThisPrint('QUAR_35')
 
@@ -2463,6 +2569,7 @@ if
 goto_if_false @QUARRY_16436
 125@ = Blip.AddForCar(87@)
 Blip.SetAsFriendly(125@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(87@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_35', 5000, 1)
 
 :QUARRY_16436
@@ -2476,6 +2583,7 @@ Train.SetSpeed(90@, 56.0)
 Train.SetCruiseSpeed(90@, 56.0)
 141@ = Blip.AddForCar(90@)
 Blip.SetAsFriendly(141@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(90@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_29', 7000, 1)
 266@ = 1
 
@@ -2490,6 +2598,7 @@ Train.SetSpeed(90@, 56.0)
 Train.SetCruiseSpeed(90@, 56.0)
 141@ = Blip.AddForCar(90@)
 Blip.SetAsFriendly(141@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(90@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Hud.ClearTimer($g_Quarry_timerKM)
 Text.PrintNow('QUAR_29', 7000, 1)
 266@ = 1
@@ -2575,6 +2684,7 @@ Train.SetSpeed(90@, 75@)
 Train.SetCruiseSpeed(90@, 75@)
 141@ = Blip.AddForCar(90@)
 Blip.SetAsFriendly(141@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(90@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Hud.ClearTimer($g_Quarry_timerKM)
 Text.PrintNow('QUAR_29', 7000, 1)
 set_lvar_int_to_lvar_int 207@ = 46@
@@ -2612,9 +2722,11 @@ Car.SetCruiseSpeed(91@, 26.0)
 Car.SetDrivingStyle(91@, DrivingMode.AvoidCars)
 Car.SetOnlyDamagedByPlayer(91@, True)
 152@ = Blip.AddForCar(91@)
+Coop.UpdateCarBlipForAllNetworkPlayers(91@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.LockDoors(91@, CarLock.LockoutPlayerOnly)
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_32', 10000, 1)
 Hud.DisplayCounterWithString($g_Quarry_damageKM, CounterDisplay.Bar, 'QUAR_D6')
 50@ = 3
@@ -2702,6 +2814,7 @@ goto_if_false @QUARRY_18050
 if 
   Blip.DoesExist(126@)
 goto_if_false @QUARRY_18043
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
 Text.ClearThisPrint('QUAR_36')
 
@@ -2714,6 +2827,7 @@ if
 goto_if_false @QUARRY_18097
 126@ = Blip.AddForCar(88@)
 Blip.SetAsFriendly(126@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(88@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('QUAR_36', 5000, 1)
 
 :QUARRY_18097
@@ -2970,6 +3084,7 @@ return
 216@ = 841.9887
 217@ = 8.6694
 131@ = Blip.AddForCoord(215@, 216@, 217@)
+Coop.UpdateCheckpointForAllNetworkPlayers(215@, 216@, 217@, 4.0, 4.0, 4.0)
 238@ = 1
 return 
 
@@ -2978,6 +3093,7 @@ return
 216@ = 978.1724
 217@ = 28.521
 132@ = Blip.AddForCoord(215@, 216@, 217@)
+Coop.UpdateCheckpointForAllNetworkPlayers(215@, 216@, 217@, 4.0, 4.0, 4.0)
 239@ = 1
 return 
 200@, 201@ = Clock.GetTimeOfDay()
@@ -3252,6 +3368,7 @@ $g_Quarry_recordsKM(50@,7i) = 481
 World.ClearArea(0, $quarryX, $quarryY, $quarryZ, 1000.0)
 Streaming.LoadScene($quarryX, $quarryY, $quarryZ)
 Char.SetCoordinates($scplayer, $quarryX, $quarryY, $quarryZ)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Camera.SetBehindPlayer
 wait 500
@@ -4034,16 +4151,25 @@ Checkpoint.Delete(190@(48@,7i))
   48@ >= 7
 goto_if_false @QUARRY_27788
 Checkpoint.Delete(197@)
+Coop.RemoveCarBlipForAllNetworkPlayers(87@)
 Blip.Remove(125@)
+Coop.RemoveCarBlipForAllNetworkPlayers(88@)
 Blip.Remove(126@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(128@)
+Coop.RemoveCarBlipForAllNetworkPlayers(89@)
 Blip.Remove(130@)
 Blip.Remove(129@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(131@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(132@)
 Blip.Remove(140@)
+Coop.RemoveCarBlipForAllNetworkPlayers(90@)
 Blip.Remove(141@)
+Coop.RemoveCarBlipForAllNetworkPlayers(91@)
 Blip.Remove(152@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(127@)
 48@ = 0
 
@@ -4104,6 +4230,8 @@ Path.SwitchRoadsBackToOriginal(-113.2273, 1246.477, 11.3781, -84.1825, 1268.751,
 $timer_mobile_start = Clock.GetGameTimer()
 Text.DrawOddjobTitleBeforeFade(True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $flag_player_on_oddjob = 0
 Mission.Finish
 return 

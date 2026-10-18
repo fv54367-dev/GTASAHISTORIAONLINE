@@ -2,7 +2,7 @@
 // Originally: Courier
 
 :BCOUR
-script_name 'BCOUR'
+script_name 'BCOSOLO'
 gosub @BCOUR_47
 if 
   has_deatharrest_been_executed 
@@ -48,6 +48,55 @@ Stat.RegisterMissionGiven
 
 :BCOUR_185
 $onmission = 1
+883@ = 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    884@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            884@ = 1
+        end
+    end
+    if
+      884@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Mensajero]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        885@ = Clock.GetGameTimer()
+
+        :BCOUR_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            883@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                886@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 886@ -= 885@
+                if
+                  5000 > 886@
+                then
+                    goto @BCOUR_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  883@ == 1
+then
+    script_name 'BCOUR'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Mensajero]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Mensajero]{ffffff} Modo individual")
+end
 wait 0
 wait 0
 Text.LoadMissionText('BCOU')
@@ -804,6 +853,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_5435
 42@(744@,30i) = Blip.AddForCoord(103@(744@,30f), 133@(744@,30f), 163@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(103@(744@,30f), 133@(744@,30f), 163@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 163@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(103@(744@,30f), 133@(744@,30f), 713@(744@,30f), 0.0, 0.0, 0.0, 4, 1.8)
@@ -820,6 +870,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_5598
 42@(744@,30i) = Blip.AddForCoord(193@(744@,30f), 223@(744@,30f), 253@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(193@(744@,30f), 223@(744@,30f), 253@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 253@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(193@(744@,30f), 223@(744@,30f), 713@(744@,30f), -2000.0, -2000.0, 0.0, 4, 1.8)
@@ -836,6 +887,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_5761
 42@(744@,30i) = Blip.AddForCoord(283@(744@,30f), 313@(744@,30f), 343@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(283@(744@,30f), 313@(744@,30f), 343@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 343@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(283@(744@,30f), 313@(744@,30f), 713@(744@,30f), -2000.0, 2000.0, 0.0, 4, 1.8)
@@ -887,6 +939,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_6139
 42@(744@,30i) = Blip.AddForCoord(103@(744@,30f), 133@(744@,30f), 163@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(103@(744@,30f), 133@(744@,30f), 163@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 163@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(103@(744@,30f), 133@(744@,30f), 713@(744@,30f), 0.0, 0.0, 0.0, 4, 1.8)
@@ -903,6 +956,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_6302
 42@(744@,30i) = Blip.AddForCoord(193@(744@,30f), 223@(744@,30f), 253@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(193@(744@,30f), 223@(744@,30f), 253@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 253@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(193@(744@,30f), 223@(744@,30f), 713@(744@,30f), -2000.0, -2000.0, 0.0, 4, 1.8)
@@ -919,6 +973,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_6465
 42@(744@,30i) = Blip.AddForCoord(283@(744@,30f), 313@(744@,30f), 343@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(283@(744@,30f), 313@(744@,30f), 343@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 343@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(283@(744@,30f), 313@(744@,30f), 713@(744@,30f), -2000.0, 2000.0, 0.0, 4, 1.8)
@@ -970,6 +1025,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_6843
 42@(744@,30i) = Blip.AddForCoord(103@(744@,30f), 133@(744@,30f), 163@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(103@(744@,30f), 133@(744@,30f), 163@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 163@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(103@(744@,30f), 133@(744@,30f), 713@(744@,30f), 0.0, 0.0, 0.0, 4, 1.8)
@@ -986,6 +1042,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_7006
 42@(744@,30i) = Blip.AddForCoord(193@(744@,30f), 223@(744@,30f), 253@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(193@(744@,30f), 223@(744@,30f), 253@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 253@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(193@(744@,30f), 223@(744@,30f), 713@(744@,30f), -2000.0, -2000.0, 0.0, 4, 1.8)
@@ -1002,6 +1059,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_7169
 42@(744@,30i) = Blip.AddForCoord(283@(744@,30f), 313@(744@,30f), 343@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(283@(744@,30f), 313@(744@,30f), 343@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 343@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(283@(744@,30f), 313@(744@,30f), 713@(744@,30f), -2000.0, 2000.0, 0.0, 4, 1.8)
@@ -1053,6 +1111,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_7547
 42@(744@,30i) = Blip.AddForCoord(103@(744@,30f), 133@(744@,30f), 163@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(103@(744@,30f), 133@(744@,30f), 163@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 163@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(103@(744@,30f), 133@(744@,30f), 713@(744@,30f), 0.0, 0.0, 0.0, 4, 1.8)
@@ -1069,6 +1128,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_7710
 42@(744@,30i) = Blip.AddForCoord(193@(744@,30f), 223@(744@,30f), 253@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(193@(744@,30f), 223@(744@,30f), 253@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 253@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(193@(744@,30f), 223@(744@,30f), 713@(744@,30f), -2000.0, -2000.0, 0.0, 4, 1.8)
@@ -1085,6 +1145,7 @@ if
   is_int_lvar_greater_than_int_lvar 758@ > 744@
 goto_if_false @BCOUR_7873
 42@(744@,30i) = Blip.AddForCoord(283@(744@,30f), 313@(744@,30f), 343@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(283@(744@,30f), 313@(744@,30f), 343@(744@,30f), 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 713@(744@,30f) = 343@(744@,30f)
 713@(744@,30f) += 2.2
 683@(744@,30i) = Checkpoint.Create(283@(744@,30f), 313@(744@,30f), 713@(744@,30f), -2000.0, 2000.0, 0.0, 4, 1.8)
@@ -1169,11 +1230,13 @@ if
 goto_if_false @BCOUR_8361
 40@ = Blip.AddForCar(36@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(36@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :BCOUR_8304
 if 
   is_int_lvar_greater_than_int_lvar 755@ > 744@
 goto_if_false @BCOUR_8346
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@(744@,30i))
 744@ += 1
 goto @BCOUR_8304
@@ -1189,6 +1252,7 @@ goto_if_false @BCOUR_8617
 if 
   Char.IsInCar($scplayer, 36@)
 goto_if_false @BCOUR_8617
+Coop.RemoveCarBlipForAllNetworkPlayers(36@)
 Blip.Remove(40@)
 
 :BCOUR_8403
@@ -1202,18 +1266,21 @@ if
   is_int_lvar_equal_to_constant 872@ == 2
 goto_if_false @BCOUR_8492
 42@(744@,30i) = Blip.AddForCoord(103@(744@,30f), 133@(744@,30f), 163@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(103@(744@,30f), 133@(744@,30f), 163@(744@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_8492
 if 
   is_int_lvar_equal_to_constant 872@ == 1
 goto_if_false @BCOUR_8540
 42@(744@,30i) = Blip.AddForCoord(193@(744@,30f), 223@(744@,30f), 253@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(193@(744@,30f), 223@(744@,30f), 253@(744@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_8540
 if 
   is_int_lvar_equal_to_constant 872@ == 3
 goto_if_false @BCOUR_8588
 42@(744@,30i) = Blip.AddForCoord(283@(744@,30f), 313@(744@,30f), 343@(744@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(283@(744@,30f), 313@(744@,30f), 343@(744@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_8588
 744@ += 1
@@ -1244,6 +1311,7 @@ goto_if_false @BCOUR_8921
 if 
   Object.Locate3D(763@(793@,30i), 103@(744@,30f), 133@(744@,30f), 713@(744@,30f), 0.7, 1.7, 3.0, False)
 goto_if_false @BCOUR_8921
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@(744@,30i))
 Particle.Kill(827@(793@,30i))
 Object.Delete(763@(793@,30i))
@@ -1285,6 +1353,7 @@ goto_if_false @BCOUR_9220
 if 
   Object.Locate3D(763@(793@,30i), 193@(744@,30f), 223@(744@,30f), 713@(744@,30f), 1.2, 1.7, 3.0, False)
 goto_if_false @BCOUR_9220
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@(744@,30i))
 Particle.Kill(827@(793@,30i))
 Object.Delete(763@(793@,30i))
@@ -1326,6 +1395,7 @@ goto_if_false @BCOUR_9519
 if 
   Object.Locate3D(763@(793@,30i), 283@(744@,30f), 313@(744@,30f), 713@(744@,30f), 1.2, 1.7, 3.0, False)
 goto_if_false @BCOUR_9519
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@(744@,30i))
 Particle.Kill(827@(793@,30i))
 Object.Delete(763@(793@,30i))
@@ -1391,18 +1461,21 @@ if
   is_int_lvar_equal_to_constant 872@ == 2
 goto_if_false @BCOUR_9771
 72@ = Blip.AddForCoord(383@(745@,30f), 413@(745@,30f), 443@(745@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(383@(745@,30f), 413@(745@,30f), 443@(745@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_9771
 if 
   is_int_lvar_equal_to_constant 872@ == 1
 goto_if_false @BCOUR_9815
 72@ = Blip.AddForCoord(473@(745@,30f), 503@(745@,30f), 533@(745@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(473@(745@,30f), 503@(745@,30f), 533@(745@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_9815
 if 
   is_int_lvar_equal_to_constant 872@ == 3
 goto_if_false @BCOUR_9859
 72@ = Blip.AddForCoord(563@(745@,30f), 593@(745@,30f), 623@(745@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(563@(745@,30f), 593@(745@,30f), 623@(745@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_9859
 if 
@@ -1429,6 +1502,8 @@ if
 goto_if_false @BCOUR_10000
 40@ = Blip.AddForCar(36@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(36@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 747@ = 1
 
@@ -1439,23 +1514,27 @@ goto_if_false @BCOUR_10181
 if 
   Char.IsInCar($scplayer, 36@)
 goto_if_false @BCOUR_10181
+Coop.RemoveCarBlipForAllNetworkPlayers(36@)
 Blip.Remove(40@)
 if 
   is_int_lvar_equal_to_constant 872@ == 2
 goto_if_false @BCOUR_10086
 72@ = Blip.AddForCoord(383@(745@,30f), 413@(745@,30f), 443@(745@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(383@(745@,30f), 413@(745@,30f), 443@(745@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_10086
 if 
   is_int_lvar_equal_to_constant 872@ == 3
 goto_if_false @BCOUR_10130
 72@ = Blip.AddForCoord(563@(745@,30f), 593@(745@,30f), 623@(745@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(563@(745@,30f), 593@(745@,30f), 623@(745@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_10130
 if 
   is_int_lvar_equal_to_constant 872@ == 1
 goto_if_false @BCOUR_10174
 72@ = Blip.AddForCoord(473@(745@,30f), 503@(745@,30f), 533@(745@,30f))
+Coop.UpdateCheckpointForAllNetworkPlayers(473@(745@,30f), 503@(745@,30f), 533@(745@,30f), 4.0, 4.0, 4.0)
 
 :BCOUR_10174
 747@ = 0
@@ -1474,6 +1553,7 @@ Player.SetControl($player1, False)
 if 
   Car.IsStopped(36@)
 goto_if_false @BCOUR_10324
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 Hud.ClearTimer($bcou_timelimit)
 Hud.ClearCounter($bags_on_bike)
@@ -1494,6 +1574,7 @@ Player.SetControl($player1, False)
 if 
   Car.IsStopped(36@)
 goto_if_false @BCOUR_10467
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 Hud.ClearTimer($bcou_timelimit)
 Hud.ClearCounter($bags_on_bike)
@@ -1514,6 +1595,7 @@ Player.SetControl($player1, False)
 if 
   Car.IsStopped(36@)
 goto_if_false @BCOUR_10610
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 Hud.ClearTimer($bcou_timelimit)
 Hud.ClearCounter($bags_on_bike)
@@ -2432,7 +2514,9 @@ Char.MarkAsNoLongerNeeded(38@)
 Streaming.MarkModelAsNoLongerNeeded(586)
 Streaming.MarkModelAsNoLongerNeeded(29)
 Streaming.RemoveAnimation("SMOKING")
+Coop.RemoveCarBlipForAllNetworkPlayers(36@)
 Blip.Remove(40@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 744@ = 0
 
@@ -2440,6 +2524,7 @@ Blip.Remove(72@)
 if 
   30 > 744@
 goto_if_false @BCOUR_16440
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@(744@,30i))
 744@ += 1
 goto @BCOUR_16399
@@ -2448,6 +2533,8 @@ goto @BCOUR_16399
 CarGenerator.Switch($gen_car21, 101)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
