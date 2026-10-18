@@ -4,6 +4,10 @@
 template <typename PacketT, typename Fill>
 static void SendToEveryNetworkPlayer(Fill fill)
 {
+    // a mission the local player runs alone (not the host) must not touch the others
+    if (!CLocalPlayer::m_bIsHost)
+        return;
+
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         PacketT packet{};

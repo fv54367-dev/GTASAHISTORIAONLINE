@@ -63,6 +63,9 @@ void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 
 void CCommandTeleportPlayersToHostSafely::TeleportToHost(CNetworkPlayer** networkPlayers, int playerCount)
 {
+	// a mission the local player runs alone (not the host) must not move the others
+	if (!CLocalPlayer::m_bIsHost) return;
+
 	if (playerCount == 0) return;
 
 	CVector positions[MAX_TELEPORT_SLOTS];
