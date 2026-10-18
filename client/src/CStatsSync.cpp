@@ -47,8 +47,39 @@ void CStatsSync::ApplyLocalContext()
 }
 
 
+int m_anSavedLocalIntStats[MAX_INT_STATS];
+float m_afSavedLocalFloatStats[MAX_FLOAT_STATS];
+
+void CStatsSync::SaveLocalStats()
+{
+    if (ms_nRemoteProcessingDepth++ > 0)
+        return;
+
+    for (int i = 0; i < MAX_INT_STATS; ++i)
+        m_anSavedLocalIntStats[i] = CStats::StatTypesInt[i];
+
+    for (int i = 0; i < MAX_FLOAT_STATS; ++i)
+        m_afSavedLocalFloatStats[i] = CStats::StatTypesFloat[i];
+}
+
+void CStatsSync::RestoreLocalStats()
+{
+    if (ms_nRemoteProcessingDepth == 0 || --ms_nRemoteProcessingDepth > 0)
+        return;
+
+    for (int i = 0; i < MAX_INT_STATS; ++i)
+        CStats::StatTypesInt[i] = m_anSavedLocalIntStats[i];
+
+    for (int i = 0; i < MAX_FLOAT_STATS; ++i)
+        CStats::StatTypesFloat[i] = m_afSavedLocalFloatStats[i];
+}
+
 void CStatsSync::NotifyChanged()
 {
+    // stat changes made while processing a network player are discarded, don't send them
+    if (ms_nRemoteProcessingDepth > 0)
+        return;
+
     Packets::Players::PlayerStats packet{};
     
     for (uint8_t i = 0; i < CStatsSync::SYNCED_STATS_COUNT; i++)

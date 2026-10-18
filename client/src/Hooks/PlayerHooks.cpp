@@ -56,7 +56,9 @@ static void __fastcall CPlayerPed__ProcessControl_Hook(CPlayerPed* This)
         player->m_pPed->m_vecMoveSpeed = player->m_onFootSnapshotInterpolated.vecMoveSpeed;
     }*/
 
+    CStatsSync::SaveLocalStats();
     plugin::CallMethod<0x60EA90, CPlayerPed*>(This);
+    CStatsSync::RestoreLocalStats();
 
     // player->m_pPed->m_fAimingRotation = player->m_onFootSnapshotInterpolated.aimingRotation.m_angle;
 
@@ -65,6 +67,25 @@ static void __fastcall CPlayerPed__ProcessControl_Hook(CPlayerPed* This)
     CKeySync::ApplyLocalContext();
     CAimSync::ApplyLocalContext();
     // CStatsSync::ApplyLocalContext();
+}
+
+// CPlayerInfo::Process gives vehicle stunt money/stats (two wheels, wheelie, stoppie...) to the local
+// player whenever he is inside a vehicle, also as a passenger of a network player; only do it for the driver
+static DWORD CPlayerInfo__Process_VehicleStunts_Continue = 0x56F9BE;
+static DWORD CPlayerInfo__Process_VehicleStunts_Skip = 0x5700D0;
+static void __declspec(naked) CPlayerInfo__Process_VehicleStunts_Hook()
+{
+    __asm
+    {
+        mov edi, [eax + 0x58C] // ped->m_pVehicle
+        test edi, edi
+        jz skip
+        cmp [edi + 0x460], eax // vehicle->m_pDriver == ped
+        jne skip
+        jmp CPlayerInfo__Process_VehicleStunts_Continue
+    skip:
+        jmp CPlayerInfo__Process_VehicleStunts_Skip
+    }
 }
 
 static void CollectShotSnapshot(Packets::Players::PlayerBulletShot& packet, CEntity* owner, CVector* startPoint,
@@ -403,6 +424,7 @@ void CamShakeNoPos_Hook(CCamera* pCamera, float a2)
 void PlayerHooks::InjectHooks()
 {
     patch::SetPointer(0x86D190, CPlayerPed__ProcessControl_Hook);
+    patch::RedirectJump(0x56F9B0, CPlayerInfo__Process_VehicleStunts_Hook);
 
     patch::RedirectCall(0x73CD92, CWeapon__DoBulletImpact_Hook);
     patch::RedirectCall(0x741199, CWeapon__DoBulletImpact_Hook);

@@ -82,6 +82,14 @@ void __fastcall CVehicle__ProcessControl_Hook()
         return;
     }
 
+    // the audio is serviced in the local context: with the network player in focus the game treats his
+    // vehicle as the local player's one and retunes the local radio to that vehicle's station
+    player->m_pPed->m_nPedType = PED_TYPE_CIVMALE;
+
+    plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
+
+    player->m_pPed->m_nPedType = PED_TYPE_PLAYER1;
+
     CWorld::PlayerInFocus = playerNum;
 
     CKeySync::ApplyNetworkPlayerContext(player);
@@ -91,18 +99,14 @@ void __fastcall CVehicle__ProcessControl_Hook()
     player->m_pPed->m_fHealth = player->m_onFootSnapshotInterpolated.healthSnapshot.iHealth;
     player->m_pPed->m_fArmour = player->m_onFootSnapshotInterpolated.healthSnapshot.iArmour;
 
-    player->m_pPed->m_nPedType = PED_TYPE_CIVMALE;
-
-    plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
-
-    player->m_pPed->m_nPedType = PED_TYPE_PLAYER1;
-
     bool savedLookingLeft = *(bool*)0xB6F1A4;
     bool savedLookingRight = *(bool*)0xB6F1A5;
     *(bool*)0xB6F1A4 = player->m_newControllerState.LeftShoulder2 > 0;
     *(bool*)0xB6F1A5 = player->m_newControllerState.RightShoulder2 > 0;
 
+    CStatsSync::SaveLocalStats();
     plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
+    CStatsSync::RestoreLocalStats();
 
     CWorld::PlayerInFocus = 0;
 

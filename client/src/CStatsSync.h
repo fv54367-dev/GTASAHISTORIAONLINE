@@ -9,5 +9,11 @@ public:
 	static void ApplyLocalContext();
 	static void NotifyChanged();
 	static int GetSyncIdByInternal(eStats stat);
+
+	// while a network player's ped/vehicle is processed the game writes into the global CStats;
+	// these keep the local stats untouched (skills and stats are per player)
+	static void SaveLocalStats();
+	static void RestoreLocalStats();
+	static inline int ms_nRemoteProcessingDepth = 0;
 };
 
