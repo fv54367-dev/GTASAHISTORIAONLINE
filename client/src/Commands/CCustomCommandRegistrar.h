@@ -30,6 +30,7 @@
 #include "Commands/CCommandTeleportPlayersToHostSafely.h"
 #include "Commands/CCommandLaunchMissionForNetworkPlayers.h"
 #include "Commands/CCommandMinigameVsReport.h"
+#include "Commands/CCommandPutNetworkPlayersInCar.h"
 #include "Commands/CCommandGrantOddjobRewardToNetworkPlayers.h"
 #include "Commands/CCommandsForAllNetworkPlayers.h"
 
@@ -76,5 +77,6 @@ public:
 		CCustomCommandMgr::RegisterCommand(0x1D25, new CCommandTeleportAllNetworkPlayersToHost());
 		CCustomCommandMgr::RegisterCommand(0x1D26, new CCommandLaunchMissionForNetworkPlayers());
 		CCustomCommandMgr::RegisterCommand(0x1D27, new CCommandMinigameVsReport());
+		CCustomCommandMgr::RegisterCommand(0x1D28, new CCommandPutNetworkPlayersInCar());
 	}
 };

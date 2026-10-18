@@ -106,6 +106,18 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
     }
 }
 
+PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    if (pNetworkPlayer->m_bIsHost)
+    {
+        if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pPutInVehicleScripted->playerid))
+        {
+            GetPacketFactory().Send(*pPutInVehicleScripted, pTargetPlayer);
+        }
+    }
+}
+
 PACKET_HANDLER(ePacketType::ODDJOB_REWARD, Packets::Scripts::OddjobReward* pOddjobReward,
     CNetworkPlayer* pNetworkPlayer)
 {

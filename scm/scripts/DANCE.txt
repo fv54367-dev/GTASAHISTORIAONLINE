@@ -499,6 +499,14 @@ goto @DANCE_2762
 
 :DANCE_2567
 gosub @DANCE_2932
+if and
+  23@ == 99
+  18@ == 5
+goto_if_false @DANCE_2568
+7@ = 2
+goto @DANCE_2762
+
+:DANCE_2568
 if 
   18@ == 100
 goto_if_false @DANCE_2620
@@ -681,14 +689,12 @@ goto @DANCE_3608
 if 
   5@ == -1
 goto_if_false @DANCE_3564
-if 
-  22@ <> 5
-goto_if_false @DANCE_3557
 if and
   6@ <> 3
   TIMERB >= 800
 goto_if_false @DANCE_3557
 Text.ClearHelp
+Coop.MinigameVsReport(1, $iDanceScore, 2)
 6@ = 3
 7@ = 0
 return 
@@ -702,6 +708,7 @@ if and
   TIMERB >= 800
 goto_if_false @DANCE_3608
 Text.ClearHelp
+Coop.MinigameVsReport(1, $iDanceScore, 2)
 6@ = 3
 7@ = 0
 return 

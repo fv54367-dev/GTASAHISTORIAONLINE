@@ -65052,6 +65052,23 @@
                         "is_static": true
                     },
                     "short_desc": "coop_minigame_vs_report"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "vehicle",
+                            "type": "Car"
+                        }
+                    ],
+                    "id": "1D28",
+                    "name": "coop_put_network_players_in_car",
+                    "num_params": 1,
+                    "class": "Coop",
+                    "member": "PutNetworkPlayersInCar",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_put_network_players_in_car"
                 }
             ]
         }

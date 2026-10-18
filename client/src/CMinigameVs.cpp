@@ -337,10 +337,13 @@ void CMinigameVs::Draw()
 
     std::vector<Entry*> rows = SortedEntries(*game);
 
-    ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 10.0f, 60.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+    // readable at 1080p and above without covering the screen (1.0 at 720p, ~1.65 at 1080p)
+    const float scale = (std::max)(1.0f, ImGui::GetIO().DisplaySize.y / 720.0f) * 1.1f;
+    ImGui::SetNextWindowPos(ImVec2(ImGui::GetIO().DisplaySize.x - 10.0f * scale, 50.0f * scale), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
     ImGui::Begin(GameTitle(gameId), nullptr,
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
             ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+    ImGui::SetWindowFontScale(scale);
 
     for (Entry* entry : rows)
     {

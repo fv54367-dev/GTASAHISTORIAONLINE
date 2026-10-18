@@ -3413,6 +3413,7 @@ ClearAllEntityBlipsForAllNetworkPlayers,1D24,0,0,()
 TeleportAllNetworkPlayersToHost,1D25,0,0,()
 LaunchMissionForNetworkPlayers,1D26,0,0,("missionId: int")
 MinigameVsReport,1D27,0,0,("gameId: int" "score: int" "state: int")
+PutNetworkPlayersInCar,1D28,0,0,("vehicle: Car")
 $END
 
 #EOF

@@ -2819,7 +2819,7 @@ Camera.RestoreJumpcut
 Camera.SetBehindPlayer
 Hud.SwitchWidescreen(False)
 Player.SetControl($player1, True)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.PutNetworkPlayersInCar($big_smoke_car)
 Game.SetScriptLimitToGangSize(99)
 41@ += 60
 if 

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "UI/CCheatMenu.h"
 #include <Debug/CImGui.h>
 
 // temporary disable some game content
@@ -100,7 +101,7 @@ void PatchConsole()
 
 void __declspec(naked) RsMouseSetPos_Reimpl(RwV2d* pos)
 {
-    if (GetForegroundWindow() == RsGlobal.ps->window && !CImGui::ms_bActive)
+    if (GetForegroundWindow() == RsGlobal.ps->window && !CImGui::ms_bActive && !CCheatMenu::ms_bOpen)
     {
         __asm
         {

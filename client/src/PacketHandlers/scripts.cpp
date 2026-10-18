@@ -170,6 +170,46 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
 	pPlayerPed->UpdateRwMatrix();
 }
 
+PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
+{
+	if (pPutInVehicleScripted->playerid != CNetworkPlayerManager::m_localPlayerId)
+		return;
+
+	CPlayerPed* pPlayerPed = FindPlayerPed(0);
+	if (!pPlayerPed || pPlayerPed->m_nPedFlags.bInVehicle)
+		return;
+
+	if (pPutInVehicleScripted->seat >= 0)
+	{
+		CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pPutInVehicleScripted->vehicleid);
+		CVehicle* pVehicle = pNetworkVehicle ? pNetworkVehicle->m_pVehicle : nullptr;
+
+		if (pVehicle && pPutInVehicleScripted->seat < pVehicle->m_nMaxPassengers &&
+			pVehicle->m_apPassengers[pPutInVehicleScripted->seat] == nullptr)
+		{
+			Command<Commands::WARP_CHAR_INTO_CAR_AS_PASSENGER>(CPools::GetPedRef(pPlayerPed), CPools::GetVehicleRef(pVehicle),
+				pPutInVehicleScripted->seat);
+			return;
+		}
+	}
+
+	// no free passenger seat (or no room to reach it): an equal car of our own
+	int model = pPutInVehicleScripted->model;
+	CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
+	CStreaming::LoadAllRequestedModels(false);
+
+	const CVector pos = pPutInVehicleScripted->pos;
+	int vehicleHandle = 0;
+	Command<Commands::CREATE_CAR>(model, pos.x, pos.y, pos.z, &vehicleHandle);
+	if (vehicleHandle == 0)
+		return;
+
+	Command<Commands::SET_CAR_HEADING>(vehicleHandle, pPutInVehicleScripted->heading);
+	Command<Commands::CHANGE_CAR_COLOUR>(vehicleHandle, pPutInVehicleScripted->color1, pPutInVehicleScripted->color2);
+	Command<Commands::WARP_CHAR_INTO_CAR>(CPools::GetPedRef(pPlayerPed), vehicleHandle);
+	Command<Commands::MARK_CAR_AS_NO_LONGER_NEEDED>(vehicleHandle);
+}
+
 static void ApplyOddjobReward(Packets::Scripts::OddjobReward* pPacket)
 {
 	if (pPacket->playerid != CNetworkPlayerManager::m_localPlayerId)
