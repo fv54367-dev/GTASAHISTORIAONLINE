@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CNetworkPadSync.h"
 #include "CCrashLog.h"
 #include "Commands/CCustomCommandRegistrar.h"
 #include "CDiscordRPC.h"
@@ -77,6 +78,7 @@ void CCore::Init()
     CDXFont::Init();
     CDiscordRPC::Init();
     COpCodeSync::Init();
+    CNetworkPadSync::Init();
     Events::initGameEvent.after += []
     {
         CPatch::TemporaryPatches();

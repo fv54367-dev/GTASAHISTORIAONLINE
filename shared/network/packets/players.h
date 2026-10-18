@@ -27,6 +27,9 @@ struct SKeySnapshot
 public:
     CControllerStateCompressed newControllerState;
     CControllerStateCompressed oldControllerState;
+    // the sender's controls are disabled (cutscene, minigame...): the states are the raw pad, they must not move
+    // the remote ped, but the host's minigames can read them (see CNetworkPadSync)
+    bool controlsDisabled = false;
 
 public:
     template <typename Stream>
@@ -34,6 +37,7 @@ public:
     {
         serialize_object(stream, newControllerState);
         serialize_object(stream, oldControllerState);
+        serialize_bool(stream, controlsDisabled);
         return true;
     }
 };

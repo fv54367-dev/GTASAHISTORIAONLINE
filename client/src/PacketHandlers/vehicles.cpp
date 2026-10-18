@@ -238,8 +238,7 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     pNetworkPlayer->m_onFootSnapshotInterpolated.healthSnapshot = pVehicleDriverUpdate->playerHealth;
     pNetworkPlayer->m_pPed->m_fHealth = pVehicleDriverUpdate->playerHealth.iHealth;
     pNetworkPlayer->m_pPed->m_fArmour = pVehicleDriverUpdate->playerHealth.iArmour;
-    pNetworkPlayer->m_oldControllerState = pVehicleDriverUpdate->playerKeys.oldControllerState;
-    pNetworkPlayer->m_newControllerState = pVehicleDriverUpdate->playerKeys.newControllerState;
+    pNetworkPlayer->SetKeys(pVehicleDriverUpdate->playerKeys);
 
     pVehicle->m_nPrimaryColor = pVehicleDriverUpdate->color1;
     pVehicle->m_nSecondaryColor = pVehicleDriverUpdate->color2;
@@ -504,8 +503,7 @@ PACKET_HANDLER(
     pNetworkPlayer->m_onFootSnapshotInterpolated.healthSnapshot = pVehiclePassengerUpdate->playerHealth;
     pNetworkPlayer->m_pPed->m_fHealth = pVehiclePassengerUpdate->playerHealth.iHealth;
     pNetworkPlayer->m_pPed->m_fArmour = pVehiclePassengerUpdate->playerHealth.iArmour;
-    pNetworkPlayer->m_newControllerState = pVehiclePassengerUpdate->playerKeys.newControllerState;
-    pNetworkPlayer->m_oldControllerState = pVehiclePassengerUpdate->playerKeys.oldControllerState;
+    pNetworkPlayer->SetKeys(pVehiclePassengerUpdate->playerKeys);
 
     if (pVehiclePassengerUpdate->driveby && !CDriveBy::IsPedInDriveby(pPlayerPed))
     {

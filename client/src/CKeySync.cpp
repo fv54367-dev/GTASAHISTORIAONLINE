@@ -67,8 +67,7 @@ void CKeySync::CollectState(Packets::Players::SKeySnapshot& keySnapshot)
 
     if (pPad->DisablePlayerControls != 0)
     {
-        memset(&keySnapshot.oldControllerState, 0, sizeof(CControllerStateCompressed));
-        memset(&keySnapshot.newControllerState, 0, sizeof(CControllerStateCompressed));
+        keySnapshot.controlsDisabled = true;
         return;
     }
 

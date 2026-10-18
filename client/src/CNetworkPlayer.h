@@ -25,6 +25,10 @@ public:
 
 	CControllerState m_oldControllerState{};
 	CControllerState m_newControllerState{};
+	// the pad as it is, also while the player's controls are disabled (read by CNetworkPadSync)
+	CControllerState m_rawOldControllerState{};
+	CControllerState m_rawNewControllerState{};
+	void SetKeys(const Packets::Players::SKeySnapshot& keys);
 
 	CNetworkPlayerStats m_stats{};
 	CPedClothesDesc m_pPedClothesDesc{};

@@ -89,13 +89,8 @@ static void __cdecl CTheZones__Update_Hook()
         return;
     }
 
+    // also while the controls are disabled: the host's minigames (pool) read the raw pad, see CNetworkPadSync
     CPad* pad = CPad::GetPad(0);
-    if (pad->DisablePlayerControls != 0)
-    {
-        // if disabled, dont send the event-based keysync packet, let the OnFootUpdate packet take care of it
-        return;
-    }
-
     CControllerState newState = pad->NewState;
 
     if (CUtil::CompareControllerStates(oldControllerState, newState))

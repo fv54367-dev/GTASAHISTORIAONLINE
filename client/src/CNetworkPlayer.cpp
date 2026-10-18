@@ -27,6 +27,22 @@ CNetworkPlayer::CNetworkPlayer(playerid_t id, CVector position)
     CreatePed(position);
 }
 
+void CNetworkPlayer::SetKeys(const Packets::Players::SKeySnapshot& keys)
+{
+    m_rawOldControllerState = keys.oldControllerState;
+    m_rawNewControllerState = keys.newControllerState;
+
+    if (keys.controlsDisabled)
+    {
+        m_oldControllerState = CControllerState{};
+        m_newControllerState = CControllerState{};
+        return;
+    }
+
+    m_oldControllerState = keys.oldControllerState;
+    m_newControllerState = keys.newControllerState;
+}
+
 void CNetworkPlayer::CreatePed(CVector position)
 {
     unsigned int actorId = 0;

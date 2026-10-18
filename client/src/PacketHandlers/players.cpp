@@ -61,8 +61,7 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
     pNetworkPlayer->m_pPed->m_nFightingStyle = pOnFootUpdate->iFightingStyle;
     pNetworkPlayer->m_pPed->m_nAllowedAttackMoves |= 15u;
 
-    pNetworkPlayer->m_oldControllerState = pOnFootUpdate->keySnapshot.oldControllerState;
-    pNetworkPlayer->m_newControllerState = pOnFootUpdate->keySnapshot.newControllerState;
+    pNetworkPlayer->SetKeys(pOnFootUpdate->keySnapshot);
 
     pNetworkPlayer->m_onFootSnapshotInterpolated = *pOnFootUpdate;
 }
@@ -78,8 +77,7 @@ PACKET_HANDLER(ePacketType::PLAYER_KEY_SYNC, Packets::Players::KeyPressed* pKeyP
     if (pNetworkPlayer->m_pPed == nullptr)
         return;
 
-    pNetworkPlayer->m_oldControllerState = pKeyPressed->keySnapshot.oldControllerState;
-    pNetworkPlayer->m_newControllerState = pKeyPressed->keySnapshot.newControllerState;
+    pNetworkPlayer->SetKeys(pKeyPressed->keySnapshot);
 
     pNetworkPlayer->m_pPed->m_fCurrentRotation = pKeyPressed->currentRotation.m_angle;
     pNetworkPlayer->m_pPed->m_fAimingRotation = pKeyPressed->aimingRotation.m_angle;
