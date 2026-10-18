@@ -3,6 +3,7 @@
 
 :MUSIC3
 script_name 'MUSIC3'
+Coop.EnableSyncingThisScript()
 gosub @MUSIC3_47
 if 
   has_deatharrest_been_executed 
@@ -15,6 +16,7 @@ terminate_this_script
 
 :MUSIC3_47
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 Stat.RegisterMissionGiven
 Text.LoadMissionText('STRAP3')
 if 
@@ -45,6 +47,13 @@ goto_if_false @MUSIC3_805
 88@ = Object.Create(#DYN_ROADBARRIER_2, 1036.5, -1133.2, 22.9)
 89@ = Object.Create(#DYN_ROADBARRIER_2, 1036.5, -1133.2, 22.9)
 113@ = Blip.AddForCoord(1118.3, -1140.9, 22.2)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(1118.3, -1140.9, 22.2, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 63@ = Char.Create(25, 280, 1023.4, -1121.0, 22.9)
 70@ = Char.Create(25, 280, 1023.4, -1121.0, 22.9)
 67@ = Car.Create(507, 1174.1, -926.8, 43.6)
@@ -181,6 +190,13 @@ Car.LockDoors(73@, CarLock.Unlocked)
 Car.SetOnlyDamagedByPlayer(73@, True)
 Car.SetCanBurstTires(73@, False)
 113@ = Blip.AddForCar(73@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 73@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 76@ = Char.CreateInsideCar(PedType.Mission2, 24, 73@)
 Char.GiveWeapon(76@, WeaponType.Pistol, 3000)
 Char.SetDecisionMaker(76@, 234@)
@@ -228,6 +244,7 @@ Text.Print('STP3_02', 7000, 1)
 World.ClearArea(1, 794.6, -1597.1, 12.5, 1.0)
 Streaming.LoadScene(794.6, -1597.1, 12.5)
 Char.SetCoordinates($scplayer, 794.6, -1597.1, 12.5)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 45.0)
 Clock.SetTimeOfDay(16, 0)
 Camera.SetBehindPlayer
@@ -619,8 +636,22 @@ goto_if_false @MUSIC3_4538
 if 
   Char.IsInCar($scplayer, 73@)
 goto_if_false @MUSIC3_4538
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 73@)
+    end
+end
 Blip.Remove(113@)
 113@ = Blip.AddForCoord(1306.4, -1137.5, 22.5)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(1306.4, -1137.5, 22.5, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.ClearThisPrint('STP3_11')
 Text.Print('STP3_33', 7000, 1)
 Streaming.MarkModelAsNoLongerNeeded(330)
@@ -675,8 +706,22 @@ goto_if_false @MUSIC3_4899
 Text.ClearThisPrint('STP3_22')
 Blip.Remove($spray_shop2)
 $spray_shop2 = Blip.AddShortRangeSpriteForCoord(63, 488.0, -1734.0, 34.4)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 113@ = Blip.AddForCoord(1306.4, -1137.5, 22.5)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(1306.4, -1137.5, 22.5, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 160@ = 0
 159@ = 0
 175@ = 0
@@ -748,6 +793,13 @@ if or
   not Car.IsHealthGreater(73@, 700)
   Car.IsVisiblyDamaged(73@)
 goto_if_false @MUSIC3_5408
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 Blip.Remove($spray_shop2)
 $spray_shop2 = Blip.AddSpriteForCoord(63, 488.0, -1734.0, 34.4)
@@ -767,6 +819,13 @@ if
 goto_if_false @MUSIC3_5512
 Player.SetControl($player1, False)
 Char.MarkAsNoLongerNeeded(76@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 Blip.Remove($spray_shop2)
 $spray_shop2 = Blip.AddShortRangeSpriteForCoord(63, 488.0, -1734.0, 34.4)
@@ -817,6 +876,7 @@ if
 goto_if_false @MUSIC3_5766
 World.ClearArea(1, 1247.1, -1156.0, 22.7, 1.0)
 Char.SetCoordinates($scplayer, 1247.1, -1156.0, 22.7)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 
 :MUSIC3_5766
 Streaming.LoadScene(1305.5, -1131.7, 22.6)
@@ -1487,8 +1547,22 @@ if
   Car.Locate2D(72@, 0, 1015.1, -1139.2, 3.0, 3.0)
 goto_if_false @MUSIC3_10045
 225@ = Car.GetOffsetInWorldCoords(226@, $z, 72@, 0.0, -12.0, 0.0)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 113@ = Blip.AddForCoord(225@, 226@, 227@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(225@, 226@, 227@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 123@ = 1
 
 :MUSIC3_10045
@@ -1509,6 +1583,13 @@ if and
   Car.LocateStopped2D(73@, 0, 225@, 226@, 10.0, 10.0)
   Char.IsSittingInCar($scplayer, 73@)
 goto_if_false @MUSIC3_10210
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 Text.ClearPrints
 123@ = 0
@@ -1630,6 +1711,13 @@ Char.SetGetOutUpsideDownCar(102@, False)
 Char.SetAnimGroup(104@, "GANG2")
 Char.SetHeading(102@, 187.9)
 Char.SetDecisionMaker(102@, 233@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 Char.SetForceDieInCar(102@, True)
 Char.SetOnlyDamagedByPlayer(102@, True)
@@ -1928,8 +2016,22 @@ Char.ClearLookAt($scplayer)
 Text.ClearPrints
 Text.Print('STP3_08', 7000, 1)
 Text.Print('STP3_09', 7000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 113@ = Blip.AddForCoord(836.9, -2041.5, 11.8)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(836.9, -2041.5, 11.8, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 DecisionMakerChar.AddEventResponse(233@, 13, 917, 0.0, 100.0, 0.0, 0.0, False, True)
 Car.LockDoors(73@, CarLock.Locked)
 Game.ShutAllCharsUp(False)
@@ -2119,6 +2221,13 @@ TIMERA = 0
 if 
   Car.IsInWater(73@)
 goto_if_false @MUSIC3_14192
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 gosub @MUSIC3_22102
 174@ = 0
@@ -2236,53 +2345,116 @@ TIMERA = 0
 goto @MUSIC3_14986
 
 :MUSIC3_14766
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 if 
   not Char.IsDead(75@)
 goto_if_false @MUSIC3_14795
 114@ = Blip.AddForChar(75@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 75@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14795
 if 
   not Char.IsDead(77@)
 goto_if_false @MUSIC3_14819
 115@ = Blip.AddForChar(77@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 77@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14819
 if 
   not Char.IsDead(104@)
 goto_if_false @MUSIC3_14843
 116@ = Blip.AddForChar(104@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 104@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14843
 if 
   not Char.IsDead(105@)
 goto_if_false @MUSIC3_14867
 117@ = Blip.AddForChar(105@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 105@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14867
 if 
   not Char.IsDead(106@)
 goto_if_false @MUSIC3_14891
 118@ = Blip.AddForChar(106@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 106@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14891
 if 
   not Char.IsDead(108@)
 goto_if_false @MUSIC3_14915
 119@ = Blip.AddForChar(108@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 108@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14915
 if 
   not Char.IsDead(109@)
 goto_if_false @MUSIC3_14939
 120@ = Blip.AddForChar(109@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 109@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14939
 if 
   not Char.IsDead(110@)
 goto_if_false @MUSIC3_14963
 121@ = Blip.AddForChar(110@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 110@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :MUSIC3_14963
 Text.PrintNow('STP3_26', 11000, 1)
@@ -2295,48 +2467,104 @@ goto_if_false @MUSIC3_15315
 if 
   Char.IsDead(75@)
 goto_if_false @MUSIC3_15025
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 75@)
+    end
+end
 Blip.Remove(114@)
 
 :MUSIC3_15025
 if 
   Char.IsDead(77@)
 goto_if_false @MUSIC3_15046
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 77@)
+    end
+end
 Blip.Remove(115@)
 
 :MUSIC3_15046
 if 
   Char.IsDead(104@)
 goto_if_false @MUSIC3_15067
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 104@)
+    end
+end
 Blip.Remove(116@)
 
 :MUSIC3_15067
 if 
   Char.IsDead(105@)
 goto_if_false @MUSIC3_15088
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 105@)
+    end
+end
 Blip.Remove(117@)
 
 :MUSIC3_15088
 if 
   Char.IsDead(106@)
 goto_if_false @MUSIC3_15109
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 106@)
+    end
+end
 Blip.Remove(118@)
 
 :MUSIC3_15109
 if 
   Char.IsDead(108@)
 goto_if_false @MUSIC3_15130
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 108@)
+    end
+end
 Blip.Remove(119@)
 
 :MUSIC3_15130
 if 
   Char.IsDead(109@)
 goto_if_false @MUSIC3_15151
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 109@)
+    end
+end
 Blip.Remove(120@)
 
 :MUSIC3_15151
 if 
   Char.IsDead(110@)
 goto_if_false @MUSIC3_15172
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 110@)
+    end
+end
 Blip.Remove(121@)
 
 :MUSIC3_15172
@@ -2430,6 +2658,13 @@ goto_if_false @MUSIC3_15638
 Camera.RestoreJumpcut
 
 :MUSIC3_15638
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 Blip.Remove($spray_shop2)
 $spray_shop2 = Blip.AddShortRangeSpriteForCoord(63, 488.0, -1734.0, 34.4)
@@ -2486,6 +2721,14 @@ Path.SwitchPedRoadsBackToOriginal(1072.8, -1135.0, 10.0, 1092.4, -1045.5, 50.0)
 Game.EnableAmbientCrime(True)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Mission.Finish
 return 
 
@@ -3079,6 +3322,13 @@ goto_if_false @MUSIC3_20852
 if 
   Char.IsInCar($scplayer, 73@)
 goto_if_false @MUSIC3_20852
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 Text.ClearThisPrint('STP3_13')
 if 
@@ -3091,6 +3341,13 @@ if
   123@ == 1
 goto_if_false @MUSIC3_20845
 113@ = Blip.AddForCoord(1306.4, -1137.5, 22.5)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(1306.4, -1137.5, 22.5, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.Print('STP3_33', 7000, 1)
 
 :MUSIC3_20845
@@ -3103,9 +3360,23 @@ goto_if_false @MUSIC3_20962
 if 
   not Char.IsInCar($scplayer, 73@)
 goto_if_false @MUSIC3_20962
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Blip.Remove(113@)
 113@ = Blip.AddForCar(73@)
 Blip.SetAsFriendly(113@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 73@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 if 
   TIMERB > 7000
 goto_if_false @MUSIC3_20955
