@@ -158,6 +158,7 @@ const SSyncedOpCode syncedOpcodes[] =
     // Controls
     {0x01B4, true, {eSyncedParamType::PLAYER}}, // set_player_control[Player] {state}[bool]
     {COMMAND_ADD_SCORE, true, {eSyncedParamType::PLAYER}},
+    {COMMAND_CLEAR_WANTED_LEVEL, true, {eSyncedParamType::PLAYER}},
 
     {COMMAND_REQUEST_MODEL}
 };
@@ -224,6 +225,34 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
 
                 return true;
             }
+        }
+    }
+
+    return false;
+}
+
+bool COpCodeSync::IsLocalMissionRunning()
+{
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script->m_bIsMission)
+            return true;
+    }
+
+    return false;
+}
+
+bool COpCodeSync::IsSyncedMissionRunning()
+{
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (!script->m_bIsMission)
+            continue;
+
+        for (size_t i = 0; i < ms_iFreeSyncedScript; ++i)
+        {
+            if (strnicmp(ms_aszSyncedScripts[i], script->m_szName, 7) == 0)
+                return true;
         }
     }
 

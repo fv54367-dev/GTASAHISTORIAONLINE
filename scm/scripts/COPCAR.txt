@@ -13,7 +13,58 @@ terminate_this_script
 :COPCAR_52
 $onmission = 1
 script_name 'COPCAR'
+// coop: individual by default, an unsynced name keeps this run local
+script_name 'COPSOLO'
+280@ = 0
 wait 0
+if
+  Coop.IsHost()
+then
+    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+    281@ = 0
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            281@ = 1
+        end
+    end
+    if
+      281@ == 1
+    then
+        Coop.AddChatMessage("{c7a6ff}[Vigilante]{ffffff} Y = cooperativo, N = individual (5 seg)")
+        282@ = Clock.GetGameTimer()
+
+        :COPCAR_COOP_CHOOSE
+        wait 0
+        if
+          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
+        then
+            280@ = 1
+        else
+            if
+              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
+            then
+                283@ = Clock.GetGameTimer()
+                sub_int_lvar_from_int_lvar 283@ -= 282@
+                if
+                  5000 > 283@
+                then
+                    goto @COPCAR_COOP_CHOOSE
+                end
+            end
+        end
+    end
+end
+if
+  280@ == 1
+then
+    script_name 'COPCAR'
+    Coop.EnableSyncingThisScript()
+    Coop.AddChatMessage("{c7a6ff}[Vigilante]{ffffff} Modo cooperativo")
+else
+    Coop.AddChatMessage("{c7a6ff}[Vigilante]{ffffff} Modo individual")
+end
 if 
   $done_copcar_progress == 0
 goto_if_false @COPCAR_94
@@ -926,6 +977,18 @@ Hud.FreezeTimer(False)
 :COPCAR_5818
 wait 0
 $game_timer = Clock.GetGameTimer()
+if
+  280@ == 1
+then
+    set_lvar_int_to_var_int 283@ = $game_timer
+    sub_int_lvar_from_int_lvar 283@ -= 284@
+    if
+      283@ > 1000
+    then
+        gosub @COPCAR_COOP_DEAD
+        set_lvar_int_to_var_int 284@ = $game_timer
+    end
+end
 $player_x, $player_y, $player_z = Char.GetCoordinates($scplayer)
 gosub @COPCAR_18593
 if 
@@ -2490,6 +2553,12 @@ mult_int_lvar_by_int_lvar 54@ *= 51@
 Hud.ForceBigMessageAndCounter(True)
 Text.PrintWithNumberBig('C_PASS', 54@, 5000, TextStyle.MiddleSmallerHigher)
 Player.AddScore($player1, 54@)
+if and
+  280@ == 1
+  51@ == 12
+then
+    Coop.GrantOddjobRewardToNetworkPlayers(1, $done_copcar_progress, $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+end
 if 
   $done_copcar_progress == 0
 goto_if_false @COPCAR_14328
@@ -2602,6 +2671,18 @@ return
 
 :COPCAR_14810
 $onmission = 0
+if
+  280@ == 1
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+            Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 Blip.Remove(92@)
 Blip.Remove(93@)
 Blip.Remove(94@)
@@ -3191,6 +3272,18 @@ return
 Char.SetDecisionMaker(50@, 267@)
 Char.SetIsChrisCriminal(50@, True)
 Char.SetOnlyDamagedByPlayer(50@, True)
+if
+  280@ == 1
+then
+    Char.SetOnlyDamagedByPlayer(50@, False)
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 50@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        end
+    end
+end
 Char.SetForceDieInCar(50@, True)
 Char.SetRelationship(50@, RelationshipType.Hate, PedType.Player1)
 Char.SetRelationship(50@, RelationshipType.Hate, PedType.CivMale)
@@ -3435,3 +3528,24 @@ return
 :COPCAR_19359
 return 
 
+:COPCAR_COOP_DEAD
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        for 285@ = 0 to 13
+            if and
+                285@ <> 4
+                285@ <> 9
+            then
+                if and
+                    Char.DoesExist(36@(285@,14i))
+                    Char.IsDead(36@(285@,14i))
+                then
+                    Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@(285@,14i))
+                end
+            end
+        end
+    end
+end
+return 

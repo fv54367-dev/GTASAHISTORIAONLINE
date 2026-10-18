@@ -1,4 +1,7 @@
-# CoopAndreas
+# CoopAndreas (fork comunitario)
+
+> **Fork comunitario no oficial** de [CoopAndreas](https://github.com/Tornamic/CoopAndreas) por Tornamic y colaboradores (GPL-3.0). Ver [NOTICE.md](NOTICE.md) para créditos, licencia y cambios. Si buscás el proyecto original, andá al repositorio de arriba.
+
 [![Made in Ukraine](https://img.shields.io/badge/made_in-ukraine-ffd700.svg?labelColor=0057b7)](https://stand-with-ukraine.pp.ua)
 
 Videos, pictures, news, suggestions, and communication can be found here:
@@ -84,7 +87,7 @@ xmake --build launcher
 
 TODO
 
-## Donate
+## Donate (al autor original, Tornamic)
 
 PayPal: https://www.paypal.com/donate/?hosted_button_id=PSL39QT3X22LA
 

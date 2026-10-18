@@ -1,0 +1,33 @@
+# NOTICE — Origen y créditos / Origin and credits
+
+Este proyecto es un **fork comunitario no oficial** de
+**[CoopAndreas](https://github.com/Tornamic/CoopAndreas)**, creado por **Tornamic** y sus colaboradores
+(licencia GPL-3.0). Todo lo que existe aquí fue posible gracias a esa base: la infraestructura de red,
+el sistema de opcodes `Coop.*`, la traducción de los scripts de misión y las primeras misiones cooperativas
+son trabajo original suyo.
+
+This project is an **unofficial community fork** of CoopAndreas by Tornamic and contributors (GPL-3.0).
+It is not affiliated with, endorsed by, or a replacement for the original project.
+
+## Licencia / License
+
+- Este fork se distribuye bajo **GNU GPL v3** (ver `LICENSE`), igual que el proyecto original.
+- Se conservan los avisos de copyright originales. El código fuente de todas las modificaciones se publica bajo la misma licencia.
+- Los componentes de `third_party/` mantienen sus propias licencias (enet, imgui, plugin-sdk, INIReader, utf8, DiscordRPC SDK, etc.).
+
+## Cambios respecto al original / Changes from upstream
+
+Ver el historial de commits (`git log`) y `CoopAndreas_ESTADO.md`. Resumen: misiones adicionales coopificadas
+(Drive-Thru, Nines And AK's, Drive-By, Vigilante), sincronización de vida máxima, opcode
+`Coop.GrantOddjobRewardToNetworkPlayers`, y mejoras de estabilidad/sincronización en curso.
+Los reportes automáticos de crashes están **desactivados por defecto** en este fork (no se envían datos al servidor del proyecto original).
+
+## Rockstar Games / Take-Two
+
+Mod no oficial para *Grand Theft Auto: San Andreas*. Requiere una copia legítima del juego.
+**No incluye ni distribuye archivos de Rockstar Games.** No está afiliado a Rockstar Games ni a Take-Two Interactive.
+Proyecto sin fines comerciales; como máximo se aceptan donaciones voluntarias que no dan ventajas dentro del juego.
+
+## Marca / Name
+
+"CoopAndreas" es el nombre del proyecto original. Este fork usará un nombre propio para no inducir a confusión.

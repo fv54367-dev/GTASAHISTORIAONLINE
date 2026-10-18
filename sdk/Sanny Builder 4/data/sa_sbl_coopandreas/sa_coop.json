@@ -64803,6 +64803,40 @@
                         "is_static": true
                     },
                     "short_desc": "args can be ignored by passing -1 or invalid (IsNetworkPlayerActorValid) char variable"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "rewardId",
+                            "type": "int"
+                        },
+                        {
+                            "name": "doneFlag",
+                            "type": "int",
+                            "source": "var_global"
+                        },
+                        {
+                            "name": "player1",
+                            "type": "Char"
+                        },
+                        {
+                            "name": "player2",
+                            "type": "Char"
+                        },
+                        {
+                            "name": "player3",
+                            "type": "Char"
+                        }
+                    ],
+                    "id": "1D1D",
+                    "name": "coop_grant_oddjob_reward_to_network_players",
+                    "num_params": 5,
+                    "class": "Coop",
+                    "member": "GrantOddjobRewardToNetworkPlayers",
+                    "attrs": {
+                        "is_static": true
+                    },
+                    "short_desc": "coop_grant_oddjob_reward_to_network_players"
                 }
             ]
         }

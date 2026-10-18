@@ -85,6 +85,18 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
     }
 }
 
+PACKET_HANDLER(ePacketType::ODDJOB_REWARD, Packets::Scripts::OddjobReward* pOddjobReward,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    if (pNetworkPlayer->m_bIsHost)
+    {
+        if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pOddjobReward->playerid))
+        {
+            GetPacketFactory().Send(*pOddjobReward, pTargetPlayer);
+        }
+    }
+}
+
 PACKET_HANDLER(ePacketType::OPCODE_SYNC, Packets::Scripts::OpCodeSync* pOpCodeSync, CNetworkPlayer* pNetworkPlayer)
 {
     GetPacketFactory().SendToAll(*pOpCodeSync, pNetworkPlayer);

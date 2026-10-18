@@ -632,6 +632,16 @@ Blip.Remove(39@)
 Blip.SetAsFriendly(39@, True)
 gosub @SWEET3_15488
 Text.PrintNow('TW2_X', 3000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        if not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('TW2_X', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 Char.ShutUpForScriptedSpeech($scplayer, False)
 Char.StopFacialTalk($scplayer)
 $blob_flag = 0
@@ -1174,6 +1184,9 @@ Game.SetRelationship(RelationshipType.Hate, PedType.Mission2, PedType.Player1)
 
 // put the network players back into their cars
 for $temp_int = 0 to 2
+    239@($temp_int,3i) = -1
+end
+for $temp_int = 0 to 2
     if // separate checks, 'if and' evaluates every condition
         Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
     then
@@ -1191,10 +1204,15 @@ for $temp_int = 0 to 2
                 else
                     Char.WarpIntoCarAsPassenger($NETWORK_PLAYER[$temp_int], 215@($temp_int,3i), 218@($temp_int,3i))
                 end
+            else
+                239@($temp_int,3i) = $NETWORK_PLAYER[$temp_int]
             end
+        else
+            239@($temp_int,3i) = $NETWORK_PLAYER[$temp_int]
         end
     end
 end
+Coop.TeleportPlayersToHostSafely(239@, 240@, 241@)
 
 Streaming.LoadSceneInDirection(2396.36, -1917.96, 12.38, 267.3)
 Camera.DoFade(1, 1000)
@@ -1632,6 +1650,13 @@ if
   TIMERB > 6000
 goto_if_false @SWEET3_8363
 Text.PrintHelp('SWE3_H')
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.PrintHelpForNetworkPlayer('SWE3_H', $NETWORK_PLAYER[$temp_int])
+    end
+end
 100@ = 1
 
 :SWEET3_8363
@@ -1697,6 +1722,16 @@ Blip.Remove(52@)
 Blip.SetAsFriendly(39@, True)
 gosub @SWEET3_15488
 Text.PrintNow('TW2_X', 3000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        if not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('TW2_X', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 Char.ShutUpForScriptedSpeech($scplayer, False)
 Char.StopFacialTalk($scplayer)
 59@ = 0
@@ -1961,10 +1996,26 @@ if
   Char.IsInCar($scplayer, $sweet_car)
 goto_if_false @SWEET3_9653
 Text.PrintNow('TW2_W', 6000, 1)
+226@ = 0
 goto @SWEET3_9669
 
 :SWEET3_9653
 Text.PrintNow('TW2_X', 6000, 1)
+if
+    226@ == 0
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            if not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
+            then
+                Coop.PrintNowForNetworkPlayer('TW2_X', 6000, 1, $NETWORK_PLAYER[$temp_int])
+            end
+        end
+    end
+    226@ = 1
+end
 
 :SWEET3_9669
 207@ = 1 // all the network players are at Sweet's house
@@ -2017,6 +2068,7 @@ Blip.Remove(39@)
 Blip.Remove(52@)
 52@ = Blip.AddForCoord(2513.33, -1672.12, 12.52)
 Text.PrintNow('TW2_W', 6000, 1)
+226@ = 0
 $blob_flag = 1
 TIMERA = 0
 59@ = 1
@@ -2053,6 +2105,16 @@ Blip.Remove(39@)
 Blip.SetAsFriendly(39@, True)
 gosub @SWEET3_15488
 Text.PrintNow('TW2_X', 6000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        if not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('TW2_X', 6000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 Char.ShutUpForScriptedSpeech($scplayer, False)
 Char.StopFacialTalk($scplayer)
 $blob_flag = 0
@@ -2423,10 +2485,26 @@ if
   Char.IsInCar($scplayer, $sweet_car)
 goto_if_false @SWEET3_11578
 Text.PrintNow('TW2_Z', 6000, 1)
+228@ = 0
 goto @SWEET3_11594
 
 :SWEET3_11578
 Text.PrintNow('TW2_X', 6000, 1)
+if
+    228@ == 0
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            if not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
+            then
+                Coop.PrintNowForNetworkPlayer('TW2_X', 6000, 1, $NETWORK_PLAYER[$temp_int])
+            end
+        end
+    end
+    228@ = 1
+end
 
 :SWEET3_11594
 207@ = 1 // all the network players are at Smoke's house
@@ -2479,6 +2557,7 @@ Blip.Remove(39@)
 Blip.Remove(52@)
 52@ = Blip.AddForCoord(2066.465, -1695.444, 12.5547)
 Text.PrintNow('TW2_Z', 6000, 1)
+228@ = 0
 $blob_flag = 1
 TIMERA = 0
 59@ = 1
@@ -2515,6 +2594,16 @@ Blip.Remove(39@)
 Blip.SetAsFriendly(39@, True)
 gosub @SWEET3_15001
 Text.PrintNow('TW2_X', 6000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        if not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('TW2_X', 6000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 Char.ShutUpForScriptedSpeech($scplayer, False)
 Char.StopFacialTalk($scplayer)
 $blob_flag = 0

@@ -202,6 +202,26 @@ private:
     }
 };
 
+class OddjobReward : public Packet
+{
+    DEFINE_PACKET_TYPE(OddjobReward, ePacketType::ODDJOB_REWARD, ePacketChannel::SCRIPT);
+
+public:
+    playerid_t playerid{};   // target player
+    uint8_t rewardId{};
+    int32_t doneFlagOffset{}; // byte offset of a global var in CTheScripts::ScriptSpace, -1 = none
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerid);
+        serialize_int(stream, rewardId, 0, 255);
+        serialize_int(stream, doneFlagOffset, -1, 200000);
+        return true;
+    }
+};
+
 class OpCodeSync : public Packet
 {
     DEFINE_PACKET_TYPE(OpCodeSync, ePacketType::OPCODE_SYNC, ePacketChannel::SCRIPT);

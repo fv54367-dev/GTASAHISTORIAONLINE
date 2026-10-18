@@ -12,6 +12,9 @@ PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFla
 	if (CLocalPlayer::m_bIsHost)
 		return;
 
+	if (COpCodeSync::IsLocalMissionRunning())
+		return; // playing an individual mission
+
 	if (CTheScripts::OnAMissionFlag)
 	{
         bool bWasOnMission = (bool)CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag];
@@ -127,6 +130,49 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
 	pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;
 	pPlayerPed->SetHeading(pTeleportPlayerScripted->heading.m_angle);
 	pPlayerPed->UpdateRwMatrix();
+}
+
+static void ApplyOddjobReward(Packets::Scripts::OddjobReward* pPacket)
+{
+	if (pPacket->playerid != CNetworkPlayerManager::m_localPlayerId)
+		return;
+
+	int* pDone = nullptr;
+	if (pPacket->doneFlagOffset >= 0)
+		pDone = (int*)&CTheScripts::ScriptSpace[pPacket->doneFlagOffset];
+
+	if (pDone && *pDone != 0)
+		return;
+
+	CPlayerInfo& info = CWorld::Players[0];
+	CPlayerPed* ped = FindPlayerPed(0);
+
+	switch (pPacket->rewardId)
+	{
+	case 1:
+		info.m_nMaxArmour += 50;
+		if (ped)
+			ped->m_fArmour = (float)info.m_nMaxArmour;
+		break;
+	case 2:
+		info.m_bDoesNotGetTired = true;
+		break;
+	case 3:
+		info.m_bFireProof = true;
+		break;
+	default:
+		return;
+	}
+
+	CStats::IncrementStat(STAT_PROGRESS_MADE, 1.0f);
+	if (pDone)
+		*pDone = 1;
+	CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Reward unlocked!");
+}
+
+PACKET_HANDLER(ePacketType::ODDJOB_REWARD, Packets::Scripts::OddjobReward* pOddjobReward)
+{
+	ApplyOddjobReward(pOddjobReward);
 }
 
 PACKET_HANDLER(ePacketType::OPCODE_SYNC, Packets::Scripts::OpCodeSync* pOpCodeSync)

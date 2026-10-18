@@ -108,14 +108,19 @@ public:
                     }
                 }
 
-                if (CLocalPlayer::m_bIsHost && CTheScripts::OnAMissionFlag &&
-                    static_cast<bool>(CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag]) != lastOnMissionFlag)
+                if (CLocalPlayer::m_bIsHost && CTheScripts::OnAMissionFlag)
                 {
-                    lastOnMissionFlag = CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag];
+                    bool bOnMission = CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] &&
+                        COpCodeSync::IsSyncedMissionRunning();
 
-                    Packets::Scripts::OnMissionFlagSync packet{};
-                    packet.bOnMission = CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag];
-                    GetPacketFactory().Send(packet);
+                    if (bOnMission != lastOnMissionFlag)
+                    {
+                        lastOnMissionFlag = bOnMission;
+
+                        Packets::Scripts::OnMissionFlagSync packet{};
+                        packet.bOnMission = bOnMission;
+                        GetPacketFactory().Send(packet);
+                    }
                 }
 
                 unsigned int tickCount = GetTickCount();

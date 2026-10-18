@@ -3,8 +3,7 @@
 
 :SWEET2
 script_name 'SWEET2'
-Coop.AddChatMessage("{ffff00}[CoopAndreas Warning]{ffffff} This mission is currently unsupported and not recommended to play!")
-Coop.AddChatMessage("{ffff00}[CoopAndreas Warning]{ffffff} It may cause desyncs, crashes, or other unexpected behavior!")
+Coop.EnableSyncingThisScript()
 
 gosub @SWEET2_1108
 if 
@@ -121,6 +120,7 @@ return
 :SWEET2_1108
 Stat.RegisterMissionGiven
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 36@ = 0
 42@ = 0
 38@ = 0
@@ -220,6 +220,7 @@ Char.SetGetOutUpsideDownCar($big_smoke, False)
 Char.SetDecisionMaker($big_smoke, 52@)
 Char.SetCoordinates($scplayer, 2515.28, -1673.44, 12.73)
 Char.SetHeading($scplayer, 81.2)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Streaming.LoadScene(2516.54, -1671.2, 12.87)
 Camera.DoFade(1, 1000)
 Camera.SetBehindPlayer
@@ -233,6 +234,14 @@ Char.SetCantBeDraggedOut($big_smoke, True)
 Char.SetStayInCarWhenJacked($big_smoke, True)
 44@ = Blip.AddForCar($big_smoke_car)
 Blip.SetAsFriendly(44@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke_car, true, BlipDisplay.MarkerOnly, BlipColor.Blue, 3)
+        Coop.PrintNowForNetworkPlayer('SWE2_A', 10000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 35@ = Blip.AddForCoord(2453.07, -2003.96, 12.56)
 Blip.Remove(35@)
 $blob_flag = 0
@@ -274,6 +283,14 @@ Blip.Remove(35@)
 35@ = Blip.AddForCoord(2453.07, -2003.96, 12.56)
 $blob_flag = 1
 45@ = 1
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke_car)
+        Coop.UpdateCheckpointForNetworkPlayer(2453.07, -2003.96, 12.56, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :SWEET2_2150
 if 
@@ -294,6 +311,15 @@ Blip.Remove(44@)
 Blip.SetAsFriendly(44@, True)
 gosub @SWEET2_21245
 Text.PrintNow('SWE2_L', 6000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke_car, true, BlipDisplay.MarkerOnly, BlipColor.Blue, 3)
+        Coop.PrintNowForNetworkPlayer('SWE2_L', 6000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Char.ShutUpForScriptedSpeech($scplayer, False)
 Char.StopFacialTalk($scplayer)
 $blob_flag = 0
@@ -331,6 +357,14 @@ goto @SWEET2_20215
 goto @SWEET2_1949
 
 :SWEET2_2420
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Player.SetControl($player1, False)
 Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(2452.949, -2011.824, 16.3096, 0.0, 0.0, 0.0)
@@ -495,6 +529,7 @@ Char.WarpFromCarToCoord($scplayer, 2453.821, -1978.777, 12.5469)
 
 :SWEET2_3475
 Char.SetHeading($scplayer, 89.5159)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 38@ = 0
 wait 2500
 Camera.SetFixedPosition(2451.365, -1980.395, 14.288, 0.0, 0.0, 0.0)
@@ -2784,6 +2819,7 @@ Camera.RestoreJumpcut
 Camera.SetBehindPlayer
 Hud.SwitchWidescreen(False)
 Player.SetControl($player1, True)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Game.SetScriptLimitToGangSize(99)
 41@ += 60
 if 
@@ -2800,6 +2836,14 @@ Blip.Remove(35@)
 Blip.Remove(44@)
 44@ = Blip.AddForCar($big_smoke_car)
 Blip.SetAsFriendly(44@, True)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke_car, true, BlipDisplay.MarkerOnly, BlipColor.Blue, 3)
+        Coop.PrintNowForNetworkPlayer('SWE2_D', 10000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :SWEET2_17397
 if 
@@ -2914,6 +2958,15 @@ Text.PrintNow('SWE2_D', 6000, 1)
 35@ = Blip.AddForCoord(2066.465, -1695.444, 12.5547)
 $blob_flag = 1
 45@ = 1
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke_car)
+        Coop.UpdateCheckpointForNetworkPlayer(2066.465, -1695.444, 12.5547, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+        Coop.PrintNowForNetworkPlayer('SWE2_D', 6000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 
 :SWEET2_18111
 if 
@@ -2935,6 +2988,15 @@ Blip.Remove(44@)
 Blip.SetAsFriendly(44@, True)
 gosub @SWEET2_21245
 Text.PrintNow('SWE2_L', 6000, 1)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke_car, true, BlipDisplay.MarkerOnly, BlipColor.Blue, 3)
+        Coop.PrintNowForNetworkPlayer('SWE2_L', 6000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 Char.ShutUpForScriptedSpeech($scplayer, False)
 Char.StopFacialTalk($scplayer)
 $blob_flag = 0
@@ -2972,6 +3034,14 @@ goto @SWEET2_20215
 goto @SWEET2_17618
 
 :SWEET2_18388
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Player.SetControl($player1, False)
 Hud.SwitchWidescreen(True)
 Camera.SetNearClip(0.2)
@@ -3026,6 +3096,7 @@ Char.WarpFromCarToCoord($scplayer, 2071.554, -1704.375, 12.5538)
 
 :SWEET2_18698
 Char.SetHeading($scplayer, 12.5041)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.ClearTasks($scplayer)
 Camera.SetFixedPosition(2069.607, -1704.63, 14.2313, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2070.475, -1704.174, 14.0353, SwitchType.JumpCut)
@@ -3197,6 +3268,14 @@ Hud.SwitchWidescreen(False)
 Player.SetControl($player1, True)
 Blip.Remove(35@)
 35@ = Blip.AddForCoord(2246.972, -1660.779, 14.2856)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2246.972, -1660.779, 14.2856, 3.5, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+        Coop.PrintNowForNetworkPlayer('COLORS', 6000, 1, $NETWORK_PLAYER[$temp_int])
+    end
+end
 65@ = 1
 
 :SWEET2_19699
@@ -3258,6 +3337,13 @@ if
   Char.LocateOnFoot3D($scplayer, 0, 2244.48, -1664.06, 14.469, 10.0, 10.0, 5.0)
 goto_if_false @SWEET2_20188
 Blip.Remove(35@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 wait 2000
 87@ = 2
 
@@ -3322,6 +3408,14 @@ return
 
 :SWEET2_20732
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 $timer_mobile_start = Clock.GetGameTimer()
 Char.RemoveElegantly($big_smoke)
 Char.RemoveElegantly(63@)

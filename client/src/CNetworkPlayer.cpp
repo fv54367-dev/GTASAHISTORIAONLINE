@@ -38,6 +38,7 @@ void CNetworkPlayer::CreatePed(CVector position)
 
     m_pPed = (CPlayerPed*)CPools::GetPed(actorId);
     m_pPed->RegisterReference((CEntity**)&m_pPed);
+    m_pPed->m_fMaxHealth = std::max(100.0f, m_stats[STAT_MAX_HEALTH] / 5.69f);
 
     m_pPed->SetOrientation(0.0f, 0.0f, 0.0f);
 

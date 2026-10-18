@@ -142,6 +142,8 @@ void CNetworkPlayerNameTag::Process()
 		CSprite::CalcScreenCoors(*(RwV3d*)&networkPlayerPos, &out, &width, &height, false, false);
 
 		float scale = std::clamp(1.2f - normalizedDistance, 0.7f, 1.0f);
+		float maxHp = std::max(100.0f, player->m_stats[STAT_MAX_HEALTH] / 5.69f);
+		float healthPercent = std::min(100.0f, player->m_onFootSnapshotInterpolated.healthSnapshot.iHealth * 100.0f / maxHp);
 		
 		// draw health bar
 		if (player->m_onFootSnapshotInterpolated.healthSnapshot.iHealth >= 10.0f || GetTickCount() % 500 > 150) // blinking, fps fixed
@@ -152,7 +154,7 @@ void CNetworkPlayerNameTag::Process()
 				(uint16_t)(PROPORION_X(100.0f * scale)),
 				(uint8_t)(PROPORION_Y(14.0f * scale)),
 				scale,
-				player->m_onFootSnapshotInterpolated.healthSnapshot.iHealth,
+				healthPercent,
 				CRGBA(180, 25, 29, alpha)
 			);
 		}

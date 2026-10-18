@@ -233,6 +233,9 @@ PACKET_HANDLER(ePacketType::PLAYER_STATS, Packets::Players::PlayerStats* pPlayer
             eStats statId = CStatsSync::m_aeSyncedStats[i];
             pNetworkPlayer->m_stats[statId] = pPlayerStats->stats[i];
         }
+
+        if (pNetworkPlayer->m_pPed)
+            pNetworkPlayer->m_pPed->m_fMaxHealth = std::max(100.0f, pNetworkPlayer->m_stats[STAT_MAX_HEALTH] / 5.69f);
     }
 }
 
