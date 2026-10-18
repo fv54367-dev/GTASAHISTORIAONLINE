@@ -3,6 +3,7 @@
 
 :DESERT9
 script_name 'DESERT9'
+Coop.EnableSyncingThisScript()
 gosub @DESERT9_49
 
 :DESERT9_18
@@ -36,8 +37,10 @@ goto_if_false @DESERT9_372
 35@ = Car.Create(461, 426.6481, 2535.713, 15.5538)
 Car.SetHeading(35@, 107.0)
 152@ = Blip.AddForCoord(74@, 75@, 76@)
+Coop.UpdateCheckpointForAllNetworkPlayers(74@, 75@, 76@, 4.0, 4.0, 4.0)
 $para_pickup = Pickup.Create(371, 3, 1797.602, -1308.881, 133.8128)
 153@ = Blip.AddForCar(35@)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@, false, BlipDisplay.Both, BlipColor.Red, 3)
 49@ = Object.Create(#CR_GUNCRATE, 365.0146, 2500.676, 15.492)
 50@ = Object.Create(#CR_CRATESTACK, 365.9573, 2502.763, 15.4921)
 51@ = Object.Create(#CR_CRATESTACK, 365.5524, 2503.46, 15.492)
@@ -398,6 +401,7 @@ Heli.SetBladesFullSpeed(34@)
 
 :DESERT9_3134
 Char.SetCoordinates($scplayer, 412.6561, 2530.908, 15.617)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 136.0)
 74@ = 25.6646
 75@ = 2504.646
@@ -427,6 +431,7 @@ if
   is_int_lvar_greater_than_int_lvar TIMERA > 86@
 goto_if_false @DESERT9_3485
 Char.SetCoordinates($scplayer, 403.0466, 2522.19, 15.4843)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.GoStraightToCoord($scplayer, 415.1068, 2528.624, 15.5375, MoveState.Run, -2)
 Streaming.LoadSceneInDirection(404.7372, 2524.857, 15.5671, 300.0)
 Camera.SetFixedPosition(404.7372, 2524.857, 15.5671, 0.0, 0.0, 0.0)
@@ -710,6 +715,7 @@ Task.PlayAnim(40@, "IDLE_ARMED", "PED", 4.0, True, False, False, False, 0)
 Task.PlayAnim(41@, "IDLE_ARMED", "PED", 4.0, True, False, False, False, 0)
 Task.PlayAnim(42@, "IDLE_ARMED", "PED", 4.0, True, False, False, False, 0)
 Char.SetCoordinates($scplayer, 412.6561, 2530.908, 15.617)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 136.0)
 Streaming.MarkModelAsNoLongerNeeded(461)
 Streaming.MarkModelAsNoLongerNeeded(422)
@@ -776,6 +782,7 @@ Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(438.18, 2526.193, 17.1554, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(437.2076, 2526.339, 16.9735, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 426.895, 2529.479, 15.6483)
+Coop.TeleportAllNetworkPlayersToHost()
 if 
   not Car.IsDead(35@)
 goto_if_false @DESERT9_5883
@@ -813,6 +820,7 @@ if
 goto_if_false @DESERT9_6054
 Char.ClearTasksImmediately($scplayer)
 Char.WarpIntoCar($scplayer, 35@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :DESERT9_6054
 56@ = Object.Create(#KB_BARREL, 0.0, 0.0, 0.0)
@@ -862,9 +870,11 @@ if
   not Car.IsDead(34@)
 goto_if_false @DESERT9_6407
 74@, 75@, 76@ = Car.GetCoordinates(34@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(74@, 75@, 76@)
 Blip.ChangeDisplay(152@, BlipDisplay.BlipOnly)
+Coop.UpdateCheckpointForAllNetworkPlayers(74@, 75@, 76@, 4.0, 4.0, 4.0)
 if 
   -83.0 > 74@
 goto_if_false @DESERT9_6407
@@ -1034,6 +1044,7 @@ if
   Char.IsSittingInAnyCar($scplayer)
 goto_if_false @DESERT9_7442
 Char.SetCanBeKnockedOffBike($scplayer, True)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 Player.SetControl($player1, False)
 71@ = 20
@@ -1205,6 +1216,7 @@ if
   not Char.IsInAnyCar($scplayer)
 goto_if_false @DESERT9_8318
 Char.WarpIntoCar($scplayer, 35@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :DESERT9_8318
 Text.ClearPrints
@@ -1216,6 +1228,7 @@ if
   not Char.IsInCar($scplayer, 35@)
 goto_if_false @DESERT9_8374
 Char.WarpIntoCar($scplayer, 35@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :DESERT9_8374
 Streaming.LoadScene(331.8417, 1038.314, 1956.177)
@@ -1415,6 +1428,7 @@ Camera.SetFixedPosition(317.5727, 1024.791, 1949.854, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(317.4102, 1023.809, 1949.95, SwitchType.JumpCut)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 317.9964, 1023.477, 1949.033)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 121.0)
 if 
   not Char.IsDead(44@)
@@ -1500,10 +1514,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @DESERT9_10339
 Char.WarpFromCarToCoord($scplayer, 318.1163, 1024.791, 1948.729)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @DESERT9_10359
 
 :DESERT9_10339
 Char.SetCoordinates($scplayer, 318.1163, 1024.791, 1948.729)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :DESERT9_10359
 Char.SetHeading($scplayer, 121.0)
@@ -1810,6 +1826,7 @@ goto @DESERT9_12053
 Streaming.SetAreaVisible(0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 408.6996, 2538.272, 15.6057)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 139.0)
 gosub @DESERT9_21954
 wait 1500
@@ -1867,6 +1884,7 @@ Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 122.3556, 1069.892, 99.6832)
+Coop.TeleportAllNetworkPlayersToHost()
 181@ = Car.Create(445, 119.3556, 1069.892, 13.665)
 182@ = Char.CreateAsPassenger(PedType.CivMale, 91, 181@, 0)
 Streaming.MarkModelAsNoLongerNeeded(91)
@@ -1875,6 +1893,7 @@ Streaming.MarkModelAsNoLongerNeeded(363)
 Streaming.MarkModelAsNoLongerNeeded(364)
 Car.SetHeading(181@, 180.0)
 Char.SetCoordinates($scplayer, 119.3, 1070.47, 189.3266)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetVelocity($scplayer, 0.0, 0.0, 0.0)
 Camera.DoFade(1, 1000)
 
@@ -1887,6 +1906,7 @@ goto @DESERT9_12537
 
 :DESERT9_12561
 Char.SetCoordinates($scplayer, 119.3, 1070.47, 80.3266)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetVelocity($scplayer, 0.0, 0.0, 0.0)
 
 :DESERT9_12601
@@ -2214,6 +2234,7 @@ $x, $y, $z = Char.GetVelocity($scplayer)
 Car.StartPlayback(186@, 134)
 Car.SetPlaybackSpeed(186@, 0.5)
 Char.SetCoordinates($scplayer, 177.9967, 1099.621, 1977.491)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Char.SetVelocity($scplayer, $x, -30.0, $z)
 Car.SetVisible(186@, True)
@@ -3512,6 +3533,7 @@ Car.MarkAsNoLongerNeeded(186@)
 
 :DESERT9_22612
 Particle.Kill(174@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 if 
   Player.IsPlaying($player1)
@@ -3520,10 +3542,14 @@ Player.DisableSprint($player1, False)
 
 :DESERT9_22645
 Char.SetCanBeKnockedOffBike($scplayer, False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
+Coop.RemoveCarBlipForAllNetworkPlayers(35@)
 Blip.Remove(153@)
 Hud.DisplayRadar(True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 $para_control_off = 0
 return 

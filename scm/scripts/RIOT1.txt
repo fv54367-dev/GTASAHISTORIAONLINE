@@ -3,6 +3,7 @@
 
 :RIOT1
 script_name 'RIOT1'
+Coop.EnableSyncingThisScript()
 gosub @RIOT1_47
 if 
   has_deatharrest_been_executed 
@@ -141,6 +142,7 @@ Car.ChangeColor($r1_sweets_car, 59, 34)
 Car.SetHeading($r1_sweets_car, 177.7)
 World.ClearArea(1, 1258.2, -814.4, 83.1, 60.0)
 Char.SetCoordinates($scplayer, 1258.2, -814.4, 83.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 40.0)
 World.ClearArea(1, 1257.6, -816.6, 83.1, 5.0)
 $sweet = Char.Create(25, 290, 1257.6, -816.6, 83.1)
@@ -272,6 +274,7 @@ goto @RIOT1_2979
 :RIOT1_1552
 Char.ClearTasksImmediately($scplayer)
 Char.WarpIntoCar($scplayer, $r1_sweets_car)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.ClearTasksImmediately($sweet)
 Char.WarpIntoCarAsPassenger($sweet, $r1_sweets_car, 0)
 
@@ -279,6 +282,7 @@ Char.WarpIntoCarAsPassenger($sweet, $r1_sweets_car, 0)
 39@ = 1
 Game.ShutAllCharsUp(False)
 34@ = Blip.AddForCoord(2505.4, -1670.6, 12.1)
+Coop.UpdateCheckpointForAllNetworkPlayers(2505.4, -1670.6, 12.1, 4.0, 4.0, 4.0)
 Char.HideWeaponForScriptedCutscene($scplayer, False)
 Hud.SwitchWidescreen(False)
 Camera.SetBehindPlayer
@@ -556,10 +560,13 @@ Streaming.MarkModelAsNoLongerNeeded(567)
 Streaming.MarkModelAsNoLongerNeeded(483)
 Char.RemoveElegantly($sweet)
 Streaming.UnloadSpecialCharacter(1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 Game.EnableAmbientCrime(True)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -590,8 +597,10 @@ if
   Char.IsInCar($scplayer, $r1_sweets_car)
 goto_if_false @RIOT1_3324
 Text.ClearThisPrint('R1_03')
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 34@ = Blip.AddForCoord(2505.4, -1670.6, 12.1)
+Coop.UpdateCheckpointForAllNetworkPlayers(2505.4, -1670.6, 12.1, 4.0, 4.0, 4.0)
 39@ = 1
 
 :RIOT1_3324
@@ -601,9 +610,11 @@ goto_if_false @RIOT1_3388
 if 
   not Char.IsInCar($scplayer, $r1_sweets_car)
 goto_if_false @RIOT1_3388
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(34@)
 34@ = Blip.AddForCar($r1_sweets_car)
 Blip.SetAsFriendly(34@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers($r1_sweets_car, true, BlipDisplay.Both, BlipColor.Blue, 3)
 39@ = 0
 
 :RIOT1_3388

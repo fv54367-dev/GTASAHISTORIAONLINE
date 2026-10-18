@@ -3,6 +3,7 @@
 
 :RIOT2
 script_name 'RIOT2'
+Coop.EnableSyncingThisScript()
 gosub @RIOT2_47
 if 
   has_deatharrest_been_executed 
@@ -22,6 +23,7 @@ if
 goto_if_false @RIOT2_350
 88@ = Object.Create(#BBALL_INGAME, 0.0, 0.0, 0.0)
 89@ = Blip.AddForCoord(1774.9, -1974.9, 13.1)
+Coop.UpdateCheckpointForAllNetworkPlayers(1774.9, -1974.9, 13.1, 4.0, 4.0, 4.0)
 37@ = Char.Create(25, 146@(148@,2i), 1831.9, -2004.6, 12.6)
 43@ = Char.Create(25, 146@(148@,2i), 1831.9, -2004.6, 12.6)
 49@ = Char.Create(25, 146@(148@,2i), 1831.9, -2004.6, 12.6)
@@ -29,11 +31,17 @@ goto_if_false @RIOT2_350
 61@ = Char.Create(25, 146@(148@,2i), 1831.9, -2004.6, 12.6)
 79@ = Char.Create(25, 146@(148@,2i), 1831.9, -2004.6, 12.6)
 96@ = Blip.AddForChar(37@)
+Coop.UpdateCharBlipForAllNetworkPlayers(37@, false, BlipDisplay.Both, BlipColor.Red, 3)
 102@ = Blip.AddForChar(43@)
+Coop.UpdateCharBlipForAllNetworkPlayers(43@, false, BlipDisplay.Both, BlipColor.Red, 3)
 108@ = Blip.AddForChar(49@)
+Coop.UpdateCharBlipForAllNetworkPlayers(49@, false, BlipDisplay.Both, BlipColor.Red, 3)
 114@ = Blip.AddForChar(55@)
+Coop.UpdateCharBlipForAllNetworkPlayers(55@, false, BlipDisplay.Both, BlipColor.Red, 3)
 120@ = Blip.AddForChar(61@)
+Coop.UpdateCharBlipForAllNetworkPlayers(61@, false, BlipDisplay.Both, BlipColor.Red, 3)
 132@ = Blip.AddForChar(79@)
+Coop.UpdateCharBlipForAllNetworkPlayers(79@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_350
 Text.ClearPrints
@@ -152,6 +160,7 @@ Game.SetRelationship(RelationshipType.Respect, PedType.Mission1, PedType.Mission
 World.ClearArea(1, 2520.8, -1678.5, 14.2, 30.0)
 Streaming.LoadScene(2520.8, -1678.5, 14.2)
 Char.SetCoordinates($scplayer, 2520.8, -1678.5, 14.2)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 68.6)
 World.ClearArea(1, 2520.8, -1678.5, 14.2, 1.0)
 $cesar = Char.Create(24, 290, 2519.8, -1677.5, 13.7)
@@ -339,6 +348,7 @@ goto @RIOT2_30241
 
 :RIOT2_2381
 Char.SetCoordinates($scplayer, 2512.8, -1673.2, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 40.6)
 Char.SetCoordinates($cesar, 2514.1, -1675.2, 12.5)
 Char.SetHeading($cesar, 220.0)
@@ -392,9 +402,11 @@ goto_if_false @RIOT2_2730
 if 
   177@ > 2
 goto_if_false @RIOT2_2730
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 89@ = Blip.AddForCoord(1774.9, -1974.9, 13.1)
 Blip.SetAsFriendly(89@, False)
+Coop.UpdateCheckpointForAllNetworkPlayers(1774.9, -1974.9, 13.1, 4.0, 4.0, 4.0)
 Text.PrintNow('R2_13', 7000, 1)
 TIMERB = 0
 143@ = 4
@@ -460,6 +472,7 @@ goto_if_false @RIOT2_3105
 if 
   3 > 177@
 goto_if_false @RIOT2_3105
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 Text.ClearThisPrint('R2_13')
 Text.PrintNow('R2_01', 60000, 1)
@@ -472,9 +485,11 @@ goto_if_false @RIOT2_3207
 if 
   177@ > 2
 goto_if_false @RIOT2_3207
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 89@ = Blip.AddForCoord(1774.9, -1974.9, 13.1)
 Blip.SetAsFriendly(89@, False)
+Coop.UpdateCheckpointForAllNetworkPlayers(1774.9, -1974.9, 13.1, 4.0, 4.0, 4.0)
 Text.ClearThisPrint('R2_01')
 Text.PrintNow('R2_13', 7000, 1)
 178@ = 0
@@ -539,6 +554,7 @@ if
 goto_if_false @RIOT2_3618
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1781.1, -1974.8, 13.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 325.3)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, 1781.8, -1976.4, 13.1)
@@ -554,6 +570,7 @@ Task.LeaveAnyCar($cesar)
 :RIOT2_3656
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1781.1, -1974.8, 13.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 325.3)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, 1781.8, -1976.4, 13.1)
@@ -698,6 +715,7 @@ goto @RIOT2_30241
 World.ClearArea(1, 1793.8, -1970.6, 12.5, 30.0)
 Char.ClearTasks($scplayer)
 Char.SetCoordinates($scplayer, 1789.5, -1968.5, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 234.3)
 Task.GoStraightToCoord($scplayer, 1798.2, -1974.4, 12.5, MoveState.Walk, -1)
 Char.ClearTasks($cesar)
@@ -895,6 +913,7 @@ Sequence.Clear(268@)
 :RIOT2_6270
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1793.8, -1970.6, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 234.3)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, 1792.9, -1972.3, 12.5)
@@ -948,9 +967,11 @@ Player.MakeGangReappear
 Game.SetGunshotSenseRangeForRiot2(15.0)
 Streaming.RemoveAnimation("GANGS")
 Game.ShutAllCharsUp(False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 89@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(89@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.HideWeaponForScriptedCutscene($scplayer, False)
 Hud.SwitchWidescreen(False)
 Player.MakeGangReappear
@@ -1173,6 +1194,7 @@ goto_if_false @RIOT2_7908
 if 
   Char.IsDead(42@)
 goto_if_false @RIOT2_7908
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(96@)
 Blip.Remove(97@)
 Blip.Remove(98@)
@@ -1205,6 +1227,7 @@ goto_if_false @RIOT2_8082
 if 
   Char.IsDead(37@)
 goto_if_false @RIOT2_7952
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(96@)
 Char.MarkAsNoLongerNeeded(37@)
 
@@ -1261,6 +1284,7 @@ goto_if_false @RIOT2_8198
 if 
   Char.IsDead(44@)
 goto_if_false @RIOT2_8198
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(102@)
 Char.MarkAsNoLongerNeeded(43@)
 Blip.Remove(103@)
@@ -1274,6 +1298,7 @@ goto_if_false @RIOT2_8268
 if 
   Char.IsDead(43@)
 goto_if_false @RIOT2_8242
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(102@)
 Char.MarkAsNoLongerNeeded(43@)
 
@@ -1419,6 +1444,7 @@ Char.MarkAsNoLongerNeeded(45@)
 Char.MarkAsNoLongerNeeded(46@)
 Char.MarkAsNoLongerNeeded(47@)
 Char.MarkAsNoLongerNeeded(48@)
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(102@)
 Blip.Remove(103@)
 Blip.Remove(104@)
@@ -1447,6 +1473,7 @@ goto_if_false @RIOT2_9086
 if 
   Char.IsDead(50@)
 goto_if_false @RIOT2_9086
+Coop.RemoveCharBlipForAllNetworkPlayers(49@)
 Blip.Remove(108@)
 Char.MarkAsNoLongerNeeded(49@)
 Blip.Remove(109@)
@@ -1460,6 +1487,7 @@ goto_if_false @RIOT2_9156
 if 
   Char.IsDead(49@)
 goto_if_false @RIOT2_9130
+Coop.RemoveCharBlipForAllNetworkPlayers(49@)
 Blip.Remove(108@)
 Char.MarkAsNoLongerNeeded(49@)
 
@@ -1605,6 +1633,7 @@ Char.MarkAsNoLongerNeeded(51@)
 Char.MarkAsNoLongerNeeded(52@)
 Char.MarkAsNoLongerNeeded(53@)
 Char.MarkAsNoLongerNeeded(54@)
+Coop.RemoveCharBlipForAllNetworkPlayers(49@)
 Blip.Remove(108@)
 Blip.Remove(109@)
 Blip.Remove(110@)
@@ -1633,6 +1662,7 @@ goto_if_false @RIOT2_9974
 if 
   Char.IsDead(56@)
 goto_if_false @RIOT2_9974
+Coop.RemoveCharBlipForAllNetworkPlayers(55@)
 Blip.Remove(114@)
 Char.MarkAsNoLongerNeeded(55@)
 Blip.Remove(115@)
@@ -1646,6 +1676,7 @@ goto_if_false @RIOT2_10044
 if 
   Char.IsDead(55@)
 goto_if_false @RIOT2_10018
+Coop.RemoveCharBlipForAllNetworkPlayers(55@)
 Blip.Remove(114@)
 Char.MarkAsNoLongerNeeded(55@)
 
@@ -1791,6 +1822,7 @@ Char.MarkAsNoLongerNeeded(57@)
 Char.MarkAsNoLongerNeeded(58@)
 Char.MarkAsNoLongerNeeded(59@)
 Char.MarkAsNoLongerNeeded(60@)
+Coop.RemoveCharBlipForAllNetworkPlayers(55@)
 Blip.Remove(114@)
 Blip.Remove(115@)
 Blip.Remove(116@)
@@ -1819,6 +1851,7 @@ goto_if_false @RIOT2_10862
 if 
   Char.IsDead(62@)
 goto_if_false @RIOT2_10862
+Coop.RemoveCharBlipForAllNetworkPlayers(61@)
 Blip.Remove(120@)
 Char.MarkAsNoLongerNeeded(61@)
 Blip.Remove(121@)
@@ -1832,6 +1865,7 @@ goto_if_false @RIOT2_10932
 if 
   Char.IsDead(61@)
 goto_if_false @RIOT2_10906
+Coop.RemoveCharBlipForAllNetworkPlayers(61@)
 Blip.Remove(120@)
 Char.MarkAsNoLongerNeeded(61@)
 
@@ -1977,6 +2011,7 @@ Char.MarkAsNoLongerNeeded(63@)
 Char.MarkAsNoLongerNeeded(64@)
 Char.MarkAsNoLongerNeeded(65@)
 Char.MarkAsNoLongerNeeded(66@)
+Coop.RemoveCharBlipForAllNetworkPlayers(61@)
 Blip.Remove(120@)
 Blip.Remove(121@)
 Blip.Remove(122@)
@@ -2247,8 +2282,10 @@ goto_if_false @RIOT2_13684
 gosub @RIOT2_40912
 
 :RIOT2_13684
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(89@)
 89@ = Blip.AddForCoord(1922.8, -2075.0, 12.5)
+Coop.UpdateCheckpointForAllNetworkPlayers(1922.8, -2075.0, 12.5, 4.0, 4.0, 4.0)
 187@ = 0
 165@ = 6
 
@@ -2351,6 +2388,7 @@ Char.SetDecisionMaker(69@, 266@)
 Task.PlayAnim(69@, "FIXN_CAR_LOOP", "CAR", 4.0, True, False, False, False, -1)
 126@ = Blip.AddForChar(69@)
 Blip.ChangeScale(126@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(69@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(69@, 181@)
 Char.AddArmor(69@, 50)
 148@ = Math.RandomIntInRange(0, 2)
@@ -2360,6 +2398,7 @@ Char.GiveWeapon(70@, WeaponType.Tec9, 3000)
 Char.SetDecisionMaker(70@, 266@)
 127@ = Blip.AddForChar(70@)
 Blip.ChangeScale(127@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(70@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(70@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 71@ = Char.Create(25, 146@(148@,2i), 1855.6, -2102.6, 12.5)
@@ -2369,6 +2408,7 @@ Char.SetDecisionMaker(71@, 266@)
 Task.PlayAnim(71@, "WEAPON_CROUCH", "PED", 4.0, False, False, False, True, -1)
 128@ = Blip.AddForChar(71@)
 Blip.ChangeScale(128@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(71@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(71@, 181@)
 Char.AddArmor(71@, 50)
 148@ = Math.RandomIntInRange(0, 2)
@@ -2379,12 +2419,14 @@ Char.SetDecisionMaker(72@, 266@)
 Task.PlayAnim(72@, "WEAPON_CROUCH", "PED", 4.0, False, False, False, True, -1)
 129@ = Blip.AddForChar(72@)
 Blip.ChangeScale(129@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(72@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(72@, 181@)
 144@ = 1
 skip_cutscene_start_internal @RIOT2_16263
 World.ClearArea(1, 1918.1, -2076.9, 12.5, 30.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1918.1, -2076.9, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 171.1)
 Task.GoStraightToCoord($scplayer, 1916.1, -2093.3, 12.5, MoveState.Walk, -1)
 Char.ClearTasksImmediately($cesar)
@@ -2444,6 +2486,7 @@ goto_if_false @RIOT2_15732
 World.ClearArea(1, 1916.9, -2101.1, 12.6, 30.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1916.9, -2101.1, 12.6)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Task.GoStraightToCoord($scplayer, 1912.4, -2101.1, 12.5, MoveState.Walk, -1)
 Char.ClearTasksImmediately($cesar)
@@ -2580,6 +2623,7 @@ goto @RIOT2_30241
 :RIOT2_16395
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1912.4, -2101.1, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, 1912.4, -2102.1, 12.5)
@@ -2771,6 +2815,7 @@ Char.PerformSequence(73@, 268@)
 Sequence.Clear(268@)
 130@ = Blip.AddForChar(73@)
 Blip.ChangeScale(130@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(73@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(73@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 74@ = Char.Create(25, 146@(148@,2i), 1801.5, -2120.7, 12.5)
@@ -2786,6 +2831,7 @@ Char.PerformSequence(74@, 268@)
 Sequence.Clear(268@)
 131@ = Blip.AddForChar(74@)
 Blip.ChangeScale(131@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(74@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(74@, 181@)
 Char.AddArmor(74@, 50)
 148@ = Math.RandomIntInRange(0, 2)
@@ -2819,9 +2865,11 @@ Char.SetProofs(78@, True, True, True, True, True)
 Char.SetStayInSamePlace(78@, True)
 Char.SetAccuracy(78@, 181@)
 Char.AddArmor(78@, 50)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 89@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(89@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Game.SetGunshotSenseRangeForRiot2(-1.0)
 Game.ShutAllCharsUp(True)
 Streaming.RemoveAnimation("CAR")
@@ -2950,6 +2998,7 @@ Sequence.Clear(268@)
 Sequence.Clear(269@)
 138@ = Blip.AddForChar(75@)
 Blip.ChangeScale(138@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(75@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_19934
 if 
@@ -2967,6 +3016,7 @@ Char.PerformSequence(76@, 268@)
 Sequence.Clear(268@)
 139@ = Blip.AddForChar(76@)
 Blip.ChangeScale(139@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(76@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_20083
 if 
@@ -2984,6 +3034,7 @@ Sequence.Clear(268@)
 Char.SetKindaStayInSamePlace(77@, True)
 140@ = Blip.AddForChar(77@)
 Blip.ChangeScale(140@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(77@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_20213
 if 
@@ -3002,6 +3053,7 @@ Sequence.Clear(268@)
 Char.SetKindaStayInSamePlace(78@, True)
 141@ = Blip.AddForChar(78@)
 Blip.ChangeScale(141@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(78@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_20358
 Text.ClearPrints
@@ -3056,15 +3108,25 @@ goto_if_false @RIOT2_20752
 if 
   Char.IsDead(78@)
 goto_if_false @RIOT2_20752
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(126@)
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(127@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(128@)
+Coop.RemoveCharBlipForAllNetworkPlayers(72@)
 Blip.Remove(129@)
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(130@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(131@)
+Coop.RemoveCharBlipForAllNetworkPlayers(75@)
 Blip.Remove(138@)
+Coop.RemoveCharBlipForAllNetworkPlayers(76@)
 Blip.Remove(139@)
+Coop.RemoveCharBlipForAllNetworkPlayers(77@)
 Blip.Remove(140@)
+Coop.RemoveCharBlipForAllNetworkPlayers(78@)
 Blip.Remove(141@)
 Char.MarkAsNoLongerNeeded(69@)
 Char.MarkAsNoLongerNeeded(70@)
@@ -3085,6 +3147,7 @@ if
   Char.IsDead(69@)
 goto_if_false @RIOT2_20778
 Char.MarkAsNoLongerNeeded(69@)
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(126@)
 
 :RIOT2_20778
@@ -3092,6 +3155,7 @@ if
   Char.IsDead(70@)
 goto_if_false @RIOT2_20804
 Char.MarkAsNoLongerNeeded(70@)
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(127@)
 
 :RIOT2_20804
@@ -3099,6 +3163,7 @@ if
   Char.IsDead(71@)
 goto_if_false @RIOT2_20830
 Char.MarkAsNoLongerNeeded(71@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(128@)
 
 :RIOT2_20830
@@ -3106,6 +3171,7 @@ if
   Char.IsDead(72@)
 goto_if_false @RIOT2_20856
 Char.MarkAsNoLongerNeeded(72@)
+Coop.RemoveCharBlipForAllNetworkPlayers(72@)
 Blip.Remove(129@)
 
 :RIOT2_20856
@@ -3113,6 +3179,7 @@ if
   Char.IsDead(73@)
 goto_if_false @RIOT2_20882
 Char.MarkAsNoLongerNeeded(73@)
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(130@)
 
 :RIOT2_20882
@@ -3120,6 +3187,7 @@ if
   Char.IsDead(74@)
 goto_if_false @RIOT2_20908
 Char.MarkAsNoLongerNeeded(74@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(131@)
 
 :RIOT2_20908
@@ -3130,6 +3198,7 @@ if
   Char.IsDead(75@)
 goto_if_false @RIOT2_20952
 Char.MarkAsNoLongerNeeded(75@)
+Coop.RemoveCharBlipForAllNetworkPlayers(75@)
 Blip.Remove(138@)
 
 :RIOT2_20952
@@ -3137,6 +3206,7 @@ if
   Char.IsDead(76@)
 goto_if_false @RIOT2_20978
 Char.MarkAsNoLongerNeeded(76@)
+Coop.RemoveCharBlipForAllNetworkPlayers(76@)
 Blip.Remove(139@)
 
 :RIOT2_20978
@@ -3144,6 +3214,7 @@ if
   Char.IsDead(77@)
 goto_if_false @RIOT2_21004
 Char.MarkAsNoLongerNeeded(77@)
+Coop.RemoveCharBlipForAllNetworkPlayers(77@)
 Blip.Remove(140@)
 
 :RIOT2_21004
@@ -3151,6 +3222,7 @@ if
   Char.IsDead(78@)
 goto_if_false @RIOT2_21030
 Char.MarkAsNoLongerNeeded(78@)
+Coop.RemoveCharBlipForAllNetworkPlayers(78@)
 Blip.Remove(141@)
 
 :RIOT2_21030
@@ -3174,6 +3246,7 @@ Char.HideWeaponForScriptedCutscene($scplayer, True)
 Car.Delete(68@)
 World.ClearArea(1, 1905.1, -2103.9, 12.5, 60.0)
 Char.SetCoordinates($scplayer, 1905.1, -2103.9, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 80.2)
 Char.ClearTasks($cesar)
 268@ = Sequence.Open()
@@ -3215,6 +3288,7 @@ Task.PlayAnim(34@, "WEAPON_CROUCH", "PED", 4.0, False, False, False, True, -1)
 Char.SetCoordinates($cesar, 1881.2, -2099.6, 12.5)
 Char.SetHeading($cesar, 69.4)
 Char.SetCoordinates($scplayer, 1886.2, -2099.6, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 69.4)
 Task.GoStraightToCoord($scplayer, 1877.6, -2099.8, 12.5, MoveState.Walk, -1)
 gosub @RIOT2_38067
@@ -3281,6 +3355,7 @@ Char.SetCoordinates($cesar, 1881.2, -2099.6, 12.5)
 Char.SetHeading($cesar, 69.4)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1879.7, -2101.7, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Char.ClearTasksImmediately(79@)
 Char.SetDecisionMaker(79@, 265@)
@@ -3444,9 +3519,11 @@ Task.KillCharOnFoot(-1, $scplayer)
 Sequence.Close(268@)
 Char.PerformSequence(73@, 268@)
 Sequence.Clear(268@)
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(130@)
 130@ = Blip.AddForChar(73@)
 Blip.ChangeScale(130@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(73@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(73@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 74@ = Char.Create(25, 146@(148@,2i), 1801.5, -2120.7, 12.5)
@@ -3460,9 +3537,11 @@ Task.KillCharOnFoot(-1, $scplayer)
 Sequence.Close(268@)
 Char.PerformSequence(74@, 268@)
 Sequence.Clear(268@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(131@)
 131@ = Blip.AddForChar(74@)
 Blip.ChangeScale(131@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(74@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(74@, 181@)
 Char.AddArmor(74@, 50)
 Game.ShutAllCharsUp(False)
@@ -3563,17 +3642,21 @@ gosub @RIOT2_40912
 if 
   not Char.IsDead(69@)
 goto_if_false @RIOT2_24971
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(126@)
 126@ = Blip.AddForChar(69@)
 Blip.ChangeScale(126@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(69@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_24971
 if 
   not Char.IsDead(70@)
 goto_if_false @RIOT2_25007
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(127@)
 127@ = Blip.AddForChar(70@)
 Blip.ChangeScale(127@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(70@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :RIOT2_25007
 169@ = 2
@@ -3695,6 +3778,7 @@ if
   Char.IsDead(69@)
 goto_if_false @RIOT2_25876
 Char.MarkAsNoLongerNeeded(69@)
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(126@)
 
 :RIOT2_25876
@@ -3702,6 +3786,7 @@ if
   Char.IsDead(70@)
 goto_if_false @RIOT2_25902
 Char.MarkAsNoLongerNeeded(70@)
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(127@)
 
 :RIOT2_25902
@@ -3709,6 +3794,7 @@ if
   Char.IsDead(73@)
 goto_if_false @RIOT2_25928
 Char.MarkAsNoLongerNeeded(73@)
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(130@)
 
 :RIOT2_25928
@@ -3716,6 +3802,7 @@ if
   Char.IsDead(74@)
 goto_if_false @RIOT2_25954
 Char.MarkAsNoLongerNeeded(74@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(131@)
 
 :RIOT2_25954
@@ -3723,6 +3810,7 @@ if
   Char.IsDead(79@)
 goto_if_false @RIOT2_25980
 Char.MarkAsNoLongerNeeded(79@)
+Coop.RemoveCharBlipForAllNetworkPlayers(79@)
 Blip.Remove(132@)
 
 :RIOT2_25980
@@ -3810,6 +3898,7 @@ Char.GiveWeapon(69@, WeaponType.RocketLauncher, 30000)
 Char.SetDecisionMaker(69@, 266@)
 90@ = Blip.AddForChar(69@)
 Blip.ChangeScale(90@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(69@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(69@, 181@)
 Char.AddArmor(69@, 100)
 148@ = Math.RandomIntInRange(0, 2)
@@ -3820,6 +3909,7 @@ Char.GiveWeapon(70@, WeaponType.Flamethrower, 30000)
 Char.SetDecisionMaker(70@, 266@)
 91@ = Blip.AddForChar(70@)
 Blip.ChangeScale(91@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(70@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(70@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 71@ = Char.Create(25, 146@(148@,2i), 1795.0, -2126.7, 12.5)
@@ -3829,6 +3919,7 @@ Char.SetKindaStayInSamePlace(71@, True)
 Char.SetDecisionMaker(71@, 266@)
 92@ = Blip.AddForChar(71@)
 Blip.ChangeScale(92@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(71@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(71@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 72@ = Char.Create(25, 146@(148@,2i), 1795.0, -2130.7, 12.5)
@@ -3838,6 +3929,7 @@ Char.SetKindaStayInSamePlace(72@, True)
 Char.SetDecisionMaker(72@, 266@)
 93@ = Blip.AddForChar(72@)
 Blip.ChangeScale(93@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(72@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(72@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 73@ = Char.Create(25, 146@(148@,2i), 1806.1, -2121.7, 12.5)
@@ -3847,6 +3939,7 @@ Char.SetStayInSamePlace(73@, True)
 Char.SetDecisionMaker(73@, 266@)
 94@ = Blip.AddForChar(73@)
 Blip.ChangeScale(94@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(73@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(73@, 181@)
 Char.AddArmor(73@, 100)
 148@ = Math.RandomIntInRange(0, 2)
@@ -3857,11 +3950,13 @@ Char.SetStayInSamePlace(74@, True)
 Char.SetDecisionMaker(74@, 266@)
 95@ = Blip.AddForChar(74@)
 Blip.ChangeScale(95@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(74@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(74@, 181@)
 Char.AddArmor(74@, 100)
 World.ClearArea(1, 1855.5, -2101.8, 12.5, 30.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1855.5, -2101.8, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Task.GoStraightToCoord($scplayer, 1846.6, -2102.8, 12.5, MoveState.Walk, -1)
 Char.ClearTasksImmediately($cesar)
@@ -4103,6 +4198,7 @@ Sequence.Clear(268@)
 :RIOT2_28557
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1833.9, -2104.2, 12.5)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 122.4)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, 1833.0, -2106.6, 12.5)
@@ -4169,36 +4265,42 @@ goto_if_false @RIOT2_29255
 if 
   Char.IsDead(69@)
 goto_if_false @RIOT2_29040
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(90@)
 
 :RIOT2_29040
 if 
   Char.IsDead(70@)
 goto_if_false @RIOT2_29061
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(91@)
 
 :RIOT2_29061
 if 
   Char.IsDead(71@)
 goto_if_false @RIOT2_29082
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(92@)
 
 :RIOT2_29082
 if 
   Char.IsDead(72@)
 goto_if_false @RIOT2_29103
+Coop.RemoveCharBlipForAllNetworkPlayers(72@)
 Blip.Remove(93@)
 
 :RIOT2_29103
 if 
   Char.IsDead(73@)
 goto_if_false @RIOT2_29124
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(94@)
 
 :RIOT2_29124
 if 
   Char.IsDead(74@)
 goto_if_false @RIOT2_29145
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(95@)
 
 :RIOT2_29145
@@ -4260,6 +4362,7 @@ Streaming.LoadScene(1814.9, -2112.1, 12.4)
 World.ClearArea(1, 1814.9, -2112.1, 12.4, 30.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1814.9, -2112.1, 12.4)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 127.9)
 268@ = Sequence.Open()
 Task.GoStraightToCoord(-1, 1807.8, -2122.0, 12.5, MoveState.Walk, -1)
@@ -4448,62 +4551,87 @@ Game.ShutAllCharsUp(False)
 Char.RemoveElegantly($cesar)
 Streaming.UnloadSpecialCharacter(1)
 Game.SetGunshotSenseRangeForRiot2(-1.0)
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(89@)
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(90@)
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(91@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(92@)
+Coop.RemoveCharBlipForAllNetworkPlayers(72@)
 Blip.Remove(93@)
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(94@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(95@)
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(96@)
 Blip.Remove(97@)
 Blip.Remove(98@)
 Blip.Remove(99@)
 Blip.Remove(100@)
 Blip.Remove(101@)
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(102@)
 Blip.Remove(103@)
 Blip.Remove(104@)
 Blip.Remove(105@)
 Blip.Remove(106@)
 Blip.Remove(107@)
+Coop.RemoveCharBlipForAllNetworkPlayers(49@)
 Blip.Remove(108@)
 Blip.Remove(109@)
 Blip.Remove(110@)
 Blip.Remove(111@)
 Blip.Remove(112@)
 Blip.Remove(113@)
+Coop.RemoveCharBlipForAllNetworkPlayers(55@)
 Blip.Remove(114@)
 Blip.Remove(115@)
 Blip.Remove(116@)
 Blip.Remove(117@)
 Blip.Remove(118@)
 Blip.Remove(119@)
+Coop.RemoveCharBlipForAllNetworkPlayers(61@)
 Blip.Remove(120@)
 Blip.Remove(121@)
 Blip.Remove(122@)
 Blip.Remove(123@)
 Blip.Remove(124@)
 Blip.Remove(125@)
+Coop.RemoveCharBlipForAllNetworkPlayers(69@)
 Blip.Remove(126@)
+Coop.RemoveCharBlipForAllNetworkPlayers(70@)
 Blip.Remove(127@)
+Coop.RemoveCharBlipForAllNetworkPlayers(71@)
 Blip.Remove(128@)
+Coop.RemoveCharBlipForAllNetworkPlayers(72@)
 Blip.Remove(129@)
+Coop.RemoveCharBlipForAllNetworkPlayers(73@)
 Blip.Remove(130@)
+Coop.RemoveCharBlipForAllNetworkPlayers(74@)
 Blip.Remove(131@)
+Coop.RemoveCharBlipForAllNetworkPlayers(79@)
 Blip.Remove(132@)
 Blip.Remove(133@)
 Blip.Remove(134@)
 Blip.Remove(135@)
 Blip.Remove(136@)
 Blip.Remove(137@)
+Coop.RemoveCharBlipForAllNetworkPlayers(75@)
 Blip.Remove(138@)
+Coop.RemoveCharBlipForAllNetworkPlayers(76@)
 Blip.Remove(139@)
+Coop.RemoveCharBlipForAllNetworkPlayers(77@)
 Blip.Remove(140@)
+Coop.RemoveCharBlipForAllNetworkPlayers(78@)
 Blip.Remove(141@)
 Game.EnableAmbientCrime(True)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -4552,6 +4680,7 @@ Task.PlayAnim(37@, "M_SMKLEAN_LOOP", "SMOKING", 4.0, True, False, False, False, 
 Char.SetDecisionMaker(37@, 266@)
 96@ = Blip.AddForChar(37@)
 Blip.ChangeScale(96@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(37@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(37@, 181@)
 Char.AddArmor(37@, 100)
 148@ = Math.RandomIntInRange(0, 2)
@@ -4562,6 +4691,7 @@ Task.PlayAnim(38@, "BBALL_IDLELOOP", "BSKTBALL", 4.0, True, False, False, False,
 88@ = Object.Create(#BBALL_INGAME, 0.0, 0.0, 0.0)
 97@ = Blip.AddForChar(38@)
 Blip.ChangeScale(97@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(38@, 181@)
 Char.SetDecisionMaker(38@, 265@)
 Char.SetKindaStayInSamePlace(38@, True)
@@ -4575,6 +4705,7 @@ Char.SetDecisionMaker(39@, 265@)
 Char.SetKindaStayInSamePlace(39@, True)
 98@ = Blip.AddForChar(39@)
 Blip.ChangeScale(98@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(39@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(39@, 181@)
 Char.AddArmor(39@, 100)
 148@ = Math.RandomIntInRange(0, 2)
@@ -4586,6 +4717,7 @@ Char.SetDecisionMaker(40@, 265@)
 Char.SetKindaStayInSamePlace(40@, True)
 99@ = Blip.AddForChar(40@)
 Blip.ChangeScale(99@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(40@, 181@)
 148@ = Math.RandomIntInRange(0, 2)
 41@ = Char.Create(25, 146@(148@,2i), 1828.2, -2000.4, 12.6)
@@ -4596,6 +4728,7 @@ Char.SetDecisionMaker(41@, 265@)
 Char.SetKindaStayInSamePlace(41@, True)
 100@ = Blip.AddForChar(41@)
 Blip.ChangeScale(100@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(41@, 181@)
 Char.AddArmor(41@, 100)
 148@ = Math.RandomIntInRange(0, 2)
@@ -4606,6 +4739,7 @@ Char.SetDecisionMaker(42@, 265@)
 Char.SetKindaStayInSamePlace(42@, True)
 101@ = Blip.AddForChar(42@)
 Blip.ChangeScale(101@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(42@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(42@, 181@)
 return 
 
@@ -4716,6 +4850,7 @@ Char.SetDecisionMaker(43@, 266@)
 Char.SetKindaStayInSamePlace(43@, True)
 102@ = Blip.AddForChar(43@)
 Blip.ChangeScale(102@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(43@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(43@, 181@)
 Char.AddArmor(43@, 100)
 268@ = Sequence.Open()
@@ -4736,6 +4871,7 @@ Char.SetDecisionMaker(44@, 266@)
 Char.SetKindaStayInSamePlace(44@, True)
 103@ = Blip.AddForChar(44@)
 Blip.ChangeScale(103@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(44@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(44@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 400)
@@ -4761,6 +4897,7 @@ Char.SetDecisionMaker(45@, 266@)
 Char.SetKindaStayInSamePlace(45@, True)
 104@ = Blip.AddForChar(45@)
 Blip.ChangeScale(104@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(45@, 181@)
 Char.AddArmor(45@, 100)
 268@ = Sequence.Open()
@@ -4781,6 +4918,7 @@ Char.SetDecisionMaker(46@, 266@)
 Char.SetKindaStayInSamePlace(46@, True)
 105@ = Blip.AddForChar(46@)
 Blip.ChangeScale(105@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(46@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(46@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -4806,6 +4944,7 @@ Char.SetDecisionMaker(47@, 266@)
 Char.SetKindaStayInSamePlace(47@, True)
 106@ = Blip.AddForChar(47@)
 Blip.ChangeScale(106@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(47@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(47@, 181@)
 Char.AddArmor(47@, 100)
 268@ = Sequence.Open()
@@ -4826,6 +4965,7 @@ Char.SetDecisionMaker(48@, 266@)
 Char.SetKindaStayInSamePlace(48@, True)
 107@ = Blip.AddForChar(48@)
 Blip.ChangeScale(107@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(48@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(48@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 400)
@@ -4854,6 +4994,7 @@ Char.SetDecisionMaker(49@, 266@)
 Char.SetKindaStayInSamePlace(49@, True)
 108@ = Blip.AddForChar(49@)
 Blip.ChangeScale(108@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(49@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(49@, 181@)
 Char.AddArmor(49@, 100)
 268@ = Sequence.Open()
@@ -4874,6 +5015,7 @@ Char.SetDecisionMaker(50@, 266@)
 Char.SetKindaStayInSamePlace(50@, True)
 109@ = Blip.AddForChar(50@)
 Blip.ChangeScale(109@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(50@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(50@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -4899,6 +5041,7 @@ Char.SetDecisionMaker(51@, 266@)
 Char.SetKindaStayInSamePlace(51@, True)
 110@ = Blip.AddForChar(51@)
 Blip.ChangeScale(110@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(51@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(51@, 181@)
 Char.AddArmor(51@, 100)
 268@ = Sequence.Open()
@@ -4919,6 +5062,7 @@ Char.SetDecisionMaker(52@, 266@)
 Char.SetKindaStayInSamePlace(52@, True)
 111@ = Blip.AddForChar(52@)
 Blip.ChangeScale(111@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(52@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(52@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -4944,6 +5088,7 @@ Char.SetDecisionMaker(53@, 266@)
 Char.SetKindaStayInSamePlace(53@, True)
 112@ = Blip.AddForChar(53@)
 Blip.ChangeScale(112@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(53@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(53@, 181@)
 Char.AddArmor(53@, 100)
 268@ = Sequence.Open()
@@ -4964,6 +5109,7 @@ Char.SetDecisionMaker(54@, 266@)
 Char.SetKindaStayInSamePlace(54@, True)
 113@ = Blip.AddForChar(54@)
 Blip.ChangeScale(113@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(54@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(54@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -4992,6 +5138,7 @@ Char.SetDecisionMaker(55@, 266@)
 Char.SetKindaStayInSamePlace(55@, True)
 114@ = Blip.AddForChar(55@)
 Blip.ChangeScale(114@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(55@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(55@, 181@)
 Char.AddArmor(55@, 100)
 268@ = Sequence.Open()
@@ -5012,6 +5159,7 @@ Char.SetDecisionMaker(56@, 266@)
 Char.SetKindaStayInSamePlace(56@, True)
 115@ = Blip.AddForChar(56@)
 Blip.ChangeScale(115@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(56@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(56@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -5037,6 +5185,7 @@ Char.SetDecisionMaker(57@, 266@)
 Char.SetKindaStayInSamePlace(57@, True)
 116@ = Blip.AddForChar(57@)
 Blip.ChangeScale(116@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(57@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(57@, 181@)
 Char.AddArmor(57@, 100)
 268@ = Sequence.Open()
@@ -5057,6 +5206,7 @@ Char.SetDecisionMaker(58@, 266@)
 Char.SetKindaStayInSamePlace(58@, True)
 117@ = Blip.AddForChar(58@)
 Blip.ChangeScale(117@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(58@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(58@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -5082,6 +5232,7 @@ Char.SetDecisionMaker(59@, 266@)
 Char.SetKindaStayInSamePlace(59@, True)
 118@ = Blip.AddForChar(59@)
 Blip.ChangeScale(118@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(59@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(59@, 181@)
 Char.AddArmor(59@, 100)
 268@ = Sequence.Open()
@@ -5102,6 +5253,7 @@ Char.SetDecisionMaker(60@, 266@)
 Char.SetKindaStayInSamePlace(60@, True)
 119@ = Blip.AddForChar(60@)
 Blip.ChangeScale(119@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(60@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(60@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -5130,6 +5282,7 @@ Char.SetDecisionMaker(61@, 266@)
 Char.SetKindaStayInSamePlace(61@, True)
 120@ = Blip.AddForChar(61@)
 Blip.ChangeScale(120@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(61@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(61@, 181@)
 Char.AddArmor(61@, 100)
 268@ = Sequence.Open()
@@ -5150,6 +5303,7 @@ Char.SetDecisionMaker(62@, 266@)
 Char.SetKindaStayInSamePlace(62@, True)
 121@ = Blip.AddForChar(62@)
 Blip.ChangeScale(121@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(62@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -5175,6 +5329,7 @@ Char.SetDecisionMaker(63@, 266@)
 Char.SetKindaStayInSamePlace(63@, True)
 122@ = Blip.AddForChar(63@)
 Blip.ChangeScale(122@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(63@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(63@, 181@)
 Char.AddArmor(63@, 100)
 268@ = Sequence.Open()
@@ -5195,6 +5350,7 @@ Char.SetDecisionMaker(64@, 266@)
 Char.SetKindaStayInSamePlace(64@, True)
 123@ = Blip.AddForChar(64@)
 Blip.ChangeScale(123@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(64@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(64@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -5220,6 +5376,7 @@ Char.SetDecisionMaker(65@, 266@)
 Char.SetKindaStayInSamePlace(65@, True)
 124@ = Blip.AddForChar(65@)
 Blip.ChangeScale(124@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(65@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(65@, 181@)
 Char.AddArmor(65@, 100)
 268@ = Sequence.Open()
@@ -5240,6 +5397,7 @@ Char.SetDecisionMaker(66@, 266@)
 Char.SetKindaStayInSamePlace(66@, True)
 125@ = Blip.AddForChar(66@)
 Blip.ChangeScale(125@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(66@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(66@, 181@)
 268@ = Sequence.Open()
 Task.Pause(-1, 200)
@@ -5261,9 +5419,11 @@ goto_if_false @RIOT2_37923
 if 
   not Char.IsGroupMember($cesar, $Players_Group)
 goto_if_false @RIOT2_37923
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(89@)
 89@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(89@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 167@ = 0
 
 :RIOT2_37923
@@ -5280,12 +5440,14 @@ Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember($cesar, $Players_Group)
 
 :RIOT2_38008
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(89@)
 if 
   177@ > 2
 goto_if_false @RIOT2_38058
 89@ = Blip.AddForCoord(1774.9, -1974.9, 13.1)
 Blip.SetAsFriendly(89@, False)
+Coop.UpdateCheckpointForAllNetworkPlayers(1774.9, -1974.9, 13.1, 4.0, 4.0, 4.0)
 
 :RIOT2_38058
 167@ = 1
@@ -5313,6 +5475,7 @@ Char.PerformSequence(79@, 268@)
 Sequence.Clear(268@)
 132@ = Blip.AddForChar(79@)
 Blip.ChangeScale(132@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(79@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(79@, 181@)
 Char.AddArmor(79@, 50)
 
@@ -5337,6 +5500,7 @@ Char.PerformSequence(80@, 268@)
 Sequence.Clear(268@)
 133@ = Blip.AddForChar(80@)
 Blip.ChangeScale(133@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(80@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(80@, 181@)
 
 :RIOT2_38532
@@ -5360,6 +5524,7 @@ Char.PerformSequence(81@, 268@)
 Sequence.Clear(268@)
 134@ = Blip.AddForChar(81@)
 Blip.ChangeScale(134@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(81@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(81@, 181@)
 Char.AddArmor(81@, 50)
 
@@ -5383,6 +5548,7 @@ Char.PerformSequence(82@, 268@)
 Sequence.Clear(268@)
 135@ = Blip.AddForChar(82@)
 Blip.ChangeScale(135@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(82@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(82@, 181@)
 
 :RIOT2_39015
@@ -5405,6 +5571,7 @@ Char.PerformSequence(83@, 268@)
 Sequence.Clear(268@)
 136@ = Blip.AddForChar(83@)
 Blip.ChangeScale(136@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(83@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(83@, 181@)
 Char.AddArmor(83@, 50)
 
@@ -5428,6 +5595,7 @@ Char.PerformSequence(84@, 268@)
 Sequence.Clear(268@)
 137@ = Blip.AddForChar(84@)
 Blip.ChangeScale(137@, 1)
+Coop.UpdateCharBlipForAllNetworkPlayers(84@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(84@, 181@)
 
 :RIOT2_39476

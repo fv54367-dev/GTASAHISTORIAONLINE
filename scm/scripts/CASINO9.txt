@@ -3,6 +3,7 @@
 
 :CASINO9
 script_name 'CASINO9'
+Coop.EnableSyncingThisScript()
 gosub @CASINO9_47
 if 
   has_deatharrest_been_executed 
@@ -18,6 +19,7 @@ Stat.RegisterMissionGiven
 $onmission = 1
 Text.LoadMissionText('CASINO9')
 Char.SetCoordinates($scplayer, 2175.412, 1681.548, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Char.SetHasUsedEntryExit($scplayer, 2233.5, 1712.8, 10.0)
 Player.SetGroupRecruitment($player1, False)
@@ -116,6 +118,7 @@ if
 goto_if_false @CASINO9_501
 34@ = Car.Create(593, 0.0, 0.0, 0.0)
 35@ = Blip.AddForCar(34@)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CASINO9_501
 36@ = 0
@@ -131,6 +134,7 @@ Restart.SetRespawnPointForDurationOfMission(1581.374, 1768.996, 9.8203)
 Camera.DoFade(1, 500)
 Text.PrintNow('CAS9_08', 8500, 1)
 43@ = Blip.AddForCoord(1707.828, 1606.639, 9.055)
+Coop.UpdateCheckpointForAllNetworkPlayers(1707.828, 1606.639, 9.055, 4.0, 4.0, 4.0)
 50@ = 0
 36@ = 0
 39@ = 0
@@ -156,11 +160,13 @@ goto_if_false @CASINO9_875
 if 
   Char.LocateAnyMeans2D($scplayer, 0, 1707.828, 1606.639, 4.0, 4.0)
 goto_if_false @CASINO9_868
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
 34@ = Car.Create(593, 1279.625, 1361.605, 9.8203)
 Car.SetHeading(34@, 270.0)
 35@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(35@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('CAS9_09', 6000, 1)
 47@ += 1
 
@@ -177,8 +183,10 @@ goto_if_false @CASINO9_1652
 if 
   Blip.DoesExist(35@)
 goto_if_false @CASINO9_988
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 43@ = Blip.AddForCoord(53@, 54@, 55@)
+Coop.UpdateCheckpointForAllNetworkPlayers(53@, 54@, 55@, 4.0, 4.0, 4.0)
 Text.ClearPrints
 if 
   36@ == 0
@@ -213,6 +221,7 @@ goto_if_false @CASINO9_1173
 goto @CASINO9_1645
 
 :CASINO9_1173
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
 38@ = Car.Create(519, 53@, 54@, 55@)
 Car.SetHeading(38@, 180.0)
@@ -222,6 +231,7 @@ Car.FreezePosition(38@, True)
 43@ = Blip.AddForCar(38@)
 Blip.ChangeDisplay(43@, BlipDisplay.BlipOnly)
 Blip.ChangeColor(43@, BlipColor.Yellow)
+Coop.UpdateCarBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 39@ += 1
 
 :CASINO9_1260
@@ -288,6 +298,8 @@ goto_if_false @CASINO9_1704
 Text.PrintNow('CAS9_04', 8000, 1)
 35@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(35@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCarBlipForAllNetworkPlayers(38@)
 Blip.Remove(43@)
 
 :CASINO9_1704
@@ -339,6 +351,7 @@ if
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @CASINO9_1960
 Char.WarpIntoCar($scplayer, 34@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO9_1960
 Checkpoint.Delete(48@)
@@ -619,6 +632,7 @@ Streaming.MarkModelAsNoLongerNeeded(519)
 Streaming.RemoveAnimation("MISC")
 Streaming.SetAreaVisible(1)
 Char.SetCoordinates($scplayer, 1.6127, 34.7411, 1199.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Char.FreezePosition($scplayer, False)
 Char.SetAreaVisible($scplayer, 1)
@@ -1709,6 +1723,7 @@ Char.FreezePosition($scplayer, False)
 Camera.SetFixedPosition(2.7271, 24.965, 1201.535, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2.422, 25.7162, 1200.95, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 1.8227, 31.0635, 1198.609)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Object.SetCoordinates(164@, 1.7, 26.8, 1198.75)
 44@ = Sequence.Open()
@@ -1827,6 +1842,7 @@ Hud.DisplayRadar(True)
 Camera.SetFixedPosition(3.0968, 36.596, 1200.369, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2.4708, 35.9141, 1199.991, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 1.7462, 32.3896, 1198.602)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 44@ = Sequence.Open()
 Task.StandStill(-1, 550)
@@ -1880,6 +1896,7 @@ Streaming.RequestCollision(1405.0, 6000.0)
 Car.SetHeading(38@, 210.0)
 Car.SetAreaVisible(38@, 0)
 Char.WarpIntoCar($scplayer, 38@)
+Coop.TeleportAllNetworkPlayersToHost()
 Car.SetForwardSpeed(38@, 45.0)
 Plane.SetUndercarriageUp(38@, True)
 Camera.RestoreJumpcut
@@ -1889,6 +1906,7 @@ Hud.SwitchWidescreen(False)
 Hud.DisplayZoneNames(True)
 Camera.DoFade(1, 100)
 43@ = Blip.AddForCoord(1476.219, 1463.623, 9.8203)
+Coop.UpdateCheckpointForAllNetworkPlayers(1476.219, 1463.623, 9.8203, 4.0, 4.0, 4.0)
 233@ = 1
 234@ = 1
 Game.SetMaxWantedLevel(6)
@@ -1907,8 +1925,10 @@ if
 goto_if_false @CASINO9_12001
 Text.ClearPrints
 Text.PrintNow('CAS9_41', 8000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
 43@ = Blip.AddForCoord(1476.219, 1463.623, 9.8203)
+Coop.UpdateCheckpointForAllNetworkPlayers(1476.219, 1463.623, 9.8203, 4.0, 4.0, 4.0)
 233@ = 1
 
 :CASINO9_12001
@@ -1920,9 +1940,11 @@ if
 goto_if_false @CASINO9_12071
 Text.ClearPrints
 Text.PrintNow('IN_VEH', 8000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
 43@ = Blip.AddForCar(38@)
 Blip.SetAsFriendly(43@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 233@ = 0
 
 :CASINO9_12071
@@ -2049,10 +2071,14 @@ Object.MarkAsNoLongerNeeded(170@)
 Object.MarkAsNoLongerNeeded(164@)
 Game.SetMaxWantedLevel(6)
 Game.SwitchAmbientPlanes(True)
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
+Coop.RemoveCarBlipForAllNetworkPlayers(38@)
 Blip.Remove(43@)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

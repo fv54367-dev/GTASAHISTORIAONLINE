@@ -3,6 +3,7 @@
 
 :CASINO2
 script_name 'CASINO2'
+Coop.EnableSyncingThisScript()
 gosub @CASINO2_47
 if 
   has_deatharrest_been_executed 
@@ -122,6 +123,7 @@ Char.SetHasUsedEntryExit($scplayer, 2016.422, 1017.102, 10.0)
 Streaming.LoadScene(2028.932, 1023.292, 9.8127)
 World.ClearArea(1, 2028.932, 1023.292, 9.8127, 20.0)
 Char.SetCoordinates($scplayer, 2028.932, 1023.292, 9.8127)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 278.4092)
 Camera.SetBehindPlayer
 wait 500
@@ -148,6 +150,7 @@ Object.SetHeading(60@, 0.0)
 61@ = Object.Create(#DES_QUARRYGATE, 810.3, 838.6, 8.6822)
 Object.SetHeading(61@, 45.0)
 186@ = Blip.AddForCoord(811.1817, 843.9733, 8.9859)
+Coop.UpdateCheckpointForAllNetworkPlayers(811.1817, 843.9733, 8.9859, 4.0, 4.0, 4.0)
 Text.PrintNow('PD_16', 8000, 1)
 191@ = Object.Create(#GUNBOX, 600.8789, 826.5641, -44.2392)
 Object.SetHeading(191@, 131.8763)
@@ -189,6 +192,7 @@ wait 0
 goto @CASINO2_1329
 
 :CASINO2_1353
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(186@)
 if 
   Char.IsInAnyCar($scplayer)
@@ -502,18 +506,25 @@ Object.SetHeading(77@, 311.2527)
 Object.SetHeading(76@, 76.924)
 132@ = Blip.AddForCoord(542.6064, 880.7817, -36.3928)
 Blip.ChangeDisplay(132@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(542.6064, 880.7817, -36.3928, 4.0, 4.0, 4.0)
 133@ = Blip.AddForCoord(585.3983, 870.3217, -39.4206)
 Blip.ChangeDisplay(133@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(585.3983, 870.3217, -39.4206, 4.0, 4.0, 4.0)
 134@ = Blip.AddForCoord(518.1917, 814.9812, -9.7609)
 Blip.ChangeDisplay(134@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(518.1917, 814.9812, -9.7609, 4.0, 4.0, 4.0)
 135@ = Blip.AddForCoord(479.1757, 930.0793, -16.6475)
 Blip.ChangeDisplay(135@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(479.1757, 930.0793, -16.6475, 4.0, 4.0, 4.0)
 136@ = Blip.AddForCoord(437.9441, 869.2394, -4.0196)
 Blip.ChangeDisplay(136@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(437.9441, 869.2394, -4.0196, 4.0, 4.0, 4.0)
 137@ = Blip.AddForCoord(455.1732, 803.1501, 5.3872)
 Blip.ChangeDisplay(137@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(455.1732, 803.1501, 5.3872, 4.0, 4.0, 4.0)
 204@ = Blip.AddForCoord(1030.157, 744.3469, 9.7922)
 Blip.ChangeDisplay(204@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(1030.157, 744.3469, 9.7922, 4.0, 4.0, 4.0)
 if 
   not Char.IsDead($scplayer)
 goto_if_false @CASINO2_4771
@@ -535,10 +546,12 @@ goto_if_false @CASINO2_4867
 Car.SetCoordinates(83@, 777.9584, 838.6478, 4.861)
 Car.SetHeading(83@, 0.0)
 Char.WarpFromCarToCoord($scplayer, 774.3173, 835.658, 4.8819)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CASINO2_4887
 
 :CASINO2_4867
 Char.SetCoordinates($scplayer, 775.5965, 834.8624, 4.8713)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO2_4887
 Task.GoToCoordAnyMeans($scplayer, 771.6103, 836.6703, 4.8969, 4, -1)
@@ -676,6 +689,7 @@ if
 goto_if_false @CASINO2_5793
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 775.4108, 834.5572, 4.8721)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 93.2533)
 
 :CASINO2_5793
@@ -818,6 +832,7 @@ World.ClearArea(1, 583.0051, 881.9482, -45.0648, 10.0)
 World.ClearArea(1, 583.0051, 881.9482, -45.0648, 10.0)
 192@ = Blip.AddForCar(82@)
 Blip.SetAsFriendly(192@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(82@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 gosub @CASINO2_17980
 Weather.ForceNow(WeatherType.SandstormDesert)
 Camera.SetFixedPosition(772.3265, 828.7196, 5.8497, 0.0, 0.0, 0.0)
@@ -1913,6 +1928,7 @@ Car.MarkAsNoLongerNeeded(82@)
 if 
   Blip.DoesExist(192@)
 goto_if_false @CASINO2_13583
+Coop.RemoveCarBlipForAllNetworkPlayers(82@)
 Blip.Remove(192@)
 
 :CASINO2_13583
@@ -1925,6 +1941,7 @@ Car.SetCanBurstTires(82@, False)
 Car.SetHeading(82@, 90.0)
 192@ = Blip.AddForCar(82@)
 Blip.SetAsFriendly(192@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(82@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 260@ = 1
 goto @CASINO2_13780
 
@@ -1935,6 +1952,7 @@ Car.SetCanBurstTires(82@, False)
 Car.SetHeading(82@, 93.6785)
 192@ = Blip.AddForCar(82@)
 Blip.SetAsFriendly(192@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(82@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 260@ = 0
 
 :CASINO2_13780
@@ -2003,6 +2021,7 @@ Player.SetControl($player1, False)
 if 
   Blip.DoesExist(204@)
 goto_if_false @CASINO2_14194
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(204@)
 
 :CASINO2_14194
@@ -2040,10 +2059,12 @@ goto_if_false @CASINO2_14420
 Car.SetCoordinates(269@, 1025.296, 746.0016, 9.8302)
 Car.SetHeading(269@, 300.0064)
 Char.WarpFromCarToCoord($scplayer, 1028.168, 741.3518, 9.7989)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CASINO2_14440
 
 :CASINO2_14420
 Char.SetCoordinates($scplayer, 1028.168, 741.3518, 9.7989)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO2_14440
 if 
@@ -2446,18 +2467,21 @@ goto_if_false @CASINO2_16637
 if 
   Blip.DoesExist(204@)
 goto_if_false @CASINO2_16708
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(204@)
 
 :CASINO2_16708
 if 
   Blip.DoesExist(192@)
 goto_if_false @CASINO2_16729
+Coop.RemoveCarBlipForAllNetworkPlayers(82@)
 Blip.Remove(192@)
 
 :CASINO2_16729
 if 
   Blip.DoesExist(186@)
 goto_if_false @CASINO2_16750
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(186@)
 
 :CASINO2_16750
@@ -2524,6 +2548,8 @@ CarGenerator.DontSuppressCarModel(406)
 Weather.Release
 Mission.Finish
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 return 
 
 :CASINO2_17015

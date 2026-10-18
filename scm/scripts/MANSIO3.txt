@@ -3,6 +3,7 @@
 
 :MANSIO3
 script_name 'MANSIO3'
+Coop.EnableSyncingThisScript()
 gosub @MANSIO3_47
 if 
   has_deatharrest_been_executed 
@@ -119,7 +120,9 @@ Game.CanTriggerGangWarWhenOnAMission(False)
 52@ = Char.Create(4, 28, 2488.617, -1671.536, -10.0)
 StreamedScript.StartNew(19, 52@)
 56@ = Blip.AddForCoord(2514.461, -1674.104, 12.6425)
+Coop.UpdateCheckpointForAllNetworkPlayers(2514.461, -1674.104, 12.6425, 4.0, 4.0, 4.0)
 57@ = Blip.AddForCoord(1521.252, -1673.336, 12.5607)
+Coop.UpdateCheckpointForAllNetworkPlayers(1521.252, -1673.336, 12.5607, 4.0, 4.0, 4.0)
 Blip.ChangeDisplay(56@, BlipDisplay.Neither)
 Blip.ChangeDisplay(57@, BlipDisplay.Both)
 World.ClearArea(1, 1245.049, -811.1318, 83.1477, 10.0)
@@ -128,9 +131,11 @@ Car.ChangeColor(60@, 0, 0)
 Car.SetHeading(60@, 181.4888)
 Car.SetTraction(60@, 2.0)
 Char.SetCoordinates($scplayer, 1251.541, -808.7633, 83.1484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 109.0044)
 79@ = Blip.AddForCoord(2485.527, -1668.528, 12.3438)
 Blip.ChangeDisplay(79@, BlipDisplay.Neither)
+Coop.UpdateCheckpointForAllNetworkPlayers(2485.527, -1668.528, 12.3438, 4.0, 4.0, 4.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Streaming.LoadSceneInDirection(1251.541, -808.7633, 83.1484, 109.0044)
@@ -287,11 +292,13 @@ if
   not Char.IsInCar($scplayer, $car)
 goto_if_false @MANSIO3_1571
 Char.WarpIntoCar($scplayer, $car)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSIO3_1571
 58@ = Blip.AddForChar($sweet)
 Blip.SetAsFriendly(58@, True)
 Blip.ChangeDisplay(58@, BlipDisplay.Neither)
+Coop.UpdateCharBlipForAllNetworkPlayers($sweet, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :MANSIO3_1593
 TIMERB = 0
@@ -536,6 +543,7 @@ Blip.ChangeDisplay(56@, BlipDisplay.Neither)
 Char.SetHeading(40@, 306.1672)
 Char.PerformSequence(40@, 88@)
 34@ = Blip.AddForChar(40@)
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, false, BlipDisplay.Both, BlipColor.Red, 3)
 47@ = Char.Create(4, 106, 2430.586, -1677.075, 12.7135)
 Char.SetHeading(47@, 80.528)
 Char.PerformSequence(47@, 89@)
@@ -597,10 +605,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSIO3_3536
 Char.WarpFromCarToCoord($scplayer, 2506.059, -1671.968, 12.379)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @MANSIO3_3556
 
 :MANSIO3_3536
 Char.SetCoordinates($scplayer, 2506.059, -1671.968, 12.379)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSIO3_3556
 Camera.SetBehindPlayer
@@ -658,18 +668,23 @@ Text.PrintNow('MAN3_22', 7000, 1)
 41@ = Char.Create(17, 29, 2482.087, -1696.119, 12.5267)
 Char.SetHeading(41@, 0.095)
 35@ = Blip.AddForChar(41@)
+Coop.UpdateCharBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 42@ = Char.Create(17, 28, 2451.681, -1644.083, 12.457)
 Char.SetHeading(42@, 186.2393)
 36@ = Blip.AddForChar(42@)
+Coop.UpdateCharBlipForAllNetworkPlayers(42@, false, BlipDisplay.Both, BlipColor.Red, 3)
 43@ = Char.Create(17, 29, 2415.79, -1631.143, 12.5114)
 Char.SetHeading(43@, 287.5167)
 37@ = Blip.AddForChar(43@)
+Coop.UpdateCharBlipForAllNetworkPlayers(43@, false, BlipDisplay.Both, BlipColor.Red, 3)
 44@ = Char.Create(17, 28, 2364.361, -1666.775, 12.5469)
 Char.SetHeading(44@, 343.1245)
 38@ = Blip.AddForChar(44@)
+Coop.UpdateCharBlipForAllNetworkPlayers(44@, false, BlipDisplay.Both, BlipColor.Red, 3)
 45@ = Char.Create(17, 28, 2370.333, -1637.42, 12.477)
 Char.SetHeading(45@, 140.6299)
 39@ = Blip.AddForChar(45@)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 StreamedScript.StartNew(19, 40@)
 StreamedScript.StartNew(19, 41@)
 StreamedScript.StartNew(19, 42@)
@@ -753,6 +768,7 @@ Game.SetGangWarsActive(True)
 if 
   Blip.DoesExist(79@)
 goto_if_false @MANSIO3_4655
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(79@)
 
 :MANSIO3_4655
@@ -778,6 +794,7 @@ if
   not Blip.DoesExist(79@)
 goto_if_false @MANSIO3_4788
 79@ = Blip.AddForCoord(2485.527, -1668.528, 12.3438)
+Coop.UpdateCheckpointForAllNetworkPlayers(2485.527, -1668.528, 12.3438, 4.0, 4.0, 4.0)
 
 :MANSIO3_4788
 78@ = 0
@@ -849,6 +866,7 @@ if and
   Char.IsDead(40@)
   Blip.DoesExist(34@)
 goto_if_false @MANSIO3_5159
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Blip.Remove(34@)
 
 :MANSIO3_5159
@@ -856,6 +874,7 @@ if and
   Char.IsDead(41@)
   Blip.DoesExist(35@)
 goto_if_false @MANSIO3_5185
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(35@)
 
 :MANSIO3_5185
@@ -863,6 +882,7 @@ if and
   Char.IsDead(42@)
   Blip.DoesExist(36@)
 goto_if_false @MANSIO3_5211
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(36@)
 
 :MANSIO3_5211
@@ -870,6 +890,7 @@ if and
   Char.IsDead(43@)
   Blip.DoesExist(37@)
 goto_if_false @MANSIO3_5237
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(37@)
 
 :MANSIO3_5237
@@ -877,6 +898,7 @@ if and
   Char.IsDead(44@)
   Blip.DoesExist(38@)
 goto_if_false @MANSIO3_5263
+Coop.RemoveCharBlipForAllNetworkPlayers(44@)
 Blip.Remove(38@)
 
 :MANSIO3_5263
@@ -884,6 +906,7 @@ if and
   Char.IsDead(45@)
   Blip.DoesExist(39@)
 goto_if_false @MANSIO3_5289
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(39@)
 
 :MANSIO3_5289
@@ -938,11 +961,13 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSIO3_5607
 Char.WarpFromCarToCoord($scplayer, 2512.761, -1672.52, 12.5034)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.WarpFromCarToCoord($sweet, 2514.788, -1673.938, 12.6861)
 goto @MANSIO3_5647
 
 :MANSIO3_5607
 Char.SetCoordinates($scplayer, 2512.761, -1672.52, 12.5034)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCoordinates($sweet, 2514.788, -1673.938, 12.6861)
 
 :MANSIO3_5647
@@ -1192,6 +1217,8 @@ Hud.ClearCounter($m3_sweets_health)
 Game.SetRelationship(RelationshipType.Like, PedType.Gang2, PedType.Player1)
 Game.SetRelationship(RelationshipType.Hate, PedType.Gang2, PedType.Gang1)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 $gf_game_timer = Clock.GetGameTimer()
 Streaming.MarkModelAsNoLongerNeeded(540)

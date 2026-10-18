@@ -3,6 +3,7 @@
 
 :GROVE2
 script_name 'GROVE2'
+Coop.EnableSyncingThisScript()
 gosub @GROVE2_47
 if 
   has_deatharrest_been_executed 
@@ -98,6 +99,7 @@ Game.SetGangWarsActive(True)
 Game.CanTriggerGangWarWhenOnAMission(True)
 Streaming.LoadScene(2497.324, -1684.744, 12.44)
 Char.SetCoordinates($scplayer, 2497.324, -1684.744, 12.44)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -124,8 +126,11 @@ $g2_sweet_hlth /= 10
 Hud.DisplayCounterWithString($g2_sweet_hlth, CounterDisplay.Bar, 'GR2_01')
 34@ = Blip.AddForChar($sweet)
 Blip.SetAsFriendly(34@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($sweet, true, BlipDisplay.Both, BlipColor.Blue, 3)
 36@ = Blip.AddForCoord(2002.815, -1613.084, 12.3828)
+Coop.UpdateCheckpointForAllNetworkPlayers(2002.815, -1613.084, 12.3828, 4.0, 4.0, 4.0)
 55@ = Blip.AddForCoord(2507.184, -1672.906, 12.3824)
+Coop.UpdateCheckpointForAllNetworkPlayers(2507.184, -1672.906, 12.3824, 4.0, 4.0, 4.0)
 Blip.ChangeDisplay(34@, BlipDisplay.Neither)
 Blip.ChangeDisplay(55@, BlipDisplay.Neither)
 World.SetCarDensityMultiplier(1.0)
@@ -534,6 +539,8 @@ Game.ClearSpecificZonesToTriggerGangWar
 Game.CanTriggerGangWarWhenOnAMission(False)
 Game.SetGangWarsActive(True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 if 
   not Char.IsDead($sweet)
 goto_if_false @GROVE2_3318

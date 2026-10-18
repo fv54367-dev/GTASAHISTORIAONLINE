@@ -3,6 +3,7 @@
 
 :DES3
 script_name 'DES3'
+Coop.EnableSyncingThisScript()
 gosub @DES3_47
 if 
   has_deatharrest_been_executed 
@@ -427,11 +428,13 @@ Skip.SetUp(-426.8536, 2213.783, 41.4297, 9.9101)
 
 :DES3_3173
 Char.SetCoordinates($scplayer, -688.7614, 946.5271, 12.0312)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 94.6779)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Weather.Force(WeatherType.ExtraSunnyDesert)
 101@ = Blip.AddForCoord(-429.025, 2226.223, 41.4297)
+Coop.UpdateCheckpointForAllNetworkPlayers(-429.025, 2226.223, 41.4297, 4.0, 4.0, 4.0)
 Text.Print('AIR1_13', 5000, 1)
 Streaming.RequestModel(568)
 Streaming.RequestModel(471)
@@ -581,6 +584,7 @@ goto @DES3_4012
 134@ = 0
 
 :DES3_4012
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(101@)
 Skip.Clear
 World.ClearArea(1, -432.3058, 2234.375, 41.4697, 5.0)
@@ -590,6 +594,7 @@ Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -433.0047, 2230.246, 40.4297)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 341.959)
 Task.GoStraightToCoord($scplayer, -432.3058, 2234.375, 41.4697, MoveState.Walk, 5000)
 Camera.DoFade(1, 500)
@@ -742,6 +747,7 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 Text.ClearPrints
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -432.3058, 2234.375, 41.4697)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 341.959)
 Car.MarkAsNoLongerNeeded($car)
 Camera.ResetNewScriptables
@@ -773,8 +779,10 @@ if or
   TIMERA > 7000
 goto_if_false @DES3_5429
 Blip.Remove(106@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(101@)
 101@ = Blip.AddForCoord(-804.5877, 2377.843, 151.7558)
+Coop.UpdateCheckpointForAllNetworkPlayers(-804.5877, 2377.843, 151.7558, 4.0, 4.0, 4.0)
 Text.PrintNow('AIR1_16', 7000, 1)
 Streaming.RequestAnimation("BOMBER")
 
@@ -905,6 +913,7 @@ wait 0
 goto @DES3_5929
 
 :DES3_5953
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(101@)
 35@ = 99
 
@@ -1011,6 +1020,7 @@ Char.HideWeaponForScriptedCutscene($scplayer, True)
 World.ClearArea(1, -800.611, 2404.788, 155.168, 5.0)
 World.ClearArea(1, -800.8441, 2408.354, 155.4525, 5.0)
 Char.SetCoordinates($scplayer, -800.611, 2404.788, 155.168)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 342.2393)
 Task.GoStraightToCoord($scplayer, -800.8441, 2408.354, 155.4525, MoveState.Walk, 10000)
 Camera.SetFixedPosition(-797.7917, 2403.735, 157.1193, 0.0, 0.0, 0.0)
@@ -1103,6 +1113,7 @@ Camera.SetFixedPosition(-779.9253, 2418.338, 157.8122, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-778.9708, 2418.629, 157.7476, SwitchType.JumpCut)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -786.2731, 2416.113, 156.0893)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 284.998)
 Task.GoStraightToCoord($scplayer, -782.2095, 2417.027, 156.1289, MoveState.Walk, 5000)
 Camera.ResetNewScriptables
@@ -1227,6 +1238,7 @@ Car.StartPlayback(77@, 531)
 Car.SetVisible(77@, False)
 Hud.SwitchWidescreen(True)
 Char.WarpIntoCarAsPassenger($scplayer, 74@, 0)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :DES3_8142
 108@ = 0
@@ -1639,6 +1651,7 @@ Camera.ResetNewScriptables
 Char.ClearTasksImmediately($scplayer)
 Streaming.LoadScene(-806.467, 2420.75, 155.9102)
 Char.SetCoordinates($scplayer, -806.467, 2420.75, 155.9102)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 190.8497)
 if 
   Car.DoesExist(77@)
@@ -1696,6 +1709,7 @@ gosub @DES3_23443
 gosub @DES3_17557
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -789.7678, 2416.916, 156.022)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 190.8497)
 Player.SetControl($player1, True)
 Camera.SetBehindPlayer
@@ -2161,6 +2175,7 @@ if
   not Car.IsDead(80@)
 goto_if_false @DES3_13780
 107@ = Blip.AddForCar(80@)
+Coop.UpdateCarBlipForAllNetworkPlayers(80@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 goto @DES3_13840
 
 :DES3_13780
@@ -2168,6 +2183,7 @@ Car.MarkAsNoLongerNeeded(80@)
 World.ClearArea(1, -804.5877, 2377.843, 151.7558, 5.0)
 80@ = Car.Create(568, -804.5877, 2377.843, 151.7558)
 107@ = Blip.AddForCar(80@)
+Coop.UpdateCarBlipForAllNetworkPlayers(80@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :DES3_13840
 $x, $y, $z = Char.GetCoordinates($scplayer)
@@ -2272,6 +2288,7 @@ goto_if_false @DES3_14516
 if 
   Blip.DoesExist(107@)
 goto_if_false @DES3_14492
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(107@)
 
 :DES3_14492
@@ -2289,6 +2306,7 @@ Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(269.6016, 2868.464, 15.2584, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(269.2238, 2869.373, 15.0806, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 265.7708, 2873.078, 13.4336)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 266.1126)
 set_var_text_label s$audio_string = 'DES3_CA'
 set_var_int_to_constant $audio_sound_file = 13213
@@ -2374,6 +2392,7 @@ if
 goto_if_false @DES3_15195
 Text.PrintNow('AIR1_10', 7000, 1)
 101@ = Blip.AddForCoord(-394.8462, 2226.622, 41.4259)
+Coop.UpdateCheckpointForAllNetworkPlayers(-394.8462, 2226.622, 41.4259, 4.0, 4.0, 4.0)
 198@ = 0
 35@ += 1
 
@@ -2453,6 +2472,7 @@ goto @DES3_15637
 :DES3_15661
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -389.8034, 2230.742, 41.4297)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 Camera.SetInFrontOfPlayer
 Camera.RestoreJumpcut
@@ -2556,6 +2576,7 @@ goto_if_false @DES3_16294
 if 
   132@ == 1
 goto_if_false @DES3_16287
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(101@)
 
 :DES3_16287
@@ -2566,6 +2587,7 @@ if
   132@ == 2
 goto_if_false @DES3_16332
 101@ = Blip.AddForCoord(-450.9301, 2238.45, 43.4409)
+Coop.UpdateCheckpointForAllNetworkPlayers(-450.9301, 2238.45, 43.4409, 4.0, 4.0, 4.0)
 
 :DES3_16332
 if 
@@ -2590,12 +2612,14 @@ goto_if_false @DES3_16445
 if 
   Char.IsInCar($scplayer, 80@)
 goto_if_false @DES3_16438
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(107@)
 
 :DES3_16438
 goto @DES3_16450
 
 :DES3_16445
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(107@)
 
 :DES3_16450
@@ -2777,6 +2801,7 @@ Car.SetHealth(74@, 5000)
 Car.SetProofs(74@, False, False, False, True, False)
 104@ = Blip.AddForCar(74@)
 Blip.SetAsFriendly(104@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(74@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetLoadCollisionFlag(74@, False)
 Car.SetOnlyDamagedByPlayer(74@, True)
 return 
@@ -2796,6 +2821,7 @@ Car.Delete(74@)
 :DES3_17702
 Streaming.MarkModelAsNoLongerNeeded(417)
 Streaming.MarkModelAsNoLongerNeeded(61)
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(104@)
 return 
 
@@ -3004,6 +3030,7 @@ Blip.Remove(102@)
 
 :DES3_19116
 102@ = Blip.AddForCar(75@)
+Coop.UpdateCarBlipForAllNetworkPlayers(75@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :DES3_19124
 set_lvar_int_to_constant 109@ = 0
@@ -3490,6 +3517,7 @@ Car.MarkAsNoLongerNeeded(75@)
 if 
   Blip.DoesExist(102@)
 goto_if_false @DES3_22366
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(102@)
 
 :DES3_22366
@@ -3671,6 +3699,7 @@ goto @DES3_23338
 if 
   Blip.DoesExist(102@)
 goto_if_false @DES3_23441
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(102@)
 
 :DES3_23441
@@ -3842,6 +3871,7 @@ Blip.Remove(103@)
 
 :DES3_24391
 103@ = Blip.AddForCar(76@)
+Coop.UpdateCarBlipForAllNetworkPlayers(76@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :DES3_24399
 110@ = 0
@@ -4002,6 +4032,7 @@ Car.MarkAsNoLongerNeeded(76@)
 if 
   Blip.DoesExist(103@)
 goto_if_false @DES3_25318
+Coop.RemoveCarBlipForAllNetworkPlayers(76@)
 Blip.Remove(103@)
 
 :DES3_25318
@@ -4166,6 +4197,7 @@ goto @DES3_26206
 if 
   Blip.DoesExist(103@)
 goto_if_false @DES3_26309
+Coop.RemoveCarBlipForAllNetworkPlayers(76@)
 Blip.Remove(103@)
 
 :DES3_26309
@@ -4335,12 +4367,17 @@ Streaming.MarkModelAsNoLongerNeeded(508)
 Streaming.MarkModelAsNoLongerNeeded(#KMB_PARACHUTE)
 Streaming.MarkModelAsNoLongerNeeded(68)
 Streaming.MarkModelAsNoLongerNeeded(75)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(101@)
+Coop.RemoveCarBlipForAllNetworkPlayers(75@)
 Blip.Remove(102@)
+Coop.RemoveCarBlipForAllNetworkPlayers(76@)
 Blip.Remove(103@)
+Coop.RemoveCarBlipForAllNetworkPlayers(74@)
 Blip.Remove(104@)
 Blip.Remove(105@)
 Blip.Remove(106@)
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(107@)
 Streaming.RemoveAnimation("BOMBER")
 Weather.Release
@@ -4365,6 +4402,8 @@ Game.SetWantedMultiplier(1.0)
 $timer_mobile_start = Clock.GetGameTimer()
 Game.SwitchPoliceHelis(True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

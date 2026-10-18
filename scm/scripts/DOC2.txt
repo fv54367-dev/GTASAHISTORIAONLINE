@@ -3,6 +3,7 @@
 
 :DOC2
 script_name 'DOC2'
+Coop.EnableSyncingThisScript()
 gosub @DOC2_47
 if 
   has_deatharrest_been_executed 
@@ -223,7 +224,9 @@ Sequence.Close(111@)
 $doc2_heal = 100
 Char.SetNeverTargeted(95@, True)
 92@ = Blip.AddForCoord(105@, 106@, 107@)
+Coop.UpdateCheckpointForAllNetworkPlayers(105@, 106@, 107@, 4.0, 4.0, 4.0)
 93@ = Blip.AddForCoord(1878.546, 2240.82, 9.813)
+Coop.UpdateCheckpointForAllNetworkPlayers(1878.546, 2240.82, 9.813, 4.0, 4.0, 4.0)
 Blip.ChangeDisplay(92@, BlipDisplay.Neither)
 Blip.ChangeDisplay(93@, BlipDisplay.Neither)
 $doc2_rnd = Math.RandomIntInRange(0, 5)
@@ -312,6 +315,7 @@ Car.ChangeColor(34@, 1, 1)
 35@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(35@, True)
 Blip.ChangeDisplay(35@, BlipDisplay.Both)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 109@ = 0.0
 if 
   not Car.IsDead(34@)
@@ -330,6 +334,7 @@ if
 goto_if_false @DOC2_3864
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2162.498, 1434.396, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 358.0)
 
 :DOC2_3864
@@ -1899,6 +1904,7 @@ Char.Delete(95@)
 if 
   Blip.DoesExist(93@)
 goto_if_false @DOC2_12973
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(93@)
 
 :DOC2_12973
@@ -2047,6 +2053,8 @@ return
 
 :DOC2_13757
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 if 
   not Char.IsDead(95@)
 goto_if_false @DOC2_13785

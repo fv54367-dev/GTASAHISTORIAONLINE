@@ -13,6 +13,7 @@ terminate_this_script
 $onmission = 1
 Stat.RegisterMissionGiven
 script_name 'VCR2'
+Coop.EnableSyncingThisScript()
 wait 0
 Text.LoadMissionText('VCR2')
 Player.MakeGangDisappear
@@ -190,6 +191,7 @@ Char.ClearTasksImmediately($scplayer)
 World.ClearArea(0, -334.1724, 2214.62, 40.4911, 30.0)
 Streaming.LoadScene(-334.1724, 2214.62, 40.4911)
 Char.SetCoordinates($scplayer, -334.1724, 2214.62, 40.4911)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 232.082)
 Camera.SetBehindPlayer
 114@ = Car.Create(568, -342.2552, 2221.39, 41.4911)
@@ -241,6 +243,7 @@ if
   is_int_var_greater_than_int_lvar $game_timer > 35@
 goto_if_false @VCR2_1832
 Char.SetCoordinates($scplayer, -337.9653, 2218.594, 41.4911)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Char.SetCoordinates(113@, -359.3949, 2213.404, 41.4911)
 Char.SetHeading(113@, 90.0)
@@ -253,6 +256,7 @@ Game.SetAllCarsCanBeDamaged(True)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 34@ = Blip.AddForChar(113@)
+Coop.UpdateCharBlipForAllNetworkPlayers(113@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Text.PrintNow('VCR2__1', 15000, 1)
 set_lvar_int_to_var_int 35@ = $game_timer
 35@ += 26000
@@ -326,6 +330,7 @@ if
 goto_if_false @VCR2_2368
 Task.CarDriveWander(113@, -1, 50.0, DrivingMode.AvoidCars)
 34@ = Blip.AddForChar(113@)
+Coop.UpdateCharBlipForAllNetworkPlayers(113@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :VCR2_2368
 goto @VCR2_2468
@@ -336,6 +341,7 @@ if
 goto_if_false @VCR2_2426
 Task.CarDriveWander(113@, -1, 28.0, DrivingMode.AvoidCars)
 Text.PrintNow('VCR2__2', 5000, 1)
+Coop.RemoveCharBlipForAllNetworkPlayers(113@)
 Blip.Remove(34@)
 
 :VCR2_2426
@@ -462,6 +468,7 @@ $x = Car.GetOffsetInWorldCoords($y, $z, 112@, 3.0, -1.0, 0.0)
 $z = World.GetGroundZFor3DCoord($x, $y, $z)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, $x, $y, $z)
+Coop.TeleportAllNetworkPlayersToHost()
 $heading = Car.GetHeading(112@)
 $heading += 90.0
 Char.SetHeading($scplayer, $heading)
@@ -706,6 +713,7 @@ $flag_vcrash_mission_counter += 1
 return 
 
 :VCR2_5126
+Coop.RemoveCharBlipForAllNetworkPlayers(113@)
 Blip.Remove(34@)
 $timer_mobile_start = Clock.GetGameTimer()
 Streaming.UnloadSpecialCharacter(1)
@@ -721,6 +729,8 @@ Char.ClearRelationship($scplayer, RelationshipType.Hate, PedType.Mission1)
 :VCR2_5184
 Streaming.RemoveAnimation("SWAT")
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

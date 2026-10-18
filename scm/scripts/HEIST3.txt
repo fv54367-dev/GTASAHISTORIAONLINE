@@ -3,6 +3,7 @@
 
 :HEIST3
 script_name 'HEIST3'
+Coop.EnableSyncingThisScript()
 gosub @HEIST3_47
 if 
   has_deatharrest_been_executed 
@@ -89,6 +90,7 @@ wait 0
 Streaming.RequestCollision(2030.103, 1020.79)
 Streaming.LoadScene(2030.103, 1020.79, 9.8203)
 Char.SetCoordinates($scplayer, 2030.103, 1020.79, 9.813)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 277.5123)
 Streaming.SetAreaVisible(0)
 Char.SetHasUsedEntryExit($scplayer, 2016.422, 1017.102, 10.0)
@@ -219,6 +221,7 @@ set_lvar_int_to_constant 147@ = 20804
 149@ = 0
 150@ = 0
 72@ = Blip.AddForCoord(2169.0, 1662.0, 11.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(2169.0, 1662.0, 11.0, 4.0, 4.0, 4.0)
 Camera.SetBehindPlayer
 Hud.SwitchWidescreen(True)
 Streaming.LoadScene(2030.103, 1020.79, 9.8203)
@@ -420,6 +423,7 @@ wait 0
 goto @HEIST3_2794
 
 :HEIST3_2821
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 Blip.Remove(69@)
 Blip.Remove(68@)
@@ -428,8 +432,10 @@ Car.Delete(66@)
 Char.Delete(56@)
 Car.Delete(65@)
 Char.SetCoordinates($scplayer, 86@, 87@, 88@)
+Coop.TeleportAllNetworkPlayersToHost()
 Blip.Remove(71@)
 71@ = Blip.AddForCoord(86@, 87@, 88@)
+Coop.UpdateCheckpointForAllNetworkPlayers(86@, 87@, 88@, 4.0, 4.0, 4.0)
 47@ = 9
 
 :HEIST3_2896
@@ -439,6 +445,7 @@ goto_if_false @HEIST3_3476
 if 
   Char.LocateStoppedAnyMeans3D($scplayer, 2169.0, 1662.0, 11.0, 4.0, 4.0, 4.0, True)
 goto_if_false @HEIST3_3476
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 Player.SetControl($player1, False)
 Camera.DoFade(0, 1500)
@@ -478,6 +485,7 @@ Car.SetHeading(65@, 66.1016)
 Char.SetDecisionMaker(56@, 42@)
 Char.SetAnimGroup(56@, "SEXYWOMAN")
 68@ = Blip.AddForChar(56@)
+Coop.UpdateCharBlipForAllNetworkPlayers(56@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetHeading(56@, 76.0)
 58@ = Char.Create(25, 111, 2188.1, 1686.4, 10.0)
 Char.SetHeading(58@, 78.0)
@@ -493,6 +501,7 @@ goto @HEIST3_3418
 
 :HEIST3_3388
 Char.SetCoordinates($scplayer, 2174.0, 1662.0, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 27.0)
 
 :HEIST3_3418
@@ -772,6 +781,7 @@ if
   Char.LocateAnyMeans3D($scplayer, 0, 2088.0, 2076.0, 11.0, 5.0, 5.0, 3.0)
 goto_if_false @HEIST3_5432
 Char.SetCoordinates($scplayer, 2092.0, 2063.0, 11.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 
 :HEIST3_5432
@@ -825,8 +835,10 @@ Car.CloseAllDoors(65@)
 
 :HEIST3_5660
 Camera.RestoreJumpcut
+Coop.RemoveCharBlipForAllNetworkPlayers(56@)
 Blip.Remove(68@)
 70@ = Blip.AddForCoord(77@, 78@, 79@)
+Coop.UpdateCheckpointForAllNetworkPlayers(77@, 78@, 79@, 4.0, 4.0, 4.0)
 Char.Delete(56@)
 Char.MarkAsNoLongerNeeded(56@)
 Player.SetControl($player1, True)
@@ -1155,6 +1167,7 @@ Streaming.SetAreaVisible(3)
 Streaming.RequestCollision(-100.432, -23.1933)
 Streaming.LoadScene(-100.432, -23.1933, 999.7261)
 Char.SetCoordinates($scplayer, -100.432, -23.1933, 999.7261)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Streaming.LoadSpecialCharacter('CROGRL2', 1)
 Streaming.RequestModel(330)
@@ -1205,13 +1218,16 @@ goto_if_false @HEIST3_7768
 Task.PlayAnimNonInterruptable($scplayer, "CLO_POSE_TORSO", "CLOTHES", 1000.0, True, False, False, True, -1)
 
 :HEIST3_7768
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(70@)
+Coop.RemoveCharBlipForAllNetworkPlayers(56@)
 Blip.Remove(68@)
 58@ = Char.Create(24, 178, -115.8863, -12.0374, 999.7886)
 Char.SetAnimGroup(58@, "SEXYWOMAN")
 Char.SetDecisionMaker(58@, 42@)
 Char.SetHeading(58@, 297.3894)
 Char.SetCoordinates($scplayer, -100.432, -23.1933, 999.7261)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 wait 1000
 Camera.DoFade(1, 1000)
@@ -1322,6 +1338,7 @@ Text.ClearPrints
 Camera.SetFixedPosition(-113.08, -12.39, 1000.76, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-119.54, -8.15, 1001.83, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, -109.7757, -12.6704, 999.7188)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 59.7399)
 skip_cutscene_start_internal @HEIST3_12821
 133@ = 0
@@ -2396,6 +2413,7 @@ Camera.SetFixedPosition(-111.19, -12.67, 1002.69, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-124.89, -3.78, 997.61, SwitchType.JumpCut)
 World.ClearArea(1, -113.9837, -8.3695, 999.7812, 20.0)
 Char.SetCoordinates($scplayer, -113.9837, -8.3695, 999.7812)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 183.0)
 Camera.DoFade(1, 1000)
 
@@ -2449,8 +2467,10 @@ Camera.RestoreJumpcut
 Player.SetControl($player1, True)
 Hud.SwitchWidescreen(False)
 Text.Print('HEI3_30', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(70@)
 70@ = Blip.AddForCoord(77@, 78@, 79@)
+Coop.UpdateCheckpointForAllNetworkPlayers(77@, 78@, 79@, 4.0, 4.0, 4.0)
 50@ = 1
 
 :HEIST3_14304
@@ -2484,6 +2504,7 @@ wait 0
 goto @HEIST3_14428
 
 :HEIST3_14452
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(70@)
 Char.MarkAsNoLongerNeeded(58@)
 Char.MarkAsNoLongerNeeded(59@)
@@ -2524,12 +2545,14 @@ Car.MarkAsNoLongerNeeded(67@)
 Streaming.MarkModelAsNoLongerNeeded(555)
 Char.SetHasUsedEntryExit($scplayer, -100.3132, -25.1503, 20.0)
 Char.SetCoordinates($scplayer, 2085.12, 2077.086, 15.8434)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 268.8011)
 Streaming.SetAreaVisible(0)
 56@ = Char.Create(24, 194, 2085.721, 2074.76, 10.0579)
 Char.SetDecisionMaker(56@, 42@)
 Char.SetAnimGroup(56@, "SEXYWOMAN")
 68@ = Blip.AddForChar(56@)
+Coop.UpdateCharBlipForAllNetworkPlayers(56@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetHeading(56@, 271.0)
 Path.FlushRoute
 Path.ExtendRoute(2037.671, 2743.196, 9.6875)
@@ -2683,6 +2706,7 @@ Car.LockDoors(65@, CarLock.LockoutPlayerOnly)
 
 :HEIST3_15769
 Char.SetCoordinates($scplayer, 2089.653, 2083.562, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 223.4858)
 Camera.RestoreJumpcut
 Player.SetControl($player1, True)
@@ -2737,8 +2761,10 @@ goto_if_false @HEIST3_16227
 if 
   is_int_lvar_equal_to_constant 34@ == 7
 goto_if_false @HEIST3_16302
+Coop.RemoveCharBlipForAllNetworkPlayers(56@)
 Blip.Remove(68@)
 68@ = Blip.AddForCoord(2038.836, 2749.803, 9.8203)
+Coop.UpdateCheckpointForAllNetworkPlayers(2038.836, 2749.803, 9.8203, 4.0, 4.0, 4.0)
 Text.ClearPrints
 Text.Print('HEI3_96', 5000, 1)
 55@ = 1
@@ -2936,6 +2962,7 @@ goto @HEIST3_17876
 if 
   Char.LocateAnyMeans3D($scplayer, 1, 2037.891, 2749.534, 9.8125, 4.0, 4.0, 4.0)
 goto_if_false @HEIST3_17876
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(68@)
 World.ClearArea(1, 2034.794, 2724.465, 9.8281, 20.0)
 Hud.ClearCounter($hei3_spook)
@@ -3180,6 +3207,7 @@ Blip.Remove(69@)
 Text.ClearPrints
 Text.Print('HEI3_22', 5000, 1)
 71@ = Blip.AddForCoord(86@, 87@, 88@)
+Coop.UpdateCheckpointForAllNetworkPlayers(86@, 87@, 88@, 4.0, 4.0, 4.0)
 47@ = 9
 
 :HEIST3_18675
@@ -3190,10 +3218,12 @@ if
   Char.LocateStoppedOnFoot3D($scplayer, 2037.307, 2722.106, 10.2989, 1.2, 1.2, 3.0, True)
 goto_if_false @HEIST3_19967
 Text.ClearPrints
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(71@)
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Char.SetCoordinates($scplayer, 2037.165, 2721.895, 10.2989)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 174.4355)
 Camera.SetFixedPosition(2035.66, 2722.75, 11.84, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2039.39, 2717.31, 12.2, SwitchType.JumpCut)
@@ -3374,6 +3404,7 @@ Streaming.RequestCollision(344.8872, 305.4298)
 Streaming.LoadScene(344.8872, 305.4298, 998.2638)
 Hud.DisplayRadar(False)
 Char.SetCoordinates($scplayer, 344.412, 305.033, 998.1484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 296.283)
 Char.MarkAsNoLongerNeeded(57@)
 Car.MarkAsNoLongerNeeded(66@)
@@ -3392,6 +3423,7 @@ Char.SetHeading(56@, 147.245)
 Camera.SetFixedPosition(348.8104, 310.0784, 999.4993, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(348.6377, 309.0935, 999.5004, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 344.412, 305.033, 998.1484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 296.283)
 Char.SetCoordinates(56@, 349.1921, 308.5705, 998.1484)
 Char.SetHeading(56@, 147.245)
@@ -3936,6 +3968,7 @@ goto @HEIST3_22638
 skip_cutscene_end 
 Char.ClearTasks($scplayer)
 Char.SetCoordinates($scplayer, 2029.545, 2735.628, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 68.4474)
 Camera.RestoreJumpcut
 Hud.SwitchWidescreen(False)
@@ -4032,14 +4065,19 @@ Char.RemoveElegantly(56@)
 Char.MarkAsNoLongerNeeded(56@)
 Char.MarkAsNoLongerNeeded(58@)
 Pickup.Remove(64@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(68@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(70@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 Blip.Remove(73@)
 Streaming.RemoveCarRecording(803)
 Streaming.UnloadSpecialCharacter(1)
 DecisionMaker.Remove(42@)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

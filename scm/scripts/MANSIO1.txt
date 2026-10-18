@@ -3,6 +3,7 @@
 
 :MANSIO1
 script_name 'MANSIO1'
+Coop.EnableSyncingThisScript()
 gosub @MANSIO1_47
 if 
   has_deatharrest_been_executed 
@@ -17,6 +18,7 @@ terminate_this_script
 Stat.RegisterMissionGiven
 $onmission = 1
 Char.SetCoordinates($scplayer, 2175.412, 1681.548, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Char.SetHasUsedEntryExit($scplayer, 2233.5, 1712.8, 10.0)
 Text.LoadMissionText('MAN_1')
@@ -80,6 +82,7 @@ Plane.SetUndercarriageUp(96@, True)
 Car.FreezePosition(96@, True)
 Car.SetAreaVisible(96@, 0)
 Char.WarpIntoCar($scplayer, 96@)
+Coop.TeleportAllNetworkPlayersToHost()
 49@ = 0
 Weather.ForceNow(WeatherType.ExtraSunnyDesert)
 Clock.SetTimeOfDay(6, 0)
@@ -160,10 +163,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSIO1_827
 Char.WarpFromCarToCoord($scplayer, 1598.951, -785.327, 350.1654)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @MANSIO1_847
 
 :MANSIO1_827
 Char.SetCoordinates($scplayer, 1598.951, -785.327, 350.1654)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSIO1_847
 Char.FreezePosition($scplayer, True)
@@ -257,6 +262,7 @@ goto_if_false @MANSIO1_1842
 316@(43@,4i) = Char.Create(4, 117, 0.0, 0.0, 0.0)
 194@(43@,6i) = Object.Create(#CARDBOARDBOX2, 0.0, 0.0, 0.0)
 146@(43@,3i) = Blip.AddForChar(143@(43@,3i))
+Coop.UpdateCharBlipForAllNetworkPlayers(143@(43@,3i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :MANSIO1_1842
 Game.SwitchAmbientPlanes(False)
@@ -271,6 +277,7 @@ Object.SetHeading(128@, 90.0)
 Object.FreezePosition(128@, True)
 Char.FreezePosition($scplayer, False)
 Char.SetCoordinates($scplayer, 1594.393, -784.7317, 349.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 36.9506)
 131@ = Char.Create(24, 117, 1595.303, -783.4741, 349.0)
 Char.SetHeading(131@, 205.0)
@@ -598,6 +605,7 @@ $SLOT_status[1] = -2
 
 :MANSIO1_4199
 Char.SetCoordinates($scplayer, 1096.562, -825.7372, 85.9453)
+Coop.TeleportAllNetworkPlayersToHost()
 if 
   49@ == 0
 goto_if_false @MANSIO1_4244
@@ -1158,6 +1166,7 @@ Hud.DisplayRadar(True)
 Hud.Display(True)
 Text.PrintNow('MAN1_03', 8000, 1)
 47@ = Blip.AddForCoord(1290.491, -788.3314, 95.4531)
+Coop.UpdateCheckpointForAllNetworkPlayers(1290.491, -788.3314, 95.4531, 4.0, 4.0, 4.0)
 157@ += 1
 
 :MANSIO1_7767
@@ -1264,6 +1273,7 @@ goto_if_false @MANSIO1_8308
 goto @MANSIO1_9331
 
 :MANSIO1_8315
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
 if 
   168@ == 0
@@ -1283,6 +1293,7 @@ Char.SetAreaVisible(143@, 0)
 146@ = Blip.AddForChar(143@)
 Blip.ChangeDisplay(146@, BlipDisplay.BlipOnly)
 Blip.SetAsFriendly(146@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(143@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.GiveWeapon(143@, WeaponType.M4, 30000)
 Char.SetCurrentWeapon(143@, WeaponType.M4)
 Char.SetNeverTargeted(143@, True)
@@ -1297,6 +1308,7 @@ Char.SetAreaVisible(144@, 0)
 147@ = Blip.AddForChar(144@)
 Blip.ChangeDisplay(147@, BlipDisplay.BlipOnly)
 Blip.SetAsFriendly(147@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(144@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.GiveWeapon(144@, WeaponType.M4, 30000)
 Char.SetCurrentWeapon(144@, WeaponType.M4)
 Char.SetNeverTargeted(144@, True)
@@ -1311,6 +1323,7 @@ Char.SetAreaVisible(145@, 0)
 148@ = Blip.AddForChar(145@)
 Blip.ChangeDisplay(148@, BlipDisplay.BlipOnly)
 Blip.SetAsFriendly(148@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(145@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.GiveWeapon(145@, WeaponType.M4, 30000)
 Char.SetCurrentWeapon(145@, WeaponType.M4)
 Char.SetNeverTargeted(145@, True)
@@ -1385,6 +1398,7 @@ goto @MANSIO1_9331
 gosub @MANSIO1_13336
 206@ = 3
 47@ = Blip.AddForCoord(1257.995, -785.4104, 91.0302)
+Coop.UpdateCheckpointForAllNetworkPlayers(1257.995, -785.4104, 91.0302, 4.0, 4.0, 4.0)
 World.SwitchEntryExit('MADDOGS', True)
 157@ += 1
 goto @MANSIO1_9331
@@ -3022,9 +3036,13 @@ return
 Particle.Kill(124@)
 Particle.Kill(125@)
 Particle.Kill(126@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
+Coop.RemoveCharBlipForAllNetworkPlayers(143@)
 Blip.Remove(146@)
+Coop.RemoveCharBlipForAllNetworkPlayers(144@)
 Blip.Remove(147@)
+Coop.RemoveCharBlipForAllNetworkPlayers(145@)
 Blip.Remove(148@)
 Pickup.Remove(51@)
 43@ = 0
@@ -3081,12 +3099,14 @@ Camera.PointAtPoint(1267.786, -781.8895, 1092.5, SwitchType.JumpCut)
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Char.SetCoordinates($scplayer, 1267.785, -781.2607, 1090.898)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 185.363)
 157@ = 0
 if 
   not Char.IsDead(143@)
 goto_if_false @MANSIO1_19804
 Char.SetCoordinates(143@, 1263.087, -782.9864, 1090.898)
+Coop.RemoveCharBlipForAllNetworkPlayers(143@)
 Blip.Remove(146@)
 goto @MANSIO1_19852
 
@@ -3110,6 +3130,7 @@ if
   not Char.IsDead(144@)
 goto_if_false @MANSIO1_19968
 Char.SetCoordinates(144@, 1261.967, -778.3527, 1090.898)
+Coop.RemoveCharBlipForAllNetworkPlayers(144@)
 Blip.Remove(147@)
 goto @MANSIO1_20016
 
@@ -3133,6 +3154,7 @@ if
   not Char.IsDead(145@)
 goto_if_false @MANSIO1_20132
 Char.SetCoordinates(145@, 1267.936, -782.3963, 1090.938)
+Coop.RemoveCharBlipForAllNetworkPlayers(145@)
 Blip.Remove(148@)
 goto @MANSIO1_20180
 
@@ -3775,6 +3797,7 @@ goto @MANSIO1_28153
 :MANSIO1_24910
 413@ = 1
 47@ = Blip.AddForCoord(1227.226, -834.4195, 1083.008)
+Coop.UpdateCheckpointForAllNetworkPlayers(1227.226, -834.4195, 1083.008, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(47@, 1258.338, -785.4264, 91.0313)
 Blip.SetCoordAppearance(47@, 2)
 472@ = 0
@@ -3919,8 +3942,10 @@ Char.SetHeading(328@, 270.0)
 Char.SetProofs(328@, True, True, True, True, True)
 Char.SetDecisionMaker(328@, 34@)
 Char.SetNeverTargeted(328@, True)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
 329@ = Blip.AddForChar(328@)
+Coop.UpdateCharBlipForAllNetworkPlayers(328@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetEntryExit(329@, 1258.338, -785.4264, 91.0313)
 Blip.ChangeDisplay(329@, BlipDisplay.MarkerOnly)
 516@ = 1227.315
@@ -5318,6 +5343,7 @@ goto @MANSIO1_35500
 World.DisableAllEntryExits(False)
 World.SwitchEntryExit('MDDOGS', True)
 47@ = Blip.AddForCoord(1298.74, -795.9946, 1083.008)
+Coop.UpdateCheckpointForAllNetworkPlayers(1298.74, -795.9946, 1083.008, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(47@, 1258.338, -785.4264, 91.0313)
 Text.PrintNow('MAN1_22', 8000, 1)
 Char.SetCoordinates(328@, 1261.031, -815.666, 83.1484)
@@ -5535,10 +5561,12 @@ Char.FreezePositionAndDontLoadCollision(328@, False)
 Char.SetAreaVisible(328@, 0)
 Char.SetCoordinates(328@, 1268.7, -813.0891, 83.1484)
 Char.SetHeading(328@, 90.0)
+Coop.RemoveCharBlipForAllNetworkPlayers(328@)
 Blip.Remove(329@)
 
 :MANSIO1_36938
 Char.SetCoordinates($scplayer, 1268.7, -813.0891, 83.1484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Camera.ResetNewScriptables
 Camera.SetShakeSimulationSimple(1, 50000.0, 0.5)
@@ -5632,6 +5660,7 @@ if
   not Car.IsDead(527@)
 goto_if_false @MANSIO1_37517
 329@ = Blip.AddForCar(527@)
+Coop.UpdateCarBlipForAllNetworkPlayers(527@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :MANSIO1_37517
 Text.PrintNow('MAN1_23', 8000, 1)
@@ -5666,6 +5695,7 @@ gosub @MANSIO1_38303
 goto @MANSIO1_38296
 
 :MANSIO1_37678
+Coop.RemoveCarBlipForAllNetworkPlayers(527@)
 Blip.Remove(329@)
 TIMERA = 0
 
@@ -5828,6 +5858,7 @@ goto @MANSIO1_38444
 return 
 
 :MANSIO1_38446
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
 Streaming.MarkModelAsNoLongerNeeded(108)
 Streaming.MarkModelAsNoLongerNeeded(110)
@@ -5950,7 +5981,9 @@ Game.SetScriptLimitToGangSize(99)
 
 :MANSIO1_39107
 start_new_script @A_TERM 
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
+Coop.RemoveCarBlipForAllNetworkPlayers(527@)
 Blip.Remove(329@)
 World.DisableAllEntryExits(False)
 Game.SwitchAmbientPlanes(True)
@@ -5960,6 +5993,7 @@ $para_force_chute_open = 0
 Particle.Kill(124@)
 Particle.Kill(125@)
 Particle.Kill(126@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
 43@ = 0
 
@@ -5981,6 +6015,7 @@ if
   3 > 43@
 goto_if_false @MANSIO1_39294
 Char.MarkAsNoLongerNeeded(143@(43@,3i))
+Coop.RemoveCharBlipForAllNetworkPlayers(143@(43@,3i))
 Blip.Remove(146@(43@,3i))
 43@ += 1
 goto @MANSIO1_39244
@@ -6017,6 +6052,8 @@ StreamedScript.MarkAsNoLongerNeeded(1)
 Streaming.RemoveAnimation("PARACHUTE")
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

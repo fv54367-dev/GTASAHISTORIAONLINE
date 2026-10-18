@@ -3,6 +3,7 @@
 
 :DESERT6
 script_name 'DESERT6'
+Coop.EnableSyncingThisScript()
 gosub @DESERT6_47
 if 
   has_deatharrest_been_executed 
@@ -91,11 +92,13 @@ goto_if_false @DESERT6_518
   48@ >= 4
 goto_if_false @DESERT6_574
 133@ = Blip.AddForCar(125@)
+Coop.UpdateCarBlipForAllNetworkPlayers(125@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 132@ = Blip.AddForCoord(0.0, 0.0, 0.0)
 48@ = 0
 
 :DESERT6_657
 134@(48@,2i) = Blip.AddForCar(126@(48@,2i))
+Coop.UpdateCarBlipForAllNetworkPlayers(126@(48@,2i), false, BlipDisplay.Both, BlipColor.Red, 3)
 48@ += 1
   48@ >= 2
 goto_if_false @DESERT6_657
@@ -225,6 +228,7 @@ goto_if_false @DESERT6_1309
 if 
   Char.IsInCar($scplayer, 125@)
 goto_if_false @DESERT6_1309
+Coop.RemoveCarBlipForAllNetworkPlayers(125@)
 Blip.Remove(133@)
 35@ = 99
 
@@ -248,6 +252,7 @@ set_lvar_int_to_lvar_int 137@ = 46@
 160@ = -2488.454
 161@ = 55.895
 132@ = Blip.AddForCoord(159@, 160@, 161@)
+Coop.UpdateCheckpointForAllNetworkPlayers(159@, 160@, 161@, 4.0, 4.0, 4.0)
 set_lvar_float_to_lvar_float 70@ = 160@
 70@ += 1.0
 152@ = Checkpoint.Create(159@, 160@, 161@, 159@, 70@, 161@, 3, 25.0)
@@ -343,6 +348,7 @@ if and
   Char.IsInArea3D($scplayer, 0, 57@, 58@, 59@, 60@, 61@, 62@)
   Char.IsInCar($scplayer, 125@)
 goto_if_false @DESERT6_2061
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(132@)
 Checkpoint.Delete(152@)
 gosub @DESERT6_6561
@@ -533,6 +539,7 @@ sub_float_lvar_from_float_lvar 161@ -= 155@
 161@ /= 2.0
 add_float_lvar_to_float_lvar 161@ += 155@
 132@ = Blip.AddForCoord(159@, 160@, 161@)
+Coop.UpdateCheckpointForAllNetworkPlayers(159@, 160@, 161@, 4.0, 4.0, 4.0)
 35@ += 1
 
 :DESERT6_3201
@@ -569,6 +576,7 @@ if and
   Car.IsStopped(125@)
   not Car.IsInAirProper(125@)
 goto_if_false @DESERT6_3437
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(132@)
 gosub @DESERT6_7788
 Player.SetControl($player1, False)
@@ -860,9 +868,11 @@ set_lvar_int_to_lvar_int 139@ = 46@
 139@ += 1000
 Text.AddNextMessageToPreviousBriefs(False)
 Text.PrintWithNumberNow('DES6_03', $g_Desert6_failureKM, 1500, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(132@)
 133@ = Blip.AddForCar(125@)
 Blip.SetAsFriendly(133@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(125@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
 164@ = 1
 
@@ -874,8 +884,10 @@ if
   164@ == 1
 goto_if_false @DESERT6_5171
 164@ = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(125@)
 Blip.Remove(133@)
 132@ = Blip.AddForCoord(159@, 160@, 161@)
+Coop.UpdateCheckpointForAllNetworkPlayers(159@, 160@, 161@, 4.0, 4.0, 4.0)
 139@ = 0
 $g_Desert6_failureKM = 0
 Text.ClearSmallPrints
@@ -945,6 +957,7 @@ if
 goto_if_false @DESERT6_5577
 Car.MarkAsNoLongerNeeded(126@(48@,2i))
 Char.MarkAsNoLongerNeeded(123@(48@,2i))
+Coop.RemoveCarBlipForAllNetworkPlayers(126@(48@,2i))
 Blip.Remove(134@(48@,2i))
 184@(48@,2i) = 0
 if 
@@ -1011,6 +1024,7 @@ Plane.StartsInAir(126@(48@,2i))
 Plane.AttackPlayer(126@(48@,2i), $player1, 10.0)
 134@(48@,2i) = Blip.AddForCar(126@(48@,2i))
 Blip.ChangeDisplay(134@(48@,2i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(126@(48@,2i), false, BlipDisplay.Both, BlipColor.Red, 3)
 123@(48@,2i) = Char.CreateInsideCar(PedType.CivMale, 43, 126@(48@,2i))
 Char.SetDecisionMaker(123@(48@,2i), 136@)
 177@(48@,2i) = 0
@@ -1058,6 +1072,7 @@ if
   70@ > 250.0
 goto_if_false @DESERT6_6235
 Char.RemoveElegantly(123@(48@,2i))
+Coop.RemoveCarBlipForAllNetworkPlayers(126@(48@,2i))
 Car.Delete(126@(48@,2i))
 Blip.Remove(134@(48@,2i))
 184@(48@,2i) = 0
@@ -1584,11 +1599,13 @@ if
 goto_if_false @DESERT6_9531
 World.ClearArea(1, -2246.706, -2539.1, 30.7512, 25.0)
 Char.SetCoordinates($scplayer, -2246.706, -2539.1, 30.7512)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 144.5365)
 35@ = 2
 goto @DESERT6_9548
 
 :DESERT6_9531
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(132@)
 Checkpoint.Delete(152@)
 35@ = 99
@@ -1599,6 +1616,7 @@ if
 goto_if_false @DESERT6_9620
 World.ClearArea(1, 384.4035, 2449.35, 15.4921, 25.0)
 Char.SetCoordinates($scplayer, 384.4035, 2449.35, 15.4921)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 7.1386)
 
 :DESERT6_9620
@@ -1704,9 +1722,11 @@ gosub @DESERT6_10305
 gosub @DESERT6_4103
 133@ = Blip.AddForCar(125@)
 Blip.SetAsFriendly(133@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(125@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 World.ClearArea(0, 331.9908, 2533.767, 15.8044, 0.5)
 Streaming.LoadScene(331.9908, 2533.767, 15.8044)
 Char.SetCoordinates($scplayer, 331.9908, 2533.767, 15.8044)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 48.4743)
 Camera.SetBehindPlayer
 Weather.ForceNow(WeatherType.ExtraSunnyDesert)
@@ -1806,11 +1826,14 @@ Object.Delete(128@(48@,4i))
 48@ += 1
   48@ >= 4
 goto_if_false @DESERT6_10577
+Coop.RemoveCarBlipForAllNetworkPlayers(125@)
 Blip.Remove(133@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(132@)
 48@ = 0
 
 :DESERT6_10624
+Coop.RemoveCarBlipForAllNetworkPlayers(126@(48@,2i))
 Blip.Remove(134@(48@,2i))
 48@ += 1
   48@ >= 2
@@ -1849,6 +1872,8 @@ CarGenerator.Switch($d5_gold_generator, 101)
 
 :DESERT6_10803
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

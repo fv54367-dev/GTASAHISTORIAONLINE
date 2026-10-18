@@ -3,6 +3,7 @@
 
 :TORENO2
 script_name 'TORENO2'
+Coop.EnableSyncingThisScript()
 gosub @TORENO2_47
 if 
   has_deatharrest_been_executed 
@@ -174,6 +175,7 @@ CarGenerator.SuppressCarModel(581)
 CarGenerator.SuppressCarModel(586)
 World.ClearArea(1, -693.6, 924.5, 11.3, 1.0)
 Char.SetCoordinates($scplayer, -693.6, 924.5, 11.3)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 71.2)
 World.ClearArea(1, -685.1, 922.0, 10.9, 180.0)
 World.ClearArea(1, -692.2, 948.0, 11.2, 100.0)
@@ -298,6 +300,7 @@ goto @TORENO2_10697
 :TORENO2_1932
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -710.0, 938.4, 11.4)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 47.9)
 Char.ClearTasksImmediately($cesar)
 Char.SetCoordinates($cesar, -708.0, 937.9, 11.4)
@@ -309,6 +312,7 @@ Player.SetGroupRecruitment($player1, False)
 Group.SetDefaultTaskAllocator($Players_Group, DefaultTaskAllocator.FollowLimited)
 40@ = Blip.AddForCar(36@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(36@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('TOR1_01', 7000, 1)
 Game.ShutAllCharsUp(False)
 Hud.SwitchWidescreen(False)
@@ -372,11 +376,13 @@ Char.ShutUpForScriptedSpeech($cesar, True)
 73@ = 2
 74@ = 0
 gosub @TORENO2_15177
+Coop.RemoveCarBlipForAllNetworkPlayers(36@)
 Blip.Remove(40@)
 if 
   not Car.IsDead(34@)
 goto_if_false @TORENO2_2458
 40@ = Blip.AddForCar(34@)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TORENO2_2458
 75@ = 0
@@ -971,9 +977,11 @@ Streaming.MarkModelAsNoLongerNeeded(461)
 Streaming.RemoveAnimation("BIKELEAP")
 Path.ReleaseNodes
 Text.ClearPrints
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(40@)
 40@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Char.ShutUpForScriptedSpeech($cesar, False)
 Text.PrintNow('TOR1_11', 4000, 1)
 42@ = 0
@@ -1217,16 +1225,20 @@ goto_if_false @TORENO2_8377
 if 
   Trailer.IsAttachedToCab(37@, 34@)
 goto_if_false @TORENO2_8309
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(40@)
 40@ = Blip.AddForCoord(-2016.5, 157.7, 26.7)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2016.5, 157.7, 26.7, 4.0, 4.0, 4.0)
 Text.Print('TOR1_06', 7000, 1)
 55@ = 1
 goto @TORENO2_8352
 
 :TORENO2_8309
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(40@)
 40@ = Blip.AddForCar(37@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(37@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.Print('TOR1_21', 7000, 1)
 55@ = 0
 
@@ -1362,6 +1374,7 @@ Trailer.AttachToCab(37@, 34@)
 :TORENO2_9078
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2035.3, 180.5, 27.8)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 277.5)
 125@ = Sequence.Open()
 Task.PlayAnim(-1, "COPTRAF_COME", "POLICE", 4.0, False, False, False, False, -1)
@@ -1522,6 +1535,7 @@ if
   Char.IsInArea2D($scplayer, 0, -1915.0, -977.8, -2013.4, -1074.8)
 goto_if_false @TORENO2_10095
 Char.SetCoordinates($scplayer, -1984.5, -1072.9, 31.5)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :TORENO2_10095
 if 
@@ -1645,9 +1659,12 @@ Char.RemoveElegantly($cesar)
 Streaming.UnloadSpecialCharacter(1)
 Streaming.RemoveAnimation("BIKELEAP")
 Streaming.RemoveAnimation("POLICE")
+Coop.RemoveCarBlipForAllNetworkPlayers(37@)
 Blip.Remove(40@)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -1702,14 +1719,18 @@ goto_if_false @TORENO2_11237
 if 
   not Trailer.IsAttachedToCab(37@, 34@)
 goto_if_false @TORENO2_11205
+Coop.RemoveCarBlipForAllNetworkPlayers(37@)
 Blip.Remove(40@)
 40@ = Blip.AddForCar(37@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(37@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 goto @TORENO2_11230
 
 :TORENO2_11205
+Coop.RemoveCarBlipForAllNetworkPlayers(37@)
 Blip.Remove(40@)
 40@ = Blip.AddForCoord(-2016.5, 157.7, 26.7)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2016.5, 157.7, 26.7, 4.0, 4.0, 4.0)
 
 :TORENO2_11230
 45@ = 1
@@ -1721,9 +1742,11 @@ goto_if_false @TORENO2_11301
 if 
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @TORENO2_11301
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(40@)
 40@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 45@ = 0
 
 :TORENO2_11301
@@ -1743,9 +1766,11 @@ goto_if_false @TORENO2_11425
 if 
   not Trailer.IsAttachedToCab(37@, 34@)
 goto_if_false @TORENO2_11425
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(40@)
 40@ = Blip.AddForCar(37@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(37@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('TOR1_21', 4000, 1)
 55@ = 0
 
@@ -1756,8 +1781,10 @@ goto_if_false @TORENO2_11510
 if 
   Trailer.IsAttachedToCab(37@, 34@)
 goto_if_false @TORENO2_11510
+Coop.RemoveCarBlipForAllNetworkPlayers(37@)
 Blip.Remove(40@)
 40@ = Blip.AddForCoord(-2016.5, 157.7, 26.7)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2016.5, 157.7, 26.7, 4.0, 4.0, 4.0)
 Text.Print('TOR1_06', 4000, 1)
 55@ = 1
 
@@ -1776,11 +1803,13 @@ if
 goto_if_false @TORENO2_11700
 Text.ClearThisPrint(76@(74@,8s))
 Text.ClearThisPrint('TOR1_20')
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(40@)
 if 
   not Car.IsDead(34@)
 goto_if_false @TORENO2_11616
 40@ = Blip.AddForCar(34@)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TORENO2_11616
 if 
@@ -1808,9 +1837,11 @@ goto_if_false @TORENO2_11830
 Text.ClearThisPrint(76@(74@,8s))
 Text.ClearThisPrint('TOR1_10')
 Text.ClearThisPrint('TOR1_16')
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(40@)
 40@ = Blip.AddForCar(36@)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(36@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   TIMERB > 8000
 goto_if_false @TORENO2_11823
@@ -1829,9 +1860,11 @@ goto_if_false @TORENO2_11896
 if 
   not Char.IsGroupMember($cesar, $Players_Group)
 goto_if_false @TORENO2_11896
+Coop.RemoveCarBlipForAllNetworkPlayers(36@)
 Blip.Remove(40@)
 40@ = Blip.AddForChar($cesar)
 Blip.SetAsFriendly(40@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($cesar, true, BlipDisplay.Both, BlipColor.Blue, 3)
 46@ = 0
 
 :TORENO2_11896
@@ -1848,6 +1881,7 @@ Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember($cesar, $Players_Group)
 
 :TORENO2_11981
+Coop.RemoveCharBlipForAllNetworkPlayers($cesar)
 Blip.Remove(40@)
 if 
   not Char.IsInCar($scplayer, 36@)

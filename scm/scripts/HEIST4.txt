@@ -3,6 +3,7 @@
 
 :HEIST4
 script_name 'HEIST4'
+Coop.EnableSyncingThisScript()
 gosub @HEIST4_47
 if 
   has_deatharrest_been_executed 
@@ -21,6 +22,7 @@ wait 0
 Streaming.SetAreaVisible(10)
 Char.SetHasUsedEntryExit($scplayer, 2016.422, 1017.102, 10.0)
 Char.SetCoordinates($scplayer, 2033.974, 1017.29, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 288.0)
 34@ = Player.GetGroup($player1)
 Player.SetGroupRecruitment($player1, False)
@@ -275,6 +277,7 @@ if
 goto_if_false @HEIST4_2102
 279@(48@,4i) = Car.Create(523, $x, $y, $z)
 35@ = Blip.AddForCoord($x, $y, $z)
+Coop.UpdateCheckpointForAllNetworkPlayers($x, $y, $z, 4.0, 4.0, 4.0)
 63@ = Char.Create(24, 284, $x, $y, $z)
 70@ = Char.Create(24, 284, $x, $y, $z)
 
@@ -284,6 +287,7 @@ if
 goto_if_false @HEIST4_2197
 283@(48@,4i) = Blip.AddForCoord(246@(48@,4f), 250@(48@,4f), 254@(48@,4f))
 Blip.ChangeColor(283@(48@,4i), BlipColor.Green)
+Coop.UpdateCheckpointForAllNetworkPlayers(246@(48@,4f), 250@(48@,4f), 254@(48@,4f), 4.0, 4.0, 4.0)
 262@(48@,4i) = 0
 266@(48@,4i) = 0
 48@ += 1
@@ -370,6 +374,7 @@ Char.SetDecisionMaker(276@, 61@)
 Streaming.MarkModelAsNoLongerNeeded(117)
 Streaming.MarkModelAsNoLongerNeeded(50)
 Char.SetCoordinates($scplayer, 2028.875, 1006.87, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 265.0)
 World.ClearArea(0, 2033.974, 1017.29, 9.8203, 1000.0)
 wait 1000
@@ -884,9 +889,11 @@ Blip.Remove(283@(43@,4i))
 goto @HEIST4_5917
 
 :HEIST4_5958
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(35@)
 35@ = Blip.AddForCar(244@)
 Blip.SetAsFriendly(35@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(244@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   273@ <> 4
 goto_if_false @HEIST4_6012
@@ -966,6 +973,7 @@ TIMERB = 0
 :HEIST4_6588
 274@ += 10.0
 266@(48@,4i) = 2
+Coop.RemoveCarBlipForAllNetworkPlayers(244@)
 Blip.Remove(35@)
 Text.ClearThisPrint('HEI4_02')
 43@ = 0
@@ -986,12 +994,14 @@ if
 goto_if_false @HEIST4_6750
 283@(43@,4i) = Blip.AddForCar(279@(43@,4i))
 Blip.ChangeColor(283@(43@,4i), BlipColor.Green)
+Coop.UpdateCarBlipForAllNetworkPlayers(279@(43@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :HEIST4_6750
 goto @HEIST4_6787
 
 :HEIST4_6757
 283@(43@,4i) = Blip.AddForCoord(246@(43@,4f), 250@(43@,4f), 254@(43@,4f))
+Coop.UpdateCheckpointForAllNetworkPlayers(246@(43@,4f), 250@(43@,4f), 254@(43@,4f), 4.0, 4.0, 4.0)
 
 :HEIST4_6787
 Blip.ChangeColor(283@(43@,4i), BlipColor.Green)
@@ -1022,6 +1032,7 @@ goto_if_false @HEIST4_6899
 if 
   2 > 266@(43@,4i)
 goto_if_false @HEIST4_7098
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(283@(43@,4i))
 if 
   262@(43@,4i) == 1
@@ -1031,6 +1042,7 @@ if
 goto_if_false @HEIST4_7006
 283@(43@,4i) = Blip.AddForCar(279@(43@,4i))
 Blip.ChangeColor(283@(43@,4i), BlipColor.Green)
+Coop.UpdateCarBlipForAllNetworkPlayers(279@(43@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @HEIST4_7029
 
 :HEIST4_7006
@@ -1042,8 +1054,10 @@ goto @HEIST4_7066
 
 :HEIST4_7036
 283@(43@,4i) = Blip.AddForCoord(246@(43@,4f), 250@(43@,4f), 254@(43@,4f))
+Coop.UpdateCheckpointForAllNetworkPlayers(246@(43@,4f), 250@(43@,4f), 254@(43@,4f), 4.0, 4.0, 4.0)
 
 :HEIST4_7066
+Coop.RemoveCarBlipForAllNetworkPlayers(244@)
 Blip.Remove(35@)
 Blip.ChangeColor(283@(43@,4i), BlipColor.Green)
 Text.PrintNow('HEI4_03', 5000, 1)
@@ -1070,9 +1084,11 @@ Car.SetLoadCollisionFlag(279@(48@,4i), False)
 if 
   not Blip.DoesExist(35@)
 goto_if_false @HEIST4_7336
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(283@(48@,4i))
 283@(48@,4i) = Blip.AddForCar(279@(48@,4i))
 Blip.ChangeColor(283@(48@,4i), BlipColor.Green)
+Coop.UpdateCarBlipForAllNetworkPlayers(279@(48@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :HEIST4_7336
 262@(48@,4i) = 1
@@ -1316,6 +1332,7 @@ Char.Delete(115@)
 Hud.SwitchWidescreen(False)
 Char.ClearTasks($scplayer)
 Char.SetCoordinates($scplayer, 1014.013, 1902.325, 9.8125)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 59.0)
 Camera.RestoreJumpcut
 Camera.SetBehindPlayer
@@ -2127,6 +2144,7 @@ World.SetCarDensityMultiplier(1.0)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
 Weather.Release
 Game.SwitchCopsOnBikes(True)
+Coop.RemoveCarBlipForAllNetworkPlayers(244@)
 Blip.Remove(35@)
 Blip.Remove(283@)
 Blip.Remove(284@)
@@ -2149,6 +2167,8 @@ Streaming.RemoveAnimation("MISC")
 Hud.ClearTimer($hst4_deliverytimer)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

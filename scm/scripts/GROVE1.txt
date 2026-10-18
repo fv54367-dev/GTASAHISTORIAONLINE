@@ -3,6 +3,7 @@
 
 :GROVE1
 script_name 'GROVE1'
+Coop.EnableSyncingThisScript()
 gosub @GROVE1_608
 if 
   has_deatharrest_been_executed 
@@ -212,6 +213,7 @@ goto @GROVE1_1312
 
 :GROVE1_1360
 Char.SetCoordinates($scplayer, 2497.324, -1684.744, 12.44)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -257,6 +259,7 @@ Char.SetProofs(38@, False, False, False, False, False)
 :GROVE1_1672
 Text.PrintNow('GM1_18', 8000, 1)
 89@ = Blip.AddForCoord(2293.032, -1795.767, 12.5469)
+Coop.UpdateCheckpointForAllNetworkPlayers(2293.032, -1795.767, 12.5469, 4.0, 4.0, 4.0)
 $blob_flag = 1
 TIMERA = 0
 93@ = 0
@@ -416,9 +419,11 @@ if and
   not Char.IsGroupMember(38@, $Players_Group)
   37@ == 0
 goto_if_false @GROVE1_2638
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 39@ = Blip.AddForChar(38@)
 Blip.SetAsFriendly(39@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GM1_2', 8000, 1)
 $blob_flag = 0
 73@ = 0
@@ -447,8 +452,10 @@ if
 goto_if_false @GROVE1_2861
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 89@ = Blip.AddForCoord(2293.032, -1795.767, 12.5469)
+Coop.UpdateCheckpointForAllNetworkPlayers(2293.032, -1795.767, 12.5469, 4.0, 4.0, 4.0)
 Text.PrintNow('GM1_18', 8000, 1)
 $blob_flag = 1
 87@ = 0
@@ -491,8 +498,10 @@ goto @GROVE1_3099
 :GROVE1_3029
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 89@ = Blip.AddForCoord(2293.032, -1795.767, 12.5469)
+Coop.UpdateCheckpointForAllNetworkPlayers(2293.032, -1795.767, 12.5469, 4.0, 4.0, 4.0)
 Text.PrintNow('GM1_18', 8000, 1)
 $blob_flag = 1
 37@ = 0
@@ -536,6 +545,7 @@ goto @GROVE1_1771
 :GROVE1_3274
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Text.ClearPrints
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(89@)
 Player.SetControl($player1, False)
 Game.SetPoliceIgnorePlayer($player1, True)
@@ -576,12 +586,14 @@ if
 goto_if_false @GROVE1_3548
 World.ClearArea(1, 2294.323, -1797.048, 12.586, 3.0)
 Char.SetCoordinates($scplayer, 2294.323, -1797.048, 12.586)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 goto @GROVE1_3652
 
 :GROVE1_3548
 90@ = Char.StoreCarIsIn($scplayer)
 Char.WarpFromCarToCoord($scplayer, 2294.323, -1797.048, 12.586)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GROVE1_3576
 if 
@@ -803,6 +815,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_4820
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_4820
@@ -826,6 +839,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_4928
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_4928
@@ -851,6 +865,7 @@ if and
 goto_if_false @GROVE1_5086
 39@ = Blip.AddForChar(38@)
 Blip.SetAsFriendly(39@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GM1_2', 8000, 1)
 $blob_flag = 0
 73@ = 0
@@ -879,6 +894,7 @@ if
 goto_if_false @GROVE1_5273
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 $blob_flag = 1
 87@ = 0
@@ -921,6 +937,7 @@ goto @GROVE1_5475
 :GROVE1_5441
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 $blob_flag = 1
 37@ = 0
@@ -983,6 +1000,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_5789
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_5789
@@ -1053,6 +1071,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_6146
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_6146
@@ -1068,6 +1087,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_6240
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_6240
@@ -1093,6 +1113,7 @@ if and
 goto_if_false @GROVE1_6398
 39@ = Blip.AddForChar(38@)
 Blip.SetAsFriendly(39@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GM1_2', 8000, 1)
 $blob_flag = 0
 73@ = 0
@@ -1121,6 +1142,7 @@ if
 goto_if_false @GROVE1_6585
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 $blob_flag = 1
 87@ = 0
@@ -1163,6 +1185,7 @@ goto @GROVE1_6787
 :GROVE1_6753
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 $blob_flag = 1
 37@ = 0
@@ -1258,6 +1281,7 @@ if
   Char.IsDead(38@)
 goto_if_false @GROVE1_7273
 Text.PrintNow('GM1_4', 5000, 1)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 goto @GROVE1_18797
 
@@ -1298,12 +1322,14 @@ goto_if_false @GROVE1_7504
 Streaming.LoadScene(2038.184, -1143.772, 23.455)
 World.ClearArea(1, 2038.184, -1143.772, 23.455, 3.0)
 Char.SetCoordinates($scplayer, 2038.184, -1143.772, 23.455)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 56.5)
 goto @GROVE1_7601
 
 :GROVE1_7504
 90@ = Char.StoreCarIsIn($scplayer)
 Char.WarpFromCarToCoord($scplayer, 2038.184, -1143.772, 23.455)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :GROVE1_7532
 if 
@@ -1334,6 +1360,7 @@ if
 goto_if_false @GROVE1_7694
 World.ClearArea(1, 2037.048, -1144.896, 23.487, 3.0)
 Char.SetCoordinates($scplayer, 2037.048, -1144.896, 23.487)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading(38@, 56.5)
 goto @GROVE1_7791
 
@@ -1484,6 +1511,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_9206
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_9206
@@ -1513,6 +1541,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_9333
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_9333
@@ -1554,9 +1583,11 @@ if
   not Char.IsDead(42@)
 goto_if_false @GROVE1_9492
 43@ = Blip.AddForChar(42@)
+Coop.UpdateCharBlipForAllNetworkPlayers(42@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9511
 
 :GROVE1_9492
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(43@)
 41@ += 1
 44@ = 1
@@ -1569,9 +1600,11 @@ if
   not Char.IsDead(45@)
 goto_if_false @GROVE1_9560
 46@ = Blip.AddForChar(45@)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9579
 
 :GROVE1_9560
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(46@)
 41@ += 1
 47@ = 1
@@ -1584,9 +1617,11 @@ if
   not Char.IsDead(48@)
 goto_if_false @GROVE1_9628
 49@ = Blip.AddForChar(48@)
+Coop.UpdateCharBlipForAllNetworkPlayers(48@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9647
 
 :GROVE1_9628
+Coop.RemoveCharBlipForAllNetworkPlayers(48@)
 Blip.Remove(49@)
 41@ += 1
 50@ = 1
@@ -1599,9 +1634,11 @@ if
   not Char.IsDead(51@)
 goto_if_false @GROVE1_9696
 52@ = Blip.AddForChar(51@)
+Coop.UpdateCharBlipForAllNetworkPlayers(51@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9715
 
 :GROVE1_9696
+Coop.RemoveCharBlipForAllNetworkPlayers(51@)
 Blip.Remove(52@)
 41@ += 1
 53@ = 1
@@ -1614,9 +1651,11 @@ if
   not Char.IsDead(54@)
 goto_if_false @GROVE1_9764
 55@ = Blip.AddForChar(54@)
+Coop.UpdateCharBlipForAllNetworkPlayers(54@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9783
 
 :GROVE1_9764
+Coop.RemoveCharBlipForAllNetworkPlayers(54@)
 Blip.Remove(55@)
 41@ += 1
 56@ = 1
@@ -1629,9 +1668,11 @@ if
   not Char.IsDead(58@)
 goto_if_false @GROVE1_9832
 59@ = Blip.AddForChar(58@)
+Coop.UpdateCharBlipForAllNetworkPlayers(58@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9851
 
 :GROVE1_9832
+Coop.RemoveCharBlipForAllNetworkPlayers(58@)
 Blip.Remove(59@)
 41@ += 1
 60@ = 1
@@ -1644,9 +1685,11 @@ if
   not Char.IsDead(62@)
 goto_if_false @GROVE1_9900
 63@ = Blip.AddForChar(62@)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9919
 
 :GROVE1_9900
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(63@)
 41@ += 1
 64@ = 1
@@ -1659,9 +1702,11 @@ if
   not Char.IsDead(66@)
 goto_if_false @GROVE1_9968
 67@ = Blip.AddForChar(66@)
+Coop.UpdateCharBlipForAllNetworkPlayers(66@, false, BlipDisplay.Both, BlipColor.Red, 3)
 goto @GROVE1_9987
 
 :GROVE1_9968
+Coop.RemoveCharBlipForAllNetworkPlayers(66@)
 Blip.Remove(67@)
 41@ += 1
 68@ = 1
@@ -1712,6 +1757,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_10238
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_10238
@@ -1737,54 +1783,63 @@ if and
 goto_if_false @GROVE1_10564
 39@ = Blip.AddForChar(38@)
 Blip.SetAsFriendly(39@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GM1_2', 8000, 1)
 $blob_flag = 0
 73@ = 0
 if 
   not Char.IsDead(42@)
 goto_if_false @GROVE1_10410
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(43@)
 
 :GROVE1_10410
 if 
   not Char.IsDead(45@)
 goto_if_false @GROVE1_10431
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(46@)
 
 :GROVE1_10431
 if 
   not Char.IsDead(48@)
 goto_if_false @GROVE1_10452
+Coop.RemoveCharBlipForAllNetworkPlayers(48@)
 Blip.Remove(49@)
 
 :GROVE1_10452
 if 
   not Char.IsDead(51@)
 goto_if_false @GROVE1_10473
+Coop.RemoveCharBlipForAllNetworkPlayers(51@)
 Blip.Remove(52@)
 
 :GROVE1_10473
 if 
   not Char.IsDead(54@)
 goto_if_false @GROVE1_10494
+Coop.RemoveCharBlipForAllNetworkPlayers(54@)
 Blip.Remove(55@)
 
 :GROVE1_10494
 if 
   not Char.IsDead(58@)
 goto_if_false @GROVE1_10515
+Coop.RemoveCharBlipForAllNetworkPlayers(58@)
 Blip.Remove(59@)
 
 :GROVE1_10515
 if 
   not Char.IsDead(62@)
 goto_if_false @GROVE1_10536
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(63@)
 
 :GROVE1_10536
 if 
   not Char.IsDead(66@)
 goto_if_false @GROVE1_10557
+Coop.RemoveCharBlipForAllNetworkPlayers(66@)
 Blip.Remove(67@)
 
 :GROVE1_10557
@@ -1813,53 +1868,62 @@ if
 goto_if_false @GROVE1_10943
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 if 
   not Char.IsDead(42@)
 goto_if_false @GROVE1_10747
 43@ = Blip.AddForChar(42@)
+Coop.UpdateCharBlipForAllNetworkPlayers(42@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10747
 if 
   not Char.IsDead(45@)
 goto_if_false @GROVE1_10771
 46@ = Blip.AddForChar(45@)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10771
 if 
   not Char.IsDead(48@)
 goto_if_false @GROVE1_10795
 49@ = Blip.AddForChar(48@)
+Coop.UpdateCharBlipForAllNetworkPlayers(48@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10795
 if 
   not Char.IsDead(51@)
 goto_if_false @GROVE1_10819
 52@ = Blip.AddForChar(51@)
+Coop.UpdateCharBlipForAllNetworkPlayers(51@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10819
 if 
   not Char.IsDead(54@)
 goto_if_false @GROVE1_10843
 55@ = Blip.AddForChar(54@)
+Coop.UpdateCharBlipForAllNetworkPlayers(54@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10843
 if 
   not Char.IsDead(58@)
 goto_if_false @GROVE1_10867
 59@ = Blip.AddForChar(58@)
+Coop.UpdateCharBlipForAllNetworkPlayers(58@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10867
 if 
   not Char.IsDead(62@)
 goto_if_false @GROVE1_10891
 63@ = Blip.AddForChar(62@)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10891
 if 
   not Char.IsDead(66@)
 goto_if_false @GROVE1_10915
 67@ = Blip.AddForChar(66@)
+Coop.UpdateCharBlipForAllNetworkPlayers(66@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_10915
 $blob_flag = 1
@@ -1903,54 +1967,63 @@ goto @GROVE1_11337
 :GROVE1_11111
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 $blob_flag = 1
 if 
   not Char.IsDead(42@)
 goto_if_false @GROVE1_11162
 43@ = Blip.AddForChar(42@)
+Coop.UpdateCharBlipForAllNetworkPlayers(42@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11162
 if 
   not Char.IsDead(45@)
 goto_if_false @GROVE1_11186
 46@ = Blip.AddForChar(45@)
+Coop.UpdateCharBlipForAllNetworkPlayers(45@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11186
 if 
   not Char.IsDead(48@)
 goto_if_false @GROVE1_11210
 49@ = Blip.AddForChar(48@)
+Coop.UpdateCharBlipForAllNetworkPlayers(48@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11210
 if 
   not Char.IsDead(51@)
 goto_if_false @GROVE1_11234
 52@ = Blip.AddForChar(51@)
+Coop.UpdateCharBlipForAllNetworkPlayers(51@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11234
 if 
   not Char.IsDead(54@)
 goto_if_false @GROVE1_11258
 55@ = Blip.AddForChar(54@)
+Coop.UpdateCharBlipForAllNetworkPlayers(54@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11258
 if 
   not Char.IsDead(58@)
 goto_if_false @GROVE1_11282
 59@ = Blip.AddForChar(58@)
+Coop.UpdateCharBlipForAllNetworkPlayers(58@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11282
 if 
   not Char.IsDead(62@)
 goto_if_false @GROVE1_11306
 63@ = Blip.AddForChar(62@)
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11306
 if 
   not Char.IsDead(66@)
 goto_if_false @GROVE1_11330
 67@ = Blip.AddForChar(66@)
+Coop.UpdateCharBlipForAllNetworkPlayers(66@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :GROVE1_11330
 37@ = 0
@@ -1995,6 +2068,7 @@ goto_if_false @GROVE1_11867
 if 
   Char.IsDead(42@)
 goto_if_false @GROVE1_11565
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(43@)
 41@ += 1
 44@ = 1
@@ -2062,6 +2136,7 @@ goto_if_false @GROVE1_12229
 if 
   Char.IsDead(45@)
 goto_if_false @GROVE1_11927
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(46@)
 41@ += 1
 47@ = 1
@@ -2129,6 +2204,7 @@ goto_if_false @GROVE1_12591
 if 
   Char.IsDead(48@)
 goto_if_false @GROVE1_12289
+Coop.RemoveCharBlipForAllNetworkPlayers(48@)
 Blip.Remove(49@)
 41@ += 1
 50@ = 1
@@ -2196,6 +2272,7 @@ goto_if_false @GROVE1_12953
 if 
   Char.IsDead(51@)
 goto_if_false @GROVE1_12651
+Coop.RemoveCharBlipForAllNetworkPlayers(51@)
 Blip.Remove(52@)
 41@ += 1
 53@ = 1
@@ -2263,6 +2340,7 @@ goto_if_false @GROVE1_13315
 if 
   Char.IsDead(54@)
 goto_if_false @GROVE1_13013
+Coop.RemoveCharBlipForAllNetworkPlayers(54@)
 Blip.Remove(55@)
 41@ += 1
 56@ = 1
@@ -2330,6 +2408,7 @@ goto_if_false @GROVE1_13677
 if 
   Char.IsDead(58@)
 goto_if_false @GROVE1_13375
+Coop.RemoveCharBlipForAllNetworkPlayers(58@)
 Blip.Remove(59@)
 41@ += 1
 60@ = 1
@@ -2397,6 +2476,7 @@ goto_if_false @GROVE1_14039
 if 
   Char.IsDead(62@)
 goto_if_false @GROVE1_13737
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(63@)
 41@ += 1
 64@ = 1
@@ -2464,6 +2544,7 @@ goto_if_false @GROVE1_14401
 if 
   Char.IsDead(66@)
 goto_if_false @GROVE1_14099
+Coop.RemoveCharBlipForAllNetworkPlayers(66@)
 Blip.Remove(67@)
 41@ += 1
 68@ = 1
@@ -2541,6 +2622,7 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Text.ClearPrints
 Text.PrintNow('GM1_15', 8000, 1)
 36@ = Blip.AddForCoord(2000.269, -1117.084, 25.821)
+Coop.UpdateCheckpointForAllNetworkPlayers(2000.269, -1117.084, 25.821, 4.0, 4.0, 4.0)
 $blob_flag = 1
 119@ = 0
 
@@ -2557,6 +2639,7 @@ Text.PrintNow('GM1_4', 5000, 1)
 if 
   37@ == 1
 goto_if_false @GROVE1_14623
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 
 :GROVE1_14623
@@ -2580,9 +2663,11 @@ if and
   not Char.IsGroupMember(38@, $Players_Group)
   37@ == 0
 goto_if_false @GROVE1_14786
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(36@)
 39@ = Blip.AddForChar(38@)
 Blip.SetAsFriendly(39@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('GM1_2', 8000, 1)
 $blob_flag = 0
 73@ = 0
@@ -2611,8 +2696,10 @@ if
 goto_if_false @GROVE1_14993
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 36@ = Blip.AddForCoord(2000.269, -1117.084, 25.821)
+Coop.UpdateCheckpointForAllNetworkPlayers(2000.269, -1117.084, 25.821, 4.0, 4.0, 4.0)
 $blob_flag = 1
 87@ = 0
 37@ = 0
@@ -2654,8 +2741,10 @@ goto @GROVE1_15215
 :GROVE1_15161
 Group.SetFollowStatus($Players_Group, True)
 Group.SetMember(38@, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(39@)
 36@ = Blip.AddForCoord(2000.269, -1117.084, 25.821)
+Coop.UpdateCheckpointForAllNetworkPlayers(2000.269, -1117.084, 25.821, 4.0, 4.0, 4.0)
 $blob_flag = 1
 37@ = 0
 
@@ -2697,6 +2786,7 @@ goto @GROVE1_14507
 
 :GROVE1_15390
 Hud.ClearCounter($sweets_health_grove1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(36@)
 Text.ClearPrints
 Player.SetControl($player1, False)
@@ -2732,6 +2822,7 @@ Streaming.MarkModelAsNoLongerNeeded(355)
 Streaming.SetAreaVisible(11)
 Player.MakeSafeForCutscene($player1)
 Char.SetCoordinates($scplayer, 1044.88, -1334.32, 12.55)
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetFadingColor(0, 0, 0)
 Camera.DoFade(0, 1000)
 
@@ -2809,6 +2900,7 @@ Char.ShutUpForScriptedSpeech(72@, True)
 Streaming.RequestCollision(2002.105, -1129.403)
 World.ClearArea(1, 2002.105, -1129.403, 24.484, 1.0)
 Char.SetCoordinates($scplayer, 2002.105, -1129.403, 24.484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 Char.SetCurrentWeapon($scplayer, WeaponType.Unarmed)
 Char.ShutUpForScriptedSpeech($scplayer, True)
@@ -3313,6 +3405,7 @@ Char.RemoveElegantly(38@)
 Car.Delete(75@)
 Path.SwitchPedRoadsBackToOriginal(1965.968, -1096.668, 20.0, 2081.465, -1163.309, 30.0)
 Char.SetCoordinates($scplayer, 2002.105, -1129.403, 24.484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -3361,6 +3454,8 @@ return
 :GROVE1_18963
 Char.RemoveElegantly(38@)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Path.SwitchPedRoadsBackToOriginal(1965.968, -1096.668, 20.0, 2081.465, -1163.309, 30.0)
 Streaming.SetAreaVisible(0)
 Game.ClearSpecificZonesToTriggerGangWar
@@ -3673,6 +3768,7 @@ goto_if_false @GROVE1_20640
 if 
   Char.IsDead(42@)
 goto_if_false @GROVE1_20581
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(43@)
 41@ += 1
 44@ = 1
@@ -3696,6 +3792,7 @@ goto_if_false @GROVE1_20759
 if 
   Char.IsDead(45@)
 goto_if_false @GROVE1_20700
+Coop.RemoveCharBlipForAllNetworkPlayers(45@)
 Blip.Remove(46@)
 41@ += 1
 47@ = 1
@@ -3719,6 +3816,7 @@ goto_if_false @GROVE1_20878
 if 
   Char.IsDead(48@)
 goto_if_false @GROVE1_20819
+Coop.RemoveCharBlipForAllNetworkPlayers(48@)
 Blip.Remove(49@)
 41@ += 1
 50@ = 1
@@ -3742,6 +3840,7 @@ goto_if_false @GROVE1_20997
 if 
   Char.IsDead(51@)
 goto_if_false @GROVE1_20938
+Coop.RemoveCharBlipForAllNetworkPlayers(51@)
 Blip.Remove(52@)
 41@ += 1
 53@ = 1
@@ -3765,6 +3864,7 @@ goto_if_false @GROVE1_21116
 if 
   Char.IsDead(54@)
 goto_if_false @GROVE1_21057
+Coop.RemoveCharBlipForAllNetworkPlayers(54@)
 Blip.Remove(55@)
 41@ += 1
 56@ = 1
@@ -3788,6 +3888,7 @@ goto_if_false @GROVE1_21235
 if 
   Char.IsDead(58@)
 goto_if_false @GROVE1_21176
+Coop.RemoveCharBlipForAllNetworkPlayers(58@)
 Blip.Remove(59@)
 41@ += 1
 60@ = 1
@@ -3811,6 +3912,7 @@ goto_if_false @GROVE1_21354
 if 
   Char.IsDead(62@)
 goto_if_false @GROVE1_21295
+Coop.RemoveCharBlipForAllNetworkPlayers(62@)
 Blip.Remove(63@)
 41@ += 1
 64@ = 1
@@ -3834,6 +3936,7 @@ goto_if_false @GROVE1_21473
 if 
   Char.IsDead(66@)
 goto_if_false @GROVE1_21414
+Coop.RemoveCharBlipForAllNetworkPlayers(66@)
 Blip.Remove(67@)
 41@ += 1
 68@ = 1

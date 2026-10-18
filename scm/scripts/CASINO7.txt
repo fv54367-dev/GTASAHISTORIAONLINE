@@ -3,6 +3,7 @@
 
 :CASINO7
 script_name 'CASINO7'
+Coop.EnableSyncingThisScript()
 gosub @CASINO7_47
 if 
   has_deatharrest_been_executed 
@@ -58,6 +59,7 @@ Char.SetHasUsedEntryExit($scplayer, 2016.422, 1017.102, 10.0)
 Streaming.RequestCollision(2025.8, 1007.87)
 Streaming.LoadSceneInDirection(2025.8, 1007.87, 9.81, 279.83)
 Char.SetCoordinates($scplayer, 2025.8, 1007.87, 9.81)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 279.83)
 Camera.RestoreJumpcut
 Player.SetControl($player1, True)
@@ -79,6 +81,8 @@ return
 
 :CASINO7_360
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 

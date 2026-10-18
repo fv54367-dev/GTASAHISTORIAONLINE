@@ -3,6 +3,7 @@
 
 :MANSON5
 script_name 'MANSON5'
+Coop.EnableSyncingThisScript()
 gosub @MANSON5_47
 if 
   has_deatharrest_been_executed 
@@ -74,6 +75,7 @@ World.ClearArea(1, 1252.471, -805.5187, 83.1484, 400.0)
 Streaming.LoadScene(1252.471, -805.5187, 83.1484)
 Streaming.RequestCollision(1252.471, -805.5187)
 Char.SetCoordinates($scplayer, 1252.471, -805.5187, 83.1484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 144.1434)
 51@ = Player.GetGroup($player1)
 Group.SetDefaultTaskAllocator(51@, DefaultTaskAllocator.FollowAnyMeans)
@@ -88,12 +90,14 @@ Char.SetCantBeDraggedOut(34@, True)
 37@ = Blip.AddForChar(34@)
 Blip.SetAsFriendly(37@, True)
 Blip.ChangeDisplay(37@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.CustomPlateForNextCar(424, "LA5H_L3Y")
 Streaming.CustomPlateDesignForNextCar(424, Town.LV)
 45@ = Car.Create(424, 1248.907, -804.3519, 83.1484)
 Car.SetHeading(45@, 180.0)
 Car.ChangeColor(45@, 0, 3)
 50@ = Blip.AddForCoord(-12.2064, -1117.876, 7.0705)
+Coop.UpdateCheckpointForAllNetworkPlayers(-12.2064, -1117.876, 7.0705, 4.0, 4.0, 4.0)
 118@ = 0
 119@ = 0
 set_lvar_text_label 168@s = 'MAN5_AA'
@@ -231,10 +235,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSON5_1674
 Char.WarpFromCarToCoord($scplayer, -13.4832, -1139.642, 7.0664)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @MANSON5_1694
 
 :MANSON5_1674
 Char.SetCoordinates($scplayer, -13.4832, -1139.642, 7.0664)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSON5_1694
 Char.SetHeading($scplayer, 347.9809)
@@ -287,7 +293,9 @@ if
 goto_if_false @MANSON5_1959
 Text.ClearPrints
 Char.FreezePosition(34@, True)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(37@)
 Char.RemoveFromGroup(34@)
 goto @MANSON5_3252
@@ -320,6 +328,7 @@ goto_if_false @MANSON5_2147
 Skip.SetUp(-126.6673, -1260.804, 2.0469, 280.0)
 
 :MANSON5_2147
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(37@)
 66@ += 1
 
@@ -334,6 +343,7 @@ Skip.Clear
 37@ = Blip.AddForChar(34@)
 Blip.SetAsFriendly(37@, True)
 Blip.ChangeDisplay(37@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 66@ -= 1
 
 :MANSON5_2213
@@ -493,7 +503,9 @@ Group.SetMember(34@, 51@)
 37@ = Blip.AddForChar(34@)
 Blip.SetAsFriendly(37@, True)
 Blip.ChangeDisplay(37@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 50@ = Blip.AddForCoord(-12.2064, -1117.876, 7.0705)
+Coop.UpdateCheckpointForAllNetworkPlayers(-12.2064, -1117.876, 7.0705, 4.0, 4.0, 4.0)
 goto @MANSON5_1350
 
 :MANSON5_3369
@@ -795,6 +807,7 @@ if
 goto_if_false @MANSON5_5048
 Char.ClearTasks($scplayer)
 Char.WarpIntoCar($scplayer, 39@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSON5_5048
 Camera.ResetNewScriptables
@@ -833,11 +846,15 @@ Car.SetProofs(40@, False, False, False, True, False)
 World.SyncWater
 Car.StartPlayback(41@, 700)
 Car.StartPlayback(40@, 701)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(37@)
 38@ = Blip.AddForCar(41@)
+Coop.UpdateCarBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 37@ = Blip.AddForCar(40@)
 Blip.SetAsFriendly(37@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(40@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :MANSON5_5285
 if and
@@ -951,6 +968,7 @@ Car.StopPlayback(40@)
 Car.SetForwardSpeed(40@, 0.0)
 Car.SetCoordinates(40@, 846.0862, -1842.421, 11.6367)
 Car.SetHeading(40@, 170.999)
+Coop.RemoveCarBlipForAllNetworkPlayers(40@)
 Blip.Remove(37@)
 
 :MANSON5_6176
@@ -966,6 +984,7 @@ Car.StopPlayback(41@)
 Car.SetForwardSpeed(41@, 0.0)
 Car.SetCoordinates(41@, 832.5709, -2045.707, 11.8672)
 Car.SetHeading(41@, 180.0)
+Coop.RemoveCarBlipForAllNetworkPlayers(41@)
 Blip.Remove(38@)
 
 :MANSON5_6258
@@ -1066,10 +1085,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSON5_6834
 Char.WarpFromCarToCoord($scplayer, 828.7999, -2036.757, 11.8672)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @MANSON5_6854
 
 :MANSON5_6834
 Char.SetCoordinates($scplayer, 828.7999, -2036.757, 11.8672)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSON5_6854
 Char.SetHeading($scplayer, 129.8786)
@@ -1202,9 +1223,11 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSON5_7473
 Char.WarpFromCarToCoord($scplayer, 0.0, 0.0, 0.0)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSON5_7473
 Char.WarpIntoCar($scplayer, 42@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSON5_7481
 if 
@@ -1279,6 +1302,7 @@ Car.StopPlayback(44@)
 :MANSON5_7860
 Car.StartPlayback(44@, 704)
 38@ = Blip.AddForCar(44@)
+Coop.UpdateCarBlipForAllNetworkPlayers(44@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :MANSON5_7876
 if 
@@ -1292,6 +1316,7 @@ Car.StartPlayback(43@, 705)
 :MANSON5_7916
 37@ = Blip.AddForCar(43@)
 Blip.SetAsFriendly(37@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(43@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :MANSON5_7931
 118@ = 10
@@ -1359,7 +1384,9 @@ goto @MANSON5_7989
 :MANSON5_8279
 Camera.DoFade(0, Fade.Out)
 Audio.SetRadioChannel(RadioChannel.UserTracks)
+Coop.RemoveCarBlipForAllNetworkPlayers(43@)
 Blip.Remove(37@)
+Coop.RemoveCarBlipForAllNetworkPlayers(44@)
 Blip.Remove(38@)
 if 
   Char.IsInAnyCar($scplayer)
@@ -1492,6 +1519,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSON5_8897
 Char.WarpFromCarToCoord($scplayer, 1180.732, -1159.114, 22.8578)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @MANSON5_8917
 
 :MANSON5_8897
@@ -2111,8 +2139,11 @@ Path.SwitchRoadsBackToOriginal(646.6142, -1389.016, 10.0, 620.9656, -1310.468, 2
 Path.SwitchRoadsBackToOriginal(620.9656, -1310.468, 10.0, 947.811, -1335.012, 20.0)
 Path.SwitchRoadsBackToOriginal(948.2631, -1335.406, 10.0, 934.2357, -1229.939, 20.0)
 Path.SwitchRoadsBackToOriginal(804.0421, -1329.191, 10.0, 789.3583, -1159.008, 24.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
+Coop.RemoveCarBlipForAllNetworkPlayers(43@)
 Blip.Remove(37@)
+Coop.RemoveCarBlipForAllNetworkPlayers(44@)
 Blip.Remove(38@)
 if 
   not Char.IsDead(34@)
@@ -2209,6 +2240,8 @@ Streaming.MarkModelAsNoLongerNeeded(588)
 Streaming.MarkModelAsNoLongerNeeded(482)
 Streaming.MarkModelAsNoLongerNeeded(#WATERJUMPX2)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

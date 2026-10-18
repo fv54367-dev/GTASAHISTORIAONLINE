@@ -3,6 +3,7 @@
 
 :HEIST9
 script_name 'HEIST9'
+Coop.EnableSyncingThisScript()
 gosub @HEIST9_47
 if 
   has_deatharrest_been_executed 
@@ -119,6 +120,7 @@ goto @HEIST9_608
 :HEIST9_632
 Cutscene.Clear
 39@ = Blip.AddForCoord(2196.715, 1677.198, 11.375)
+Coop.UpdateCheckpointForAllNetworkPlayers(2196.715, 1677.198, 11.375, 4.0, 4.0, 4.0)
 217@ = DecisionMakerChar.Load(DecisionMakerType.Weak)
 89@ = DecisionMakerChar.Load(DecisionMakerType.Normal)
 120@ = DecisionMakerChar.Load(DecisionMakerType.Empty)
@@ -566,6 +568,7 @@ goto_if_false @HEIST9_4398
 if 
   Blip.DoesExist(39@)
 goto_if_false @HEIST9_4058
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(39@)
 
 :HEIST9_4058
@@ -575,6 +578,7 @@ Text.ClearPrints
 TIMERB = 0
 Char.SetCurrentWeapon($scplayer, WeaponType.Unarmed)
 44@ = Blip.AddForCoord(2148.995, 1605.08, 1005.172)
+Coop.UpdateCheckpointForAllNetworkPlayers(2148.995, 1605.08, 1005.172, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(44@, 2196.635, 1676.841, 10.0)
 Streaming.RequestModel(163)
 Streaming.RequestModel(164)
@@ -1117,9 +1121,11 @@ Char.ClearTasksImmediately($scplayer)
 
 :HEIST9_7277
 Sequence.Clear(53@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
 35@ = 1
 108@ = Blip.AddForCoord(2143.046, 1620.661, 999.968)
+Coop.UpdateCheckpointForAllNetworkPlayers(2143.046, 1620.661, 999.968, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(108@, 2196.635, 1676.841, 10.0)
 107@ = 1
 302@ = 2
@@ -1631,8 +1637,10 @@ Particle.KillNow(139@)
 
 :HEIST9_10337
 Text.PrintNow('HM9_12', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(108@)
 45@ = Blip.AddForCoord(2168.173, 1616.986, 998.97)
+Coop.UpdateCheckpointForAllNetworkPlayers(2168.173, 1616.986, 998.97, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(45@, 2196.635, 1676.841, 10.0)
 38@ = 3
 246@ = 1
@@ -1837,6 +1845,7 @@ goto @HEIST9_11467
 Streaming.MarkModelAsNoLongerNeeded(172)
 Streaming.MarkModelAsNoLongerNeeded(164)
 Streaming.MarkModelAsNoLongerNeeded(214)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinatesDontWarpGang($scplayer, 2167.599, 1617.287, 998.9715)
@@ -1903,6 +1912,7 @@ Car.SetAreaVisible(46@, 1)
 
 :HEIST9_11866
 90@ = Blip.AddForCoord(2220.543, 1572.625, 998.9531)
+Coop.UpdateCheckpointForAllNetworkPlayers(2220.543, 1572.625, 998.9531, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(90@, 2196.635, 1676.841, 10.0)
 215@ = 1
 
@@ -1941,6 +1951,7 @@ goto_if_false @HEIST9_12201
 if 
   Blip.DoesExist(90@)
 goto_if_false @HEIST9_12143
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(90@)
 
 :HEIST9_12143
@@ -1948,6 +1959,7 @@ if
   not Car.IsDead(46@)
 goto_if_false @HEIST9_12194
 47@ = Blip.AddForCar(46@)
+Coop.UpdateCarBlipForAllNetworkPlayers(46@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Blip.SetEntryExit(47@, 2196.635, 1676.841, 10.0)
 Blip.SetAsFriendly(47@, True)
 
@@ -1983,10 +1995,12 @@ Text.PrintNow('HM9_5', 5000, 1)
 if 
   Blip.DoesExist(90@)
 goto_if_false @HEIST9_12386
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(90@)
 
 :HEIST9_12386
 90@ = Blip.AddForCoord(2220.543, 1572.625, 998.9531)
+Coop.UpdateCheckpointForAllNetworkPlayers(2220.543, 1572.625, 998.9531, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(90@, 2196.635, 1676.841, 10.0)
 
 :HEIST9_12426
@@ -2113,6 +2127,7 @@ goto_if_false @HEIST9_13172
 Player.SetControl($player1, False)
 
 :HEIST9_13172
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(90@)
 Text.ClearHelp
 Streaming.RequestCarRecording(499)
@@ -2195,6 +2210,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @HEIST9_13645
 Char.WarpFromCarToCoord($scplayer, 2217.115, 1589.683, 998.9709)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @HEIST9_13665
 
 :HEIST9_13645
@@ -2681,6 +2697,7 @@ Char.SetMaxHealth(315@(58@,5i), 200)
 
 :HEIST9_16118
 320@(58@,15i) = Blip.AddForChar(315@(58@,5i))
+Coop.UpdateCharBlipForAllNetworkPlayers(315@(58@,5i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetEntryExit(320@(58@,15i), 2196.635, 1676.841, 10.0)
 Blip.ChangeDisplay(320@(58@,15i), BlipDisplay.BlipOnly)
 Char.GiveWeapon(315@(58@,5i), WeaponType.Mp5, 30000)
@@ -2745,6 +2762,7 @@ Char.SetMaxHealth(335@(58@,15i), 200)
 
 :HEIST9_16844
 350@(58@,15i) = Blip.AddForChar(335@(58@,15i))
+Coop.UpdateCharBlipForAllNetworkPlayers(335@(58@,15i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetEntryExit(350@(58@,15i), 2196.635, 1676.841, 10.0)
 Blip.ChangeDisplay(350@(58@,15i), BlipDisplay.BlipOnly)
 Char.GiveWeapon(335@(58@,15i), WeaponType.Mp5, 30000)
@@ -2904,6 +2922,7 @@ if and
   not Car.IsDead(51@)
 goto_if_false @HEIST9_17933
 91@(58@,4i) = Blip.AddForChar(54@(58@,4i))
+Coop.UpdateCharBlipForAllNetworkPlayers(54@(58@,4i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 Blip.SetEntryExit(91@(58@,4i), 2196.635, 1676.841, 10.0)
 Blip.SetAsFriendly(91@(58@,4i), True)
 
@@ -2948,6 +2967,7 @@ goto_if_false @HEIST9_18163
 if 
   Blip.DoesExist(320@(58@,15i))
 goto_if_false @HEIST9_18163
+Coop.RemoveCharBlipForAllNetworkPlayers(315@(58@,5i))
 Blip.Remove(320@(58@,15i))
 320@(58@,15i) = 0
 Char.MarkAsNoLongerNeeded(315@(58@,5i))
@@ -2966,6 +2986,7 @@ goto_if_false @HEIST9_18271
 if 
   Blip.DoesExist(350@(58@,15i))
 goto_if_false @HEIST9_18271
+Coop.RemoveCharBlipForAllNetworkPlayers(335@(58@,15i))
 Blip.Remove(350@(58@,15i))
 350@(58@,15i) = 0
 Char.MarkAsNoLongerNeeded(335@(58@,15i))
@@ -3524,6 +3545,7 @@ Char.Delete(335@(58@,15i))
   58@ >= 11
 goto_if_false @HEIST9_21786
 233@ = Blip.AddForCoord(2144.101, 1623.453, 993.5677)
+Coop.UpdateCheckpointForAllNetworkPlayers(2144.101, 1623.453, 993.5677, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(233@, 2196.635, 1676.841, 10.0)
 Blip.ChangeDisplay(233@, BlipDisplay.Neither)
 set_lvar_text_label 288@s = 'HE8_MA'
@@ -3641,6 +3663,7 @@ Char.SetMoney(296@, 0)
 if 
   Blip.DoesExist(233@)
 goto_if_false @HEIST9_22605
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(233@)
 
 :HEIST9_22605
@@ -3706,6 +3729,7 @@ Task.StayInSamePlace(296@, True)
 if 
   Blip.DoesExist(233@)
 goto_if_false @HEIST9_23049
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(233@)
 
 :HEIST9_23049
@@ -4364,6 +4388,7 @@ Task.ToggleDuck(57@, False)
 Char.PerformSequence(57@, 53@)
 Streaming.RemoveAnimation("BOMBER")
 372@ = Blip.AddForCoord(2144.152, 1636.462, 992.5703)
+Coop.UpdateCheckpointForAllNetworkPlayers(2144.152, 1636.462, 992.5703, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(372@, 2196.635, 1676.841, 10.0)
 Sequence.Clear(373@)
 Sequence.Clear(53@)
@@ -4379,6 +4404,7 @@ goto_if_false @HEIST9_27915
 if 
   Blip.DoesExist(372@)
 goto_if_false @HEIST9_27814
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(372@)
 
 :HEIST9_27814
@@ -4563,6 +4589,7 @@ Char.SetCurrentWeapon(335@(58@,15i), WeaponType.Mp5)
 
 :HEIST9_29059
 350@(58@,15i) = Blip.AddForChar(335@(58@,15i))
+Coop.UpdateCharBlipForAllNetworkPlayers(335@(58@,15i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetEntryExit(350@(58@,15i), 2196.635, 1676.841, 10.0)
 Blip.ChangeDisplay(350@(58@,15i), BlipDisplay.BlipOnly)
 Char.SetShootRate(335@(58@,15i), 30)
@@ -4703,6 +4730,7 @@ goto_if_false @HEIST9_30058
 if 
   Blip.DoesExist(350@(58@,15i))
 goto_if_false @HEIST9_30058
+Coop.RemoveCharBlipForAllNetworkPlayers(335@(58@,15i))
 Blip.Remove(350@(58@,15i))
 350@(58@,15i) = 0
 Char.MarkAsNoLongerNeeded(335@(58@,15i))
@@ -4859,6 +4887,7 @@ Task.StayInSamePlace(343@, True)
 :HEIST9_31228
 Char.SetMoney(335@(58@,15i), 0)
 350@(58@,15i) = Blip.AddForChar(335@(58@,15i))
+Coop.UpdateCharBlipForAllNetworkPlayers(335@(58@,15i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetEntryExit(350@(58@,15i), 2196.635, 1676.841, 10.0)
 Blip.ChangeDisplay(350@(58@,15i), BlipDisplay.BlipOnly)
 Char.SetHealth(335@(58@,15i), 200)
@@ -4887,6 +4916,7 @@ goto_if_false @HEIST9_31506
 if 
   Blip.DoesExist(350@(58@,15i))
 goto_if_false @HEIST9_31506
+Coop.RemoveCharBlipForAllNetworkPlayers(335@(58@,15i))
 Blip.Remove(350@(58@,15i))
 350@(58@,15i) = 0
 Char.MarkAsNoLongerNeeded(335@(58@,15i))
@@ -5182,6 +5212,7 @@ gosub @HEIST9_46325
 if 
   Blip.DoesExist(90@)
 goto_if_false @HEIST9_33434
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(90@)
 
 :HEIST9_33434
@@ -5231,6 +5262,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @HEIST9_33743
 Char.WarpFromCarToCoord($scplayer, 2225.541, 1586.834, 998.9651)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @HEIST9_33763
 
 :HEIST9_33743
@@ -5440,6 +5472,7 @@ goto @HEIST9_34787
 if 
   Blip.DoesExist(91@(58@,4i))
 goto_if_false @HEIST9_34886
+Coop.RemoveCharBlipForAllNetworkPlayers(54@(58@,4i))
 Blip.Remove(91@(58@,4i))
 Char.Delete(54@(58@,4i))
 
@@ -5581,6 +5614,7 @@ Char.SetDecisionMaker(335@(58@,15i), 245@)
 goto_if_false @HEIST9_35585
 Text.PrintNow('HM9_10', 7000, 1)
 84@ = Blip.AddForCoord(2156.188, 1597.98, 998.9766)
+Coop.UpdateCheckpointForAllNetworkPlayers(2156.188, 1597.98, 998.9766, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(84@, 2196.635, 1676.841, 10.0)
 38@ = 17
 255@ = 1
@@ -5837,6 +5871,7 @@ gosub @HEIST9_46325
 if 
   Blip.DoesExist(84@)
 goto_if_false @HEIST9_37458
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(84@)
 
 :HEIST9_37458
@@ -5851,6 +5886,7 @@ Camera.RestoreJumpcut
 
 :HEIST9_37525
 376@ = Blip.AddForCoord(2266.225, 1619.766, 1089.445)
+Coop.UpdateCheckpointForAllNetworkPlayers(2266.225, 1619.766, 1089.445, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(376@, 2196.635, 1676.841, 10.0)
 gosub @HEIST9_44781
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
@@ -6054,12 +6090,14 @@ World.ClearArea(1, 2270.021, 1623.486, 93.922, 20.0)
 if 
   Blip.DoesExist(84@)
 goto_if_false @HEIST9_39237
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(84@)
 
 :HEIST9_39237
 if 
   Blip.DoesExist(376@)
 goto_if_false @HEIST9_39258
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(376@)
 
 :HEIST9_39258
@@ -6229,6 +6267,7 @@ if
 goto_if_false @HEIST9_40267
 247@ = Blip.AddForCar(198@)
 Blip.SetAsFriendly(247@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(198@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :HEIST9_40267
 38@ = 18
@@ -6251,6 +6290,7 @@ goto @HEIST9_40507
 
 :HEIST9_40471
 102@ = Blip.AddForCoord(365.5647, 2536.76, 15.6637)
+Coop.UpdateCheckpointForAllNetworkPlayers(365.5647, 2536.76, 15.6637, 4.0, 4.0, 4.0)
 Text.PrintNow('HM9_X', 6000, 1)
 
 :HEIST9_40507
@@ -6271,9 +6311,11 @@ if
   not Blip.DoesExist(102@)
 goto_if_false @HEIST9_40613
 102@ = Blip.AddForCoord(365.5647, 2536.76, 15.6637)
+Coop.UpdateCheckpointForAllNetworkPlayers(365.5647, 2536.76, 15.6637, 4.0, 4.0, 4.0)
 Text.PrintNow('HM9_1J', 6000, 1)
 
 :HEIST9_40613
+Coop.RemoveCarBlipForAllNetworkPlayers(198@)
 Blip.Remove(247@)
 
 :HEIST9_40618
@@ -6295,6 +6337,7 @@ if and
   Car.IsDead(198@)
   Blip.DoesExist(247@)
 goto_if_false @HEIST9_40723
+Coop.RemoveCarBlipForAllNetworkPlayers(198@)
 Blip.Remove(247@)
 
 :HEIST9_40723
@@ -6310,9 +6353,11 @@ if
   not Blip.DoesExist(102@)
 goto_if_false @HEIST9_40820
 102@ = Blip.AddForCoord(365.5647, 2536.76, 15.6637)
+Coop.UpdateCheckpointForAllNetworkPlayers(365.5647, 2536.76, 15.6637, 4.0, 4.0, 4.0)
 Text.PrintNow('HM9_1J', 6000, 1)
 
 :HEIST9_40820
+Coop.RemoveCarBlipForAllNetworkPlayers(198@)
 Blip.Remove(247@)
 
 :HEIST9_40825
@@ -6347,8 +6392,10 @@ if and
   $h9_can_see == 0
   307@ == 0
 goto_if_false @HEIST9_41059
+Coop.RemoveCarBlipForAllNetworkPlayers(198@)
 Blip.Remove(247@)
 102@ = Blip.AddForCoord(365.5647, 2536.76, 15.6637)
+Coop.UpdateCheckpointForAllNetworkPlayers(365.5647, 2536.76, 15.6637, 4.0, 4.0, 4.0)
 Text.PrintNow('HM9_1J', 6000, 1)
 307@ = 1
 
@@ -6363,6 +6410,7 @@ Player.SetControl($player1, False)
 
 :HEIST9_41130
 43@ = 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(102@)
 gosub @HEIST9_46325
 if 
@@ -6381,6 +6429,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @HEIST9_41248
 Char.WarpFromCarToCoord($scplayer, 345.389, 2539.21, 15.7622)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @HEIST9_41268
 
 :HEIST9_41248
@@ -6732,6 +6781,7 @@ goto_if_false @HEIST9_43621
 if 
   Blip.DoesExist(91@(58@,4i))
 goto_if_false @HEIST9_43488
+Coop.RemoveCharBlipForAllNetworkPlayers(54@(58@,4i))
 Blip.Remove(91@(58@,4i))
 
 :HEIST9_43488
@@ -6881,10 +6931,12 @@ goto_if_false @HEIST9_44350
 if 
   Blip.DoesExist(90@)
 goto_if_false @HEIST9_44403
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(90@)
 
 :HEIST9_44403
 90@ = Blip.AddForCoord(2220.543, 1572.625, 998.9531)
+Coop.UpdateCheckpointForAllNetworkPlayers(2220.543, 1572.625, 998.9531, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(90@, 2196.635, 1676.841, 10.0)
 Text.PrintNow('HM9_8', 7000, 1)
 52@ = 1
@@ -6987,12 +7039,14 @@ Hud.SetRadarZoom(0)
 if 
   Blip.DoesExist(350@(58@,15i))
 goto_if_false @HEIST9_45023
+Coop.RemoveCharBlipForAllNetworkPlayers(335@(58@,15i))
 Blip.Remove(350@(58@,15i))
 
 :HEIST9_45023
 if 
   Blip.DoesExist(320@(58@,15i))
 goto_if_false @HEIST9_45052
+Coop.RemoveCharBlipForAllNetworkPlayers(315@(58@,5i))
 Blip.Remove(320@(58@,15i))
 
 :HEIST9_45052
@@ -7071,6 +7125,8 @@ World.SwitchEntryExit('JUMP2', True)
 Camera.SetDarknessEffect(False, 0)
 Game.SetNightVision(False)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Player.ClearWantedLevel($player1)
 Object.Delete(41@)
 58@ = 0
@@ -7858,6 +7914,7 @@ goto @HEIST9_49461
 if 
   Blip.DoesExist(91@(58@,4i))
 goto_if_false @HEIST9_49560
+Coop.RemoveCharBlipForAllNetworkPlayers(54@(58@,4i))
 Blip.Remove(91@(58@,4i))
 Char.Delete(54@(58@,4i))
 

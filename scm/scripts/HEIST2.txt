@@ -3,6 +3,7 @@
 
 :HEIST2
 script_name 'HEIST2'
+Coop.EnableSyncingThisScript()
 gosub @HEIST2_47
 if 
   has_deatharrest_been_executed 
@@ -70,12 +71,14 @@ wait 0
 Streaming.RequestCollision(2030.103, 1020.79)
 Streaming.LoadScene(2030.103, 1020.79, 9.8203)
 Char.SetCoordinates($scplayer, 2030.103, 1020.79, 9.813)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 277.5123)
 Char.SetHasUsedEntryExit($scplayer, 2016.422, 1017.102, 10.0)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 152@ = Blip.AddForCoord(1717.017, 1602.497, 9.3368)
 Blip.SetAsFriendly(152@, True)
+Coop.UpdateCheckpointForAllNetworkPlayers(1717.017, 1602.497, 9.3368, 4.0, 4.0, 4.0)
 Streaming.RequestAnimation("BOMBER")
 
 :HEIST2_368
@@ -359,9 +362,11 @@ goto_if_false @HEIST2_2554
 if 
   not Car.IsDead(168@)
 goto_if_false @HEIST2_2554
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 152@ = Blip.AddForCar(168@)
 Blip.SetAsFriendly(152@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(168@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.ClearPrints
 Text.Print('HEI2_57', 7000, 1)
 136@ = 1
@@ -400,8 +405,10 @@ Car.LockDoors(168@, CarLock.LockedPlayerInside)
 Camera.SetBehindPlayer
 Text.ClearPrints
 Text.Print('HEI2_26', 10000, 1)
+Coop.RemoveCarBlipForAllNetworkPlayers(168@)
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(-592.42, 1555.88, 750.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-592.42, 1555.88, 750.0, 4.0, 4.0, 4.0)
 153@ = Checkpoint.Create(-592.42, 1555.88, 750.0, -592.42, 1555.88, 750.0, 3, 25.0)
 Streaming.RequestModel(371)
 
@@ -436,8 +443,10 @@ goto_if_false @HEIST2_4639
 if 
   132@ == 1
 goto_if_false @HEIST2_3075
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(-592.42, 1555.88, 750.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-592.42, 1555.88, 750.0, 4.0, 4.0, 4.0)
 153@ = Checkpoint.Create(-592.42, 1555.88, 750.0, -592.42, 1555.88, 750.0, 3, 25.0)
 Char.GiveWeapon($scplayer, WeaponType.Parachute, 1)
 Char.SetCurrentWeapon($scplayer, WeaponType.Parachute)
@@ -742,10 +751,12 @@ Text.Print('HEI2_28', 1000, 1)
 if 
   132@ == 0
 goto_if_false @HEIST2_4787
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 Checkpoint.Delete(153@)
 152@ = Blip.AddForCar(168@)
 Blip.SetAsFriendly(152@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(168@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 132@ = 1
 
 :HEIST2_4787
@@ -760,8 +771,10 @@ if
   123@ == 4
 goto_if_false @HEIST2_5584
 153@ = Checkpoint.Create(-811.07, 1816.08, 7.0, -811.07, 1816.08, 200.0, 2, 6.0)
+Coop.RemoveCarBlipForAllNetworkPlayers(168@)
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(-811.07, 1816.08, 7.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-811.07, 1816.08, 7.0, 4.0, 4.0, 4.0)
 Car.MarkAsNoLongerNeeded(168@)
 Streaming.MarkModelAsNoLongerNeeded(553)
 Streaming.RequestModel(#SMASHBOXPILE)
@@ -1109,6 +1122,7 @@ Pad.SetPlayerCycleWeaponButton($player1, False)
 Char.GiveWeapon($scplayer, WeaponType.Unarmed, 1)
 Char.SetCurrentWeapon($scplayer, WeaponType.Unarmed)
 Checkpoint.Delete(153@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 Text.ClearPrints
 Text.ClearHelp
@@ -1134,6 +1148,7 @@ if
   Char.LocateAnyMeans3D($scplayer, 0, -828.4104, 1945.76, 7.04, 13.1, 19.2998, 4.5)
 goto_if_false @HEIST2_7323
 Char.SetCoordinates($scplayer, -820.3474, 1939.728, 6.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 295.9757)
 
 :HEIST2_7323
@@ -1248,6 +1263,7 @@ if
 goto_if_false @HEIST2_8233
 154@ = Blip.AddForChar(163@)
 Blip.ChangeDisplay(154@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(163@, false, BlipDisplay.Both, BlipColor.Red, 3)
 113@ = 1
 
 :HEIST2_8233
@@ -1256,6 +1272,7 @@ if
 goto_if_false @HEIST2_8271
 155@ = Blip.AddForChar(164@)
 Blip.ChangeDisplay(155@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(164@, false, BlipDisplay.Both, BlipColor.Red, 3)
 114@ = 1
 
 :HEIST2_8271
@@ -1305,8 +1322,10 @@ if
 goto_if_false @HEIST2_8571
 Text.ClearPrints
 Text.Print('HEI2_40', 7000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(-799.5823, 1813.156, 2.0061)
+Coop.UpdateCheckpointForAllNetworkPlayers(-799.5823, 1813.156, 2.0061, 4.0, 4.0, 4.0)
 Hud.SetRadarZoom(0)
 124@ = 1
 
@@ -1317,6 +1336,7 @@ goto @HEIST2_8630
 if 
   124@ == 1
 goto_if_false @HEIST2_8630
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 124@ = 0
 Text.ClearPrints
@@ -1329,8 +1349,10 @@ if
 goto_if_false @HEIST2_8696
 Text.ClearPrints
 Text.Print('HEI2_34', 7000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(-830.94, 1983.23, 9.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-830.94, 1983.23, 9.0, 4.0, 4.0, 4.0)
 123@ = 8
 
 :HEIST2_8696
@@ -1340,12 +1362,14 @@ goto_if_false @HEIST2_9195
 if 
   Char.IsDead(163@)
 goto_if_false @HEIST2_8735
+Coop.RemoveCharBlipForAllNetworkPlayers(163@)
 Blip.Remove(154@)
 
 :HEIST2_8735
 if 
   Char.IsDead(164@)
 goto_if_false @HEIST2_8756
+Coop.RemoveCharBlipForAllNetworkPlayers(164@)
 Blip.Remove(155@)
 
 :HEIST2_8756
@@ -1356,9 +1380,11 @@ if
   124@ == 0
 goto_if_false @HEIST2_8844
 Text.ClearPrints
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 Text.Print('HEI2_40', 7000, 1)
 152@ = Blip.AddForCoord(-799.5823, 1813.156, 2.0061)
+Coop.UpdateCheckpointForAllNetworkPlayers(-799.5823, 1813.156, 2.0061, 4.0, 4.0, 4.0)
 Hud.SetRadarZoom(0)
 124@ = 1
 
@@ -1371,8 +1397,10 @@ if
 goto_if_false @HEIST2_8923
 124@ = 0
 Text.ClearPrints
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 152@ = Blip.AddForCoord(-830.94, 1983.23, 9.0)
+Coop.UpdateCheckpointForAllNetworkPlayers(-830.94, 1983.23, 9.0, 4.0, 4.0, 4.0)
 Hud.SetRadarZoom(90)
 Text.Print('HEI2_34', 7000, 1)
 
@@ -1393,11 +1421,13 @@ goto @HEIST2_8987
 
 :HEIST2_9011
 Char.SetCoordinates($scplayer, -942.0, 1847.0, 4.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.SetAreaVisible(17)
 Streaming.LoadScene(-942.0, 1847.0, 4.0)
 Streaming.RequestCollision(-942.0, 1847.0)
 World.SetExtraColors(1, False)
 Text.ClearPrints
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 Char.MarkAsNoLongerNeeded(163@)
 Char.MarkAsNoLongerNeeded(164@)
@@ -1408,7 +1438,9 @@ Object.MarkAsNoLongerNeeded(177@)
 Object.MarkAsNoLongerNeeded(178@)
 Object.MarkAsNoLongerNeeded(179@)
 Object.MarkAsNoLongerNeeded(180@)
+Coop.RemoveCharBlipForAllNetworkPlayers(163@)
 Blip.Remove(154@)
+Coop.RemoveCharBlipForAllNetworkPlayers(164@)
 Blip.Remove(155@)
 Streaming.MarkModelAsNoLongerNeeded(#SMASHBOXPILE)
 Streaming.MarkModelAsNoLongerNeeded(#K_CARGO1)
@@ -1485,6 +1517,7 @@ Char.SetDropsWeaponsWhenDead(157@(36@,6i), False)
 Char.SetHeading(157@(36@,6i), 65@(36@,6f))
 146@(36@,6i) = Blip.AddForChar(157@(36@,6i))
 Blip.ChangeDisplay(146@(36@,6i), BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(157@(36@,6i), false, BlipDisplay.Both, BlipColor.Red, 3)
 113@(36@,6i) = 1
 126@(36@,6i) = 0
 Path.FlushPatrolRoute
@@ -1508,6 +1541,7 @@ Task.Duck(157@(36@,6i), -2)
 :HEIST2_9924
 146@(36@,6i) = Blip.AddForChar(157@(36@,6i))
 Blip.ChangeDisplay(146@(36@,6i), BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(157@(36@,6i), false, BlipDisplay.Both, BlipColor.Red, 3)
 113@(36@,6i) = 1
 126@(36@,6i) = 0
 184@ = Sequence.Open()
@@ -1770,6 +1804,7 @@ if
   5 > 37@
 goto_if_false @HEIST2_11483
 140@(37@,5i) = Blip.AddForCoord(89@(37@,5f), 94@(37@,5f), 99@(37@,5f))
+Coop.UpdateCheckpointForAllNetworkPlayers(89@(37@,5f), 94@(37@,5f), 99@(37@,5f), 4.0, 4.0, 4.0)
 
 :HEIST2_11483
 if 
@@ -1805,6 +1840,7 @@ goto_if_false @HEIST2_11688
 if 
   113@(36@,6i) == 1
 goto_if_false @HEIST2_11688
+Coop.RemoveCharBlipForAllNetworkPlayers(157@(36@,6i))
 Blip.Remove(146@(36@,6i))
 113@(36@,6i) = 0
 
@@ -1828,6 +1864,7 @@ goto_if_false @HEIST2_11808
 if 
   113@(36@,6i) == 1
 goto_if_false @HEIST2_11794
+Coop.RemoveCharBlipForAllNetworkPlayers(157@(36@,6i))
 Blip.Remove(146@(36@,6i))
 113@(36@,6i) = 0
 
@@ -2141,6 +2178,7 @@ goto_if_false @HEIST2_14345
 Text.ClearHelp
 121@ = 0
 34@ += 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(140@(37@,5i))
 if 
   Char.IsDucking($scplayer)
@@ -2240,6 +2278,7 @@ if
 goto_if_false @HEIST2_14449
 Text.ClearPrints
 145@ = Blip.AddForCoord(-959.5947, 1953.122, 8.0078)
+Coop.UpdateCheckpointForAllNetworkPlayers(-959.5947, 1953.122, 8.0078, 4.0, 4.0, 4.0)
 Text.Print('HEI2_5', 10000, 1)
 107@ = 5
 
@@ -2264,6 +2303,7 @@ goto @HEIST2_14534
 :HEIST2_14558
 185@ = 1
 35@ = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(145@)
 Pickup.Remove(104@)
 World.SetPedDensityMultiplier(1.0)
@@ -2350,6 +2390,7 @@ goto @HEIST2_14930
 :HEIST2_14995
 World.ClearExtraColors(False)
 Char.SetCoordinates($scplayer, -596.3235, 2015.608, 75.9845)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 330.0)
 Streaming.LoadScene(-594.9886, 2018.639, 76.8829)
 Streaming.RequestCollision(-594.9886, 2018.639)
@@ -2728,6 +2769,7 @@ goto @HEIST2_16854
 
 :HEIST2_17404
 Char.SetCoordinates($scplayer, -598.5344, 2017.53, 75.9845)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 70.0)
 Camera.SetFixedPosition(-601.69, 2017.41, 78.85, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-576.19, 2014.02, 68.86, SwitchType.JumpCut)
@@ -2785,6 +2827,7 @@ Camera.PointAtPoint(-600.79, 2009.02, 75.31, SwitchType.JumpCut)
 Char.ClearLookAt($scplayer)
 Char.ClearTasks($scplayer)
 Char.SetCoordinates($scplayer, -596.3235, 2015.608, 75.9845)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 148.5634)
 Task.PlayAnimNonInterruptable($scplayer, "DAM_LAUNCH", "DAM_JUMP", 4.0, False, False, False, False, -1)
 106@ = 0
@@ -2798,6 +2841,7 @@ if
   is_int_lvar_equal_to_constant 39@ == 7
 goto_if_false @HEIST2_18042
 Char.SetCoordinates($scplayer, -613.74, 1980.77, 52.13)
+Coop.TeleportAllNetworkPlayersToHost()
 wait 200
 106@ = 1
 
@@ -2957,9 +3001,13 @@ Blip.Remove(141@)
 Blip.Remove(142@)
 Blip.Remove(143@)
 Blip.Remove(144@)
+Coop.RemoveCharBlipForAllNetworkPlayers(163@)
 Blip.Remove(154@)
+Coop.RemoveCharBlipForAllNetworkPlayers(164@)
 Blip.Remove(155@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(145@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(152@)
 Blip.Remove(156@)
 36@ = 0
@@ -2968,6 +3016,7 @@ Blip.Remove(156@)
 if 
   6 > 36@
 goto_if_false @HEIST2_19073
+Coop.RemoveCharBlipForAllNetworkPlayers(157@(36@,6i))
 Blip.Remove(146@(36@,6i))
 36@ += 1
 goto @HEIST2_19032
@@ -3026,6 +3075,8 @@ Streaming.RemoveAnimation("DAM_JUMP")
 Streaming.RemoveAnimation("BD_FIRE")
 DecisionMaker.Remove(38@)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 

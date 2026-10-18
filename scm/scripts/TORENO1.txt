@@ -3,6 +3,7 @@
 
 :TORENO1
 script_name 'TORENO1'
+Coop.EnableSyncingThisScript()
 gosub @TORENO1_47
 if 
   has_deatharrest_been_executed 
@@ -307,6 +308,7 @@ Car.FreezePosition(80@, True)
 Char.SetHeading(81@, 211.0638)
 39@ = Car.GetHealth(80@)
 Char.SetCoordinates($scplayer, -697.7833, 961.7714, 11.2955)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 15.8778)
 Camera.SetFixedPosition(-699.15, 961.41, 12.76, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-685.7, 971.97, 13.1, SwitchType.JumpCut)
@@ -734,6 +736,7 @@ goto @TORENO1_5024
 :TORENO1_5048
 Char.Delete(81@)
 Char.SetCoordinates($scplayer, -691.7533, 960.2396, 11.209)
+Coop.TeleportAllNetworkPlayersToHost()
 skip_cutscene_start_internal @TORENO1_5084
 Text.UseCommands(True)
 
@@ -753,9 +756,11 @@ Car.FreezePosition(80@, False)
 Char.Delete(81@)
 82@ = Blip.AddForCar(80@)
 Blip.SetAsFriendly(82@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(80@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :TORENO1_5173
 Char.SetCoordinates($scplayer, -697.7833, 961.7714, 11.2955)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 15.8778)
 Camera.RestoreJumpcut
 Hud.SwitchWidescreen(False)
@@ -783,8 +788,10 @@ if
   Char.IsSittingInCar($scplayer, 80@)
 goto_if_false @TORENO1_5511
 Text.ClearPrints
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(82@)
 82@ = Blip.AddForCoord(-719.5559, 980.5707, 11.1371)
+Coop.UpdateCheckpointForAllNetworkPlayers(-719.5559, 980.5707, 11.1371, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(82@, 2)
 199@ = Checkpoint.Create(-719.5559, 980.5707, 11.1371, 90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 0, 6.0)
 Text.Print('DES1_58', 5000, 1)
@@ -838,8 +845,10 @@ if
 goto_if_false @TORENO1_5827
 Text.ClearPrints
 Text.Print('DES1_58', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 82@ = Blip.AddForCoord(-719.5559, 980.5707, 11.1371)
+Coop.UpdateCheckpointForAllNetworkPlayers(-719.5559, 980.5707, 11.1371, 4.0, 4.0, 4.0)
 199@ = Checkpoint.Create(-719.5559, 980.5707, 11.1371, 90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 0, 6.0)
 Blip.SetCoordAppearance(82@, 2)
 38@ = Pad.GetControllerMode()
@@ -868,12 +877,14 @@ if
 goto_if_false @TORENO1_6020
 Text.ClearPrints
 Sound.AddOneOffSound(1058, -719.5559, 980.5707, 11.1371)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 Checkpoint.Delete(199@)
 43@ = Clock.GetGameTimer()
 89@ = 1
 199@ = Checkpoint.Create(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 90@(89@,35f), 125@(89@,35f), 160@(89@,35f), 0, 6.0)
 82@ = Blip.AddForCoord(90@(88@,35f), 125@(88@,35f), 160@(88@,35f))
+Coop.UpdateCheckpointForAllNetworkPlayers(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(82@, 2)
 86@ = 1
 83@ = 2
@@ -885,10 +896,12 @@ goto @TORENO1_6097
 if 
   85@ == 1
 goto_if_false @TORENO1_6081
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 Checkpoint.Delete(199@)
 82@ = Blip.AddForCar(80@)
 Blip.SetAsFriendly(82@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(80@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 85@ = 0
 Text.ClearHelp
 Text.ClearPrints
@@ -978,9 +991,11 @@ if
   86@ == 1
 goto_if_false @TORENO1_6673
 Checkpoint.Delete(199@)
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(82@)
 82@ = Blip.AddForCar(80@)
 Blip.SetAsFriendly(82@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(80@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 50@ = Clock.GetGameTimer()
 86@ = 0
 goto @TORENO1_6837
@@ -1021,6 +1036,7 @@ goto @TORENO1_7059
 if 
   86@ == 0
 goto_if_false @TORENO1_7059
+Coop.RemoveCarBlipForAllNetworkPlayers(80@)
 Blip.Remove(82@)
 Text.ClearPrints
 Text.Print('DES1_44', 4000, 1)
@@ -1035,6 +1051,7 @@ goto @TORENO1_7019
 
 :TORENO1_7019
 82@ = Blip.AddForCoord(90@(88@,35f), 125@(88@,35f), 160@(88@,35f))
+Coop.UpdateCheckpointForAllNetworkPlayers(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(82@, 2)
 86@ = 1
 
@@ -1059,6 +1076,7 @@ goto_if_false @TORENO1_7536
 Text.ClearHelp
 Sound.AddOneOffSound(1058, 90@(88@,35f), 125@(88@,35f), 160@(88@,35f))
 Checkpoint.Delete(199@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 88@ += 1
 set_lvar_int_to_lvar_int 89@ = 88@
@@ -1074,12 +1092,14 @@ if
 goto_if_false @TORENO1_7382
 199@ = Checkpoint.Create(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 90@(89@,35f), 125@(89@,35f), 160@(89@,35f), 0, 6.0)
 82@ = Blip.AddForCoord(90@(88@,35f), 125@(88@,35f), 160@(88@,35f))
+Coop.UpdateCheckpointForAllNetworkPlayers(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(82@, 2)
 goto @TORENO1_7469
 
 :TORENO1_7382
 199@ = Checkpoint.Create(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 90@(195@,35f), 125@(195@,35f), 160@(195@,35f), 1, 6.0)
 82@ = Blip.AddForCoord(90@(88@,35f), 125@(88@,35f), 160@(88@,35f))
+Coop.UpdateCheckpointForAllNetworkPlayers(90@(88@,35f), 125@(88@,35f), 160@(88@,35f), 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(82@, 2)
 
 :TORENO1_7469
@@ -1104,6 +1124,7 @@ if
   Char.LocateInCar3D($scplayer, 90@(195@,35f), 125@(195@,35f), 160@(195@,35f), 4.0, 4.0, 8.0, False)
 goto_if_false @TORENO1_7669
 Checkpoint.Delete(199@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 gosub @TORENO1_7811
 if 
@@ -1183,10 +1204,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @TORENO1_8019
 Char.WarpFromCarToCoord($scplayer, -684.8021, 948.1096, 11.125)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @TORENO1_8039
 
 :TORENO1_8019
 Char.SetCoordinates($scplayer, -684.8021, 948.1096, 11.125)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :TORENO1_8039
 Char.SetHeading($scplayer, 124.6699)
@@ -1947,6 +1970,7 @@ Car.MarkAsNoLongerNeeded(80@)
 Menu.Delete(206@)
 Char.RemoveElegantly(81@)
 Char.MarkAsNoLongerNeeded(81@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 Checkpoint.Delete(199@)
 Streaming.MarkModelAsNoLongerNeeded(444)
@@ -1956,6 +1980,8 @@ Streaming.RemoveAnimation("ON_LOOKERS")
 Streaming.RemoveAnimation("GANGS")
 World.SetCarDensityMultiplier(1.0)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

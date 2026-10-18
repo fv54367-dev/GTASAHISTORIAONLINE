@@ -3,6 +3,7 @@
 
 :CASINO3
 script_name 'CASINO3'
+Coop.EnableSyncingThisScript()
 gosub @CASINO3_47
 if 
   has_deatharrest_been_executed 
@@ -21,6 +22,7 @@ wait 0
 Streaming.SetAreaVisible(11)
 Char.SetHasUsedEntryExit($scplayer, 2016.422, 1017.102, 10.0)
 Char.SetCoordinates($scplayer, 2027.391, 1008.087, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 297.1696)
 Cutscene.Load('CAS_3')
 
@@ -308,6 +310,7 @@ Object.SetRotation(107@, 0.0, 0.0, 0.0)
 139@ = 0.0
 140@ = 0.0
 37@ = Blip.AddForCoord(1057.636, 2089.694, 9.8203)
+Coop.UpdateCheckpointForAllNetworkPlayers(1057.636, 2089.694, 9.8203, 4.0, 4.0, 4.0)
 Streaming.LoadScene(2031.168, 1030.918, 9.813)
 Streaming.RequestCollision(2031.168, 1030.918)
 Hud.DisplayZoneNames(False)
@@ -684,6 +687,7 @@ Char.SetHeading(87@, 153.4201)
 Char.GiveWeapon(87@, WeaponType.Pistol, 2000)
 Char.SetDecisionMaker(87@, 73@)
 Char.SetCoordinates($scplayer, 1050.532, 2087.933, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 282.0)
 Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(1088.848, 2094.239, 17.2308, 0.0, 0.0, 0.0)
@@ -868,6 +872,7 @@ goto @CASINO3_5932
 
 :CASINO3_5956
 Char.SetCoordinates($scplayer, 1050.532, 2087.933, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 282.0)
 89@ = Char.Create(24, 127, 1086.869, 2078.61, 14.3504)
 Char.SetHeading(89@, 86.4201)
@@ -1027,6 +1032,7 @@ Game.SetEveryoneIgnorePlayer($player1, False)
 if 
   55@ == 2
 goto_if_false @CASINO3_7231
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(37@)
 284@ = 0
 
@@ -1077,6 +1083,7 @@ Text.PrintNow('CA3_23', 6000, 1)
 Game.SetMaxWantedLevel(34@)
 39@ = Blip.AddForCoord(1918.59, 958.3391, 9.8203)
 Blip.ChangeColor(39@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(1918.59, 958.3391, 9.8203, 4.0, 4.0, 4.0)
 Streaming.MarkModelAsNoLongerNeeded(126)
 Streaming.MarkModelAsNoLongerNeeded(50)
 Streaming.RequestModel(117)
@@ -1215,6 +1222,7 @@ Task.CarDriveToCoord(68@, 69@, 1909.04, 959.7415, 9.8203, 7.0, DriveMode.Straigh
 Camera.SetFixedPosition(1914.831, 962.6716, 11.3214, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1913.837, 962.5726, 11.2813, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 1913.682, 962.0125, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 100.3)
 TIMERA = 0
 Audio.ReportMissionAudioEventAtPosition(-1000.0, -1000.0, -1000.0, 1036)
@@ -2184,7 +2192,9 @@ goto_if_false @CASINO3_14380
 Object.SetCoordinates($ca3_loadingbay, 1055.629, 2087.67, 12.469)
 
 :CASINO3_14380
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(37@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(39@)
 284@ = 0
 
@@ -2220,6 +2230,8 @@ Streaming.MarkModelAsNoLongerNeeded(401)
 Streaming.MarkModelAsNoLongerNeeded(530)
 World.RemoveAllScriptFires
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

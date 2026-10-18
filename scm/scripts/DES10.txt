@@ -13,6 +13,7 @@ terminate_this_script
 $onmission = 1
 Stat.RegisterMissionGiven
 script_name 'DES10'
+Coop.EnableSyncingThisScript()
 wait 0
 Text.LoadMissionText('DSERT10')
 Weather.ForceNow(WeatherType.ExtraSunnyDesert)
@@ -58,6 +59,7 @@ Cutscene.Clear
 World.ClearArea(0, 419.4488, 2529.914, 15.6219, 0.5)
 Streaming.LoadScene(419.4488, 2529.914, 15.6219)
 Char.SetCoordinates($scplayer, 419.4488, 2529.914, 15.6219)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Camera.SetBehindPlayer
 Camera.DoFade(1, 1500)
@@ -136,6 +138,7 @@ Game.SwitchRandomTrains(False)
 World.ClearArea(0, 419.4488, 2529.914, 15.6219, 0.5)
 Streaming.LoadScene(419.4488, 2529.914, 15.6219)
 Char.SetCoordinates($scplayer, 419.4488, 2529.914, 15.6219)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Camera.SetBehindPlayer
 Pad.SetPlayerEnterCarButton($player1, False)
@@ -396,6 +399,7 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
 Text.PrintNow('DE10_04', 5000, 1)
 Blip.Remove(81@(44@,3i))
 81@(44@,3i) = Blip.AddForCoord(408.7383, 2515.838, 15.4918)
+Coop.UpdateCheckpointForAllNetworkPlayers(408.7383, 2515.838, 15.4918, 4.0, 4.0, 4.0)
 104@(44@,3i) += 1
 35@ += 1
 
@@ -454,6 +458,7 @@ Cutscene.Clear
 World.ClearArea(0, 402.8737, 2531.582, 15.5558, 0.5)
 Streaming.LoadScene(402.8737, 2531.582, 15.5558)
 Char.SetCoordinates($scplayer, 402.8737, 2531.582, 15.5558)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 224.0)
 Camera.SetBehindPlayer
 Player.SetControl($player1, True)
@@ -555,6 +560,8 @@ Streaming.MarkModelAsNoLongerNeeded(287)
 Streaming.MarkModelAsNoLongerNeeded(370)
 Game.SwitchRandomTrains(True)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

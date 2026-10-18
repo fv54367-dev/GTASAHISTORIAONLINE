@@ -3,6 +3,7 @@
 
 :CASINO5
 script_name 'CASINO5'
+Coop.EnableSyncingThisScript()
 gosub @CASINO5_47
 if 
   has_deatharrest_been_executed 
@@ -18,6 +19,7 @@ Stat.RegisterMissionGiven
 $onmission = 1
 Text.LoadMissionText('CASINO5')
 Char.SetCoordinates($scplayer, 2175.412, 1681.548, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Char.SetHasUsedEntryExit($scplayer, 2233.5, 1712.8, 9.8203)
 Player.SetGroupRecruitment($player1, False)
@@ -112,6 +114,7 @@ Hud.SwitchWidescreen(False)
 Camera.DoFade(1, Fade.Out)
 Text.PrintNow('CAS5_00', 8000, 1)
 44@ = Blip.AddForCoord(1604.158, 1838.765, 9.828)
+Coop.UpdateCheckpointForAllNetworkPlayers(1604.158, 1838.765, 9.828, 4.0, 4.0, 4.0)
 set_lvar_text_label 140@s = 'CAS5_AA'
 set_lvar_int_to_constant 124@ = 8000
 set_lvar_text_label 142@s = 'CAS5_AB'
@@ -189,6 +192,7 @@ wait 0
 goto @CASINO5_1266
 
 :CASINO5_1290
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
 goto @CASINO5_1339
 goto @CASINO5_1325
@@ -316,6 +320,7 @@ if
   not Car.IsDead(50@)
 goto_if_false @CASINO5_1935
 Char.WarpIntoCar($scplayer, 50@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO5_1935
 Hud.SwitchWidescreen(False)
@@ -361,6 +366,7 @@ World.ClearArea(1, 2152.029, 1912.456, 9.6797, 10.0)
 Car.SetHeading(57@, 0.0)
 Car.SetHealth(57@, 2000)
 60@ = Blip.AddForCar(57@)
+Coop.UpdateCarBlipForAllNetworkPlayers(57@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.LockDoors(57@, CarLock.LockoutPlayerOnly)
 Car.SetLoadCollisionFlag(57@, False)
 66@ = Char.CreateInsideCar(PedType.Mission1, 275, 57@)
@@ -377,6 +383,7 @@ World.ClearArea(1, 2050.291, 1358.516, 9.6719, 10.0)
 Car.SetHeading(58@, 180.0)
 Car.SetHealth(58@, 2000)
 61@ = Blip.AddForCar(58@)
+Coop.UpdateCarBlipForAllNetworkPlayers(58@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.LockDoors(58@, CarLock.LockoutPlayerOnly)
 Car.SetLoadCollisionFlag(58@, False)
 67@ = Char.CreateInsideCar(PedType.Mission1, 275, 58@)
@@ -393,6 +400,7 @@ World.ClearArea(1, 2544.98, 1395.797, 9.78, 10.0)
 Car.SetHeading(59@, 180.0)
 Car.SetHealth(59@, 2000)
 62@ = Blip.AddForCar(59@)
+Coop.UpdateCarBlipForAllNetworkPlayers(59@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Car.LockDoors(59@, CarLock.LockoutPlayerOnly)
 Car.SetLoadCollisionFlag(59@, False)
 68@ = Char.CreateInsideCar(PedType.Mission1, 275, 59@)
@@ -1010,6 +1018,7 @@ goto_if_false @CASINO5_6884
 Blip.Remove(60@(40@,3i))
 60@(40@,3i) = Blip.AddForCar(57@(40@,3i))
 Blip.SetAsFriendly(60@(40@,3i), True)
+Coop.UpdateCarBlipForAllNetworkPlayers(57@(40@,3i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.LockDoors(57@(40@,3i), CarLock.Unlocked)
 if or
   not Char.IsDead(66@(40@,3i))
@@ -1025,6 +1034,7 @@ Text.PrintNow('CAS5_12', 8000, 1)
 goto @CASINO5_6893
 
 :CASINO5_6884
+Coop.RemoveCarBlipForAllNetworkPlayers(57@(40@,3i))
 Blip.Remove(60@(40@,3i))
 
 :CASINO5_6893
@@ -1322,6 +1332,7 @@ if
 goto_if_false @CASINO5_8999
 Blip.Remove(60@(74@,3i))
 44@ = Blip.AddForCoord(981.4241, 2132.469, 9.8203)
+Coop.UpdateCheckpointForAllNetworkPlayers(981.4241, 2132.469, 9.8203, 4.0, 4.0, 4.0)
 if 
   77@ == 0
 goto_if_false @CASINO5_8976
@@ -1380,9 +1391,11 @@ goto @CASINO5_9550
 if 
   110@ == 1
 goto_if_false @CASINO5_9270
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
 60@(74@,3i) = Blip.AddForCar(57@(74@,3i))
 Blip.SetAsFriendly(60@(74@,3i), True)
+Coop.UpdateCarBlipForAllNetworkPlayers(57@(74@,3i), true, BlipDisplay.Both, BlipColor.Blue, 3)
 Text.PrintNow('CAS5_15', 8000, 1)
 110@ = 0
 
@@ -1708,6 +1721,7 @@ goto_if_false @CASINO5_11182
 Car.SetCoordinates(57@(74@,3i), 979.7058, 2137.247, 9.8203)
 Car.SetHeading(57@(74@,3i), 237.8897)
 Char.WarpFromCarToCoord($scplayer, 998.5278, 2118.589, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 172@ = Char.CreateInsideCar(PedType.Mission1, 126, 57@(74@,3i))
 Char.SetDecisionMaker(172@, 48@)
 
@@ -1775,6 +1789,7 @@ if
   not Char.IsInAnyCar($scplayer)
 goto_if_false @CASINO5_11591
 Char.WarpIntoCar($scplayer, 57@(74@,3i))
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO5_11591
 173@ = Char.Create(24, 127, 975.8311, 2144.959, 9.8203)
@@ -1972,6 +1987,7 @@ goto_if_false @CASINO5_12750
 Car.SetForwardSpeed(57@(74@,3i), 0.0)
 Char.WarpFromCarToCoord($scplayer, 0.0, 0.0, 0.0)
 Char.WarpIntoCar($scplayer, 57@(74@,3i))
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO5_12750
 Char.DetachFromCar(72@)
@@ -2032,9 +2048,13 @@ Game.SetScriptLimitToGangSize(99)
 :CASINO5_13015
 World.SetCarDensityMultiplier(1.0)
 World.SetPedDensityMultiplier(1.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
+Coop.RemoveCarBlipForAllNetworkPlayers(57@)
 Blip.Remove(60@)
+Coop.RemoveCarBlipForAllNetworkPlayers(58@)
 Blip.Remove(61@)
+Coop.RemoveCarBlipForAllNetworkPlayers(59@)
 Blip.Remove(62@)
 Char.MarkAsNoLongerNeeded(66@)
 Char.MarkAsNoLongerNeeded(67@)
@@ -2065,6 +2085,8 @@ Streaming.MarkModelAsNoLongerNeeded(353)
 Streaming.MarkModelAsNoLongerNeeded(#CJ_WHEELCHAIR1)
 Streaming.RemoveAnimation("GANGS")
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 

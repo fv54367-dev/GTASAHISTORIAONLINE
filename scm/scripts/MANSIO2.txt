@@ -3,6 +3,7 @@
 
 :MANSIO2
 script_name 'MANSIO2'
+Coop.EnableSyncingThisScript()
 gosub @MANSIO2_47
 if 
   has_deatharrest_been_executed 
@@ -161,12 +162,15 @@ goto_if_false @MANSIO2_1082
   48@ >= 3
 goto_if_false @MANSIO2_1227
 164@ = Blip.AddForCar(140@)
+Coop.UpdateCarBlipForAllNetworkPlayers(140@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 179@ = Blip.AddForCar(145@)
+Coop.UpdateCarBlipForAllNetworkPlayers(145@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 165@ = Blip.AddForCoord(0.0, 0.0, 0.0)
 48@ = 0
 
 :MANSIO2_1318
 166@(48@,3i) = Blip.AddForCar(146@(48@,3i))
+Coop.UpdateCarBlipForAllNetworkPlayers(146@(48@,3i), false, BlipDisplay.Both, BlipColor.Red, 3)
 48@ += 1
   48@ >= 3
 goto_if_false @MANSIO2_1318
@@ -174,6 +178,7 @@ goto_if_false @MANSIO2_1318
 
 :MANSIO2_1362
 169@(48@,4i) = Blip.AddForCar(149@(48@,4i))
+Coop.UpdateCarBlipForAllNetworkPlayers(149@(48@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 48@ += 1
   48@ >= 4
 goto_if_false @MANSIO2_1362
@@ -500,6 +505,7 @@ if
   not Char.IsInCar($scplayer, 139@)
 goto_if_false @MANSIO2_3355
 Char.WarpIntoCarAsPassenger($scplayer, 139@, 0)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSIO2_3355
 if 
@@ -916,10 +922,12 @@ if
   Char.IsInCar($scplayer, 139@)
 goto_if_false @MANSIO2_5639
 Char.WarpFromCarToCoord($scplayer, -732.8385, 225.4091, 1.718)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @MANSIO2_5659
 
 :MANSIO2_5639
 Char.SetCoordinates($scplayer, -732.8385, 225.4091, 1.718)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :MANSIO2_5659
 Char.SetHeading($scplayer, 83.9578)
@@ -1042,6 +1050,7 @@ goto_if_false @MANSIO2_6841
 159@ = Object.CreateNoOffset(#CARRIER_DOOR_SFSE, -1465.797, 501.289, 1.145)
 164@ = Blip.AddForCar(140@)
 Blip.SetAsFriendly(164@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(140@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 World.ClearArea(1, -1519.843, 590.923, 0.0, 20.0)
 153@ = Car.Create(595, -1519.843, 590.923, 0.0)
 Car.SetHeading(153@, 202.1246)
@@ -1276,8 +1285,10 @@ if
   not Blip.DoesExist(165@)
 goto_if_false @MANSIO2_7964
 165@ = Blip.AddForCoord(220@, 221@, 222@)
+Coop.UpdateCheckpointForAllNetworkPlayers(220@, 221@, 222@, 4.0, 4.0, 4.0)
 
 :MANSIO2_7964
+Coop.RemoveCarBlipForAllNetworkPlayers(140@)
 Blip.Remove(164@)
 if 
   not is_local_var_bit_set_const 85@ bit 3
@@ -1296,8 +1307,10 @@ if
   not Blip.DoesExist(165@)
 goto_if_false @MANSIO2_8057
 165@ = Blip.AddForCoord(220@, 221@, 222@)
+Coop.UpdateCheckpointForAllNetworkPlayers(220@, 221@, 222@, 4.0, 4.0, 4.0)
 
 :MANSIO2_8057
+Coop.RemoveCarBlipForAllNetworkPlayers(140@)
 Blip.Remove(164@)
 goto @MANSIO2_8105
 
@@ -1307,19 +1320,23 @@ if
 goto_if_false @MANSIO2_8100
 164@ = Blip.AddForCar(140@)
 Blip.SetAsFriendly(164@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(140@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :MANSIO2_8100
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 
 :MANSIO2_8105
 goto @MANSIO2_8147
 
 :MANSIO2_8112
+Coop.RemoveCarBlipForAllNetworkPlayers(140@)
 Blip.Remove(164@)
 if 
   not Blip.DoesExist(165@)
 goto_if_false @MANSIO2_8147
 165@ = Blip.AddForCoord(220@, 221@, 222@)
+Coop.UpdateCheckpointForAllNetworkPlayers(220@, 221@, 222@, 4.0, 4.0, 4.0)
 
 :MANSIO2_8147
 if 
@@ -1426,7 +1443,9 @@ goto_if_false @MANSIO2_8916
 if 
   Char.LocateAnyMeans3D($scplayer, 0, 220@, 221@, 222@, 4.0, 13.5, 5.0)
 goto_if_false @MANSIO2_8916
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
+Coop.RemoveCarBlipForAllNetworkPlayers(140@)
 Blip.Remove(164@)
 263@ = 1
 Player.SetControl($player1, False)
@@ -1464,7 +1483,9 @@ Game.ShowBlipsOnAllLevels(True)
 221@ = 490.5533
 222@ = 10.2026
 165@ = Blip.AddForCoord(220@, 221@, 222@)
+Coop.UpdateCheckpointForAllNetworkPlayers(220@, 221@, 222@, 4.0, 4.0, 4.0)
 Char.SetCoordinates($scplayer, -1327.957, 507.4273, 0.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 84.8851)
 50@ = 0
 141@(50@,4i) = Car.Create(520, -1423.62, 497.13, 10.19)
@@ -1558,6 +1579,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSIO2_9867
 Char.SetCoordinates($scplayer, -1446.333, 506.7063, -2.089)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 256.1819)
 if 
   Char.IsInAnyBoat($scplayer)
@@ -1571,6 +1593,7 @@ goto @MANSIO2_10010
 
 :MANSIO2_9867
 Char.SetCoordinates($scplayer, -1455.558, 497.0678, -2.089)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 256.1819)
 if 
   not Car.IsDead(140@)
@@ -1692,6 +1715,7 @@ if
 goto_if_false @MANSIO2_10637
 173@(48@,6i) = Blip.AddForChar(131@(48@,6i))
 Blip.ChangeDisplay(173@(48@,6i), BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(131@(48@,6i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetAlwaysDisplayOnZoomedRadar(173@(48@,6i), True)
 
 :MANSIO2_10637
@@ -1775,6 +1799,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @MANSIO2_11144
 Char.SetCoordinates($scplayer, -1446.333, 506.7063, -2.089)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 256.1819)
 if 
   Char.IsInAnyBoat($scplayer)
@@ -1788,6 +1813,7 @@ goto @MANSIO2_11287
 
 :MANSIO2_11144
 Char.SetCoordinates($scplayer, -1455.558, 497.0678, -2.089)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 256.1819)
 if 
   not Car.IsDead(140@)
@@ -2027,11 +2053,14 @@ Char.HideWeaponForScriptedCutscene($scplayer, True)
 Camera.SetFixedPosition(-1291.578, 491.3468, 13.2852, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-1290.686, 491.105, 12.9042, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 220@, 221@, 222@)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.AchieveHeading($scplayer, 270.0)
 set_lvar_int_to_lvar_int 194@ = 46@
 194@ += 200
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 165@ = Blip.AddForCoord(-1432.482, 506.5725, 10.1953)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1432.482, 506.5725, 10.1953, 4.0, 4.0, 4.0)
 229@ = 1
 75@ = 1
 35@ += 1
@@ -2143,10 +2172,12 @@ Camera.SetBehindPlayer
 Camera.Restore
 
 :MANSIO2_13426
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 48@ = 0
 
 :MANSIO2_13438
+Coop.RemoveCharBlipForAllNetworkPlayers(131@(48@,6i))
 Blip.Remove(173@(48@,6i))
 48@ += 1
   48@ >= 6
@@ -2716,6 +2747,7 @@ goto_if_false @MANSIO2_16955
 if 
   Char.IsInArea3D($scplayer, 0, -1466.973, 488.6672, 7.1953, -1393.22, 521.52, 11.3953)
 goto_if_false @MANSIO2_16955
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 Text.PrintNow('MAN2_25', 5000, 1)
 296@ = 1
@@ -2769,6 +2801,7 @@ Boat.Anchor(149@(50@,4i), True)
 Car.FreezePositionAndDontLoadCollision(149@(50@,4i), True)
 169@(50@,4i) = Blip.AddForCar(149@(50@,4i))
 Blip.ChangeColor(169@(50@,4i), BlipColor.Yellow)
+Coop.UpdateCarBlipForAllNetworkPlayers(149@(50@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 252@(50@,4i) = 1
 50@ += 1
 World.ClearArea(1, -1168.919, 2795.99, 40.0, 20.0)
@@ -2779,6 +2812,7 @@ Boat.Anchor(149@(50@,4i), True)
 Car.FreezePositionAndDontLoadCollision(149@(50@,4i), True)
 169@(50@,4i) = Blip.AddForCar(149@(50@,4i))
 Blip.ChangeColor(169@(50@,4i), BlipColor.Yellow)
+Coop.UpdateCarBlipForAllNetworkPlayers(149@(50@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 252@(50@,4i) = 1
 50@ += 1
 World.ClearArea(1, -930.1593, 2641.605, 40.0, 20.0)
@@ -2789,6 +2823,7 @@ Boat.Anchor(149@(50@,4i), True)
 Car.FreezePositionAndDontLoadCollision(149@(50@,4i), True)
 169@(50@,4i) = Blip.AddForCar(149@(50@,4i))
 Blip.ChangeColor(169@(50@,4i), BlipColor.Yellow)
+Coop.UpdateCarBlipForAllNetworkPlayers(149@(50@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 252@(50@,4i) = 1
 50@ += 1
 World.ClearArea(1, -973.0267, 2484.021, 40.0, 20.0)
@@ -2799,6 +2834,7 @@ Boat.Anchor(149@(50@,4i), True)
 Car.FreezePositionAndDontLoadCollision(149@(50@,4i), True)
 169@(50@,4i) = Blip.AddForCar(149@(50@,4i))
 Blip.ChangeColor(169@(50@,4i), BlipColor.Yellow)
+Coop.UpdateCarBlipForAllNetworkPlayers(149@(50@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 252@(50@,4i) = 1
 247@ = 1
 251@ = 0
@@ -2928,6 +2964,7 @@ Plane.StartsInAir(146@(50@,3i))
 Plane.FollowEntity(146@(50@,3i), $scplayer, -1, 70.0)
 166@(50@,3i) = Blip.AddForCar(146@(50@,3i))
 Blip.ChangeDisplay(166@(50@,3i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(146@(50@,3i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :MANSIO2_18524
 50@ += 1
@@ -2946,6 +2983,7 @@ Plane.StartsInAir(146@(50@,3i))
 Plane.FollowEntity(146@(50@,3i), $scplayer, -1, 70.0)
 166@(50@,3i) = Blip.AddForCar(146@(50@,3i))
 Blip.ChangeDisplay(166@(50@,3i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(146@(50@,3i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :MANSIO2_18705
 50@ += 1
@@ -2964,6 +3002,7 @@ Plane.StartsInAir(146@(50@,3i))
 Plane.FollowEntity(146@(50@,3i), $scplayer, -1, 70.0)
 166@(50@,3i) = Blip.AddForCar(146@(50@,3i))
 Blip.ChangeDisplay(166@(50@,3i), BlipDisplay.BlipOnly)
+Coop.UpdateCarBlipForAllNetworkPlayers(146@(50@,3i), false, BlipDisplay.Both, BlipColor.Red, 3)
 
 :MANSIO2_18886
 251@ = 1
@@ -3147,6 +3186,7 @@ if
   Car.IsDead(149@(48@,4i))
 goto_if_false @MANSIO2_19908
 252@(48@,4i) = 0
+Coop.RemoveCarBlipForAllNetworkPlayers(149@(48@,4i))
 Blip.Remove(169@(48@,4i))
 73@ = 1
 goto @MANSIO2_19915
@@ -3217,6 +3257,7 @@ if
 goto_if_false @MANSIO2_20303
 239@(48@,3i) = 0
 Car.MarkAsNoLongerNeeded(146@(48@,3i))
+Coop.RemoveCarBlipForAllNetworkPlayers(146@(48@,3i))
 Blip.Remove(166@(48@,3i))
 if 
   251@ == 1
@@ -3282,6 +3323,7 @@ goto_if_false @MANSIO2_20690
 Text.PrintNow('MAN2_37', 5000, 1)
 179@ = Blip.AddForCar(145@)
 Blip.SetAsFriendly(179@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(145@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 goto @MANSIO2_20865
 
 :MANSIO2_20690
@@ -3321,6 +3363,7 @@ goto @MANSIO2_20904
 if 
   Blip.DoesExist(179@)
 goto_if_false @MANSIO2_20904
+Coop.RemoveCarBlipForAllNetworkPlayers(145@)
 Blip.Remove(179@)
 Text.ClearThisPrint('MAN2_37')
 
@@ -3507,6 +3550,7 @@ sub_float_lvar_from_float_lvar 222@ -= 216@
 222@ /= 2.0
 add_float_lvar_to_float_lvar 222@ += 216@
 165@ = Blip.AddForCoord(220@, 221@, 222@)
+Coop.UpdateCheckpointForAllNetworkPlayers(220@, 221@, 222@, 4.0, 4.0, 4.0)
 81@ = 8
 gosub @MANSIO2_48037
 set_lvar_int_to_lvar_int 194@ = 46@
@@ -3559,6 +3603,7 @@ if and
   Car.IsStopped(145@)
   not Car.IsInAirProper(145@)
 goto_if_false @MANSIO2_22297
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 35@ += 1
 
@@ -3588,6 +3633,7 @@ goto_if_false @MANSIO2_22505
 221@ = 2535.249
 222@ = 15.8205
 165@ = Blip.AddForCoord(220@, 221@, 222@)
+Coop.UpdateCheckpointForAllNetworkPlayers(220@, 221@, 222@, 4.0, 4.0, 4.0)
 Text.PrintNow('MAN2_33', 5000, 1)
 35@ += 1
 
@@ -3604,6 +3650,7 @@ goto_if_false @MANSIO2_22612
 if 
   Car.IsStopped(145@)
 goto_if_false @MANSIO2_22612
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 35@ = 99
 
@@ -4841,6 +4888,7 @@ Char.SetCoordinates(131@(52@,6i), -1413.004, 508.974, 10.1953)
 269@(52@,6i) = 1
 173@(52@,6i) = Blip.AddForChar(131@(52@,6i))
 Blip.ChangeDisplay(173@(52@,6i), BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(131@(52@,6i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetAlwaysDisplayOnZoomedRadar(173@(52@,6i), True)
 goto @MANSIO2_30863
 
@@ -7079,6 +7127,7 @@ goto_if_false @MANSIO2_47192
 186@ = 5
 176@ = Blip.AddForChar(134@)
 Blip.ChangeDisplay(176@, BlipDisplay.BlipOnly)
+Coop.UpdateCharBlipForAllNetworkPlayers(134@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Blip.SetAlwaysDisplayOnZoomedRadar(176@, True)
 193@ = -1
 
@@ -7638,6 +7687,7 @@ if
 goto_if_false @MANSIO2_50987
 World.ClearArea(0, 220@, 221@, 222@, 50.0)
 Char.SetCoordinates($scplayer, -1460.192, 513.4575, 2.003)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 270.0)
 gosub @MANSIO2_51214
 return 
@@ -7658,10 +7708,12 @@ if and
 goto_if_false @MANSIO2_51139
 World.ClearArea(0, -1403.146, 509.5356, 17.2266, 1.0)
 Char.SetCoordinates($scplayer, -1403.146, 509.5356, 17.2266)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 78.0)
 Game.SetAircraftCarrierSamSite(False)
 238@ = 1
 229@ = 1
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
 35@ = 6
 return 
@@ -7784,6 +7836,7 @@ Game.SetWantedMultiplier(0.0)
 World.ClearArea(1, 1248.681, -807.9187, 83.1484, 100.0)
 Streaming.LoadScene(1248.681, -807.9187, 83.1484)
 Char.SetCoordinates($scplayer, 1246.016, -803.2319, 83.1484)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 Camera.SetBehindPlayer
 Clock.SetTimeOfDay(8, 0)
@@ -8033,12 +8086,16 @@ Char.MarkAsNoLongerNeeded(131@(48@,6i))
 48@ += 1
   48@ >= 6
 goto_if_false @MANSIO2_52973
+Coop.RemoveCarBlipForAllNetworkPlayers(140@)
 Blip.Remove(164@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(165@)
+Coop.RemoveCarBlipForAllNetworkPlayers(145@)
 Blip.Remove(179@)
 48@ = 0
 
 :MANSIO2_53025
+Coop.RemoveCarBlipForAllNetworkPlayers(146@(48@,3i))
 Blip.Remove(166@(48@,3i))
 48@ += 1
   48@ >= 3
@@ -8046,6 +8103,7 @@ goto_if_false @MANSIO2_53025
 48@ = 0
 
 :MANSIO2_53062
+Coop.RemoveCarBlipForAllNetworkPlayers(149@(48@,4i))
 Blip.Remove(169@(48@,4i))
 48@ += 1
   48@ >= 4
@@ -8053,6 +8111,7 @@ goto_if_false @MANSIO2_53062
 48@ = 0
 
 :MANSIO2_53099
+Coop.RemoveCharBlipForAllNetworkPlayers(131@(48@,6i))
 Blip.Remove(173@(48@,6i))
 48@ += 1
   48@ >= 6
@@ -8116,6 +8175,8 @@ Object.SetCollisionDamageEffect($g_VB_BIG_LIFT, False)
 Object.SetProofs($g_VB_BIG_LIFT, True, True, True, True, True)
 Object.DontRemove($g_VB_BIG_LIFT)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

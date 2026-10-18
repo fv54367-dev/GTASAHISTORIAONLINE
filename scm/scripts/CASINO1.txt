@@ -3,6 +3,7 @@
 
 :CASINO1
 script_name 'CASINO1'
+Coop.EnableSyncingThisScript()
 gosub @CASINO1_484
 if 
   has_deatharrest_been_executed 
@@ -53,7 +54,9 @@ DecisionMakerChar.ClearEventResponse(320@, 56)
 Car.SetHealth(322@, 1000)
 return 
 323@ = Blip.AddForCar(322@)
+Coop.UpdateCarBlipForAllNetworkPlayers(322@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 50@ = Blip.AddForCoord(79@, 80@, 81@)
+Coop.UpdateCheckpointForAllNetworkPlayers(79@, 80@, 81@, 4.0, 4.0, 4.0)
 
 :CASINO1_372
 Streaming.MarkModelAsNoLongerNeeded(533)
@@ -302,6 +305,7 @@ Camera.SetFixedPosition(1908.156, 977.3071, 10.2294, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1907.488, 976.5921, 10.4377, SwitchType.JumpCut)
 World.ClearArea(1, 1903.27, 955.95, 9.8203, 30.0)
 Char.SetCoordinates($scplayer, 1909.826, 977.4828, 9.8127)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 136.9741)
 Streaming.RequestModel(#TRDCSGRGDOOR_LVS)
 Streaming.LoadAllModelsNow
@@ -625,9 +629,11 @@ if
   Char.IsInCar($scplayer, 322@)
 goto_if_false @CASINO1_4348
 Char.WarpFromCarToCoord($scplayer, 1903.27, 955.95, 9.8203)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO1_4348
 Char.WarpIntoCar($scplayer, 322@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CASINO1_4356
 Streaming.MarkModelAsNoLongerNeeded(#TRDCSGRGDOOR_LVS)
@@ -848,7 +854,9 @@ goto_if_false @CASINO1_5655
 Text.ClearPrints
 Camera.SetFirstPersonInCarMode(False)
 101@ = Clock.GetGameTimer()
+Coop.RemoveCarBlipForAllNetworkPlayers(322@)
 Blip.Remove(323@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
 if and
   34@ > 0
@@ -862,6 +870,7 @@ if
   34@ == 4
 goto_if_false @CASINO1_5648
 50@ = Blip.AddForCoord(79@, 80@, 81@)
+Coop.UpdateCheckpointForAllNetworkPlayers(79@, 80@, 81@, 4.0, 4.0, 4.0)
 
 :CASINO1_5648
 36@ = 1
@@ -875,9 +884,11 @@ if
 goto_if_false @CASINO1_5794
 Text.ClearPrints
 Camera.SetFirstPersonInCarMode(True)
+Coop.RemoveCarBlipForAllNetworkPlayers(322@)
 Blip.Remove(323@)
 323@ = Blip.AddForCar(322@)
 Blip.SetAsFriendly(323@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(322@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if and
   34@ > 0
   4 > 34@
@@ -888,6 +899,7 @@ Hud.ClearCounter($ca1_spooked)
 if 
   34@ == 4
 goto_if_false @CASINO1_5771
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
 
 :CASINO1_5771
@@ -1019,6 +1031,7 @@ $ca1_spooked = 100
 $ca1_random_dialogue = 0
 Hud.ClearCounter($ca1_spooked)
 50@ = Blip.AddForCoord(79@, 80@, 81@)
+Coop.UpdateCheckpointForAllNetworkPlayers(79@, 80@, 81@, 4.0, 4.0, 4.0)
 62@ = Clock.GetGameTimer()
 34@ = 4
 
@@ -3186,7 +3199,9 @@ Task.DiveFromAttachmentAndGetUp(324@, 10000)
 
 :CASINO1_19637
 Object.SetCoordinates($fourdragons_door, 1903.383, 967.62, 11.438)
+Coop.RemoveCarBlipForAllNetworkPlayers(322@)
 Blip.Remove(323@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
 if 
   34@ == 5
@@ -3210,6 +3225,8 @@ $flag_cas1_passed_1stime = 1
 
 :CASINO1_19759
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 
