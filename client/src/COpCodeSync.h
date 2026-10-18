@@ -91,4 +91,5 @@ public:
 	static bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx = nullptr, bool ignoreOpCodeSync = false);
 	static bool IsLocalMissionRunning();
 	static bool IsSyncedMissionRunning();
+	static void ProcessOnscreenTimerSync();
 };

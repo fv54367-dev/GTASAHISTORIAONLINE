@@ -2610,6 +2610,17 @@ if
   is_int_lvar_greater_than_int_lvar 59@ > 91@
 goto_if_false @COPCAR_14555
 Text.PrintNow('C_TIME', 3000, 1)
+if
+  280@ == 1
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('C_TIME', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 58@ = 1
 goto @COPCAR_14808
 
@@ -3383,6 +3394,17 @@ goto_if_false @COPCAR_18670
 58@ = 1
 Text.PrintBig('M_FAIL', 5000, TextStyle.Middle)
 Text.PrintNow('C_TIME', 3000, 1)
+if
+  280@ == 1
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('C_TIME', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 return 
 
 :COPCAR_18670
@@ -3423,6 +3445,17 @@ if
   is_int_lvar_greater_than_int_lvar 59@ > 91@
 goto_if_false @COPCAR_18896
 Text.PrintNow('C_TIME', 3000, 1)
+if
+  280@ == 1
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('C_TIME', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 58@ = 1
 return 
 
@@ -3511,6 +3544,17 @@ if
   not Pad.IsButtonPressed(PadId.Pad1, Button.Rightshock)
 goto_if_false @COPCAR_19310
 Text.PrintNow('C_CANC', 3000, 1)
+if
+  280@ == 1
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('C_CANC', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 58@ = 1
 return 
 
@@ -3522,6 +3566,17 @@ if
   not Pad.IsButtonPressed(PadId.Pad1, Button.Square)
 goto_if_false @COPCAR_19359
 Text.PrintNow('C_CANC', 3000, 1)
+if
+  280@ == 1
+then
+    for $temp_int = 0 to 2
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            Coop.PrintNowForNetworkPlayer('C_CANC', 3000, 1, $NETWORK_PLAYER[$temp_int])
+        end
+    end
+end
 58@ = 1
 return 
 

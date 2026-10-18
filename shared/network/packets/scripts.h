@@ -222,6 +222,34 @@ private:
     }
 };
 
+// the host's on-screen mission clock (e.g. the Vigilante time limit), sent periodically while a synced mission runs
+class OnscreenTimerSync : public Packet
+{
+    DEFINE_PACKET_TYPE(OnscreenTimerSync, ePacketType::ONSCREEN_TIMER_SYNC, ePacketChannel::SCRIPT);
+
+public:
+    bool enabled{};
+    int32_t varOffset{};  // byte offset of the global var in CTheScripts::ScriptSpace
+    char textKey[10]{};
+    uint8_t direction{};
+    int32_t value{};
+    bool paused{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bool(stream, enabled);
+        serialize_int(stream, varOffset, 0, 200000 - (int)sizeof(int));
+        serialize_string(stream, textKey, 10);
+        textKey[ARRAY_SIZE(textKey) - 1] = '\0';
+        serialize_int(stream, direction, 0, 1);
+        serialize_int(stream, value, -100000000, 100000000);
+        serialize_bool(stream, paused);
+        return true;
+    }
+};
+
 class OpCodeSync : public Packet
 {
     DEFINE_PACKET_TYPE(OpCodeSync, ePacketType::OPCODE_SYNC, ePacketChannel::SCRIPT);

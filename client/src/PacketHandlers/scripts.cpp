@@ -5,6 +5,7 @@
 #include <CNetworkEntityBlip.h>
 #include <CEntryExitMarkerSync.h>
 #include <COpCodeSync.h>
+#include <CUserDisplay.h>
 #include <CTaskSequenceSync.h>
 
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync)
@@ -170,6 +171,51 @@ static void ApplyOddjobReward(Packets::Scripts::OddjobReward* pPacket)
 	if (pDone)
 		*pDone = 1;
 	CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Reward unlocked!");
+}
+
+PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimerSync* pOnscreenTimerSync)
+{
+    static bool bClockFromNetwork = false;
+    static uint32_t networkClockVarId = 0;
+
+    if (CLocalPlayer::m_bIsHost)
+        return;
+
+    COnscreenTimer& timer = CUserDisplay::OnscnTimer;
+
+    if (!pOnscreenTimerSync->enabled)
+    {
+        if (bClockFromNetwork && timer.m_Clock.m_nVarId == networkClockVarId)
+            timer.ClearClock(networkClockVarId);
+
+        bClockFromNetwork = false;
+        return;
+    }
+
+    // playing an individual mission, don't touch its globals or clock
+    if (COpCodeSync::IsLocalMissionRunning())
+        return;
+
+    if (pOnscreenTimerSync->varOffset <= 0 || pOnscreenTimerSync->varOffset % sizeof(int) != 0)
+        return;
+
+    // a clock that isn't ours is on screen
+    if (timer.m_Clock.m_nVarId != 0 && !bClockFromNetwork)
+        return;
+
+    *(int*)&CTheScripts::ScriptSpace[pOnscreenTimerSync->varOffset] = pOnscreenTimerSync->value;
+
+    if (!bClockFromNetwork || timer.m_Clock.m_nVarId != (uint32_t)pOnscreenTimerSync->varOffset)
+    {
+        if (bClockFromNetwork && timer.m_Clock.m_nVarId == networkClockVarId)
+            timer.ClearClock(networkClockVarId);
+
+        timer.AddClock(pOnscreenTimerSync->varOffset, pOnscreenTimerSync->textKey, pOnscreenTimerSync->direction != 0);
+        networkClockVarId = pOnscreenTimerSync->varOffset;
+        bClockFromNetwork = true;
+    }
+
+    timer.m_bPaused = pOnscreenTimerSync->paused;
 }
 
 PACKET_HANDLER(ePacketType::ODDJOB_REWARD, Packets::Scripts::OddjobReward* pOddjobReward)

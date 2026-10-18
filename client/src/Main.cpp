@@ -40,6 +40,7 @@ unsigned int lastPassengerSyncTickRate = 0;
 unsigned int lastPedSyncTickRate = 0;
 unsigned int lastWeatherTimeSyncTickRate = 0;
 unsigned int lastClothesSyncTickRate = 0;
+unsigned int lastOnscreenTimerSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
@@ -201,6 +202,12 @@ public:
                 {
                     CNetworkPedManager::Update();
                     lastPedSyncTickRate = tickCount;
+                }
+
+                if (tickCount > lastOnscreenTimerSyncTickRate + 500)
+                {
+                    COpCodeSync::ProcessOnscreenTimerSync();
+                    lastOnscreenTimerSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastClothesSyncTickRate + 1000)

@@ -34,6 +34,7 @@
 #include "eScriptCommands.h"
 #include "stdafx.h"
 #include "COpCodeSync.h"
+#include <CUserDisplay.h>
 #include <Commands/CCustomCommandMgr.h>
 #include "CEntryExitMarkerSync.h"
 #include <CTaskSequenceSync.h>
@@ -45,6 +46,8 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x00BA},  // print_big {key} [gxt_key] {time} [int] {style} [TextStyle]
     {0x00BE},  // clear_prints
     {0x01E3},  // print_with_number_big {key} [gxt_key] {num} [int] {duration} [int] {style}[TextStyle]
+    {COMMAND_PRINT_WITH_NUMBER_NOW},       // {key} [gxt_key] {num} [int] {duration} [int] {flag} [int]
+    {COMMAND_PRINT_STRING_IN_STRING_NOW},  // {key} [gxt_key] {key2} [gxt_key] {duration} [int] {style} [TextStyle]
     {0x0318},  // register_mission_passed {key} [gxt_key]
     {0x03E5},  // print_help {key} [gxt_key]
     {0x054C},  // load_mission_text {tableName} [string]
@@ -259,6 +262,32 @@ bool COpCodeSync::IsLocalMissionRunning()
     }
 
     return false;
+}
+
+void COpCodeSync::ProcessOnscreenTimerSync()
+{
+    static bool lastSentEnabled = false;
+
+    COnscreenTimerEntry& clock = CUserDisplay::OnscnTimer.m_Clock;
+    bool enabled = CLocalPlayer::m_bIsHost && clock.m_nVarId != 0 && clock.m_nVarId <= 200000 - sizeof(int) &&
+                   IsSyncedMissionRunning();
+
+    if (!enabled && !lastSentEnabled)
+        return;
+
+    Packets::Scripts::OnscreenTimerSync packet{};
+    packet.enabled = enabled;
+    if (enabled)
+    {
+        packet.varOffset = clock.m_nVarId;
+        strncpy_s(packet.textKey, clock.m_szDescriptionTextKey, sizeof(packet.textKey) - 1);
+        packet.direction = clock.m_nTimerDirection ? 1 : 0;
+        packet.value = *(int*)&CTheScripts::ScriptSpace[clock.m_nVarId];
+        packet.paused = CUserDisplay::OnscnTimer.m_bPaused;
+    }
+    GetPacketFactory().Send(packet);
+
+    lastSentEnabled = enabled;
 }
 
 bool COpCodeSync::IsSyncedMissionRunning()
@@ -564,6 +593,25 @@ void BuildAndSendOpcode()
     int dataSize = 0;
     std::vector<uint8_t> buffer = COpCodeSync::SerializeOpcode(idx, dataSize);
 
+    // countdowns print the same number every frame with a short duration; only send when it changes
+    // (the receiver keeps it on screen longer, see HandlePacket)
+    if (lastOpCodeProcessed == COMMAND_PRINT_WITH_NUMBER_NOW)
+    {
+        static std::vector<uint8_t> lastNumberPrint;
+        static DWORD lastNumberPrintTime = 0;
+        DWORD now = GetTickCount();
+        if (buffer == lastNumberPrint && now - lastNumberPrintTime < 1000)
+        {
+            memset(textParamBuffer, 0, sizeof textParamBuffer);
+            memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+            scriptParamCount = 0;
+            textParamCount = 0;
+            return;
+        }
+        lastNumberPrint = buffer;
+        lastNumberPrintTime = now;
+    }
+
     // TODO(v0.3.1-alpha): serialize directly into the packet structure avoiding std::vector creation
     static Packets::Scripts::OpCodeSync packet{};
     packet.size = dataSize;
@@ -863,6 +911,12 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
         memcpy(textParamBuffer[i], current, textLengthBuffer[i]);
         textParamBuffer[i][textLengthBuffer[i]] = '\0';
         current += textLengthBuffer[i];
+    }
+
+    // the sender only resends a number print when it changes, keep it on screen until the next one
+    if (header.opcode == COMMAND_PRINT_WITH_NUMBER_NOW && scriptParamCount >= 2 && scriptParamsBuffer[1].value < 1500)
+    {
+        scriptParamsBuffer[1].value = 1500;
     }
 
     static CRunningScript script;
