@@ -7,6 +7,8 @@
 #include <COpCodeSync.h>
 #include <CUserDisplay.h>
 #include <CTaskSequenceSync.h>
+#include <CCutsceneSkipVote.h>
+#include <Hooks/MissionAudioHooks.h>
 
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync)
 {
@@ -113,21 +115,19 @@ PACKET_HANDLER(ePacketType::START_CUTSCENE, Packets::Scripts::StartCutscene* pSt
 	CCutsceneMgr::StartCutscene();
 }
 
+#endif
+
 PACKET_HANDLER(ePacketType::SKIP_CUTSCENE, Packets::Scripts::SkipCutscene* pSkipCutscene)
 {
-	CHud::m_BigMessage[1][0] = 0;
-	CCutsceneMgr::ms_wasCutsceneSkipped = 1;
-	CCutsceneMgr::FinishCutscene();
+	CCutsceneSkipVote::HandlePacket(pSkipCutscene);
 }
-#endif
 
 PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAudio* pPlayMissionAudio)
 {	
 	if (CLocalPlayer::m_bIsHost)
 		return;
 
-	plugin::CallMethod<0x507290>(&AudioEngine, pPlayMissionAudio->slotid, pPlayMissionAudio->audioid); // CAudioEngine__PreloadMissionAudio
-	COpCodeSync::ms_abLoadingMissionAudio[pPlayMissionAudio->slotid] = true;
+	MissionAudioHooks::HandleNetworkAudio(pPlayMissionAudio->slotid, pPlayMissionAudio->audioid, pPlayMissionAudio->preloadOnly);
 }
 
 PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::TeleportPlayerScripted* pTeleportPlayerScripted)

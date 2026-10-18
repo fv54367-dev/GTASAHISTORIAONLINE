@@ -2,6 +2,7 @@
 #include "GameHooks.h"
 #include "CKeySync.h"
 #include <CCutsceneMgr.h>
+#include <CCutsceneSkipVote.h>
 #include <CWeatherSync.h>
 #include <CCoronas.h>
 
@@ -126,19 +127,6 @@ void CCutsceneMgr__StartCutscene_Hook()
     }
 }
 
-bool CCutsceneMgr__IsCutsceneSkipButtonBeingPressed_Hook()
-{
-    bool result = plugin::CallAndReturn<bool, 0x4D5D10>();
-
-    if (result)
-    {
-        Packets::Scripts::SkipCutscene packet{};
-        GetPacketFactory().Send(packet);
-    }
-
-    return result;
-}
-
 int __purecall_Hook()
 {
     *(char**)0xDEAD =
@@ -209,9 +197,7 @@ void GameHooks::InjectHooks()
 
     // patch::RedirectCall(0x48072B, CCutsceneMgr__StartCutscene_Hook);
 
-    // patch::RedirectCall(0x5B1947, CCutsceneMgr__IsCutsceneSkipButtonBeingPressed_Hook);
-    // patch::RedirectCall(0x469F0E, CCutsceneMgr__IsCutsceneSkipButtonBeingPressed_Hook);
-    // patch::RedirectCall(0x475459, CCutsceneMgr__IsCutsceneSkipButtonBeingPressed_Hook);
+    CCutsceneSkipVote::InjectHooks();
 
     patch::RedirectJump(PURECALL, __purecall_Hook);
 

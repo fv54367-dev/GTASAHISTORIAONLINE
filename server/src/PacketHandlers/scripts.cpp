@@ -57,12 +57,17 @@ PACKET_HANDLER(ePacketType::START_CUTSCENE, Packets::Scripts::StartCutscene* pSt
     }
 }
 
+#endif
+
 PACKET_HANDLER(ePacketType::SKIP_CUTSCENE, Packets::Scripts::SkipCutscene* pSkipCutscene, CNetworkPlayer* pNetworkPlayer)
 {
+    // only the host decides when the scene is skipped, the rest are votes
+    if (pSkipCutscene->skipNow && !pNetworkPlayer->m_bIsHost)
+        return;
+
     pSkipCutscene->senderPlayerid = pNetworkPlayer->m_playerId;
     GetPacketFactory().SendToAll(*pSkipCutscene, pNetworkPlayer);
 }
-#endif
 
 PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAudio* pPlayMissionAudio,
     CNetworkPlayer* pNetworkPlayer)

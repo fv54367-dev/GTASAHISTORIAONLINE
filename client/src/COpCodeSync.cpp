@@ -39,6 +39,8 @@
 #include "CEntryExitMarkerSync.h"
 #include <CTaskSequenceSync.h>
 #include <CNetworkAnimQueue.h>
+#include <CCutsceneSkipVote.h>
+#include <Hooks/MissionAudioHooks.h>
 
 // Keep sorted!
 const SSyncedOpCode syncedOpcodes[] = {
@@ -77,6 +79,17 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x0936},  // camera_set_vector_move {fromX} [float] {fromY} [float] {fromZ} [float] {toX} [float] {toY} [float]
                // {toZ} [float] {time} [int] {ease} [bool]
     {0x0A0B},  // load_scene_in_direction {x} [float] {y} [float] {z} [float] {heading} [float]
+    {COMMAND_POINT_CAMERA_AT_CHAR, true, {eSyncedParamType::PED}},  // [Char] {mode} [CameraMode] {switchStyle}
+    {COMMAND_POINT_CAMERA_AT_CAR, true, {eSyncedParamType::VEHICLE}},  // [Car] {mode} [CameraMode] {switchStyle}
+    {COMMAND_ATTACH_CAMERA_TO_VEHICLE, true, {eSyncedParamType::VEHICLE}},  // [Car] {offsets} {rotation} {tilt} {switchStyle}
+    {COMMAND_RESTORE_CAMERA},
+    {COMMAND_SET_FADING_COLOUR},  // {r} {g} {b}
+    {COMMAND_SET_INTERPOLATION_PARAMETERS},  // {delay} {time}
+    {COMMAND_SHAKE_CAM},  // {intensity}
+    {COMMAND_CAMERA_SET_SHAKE_SIMULATION_SIMPLE},  // {type} {duration} {intensity}
+    {COMMAND_CAMERA_SET_LERP_FOV},  // {from} {to} {time} {ease}
+    {COMMAND_CAMERA_PERSIST_FOV},  // {state}
+    {COMMAND_SET_DARKNESS_EFFECT},  // {state} {pedsAlpha}
     {COMMAND_SET_PLAYER_DRUNKENNESS, true, {eSyncedParamType::PLAYER}},
 
     // Scenes
@@ -85,6 +98,7 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x02E4},  // load_cutscene {name} [string]
     {0x02E7},  // start_cutscene
     {0x02EA},  // clear_cutscene
+    {COMMAND_APPEND_TO_NEXT_CUTSCENE},  // cutscenes made of several parts
 
     // World
     {COMMAND_SET_TAG_STATUS_IN_AREA},
@@ -131,6 +145,7 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x0792, true, {eSyncedParamType::PED}},  // clear_char_tasks_immediately [Char]
     {0x0967, true, {eSyncedParamType::PED}},  // start_char_facial_talk [Char] {duration} [int]
     {0x0968, true, {eSyncedParamType::PED}},  // stop_char_facial_talk [Char]
+    {COMMAND_TASK_CHAT_WITH_CHAR, true, {eSyncedParamType::PED, eSyncedParamType::PED}},  // [Char] [Char] {leadSpeaker} [bool] {unk}
     {COMMAND_TASK_PLAY_ANIM_NON_INTERRUPTABLE, true, eSyncedParamType::PED},
     {COMMAND_TASK_GO_STRAIGHT_TO_COORD, true, eSyncedParamType::PED},
     {COMMAND_TASK_ACHIEVE_HEADING, true, eSyncedParamType::PED}, {COMMAND_TASK_JUMP, true, eSyncedParamType::PED},
@@ -172,6 +187,7 @@ const SSyncedOpCode syncedOpcodes[] = {
 
     // Audio
     {0x097A},  // report_mission_audio_event_at_position {x} [float] {y} [float] {z} [float] {soundId} [int]
+    {COMMAND_CLEAR_MISSION_AUDIO},  // {slot}, an interrupted dialogue stops for everyone
 
     // Animations
     {0x04ED},                                 // request_animation {animationFile} [string]
@@ -332,6 +348,20 @@ void COpCodeSync::ProcessOnscreenTimerSync()
 
     GetPacketFactory().Send(packet);
     lastSentAnything = anything;
+}
+
+bool COpCodeSync::IsScriptSynced(CRunningScript* script)
+{
+    if (!script)
+        return false;
+
+    for (size_t i = 0; i < ms_iFreeSyncedScript; ++i)
+    {
+        if (strnicmp(ms_aszSyncedScripts[i], script->m_szName, 7) == 0)
+            return true;
+    }
+
+    return false;
 }
 
 bool COpCodeSync::IsSyncedMissionRunning()
@@ -1025,6 +1055,18 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
             COpCodeSync::ms_bLoadingCutscene = true;
             return;  // dont process opcode
         }
+    }
+    else if (lastOpCodeProcessed == 0x02E4)  // load_cutscene
+    {
+        CCutsceneSkipVote::ms_bNetworkCutscene = true;
+    }
+    else if (lastOpCodeProcessed == 0x02EA)  // clear_cutscene
+    {
+        CCutsceneSkipVote::ms_bNetworkCutscene = false;
+    }
+    else if (lastOpCodeProcessed == COMMAND_CLEAR_MISSION_AUDIO && scriptParamCount >= 1)
+    {
+        MissionAudioHooks::HandleNetworkClear((uint8_t)(scriptParamsBuffer[0].value - 1));
     }
 
     switch (header.opcode)

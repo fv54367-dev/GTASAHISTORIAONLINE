@@ -152,14 +152,14 @@ class SkipCutscene : public Packet
 
 public:
     SenderPlayerId senderPlayerid{};
-    int votes = 0;  // temporary unused
+    bool skipNow = false;  // false: the sender votes to skip, true: the host skips the scene for everyone
 
 private:
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
         serialize_object(stream, senderPlayerid);
-        serialize_int(stream, votes, 0, Config::MAX_SERVER_PLAYERS);
+        serialize_bool(stream, skipNow);
         return true;
     }
 };
@@ -171,6 +171,7 @@ class PlayMissionAudio : public Packet
 public:
     uint8_t slotid = 0;
     int audioid = 0;
+    bool preloadOnly = false;  // the host started loading it, play it later (keeps voice and subtitles together)
 
 private:
     template <typename Stream>
@@ -178,6 +179,7 @@ private:
     {
         serialize_int(stream, slotid, 0, 3);
         serialize_uint32(stream, audioid);
+        serialize_bool(stream, preloadOnly);
         return true;
     }
 };

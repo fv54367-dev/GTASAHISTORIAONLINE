@@ -32,6 +32,7 @@
 #include <CWeatherSync.h>
 #include <network/packets/scripts.h>
 #include <CNetworkEntityBlip.h>
+#include <CCutsceneSkipVote.h>
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -98,6 +99,8 @@ public:
                     COpCodeSync::ms_bLoadingCutscene = false;
                     Command<Commands::START_CUTSCENE>();
                 }
+
+                CCutsceneSkipVote::Process();
 
                 if (!CLocalPlayer::m_bIsHost)
                 {
