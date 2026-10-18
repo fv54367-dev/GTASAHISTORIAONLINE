@@ -3,6 +3,7 @@
 
 :BCRASH1
 script_name 'BCRASH1'
+Coop.EnableSyncingThisScript()
 gosub @BCRASH1_922
 if 
   has_deatharrest_been_executed 
@@ -410,6 +411,7 @@ Camera.RestoreJumpcut
 Camera.SetBehindPlayer
 Text.PrintNow('BCR1_03', 5000, 1)
 65@ = Blip.AddForCoord(98@, 101@, 104@)
+Coop.UpdateCheckpointForAllNetworkPlayers(98@, 101@, 104@, 4.0, 4.0, 4.0)
 
 :BCRASH1_3584
 wait 0
@@ -499,11 +501,13 @@ goto_if_false @BCRASH1_4142
 if 
   Char.LocateAnyMeans3D($scplayer, 1, 98@, 101@, 104@, 4.0, 4.0, 4.0)
 goto_if_false @BCRASH1_4142
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(65@)
 95@ = -2774.981
 96@ = -1591.26
 97@ = 140.388
 64@ = Blip.AddForCoord(95@, 96@, 97@)
+Coop.UpdateCheckpointForAllNetworkPlayers(95@, 96@, 97@, 4.0, 4.0, 4.0)
 Text.PrintNow('BCR1_18', 5000, 1)
 if 
   $flag_bcr1_skip == 1
@@ -526,11 +530,13 @@ goto_if_false @BCRASH1_4299
 if 
   Char.LocateAnyMeans3D($scplayer, 0, 95@, 96@, 97@, 150.0, 150.0, 150.0)
 goto_if_false @BCRASH1_4299
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(64@)
 95@ = -2774.981
 96@ = -1591.26
 97@ = 140.388
 64@ = Blip.AddForCoord(95@, 96@, 97@)
+Coop.UpdateCheckpointForAllNetworkPlayers(95@, 96@, 97@, 4.0, 4.0, 4.0)
 $bc1_cut = 0
 53@ = 1
 
@@ -625,6 +631,7 @@ goto @BCRASH1_4774
 
 :BCRASH1_4798
 Text.PrintNow('BCR1_04', 3000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(64@)
 if 
   not Char.IsDead(291@)
@@ -731,6 +738,7 @@ if and
   not Car.IsDead(322@)
 goto_if_false @BCRASH1_5490
 285@ = Blip.AddForChar(284@)
+Coop.UpdateCharBlipForAllNetworkPlayers(284@, false, BlipDisplay.Both, BlipColor.Red, 3)
 $bc1_stage = 1
 $bc1_cut = 7
 282@ = Sequence.Open()
@@ -1333,6 +1341,7 @@ goto @BCRASH1_9141
 
 :BCRASH1_9111
 Char.SetCoordinates($scplayer, -2789.672, -1491.142, 137.1726)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 227.9636)
 
 :BCRASH1_9141
@@ -1739,8 +1748,10 @@ goto_if_false @BCRASH1_11700
 if 
   not Char.IsSittingInCar(284@, 322@)
 goto_if_false @BCRASH1_11700
+Coop.RemoveCharBlipForAllNetworkPlayers(284@)
 Blip.Remove(285@)
 285@ = Blip.AddForChar(284@)
+Coop.UpdateCharBlipForAllNetworkPlayers(284@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Text.PrintNow('BCR1_08', 5000, 1)
 $bc1_stage = 7
 
@@ -1863,6 +1874,7 @@ goto_if_false @BCRASH1_12477
 if 
   Char.IsDead(284@)
 goto_if_false @BCRASH1_12477
+Coop.RemoveCharBlipForAllNetworkPlayers(284@)
 Blip.Remove(285@)
 52@ = 1
 
@@ -1871,6 +1883,7 @@ if
   52@ == 1
 goto_if_false @BCRASH1_12538
 66@ = Blip.AddForCoord(-2044.1, -2523.86, 31.11)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2044.1, -2523.86, 31.11, 4.0, 4.0, 4.0)
 Text.PrintNow('BCR1_17', 5000, 1)
 $bc1_stage = 8
 
@@ -2090,12 +2103,17 @@ Streaming.MarkModelAsNoLongerNeeded(367)
 Streaming.MarkModelAsNoLongerNeeded(352)
 Streaming.MarkModelAsNoLongerNeeded(468)
 Blip.Remove(285@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(64@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(65@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(66@)
 Blip.Remove(271@)
 Pickup.Remove(270@)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 return 

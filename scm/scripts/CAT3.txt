@@ -3,6 +3,7 @@
 
 :CAT3
 script_name 'CAT3'
+Coop.EnableSyncingThisScript()
 gosub @CAT3_1452
 if 
   has_deatharrest_been_executed 
@@ -74,7 +75,9 @@ Char.GiveWeapon($catalina, WeaponType.Shotgun, 30000)
 :CAT3_299
 return 
 309@ = Blip.AddForChar($catalina)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 41@ = Blip.AddForCoord(50@, 51@, 52@)
+Coop.UpdateCheckpointForAllNetworkPlayers(50@, 51@, 52@, 4.0, 4.0, 4.0)
 Streaming.MarkModelAsNoLongerNeeded(348)
 return 
 
@@ -155,6 +158,7 @@ Car.SetCanBurstTires(334@, False)
 Car.SetLoadCollisionFlag(334@, False)
 return 
 335@ = Blip.AddForCar(334@)
+Coop.UpdateCarBlipForAllNetworkPlayers(334@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT3_981
 342@ = 667.54
@@ -219,6 +223,7 @@ goto_if_false @CAT3_1450
 Char.WarpIntoCar($catalina, 352@)
 Task.LookAtChar($catalina, $scplayer, -1)
 Char.SetCoordinates($scplayer, -86.3344, -1127.316, 0.0781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 6.874)
 Task.LookAtChar($scplayer, $catalina, -1)
 
@@ -421,10 +426,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @CAT3_3446
 Char.WarpFromCarToCoord($scplayer, 659.6722, -569.272, 15.3465)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CAT3_3466
 
 :CAT3_3446
 Char.SetCoordinates($scplayer, 659.6722, -569.272, 15.3465)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CAT3_3466
 if and
@@ -767,6 +774,7 @@ if
 goto_if_false @CAT3_5590
 328@ = Blip.AddForCar(327@)
 Blip.SetAsFriendly(328@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(327@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   not Char.IsDead($catalina)
 goto_if_false @CAT3_5567
@@ -817,6 +825,7 @@ Text.PrintNow('CAT3_02', 5000, 1)
 if 
   Char.IsInCar($scplayer, 327@)
 goto_if_false @CAT3_5847
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
 Text.PrintHelp('CAT3_03')
 Streaming.RequestAnimation("CAR_CHAT")
@@ -878,6 +887,7 @@ Car.FreezePosition(334@, False)
 :CAT3_6104
 Audio.PlayMissionAudio(MissionAudioSlot.Slot3)
 44@ = Clock.GetGameTimer()
+Coop.RemoveCarBlipForAllNetworkPlayers(334@)
 Blip.Remove(335@)
 Text.ClearHelp
 39@ = 1
@@ -927,17 +937,22 @@ if
   not Char.IsInCar($catalina, 327@)
 goto_if_false @CAT3_6387
 Char.RemoveFromGroup($catalina)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(309@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 41@ = Blip.AddForCoord(50@, 51@, 52@)
+Coop.UpdateCheckpointForAllNetworkPlayers(50@, 51@, 52@, 4.0, 4.0, 4.0)
 Hud.ClearCounter($c3_trailer_health_display)
 Hud.DisplayCounterWithString($c3_trailer_health_display, CounterDisplay.Bar, 'CAT3_11')
 Char.WarpIntoCarAsPassenger($catalina, 327@, 0)
 goto @CAT3_6427
 
 :CAT3_6387
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 41@ = Blip.AddForCoord(50@, 51@, 52@)
+Coop.UpdateCheckpointForAllNetworkPlayers(50@, 51@, 52@, 4.0, 4.0, 4.0)
 Hud.ClearCounter($c3_trailer_health_display)
 Hud.DisplayCounterWithString($c3_trailer_health_display, CounterDisplay.Bar, 'CAT3_11')
 
@@ -1788,6 +1803,7 @@ goto @CAT3_11902
 gosub @CAT3_1119
 Streaming.LoadScene(-76.1314, -1131.417, 0.0782)
 Hud.SwitchWidescreen(True)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 Text.ClearPrints
 Streaming.RequestCarRecording(199)
@@ -1812,6 +1828,7 @@ Car.LockDoors(327@, CarLock.LockoutPlayerOnly)
 Char.WarpFromCarToCoord($catalina, -71.5991, -1134.952, 0.0781)
 Char.SetHeading($catalina, 63.1513)
 Char.WarpFromCarToCoord($scplayer, -74.2582, -1130.526, 0.0781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 135.9294)
 
 :CAT3_12144
@@ -1839,6 +1856,7 @@ goto @CAT3_12201
 gosub @CAT3_1119
 Streaming.LoadScene(-76.1314, -1131.417, 0.0782)
 Hud.SwitchWidescreen(True)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 Text.ClearPrints
 Streaming.RequestCarRecording(199)
@@ -1862,6 +1880,7 @@ Car.SetCoordinates(327@, 50@, 51@, 52@)
 Char.WarpFromCarToCoord($catalina, -71.5991, -1134.952, 0.0781)
 Char.SetHeading($catalina, 63.1513)
 Char.WarpFromCarToCoord($scplayer, -74.2582, -1130.526, 0.0781)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 135.9294)
 
 :CAT3_12443
@@ -2402,6 +2421,7 @@ goto_if_false @CAT3_15390
 Text.ClearPrints
 
 :CAT3_15390
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
 if 
   35@ == 2
@@ -2411,15 +2431,18 @@ if
 goto_if_false @CAT3_15444
 335@ = Blip.AddForCar(334@)
 Blip.SetAsFriendly(335@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(334@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT3_15444
 if or
   35@ == 3
   35@ == 4
 goto_if_false @CAT3_15516
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 41@ = Blip.AddForCoord(50@, 51@, 52@)
 Blip.SetAsFriendly(41@, True)
+Coop.UpdateCheckpointForAllNetworkPlayers(50@, 51@, 52@, 4.0, 4.0, 4.0)
 Hud.ClearCounter($c3_trailer_health_display)
 Hud.DisplayCounterWithString($c3_trailer_health_display, CounterDisplay.Bar, 'CAT3_11')
 
@@ -2438,11 +2461,13 @@ if
 goto_if_false @CAT3_15593
 328@ = Blip.AddForCar(327@)
 Blip.SetAsFriendly(328@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(327@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT3_15593
 if 
   35@ == 2
 goto_if_false @CAT3_15616
+Coop.RemoveCarBlipForAllNetworkPlayers(334@)
 Blip.Remove(335@)
 
 :CAT3_15616
@@ -2450,6 +2475,7 @@ if or
   35@ == 3
   35@ == 4
 goto_if_false @CAT3_15651
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 Hud.ClearCounter($c3_trailer_health_display)
 
@@ -2756,10 +2782,14 @@ $flag_cat_mission3_passed = 1
 return 
 
 :CAT3_17250
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
+Coop.RemoveCarBlipForAllNetworkPlayers(334@)
 Blip.Remove(335@)
 Blip.Remove(341@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(309@)
 Hud.ClearCounter($c3_trailer_health_display)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
@@ -2789,6 +2819,8 @@ Streaming.RemoveCarRecording(188)
 Streaming.RemoveCarRecording(189)
 Streaming.RemoveCarRecording(199)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Camera.DoFade(1, 500)
 
@@ -2978,9 +3010,11 @@ goto_if_false @CAT3_18379
 if 
   not Car.IsDead(334@)
 goto_if_false @CAT3_18379
+Coop.RemoveCarBlipForAllNetworkPlayers(334@)
 Blip.Remove(335@)
 335@ = Blip.AddForCar(334@)
 Blip.SetAsFriendly(335@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(334@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT3_18379
 if 
@@ -2989,9 +3023,11 @@ goto_if_false @CAT3_18433
 if 
   not Car.IsDead(327@)
 goto_if_false @CAT3_18433
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
 328@ = Blip.AddForCar(327@)
 Blip.SetAsFriendly(328@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(327@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT3_18433
 if 
@@ -3001,8 +3037,10 @@ if
   36@ == 1
 goto_if_false @CAT3_18516
 128@ = 4
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 41@ = Blip.AddForCoord(50@, 51@, 52@)
+Coop.UpdateCheckpointForAllNetworkPlayers(50@, 51@, 52@, 4.0, 4.0, 4.0)
 Hud.ClearCounter($c3_trailer_health_display)
 Hud.DisplayCounterWithString($c3_trailer_health_display, CounterDisplay.Bar, 'CAT3_11')
 
@@ -3014,13 +3052,16 @@ if
   not Car.IsDead(327@)
 goto_if_false @CAT3_18577
 128@ = 4
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
 328@ = Blip.AddForCar(327@)
 Blip.SetAsFriendly(328@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(327@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT3_18577
 Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember($catalina, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(309@)
 if and
   35@ <> 1
@@ -3041,10 +3082,12 @@ goto_if_false @CAT3_18825
 if 
   35@ == 2
 goto_if_false @CAT3_18711
+Coop.RemoveCarBlipForAllNetworkPlayers(334@)
 Blip.Remove(335@)
 if 
   36@ == 0
 goto_if_false @CAT3_18711
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
 
 :CAT3_18711
@@ -3052,16 +3095,19 @@ if
   35@ == 4
 goto_if_false @CAT3_18769
 Hud.ClearCounter($c3_trailer_health_display)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(41@)
 128@ = 10
 if 
   36@ == 0
 goto_if_false @CAT3_18769
+Coop.RemoveCarBlipForAllNetworkPlayers(327@)
 Blip.Remove(328@)
 
 :CAT3_18769
 309@ = Blip.AddForChar($catalina)
 Blip.SetAsFriendly(309@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   35@ <> 3
 goto_if_false @CAT3_18818

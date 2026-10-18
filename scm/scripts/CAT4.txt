@@ -3,6 +3,7 @@
 
 :CAT4
 script_name 'CAT4'
+Coop.EnableSyncingThisScript()
 gosub @CAT4_47
 if 
   has_deatharrest_been_executed 
@@ -248,18 +249,27 @@ set_lvar_int_to_constant 229@ = 8732
 :CAT4_1891
 52@ = 0
 112@ = Blip.AddForCoord(61@, 62@, 63@)
+Coop.UpdateCheckpointForAllNetworkPlayers(61@, 62@, 63@, 4.0, 4.0, 4.0)
 115@ = Blip.AddForCoord(277@, 278@, 279@)
+Coop.UpdateCheckpointForAllNetworkPlayers(277@, 278@, 279@, 4.0, 4.0, 4.0)
 116@ = Blip.AddForCoord(277@, 278@, 279@)
+Coop.UpdateCheckpointForAllNetworkPlayers(277@, 278@, 279@, 4.0, 4.0, 4.0)
 if 
   not Char.IsDead($catalina)
 goto_if_false @CAT4_1969
 113@ = Blip.AddForChar($catalina)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(113@)
 
 :CAT4_1969
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(112@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(115@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(116@)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(113@)
 Blip.Remove($spray_shop4)
 54@ = DecisionMakerChar.Load(DecisionMakerType.Tough)
@@ -437,6 +447,7 @@ Text.Print('CAT4_32', 5000, 1)
 if 
   Blip.DoesExist(115@)
 goto_if_false @CAT4_2842
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(115@)
 
 :CAT4_2842
@@ -523,6 +534,7 @@ if
 goto_if_false @CAT4_3463
 115@ = Blip.AddForCoord(277@, 278@, 279@)
 Blip.ChangeColor(115@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(277@, 278@, 279@, 4.0, 4.0, 4.0)
 Audio.LoadMissionAudio(9824, 1)
 
 :CAT4_3380
@@ -622,6 +634,7 @@ goto_if_false @CAT4_3903
 if 
   Blip.DoesExist(115@)
 goto_if_false @CAT4_3903
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(115@)
 
 :CAT4_3903
@@ -634,6 +647,7 @@ goto_if_false @CAT4_4150
 if 
   Blip.DoesExist(112@)
 goto_if_false @CAT4_3962
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(112@)
 Text.ClearPrints
 
@@ -700,6 +714,7 @@ if
   not Blip.DoesExist(112@)
 goto_if_false @CAT4_4342
 112@ = Blip.AddForCoord(61@, 62@, 63@)
+Coop.UpdateCheckpointForAllNetworkPlayers(61@, 62@, 63@, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(112@, 1)
 Text.PrintNow('CAT4_16', 10000, 1)
 Text.ClearHelp
@@ -721,10 +736,12 @@ if
 goto_if_false @CAT4_4406
 41@ = Char.StoreCarIsIn($scplayer)
 Char.WarpFromCarToCoord($scplayer, 1291.575, 269.5648, 18.5469)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CAT4_4426
 
 :CAT4_4406
 Char.SetCoordinates($scplayer, 1291.575, 269.5648, 18.5469)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CAT4_4426
 Char.SetHeading($scplayer, 60.0)
@@ -1195,6 +1212,7 @@ if
   97@ == 0
 goto_if_false @CAT4_7434
 Char.SetCoordinates($scplayer, 832.4548, 7.0794, 1003.187)
+Coop.TeleportAllNetworkPlayersToHost()
 Task.GoStraightToCoord($scplayer, 828.2866, 8.2237, 1003.187, MoveState.Walk, 5000)
 World.ClearArea(1, 828.2866, 8.2237, 1003.187, 2.0)
 if 
@@ -1995,6 +2013,7 @@ World.SetPedDensityMultiplier(0.0)
 Camera.SetFixedPosition(823.9662, 11.5153, 1005.81, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(823.2487, 11.0891, 1005.26, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 824.8268, 10.0672, 1003.187)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 100.0)
 Char.SetAreaVisible($scplayer, 3)
 Streaming.SetAreaVisible(3)
@@ -2049,6 +2068,7 @@ if
   TIMERA > 2000
 goto_if_false @CAT4_12236
 Char.SetCoordinates($scplayer, 824.8268, 10.0672, 1003.187)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 100.0)
 Char.SetAreaVisible($scplayer, 3)
 Streaming.SetAreaVisible(3)
@@ -2268,6 +2288,7 @@ goto @CAT4_11751
 :CAT4_13153
 Streaming.SetAreaVisible(0)
 Char.SetCoordinates($scplayer, 1292.721, 271.0581, 18.5469)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHasUsedEntryExit($scplayer, 833.0, 9.0, 10.0)
 Streaming.LoadScene(1292.721, 271.0581, 18.5469)
 Char.SetHeading($scplayer, 333.0)
@@ -2400,6 +2421,7 @@ Char.SetCantBeDraggedOut($catalina, True)
 Char.SetStayInCarWhenJacked($catalina, True)
 114@ = Blip.AddForCar(41@)
 Blip.SetAsFriendly(114@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(41@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Audio.LoadMissionAudio(9813, 1)
 
 :CAT4_13934
@@ -2544,6 +2566,7 @@ Car.MarkAsNoLongerNeeded(41@)
 if 
   Blip.DoesExist(115@)
 goto_if_false @CAT4_14576
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(115@)
 
 :CAT4_14576
@@ -2569,6 +2592,7 @@ goto_if_false @CAT4_14915
 if 
   Blip.DoesExist(114@)
 goto_if_false @CAT4_14687
+Coop.RemoveCarBlipForAllNetworkPlayers(41@)
 Blip.Remove(114@)
 
 :CAT4_14687
@@ -2594,6 +2618,7 @@ if
 goto_if_false @CAT4_14814
 115@ = Blip.AddForCoord(277@, 278@, 279@)
 Blip.ChangeColor(115@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(277@, 278@, 279@, 4.0, 4.0, 4.0)
 
 :CAT4_14814
 if 
@@ -2841,6 +2866,7 @@ Camera.SetBehindPlayer
 goto @CAT4_13733
 
 :CAT4_16144
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(115@)
 90@ = 1
 89@ = 0
@@ -2875,6 +2901,7 @@ Blip.Remove(116@)
 if 
   Blip.DoesExist(115@)
 goto_if_false @CAT4_16317
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(115@)
 
 :CAT4_16317
@@ -2886,6 +2913,7 @@ if
 goto_if_false @CAT4_16364
 113@ = Blip.AddForChar($catalina)
 Blip.SetAsFriendly(113@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT4_16364
 if 
@@ -2910,6 +2938,7 @@ if
 goto_if_false @CAT4_16689
 Group.SetMember($catalina, $Players_Group)
 Group.SetFollowStatus($Players_Group, True)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(113@)
 if 
   89@ == 1
@@ -2922,6 +2951,7 @@ if
 goto_if_false @CAT4_16623
 115@ = Blip.AddForCoord(277@, 278@, 279@)
 Blip.ChangeColor(115@, BlipColor.Yellow)
+Coop.UpdateCheckpointForAllNetworkPlayers(277@, 278@, 279@, 4.0, 4.0, 4.0)
 Text.PrintNow('CAT4_13', 10000, 1)
 
 :CAT4_16623
@@ -3354,6 +3384,8 @@ return
 :CAT4_18425
 Text.ClearHelp
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Hud.DisplayRadar(True)
 World.SwitchEntryExit('GENOTB', True)
 if 

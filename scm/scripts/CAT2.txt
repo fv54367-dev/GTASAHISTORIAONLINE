@@ -32,6 +32,7 @@ add_continuous_sound 82@ 65535 2320.043 -8.5501 27.2047
 
 :CAT2_256
 script_name 'CAT2'
+Coop.EnableSyncingThisScript()
 Camera.DoFade(0, 800)
 
 :CAT2_274
@@ -89,6 +90,7 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @CAT2_629
 Char.SetCoordinates($scplayer, 2297.786, -15.5166, 26.2964)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 
 :CAT2_629
@@ -107,6 +109,7 @@ Car.SetHeading(39@, 180.0)
 
 :CAT2_709
 Char.SetCoordinates($scplayer, 2297.786, -15.5166, 26.2964)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.0)
 
 :CAT2_739
@@ -114,10 +117,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @CAT2_782
 Char.WarpFromCarToCoord($scplayer, 2297.786, -15.5166, 26.2964)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CAT2_802
 
 :CAT2_782
 Char.SetCoordinates($scplayer, 2297.786, -15.5166, 26.2964)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CAT2_802
 Char.SetHeading($scplayer, 162.229)
@@ -289,6 +294,7 @@ $cat_counter = 2
 34@ = 1
 41@ = 462
 Char.SetCoordinates($scplayer, 857.4263, -29.5418, 62.1858)
+Coop.TeleportAllNetworkPlayersToHost()
 if 
   not Char.IsDead($catalina)
 goto_if_false @CAT2_1960
@@ -307,6 +313,7 @@ goto @CAT2_1965
 :CAT2_1992
 69@ = Car.Create(402, 857.4263, -29.5418, 62.1858)
 Char.WarpIntoCar($scplayer, 69@)
+Coop.TeleportAllNetworkPlayersToHost()
 if 
   not Char.IsDead($catalina)
 goto_if_false @CAT2_2049
@@ -419,6 +426,7 @@ Char.SetCurrentWeapon($scplayer, WeaponType.Shotgun)
 Char.GiveWeapon($catalina, WeaponType.Shotgun, 9999)
 Char.ClearTasks($scplayer)
 Char.SetCoordinates($scplayer, 2312.578, -7.4347, 25.75)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 126.7479)
 Char.SetCoordinates($catalina, 2306.666, -4.7944, 25.75)
 Char.SetHeading($catalina, 90.0)
@@ -554,6 +562,7 @@ Object.SetCollision(73@, False)
 Object.SetCollision(74@, False)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2309.289, -14.3987, 25.75)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 287.3674)
 Char.ClearTasksImmediately($catalina)
 Char.SetCoordinates($catalina, 2310.206, -15.8887, 25.7574)
@@ -579,6 +588,7 @@ Camera.SetFixedPosition(2315.312, -13.8451, 27.6696, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2315.771, -12.9906, 27.427, SwitchType.JumpCut)
 Char.ClearTasks($scplayer)
 Char.SetCoordinates($scplayer, 2315.412, -12.1812, 25.75)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 236.5262)
 Char.FreezePosition($scplayer, True)
 Char.ClearTasks($catalina)
@@ -669,6 +679,7 @@ Camera.SetFixedPosition(2316.377, -11.0151, 28.6019, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2315.613, -10.6059, 28.1029, SwitchType.JumpCut)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2312.578, -7.4347, 25.75)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 126.7479)
 Char.ClearTasksImmediately($catalina)
 Char.SetCoordinates($catalina, 2308.502, -3.912, 25.7422)
@@ -2112,10 +2123,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @CAT2_14685
 Char.WarpFromCarToCoord($scplayer, 2319.793, 61.6571, 25.4769)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CAT2_14705
 
 :CAT2_14685
 Char.SetCoordinates($scplayer, 2319.793, 61.6571, 25.4769)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CAT2_14705
 Char.SetHeading($scplayer, 5.0)
@@ -2291,10 +2304,12 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @CAT2_15747
 Char.WarpFromCarToCoord($scplayer, 2322.075, 69.6739, 25.4784)
+Coop.TeleportAllNetworkPlayersToHost()
 goto @CAT2_15767
 
 :CAT2_15747
 Char.SetCoordinates($scplayer, 2322.075, 69.6739, 25.4784)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CAT2_15767
 Char.SetHeading($scplayer, 325.1885)
@@ -2615,6 +2630,7 @@ goto_if_false @CAT2_18004
 561@ = 2
 372@ = Blip.AddForChar($catalina)
 Blip.SetAsFriendly(372@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Task.GoStraightToCoord($catalina, 2315.391, -1.6768, 25.75, MoveState.Run, -2)
 169@ = 1
 
@@ -3702,6 +3718,7 @@ goto_if_false @CAT2_25099
 Text.ClearPrints
 Text.Print('CAT2_16', 6000, 1)
 40@ = Blip.AddForCoord(867.6723, -30.3543, 62.1893)
+Coop.UpdateCheckpointForAllNetworkPlayers(867.6723, -30.3543, 62.1893, 4.0, 4.0, 4.0)
 361@ = 0
 126@ = 4
 
@@ -3831,6 +3848,7 @@ Group.SetDecisionMaker($Players_Group, 37@)
 
 :CAT2_25651
 364@ = 1
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(372@)
 126@ = 5
 
@@ -4043,6 +4061,7 @@ if and
   Char.LocateAnyMeans3D($scplayer, 1, 863.6693, -30.852, 62.1615, 4.0, 4.0, 4.0)
   Char.LocateAnyMeans3D($catalina, 0, 863.6693, -30.852, 62.1615, 4.0, 4.0, 4.0)
 goto_if_false @CAT2_27418
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(40@)
 Player.SetControl($player1, False)
 56@ = 9
@@ -4377,6 +4396,7 @@ if
   not Char.IsInAnyCar($catalina)
 goto_if_false @CAT2_29654
 Char.SetCoordinates($scplayer, 857.4263, -29.5418, 62.1858)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCoordinates($catalina, 858.4263, -29.5418, 62.1858)
 Char.SetHeading($catalina, 161.446)
 Char.SetHeading($catalina, 340.446)
@@ -4501,6 +4521,7 @@ if
   Char.IsInArea3D($scplayer, 0, 2303.903, -18.2879, 25.5416, 2321.147, 0.7716, 30.8122)
 goto_if_false @CAT2_30334
 Char.SetCoordinates($scplayer, 2300.112, -16.5618, 25.4844)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 
 :CAT2_30334
@@ -4626,7 +4647,9 @@ Streaming.RemoveAnimation("OTB")
 Streaming.RemoveAnimation("GANGS")
 Streaming.RemoveAnimation("ROB_BANK")
 Path.SwitchRoadsOn(2344.518, 36.1468, 36.0359, 2269.718, -44.376, 23.0569)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(372@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(40@)
 Blip.Remove(102@)
 Blip.Remove(103@)
@@ -4702,6 +4725,8 @@ Char.MarkAsNoLongerNeeded(94@)
 :CAT2_31317
 Sound.Remove(82@)
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Game.SetWantedMultiplier(1.0)
 Mission.Finish
@@ -4723,6 +4748,7 @@ goto_if_false @CAT2_31463
 371@ = 0
 372@ = Blip.AddForChar($catalina)
 Blip.SetAsFriendly(372@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Blip.ChangeDisplay(40@, BlipDisplay.Neither)
 Text.ClearPrints
 Text.Print('CAT2_14', 4000, 1)
@@ -4746,6 +4772,7 @@ if
 goto_if_false @CAT2_31592
 Game.MakeRoomInPlayerGangForMissionPeds(1)
 Group.SetMember($catalina, $Players_Group)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(372@)
 Blip.ChangeDisplay(40@, BlipDisplay.Both)
 371@ = 1

@@ -3,6 +3,7 @@
 
 :CAT1
 script_name 'CAT1'
+Coop.EnableSyncingThisScript()
 gosub @CAT1_47
 if 
   has_deatharrest_been_executed 
@@ -562,11 +563,13 @@ if
   not Char.IsInAnyCar($scplayer)
 goto_if_false @CAT1_3908
 Char.SetCoordinates($scplayer, 259.9737, -78.3268, 0.6181)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 38.3173)
 goto @CAT1_3938
 
 :CAT1_3908
 Char.WarpFromCarToCoord($scplayer, 259.9737, -78.3268, 0.6181)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 38.3173)
 
 :CAT1_3938
@@ -2082,6 +2085,7 @@ if
   not Car.IsDead(82@)
 goto_if_false @CAT1_13291
 Char.WarpIntoCar($scplayer, 82@)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CAT1_13291
 43@ = 0
@@ -2230,6 +2234,7 @@ if
   not Char.IsDead(72@(43@,4i))
 goto_if_false @CAT1_14225
 88@(43@,3i) = Blip.AddForChar(72@(43@,4i))
+Coop.UpdateCharBlipForAllNetworkPlayers(72@(43@,4i), false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetMaxHealth(72@(43@,4i), 200)
 Char.SetHealth(72@(43@,4i), 200)
 Char.SetRelationship(72@(43@,4i), RelationshipType.Hate, PedType.Special)
@@ -2575,12 +2580,14 @@ goto_if_false @CAT1_16484
 if 
   95@(43@,3i) == -1
 goto_if_false @CAT1_16484
+Coop.RemoveCharBlipForAllNetworkPlayers(72@(43@,4i))
 Blip.Remove(88@(43@,3i))
 88@(43@,3i) = 0
 $x, $y, $z = World.GetDeadCharPickupCoords(72@(43@,4i))
 95@(43@,3i) = Pickup.Create(#BRIEFCASE, 3, $x, $y, $z)
 91@(43@,3i) = Blip.AddForCoord($x, $y, $z)
 Blip.ChangeColor(91@(43@,3i), BlipColor.Green)
+Coop.UpdateCheckpointForAllNetworkPlayers($x, $y, $z, 4.0, 4.0, 4.0)
 147@ = 29000
 121@(43@,3i) = 1
 Char.MarkAsNoLongerNeeded(72@(43@,4i))
@@ -2611,6 +2618,7 @@ $x, $y, $z = Pickup.GetCoordinates(95@(43@,3i))
 if 
   Char.LocateAnyMeans3D($scplayer, 0, $x, $y, $z, 1.0, 1.0, 2.0)
 goto_if_false @CAT1_16710
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(91@(43@,3i))
 Pickup.Remove(95@(43@,3i))
 95@(43@,3i) = -1
@@ -2623,6 +2631,7 @@ goto @CAT1_16788
 if 
   Pickup.HasBeenCollected(95@(43@,3i))
 goto_if_false @CAT1_16788
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(91@(43@,3i))
 Pickup.Remove(95@(43@,3i))
 95@(43@,3i) = -1
@@ -2856,6 +2865,7 @@ if
 goto_if_false @CAT1_18227
 Game.SetCreateRandomGangMembers(True)
 94@ = Blip.AddForCoord($catX, $catY, $catZ)
+Coop.UpdateCheckpointForAllNetworkPlayers($catX, $catY, $catZ, 4.0, 4.0, 4.0)
 Text.PrintNow('CAT112', 7000, 1)
 World.SetPedDensityMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
@@ -3439,6 +3449,7 @@ goto @CAT1_22347
 goto @CAT1_22359
 
 :CAT1_22354
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(94@)
 
 :CAT1_22359
@@ -3961,6 +3972,7 @@ if
 goto_if_false @CAT1_25758
 87@ = Blip.AddForChar($catalina)
 Blip.SetAsFriendly(87@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT1_25758
 64@ = 1
@@ -3980,6 +3992,7 @@ goto_if_false @CAT1_25902
 if 
   Blip.DoesExist(87@)
 goto_if_false @CAT1_25862
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(87@)
 
 :CAT1_25862
@@ -4005,6 +4018,7 @@ if
 goto_if_false @CAT1_25972
 87@ = Blip.AddForChar($catalina)
 Blip.SetAsFriendly(87@, True)
+Coop.UpdateCharBlipForAllNetworkPlayers($catalina, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CAT1_25972
 goto @CAT1_26027
@@ -4017,6 +4031,7 @@ $car = Char.StoreCarIsInNoSave($catalina)
 if 
   Char.IsInCar($scplayer, $car)
 goto_if_false @CAT1_26027
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(87@)
 
 :CAT1_26027
@@ -4982,6 +4997,7 @@ start_new_script @CLEANAU
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
+Coop.RemoveCharBlipForAllNetworkPlayers($catalina)
 Blip.Remove(87@)
 Blip.Remove(88@)
 Blip.Remove(89@)
@@ -4989,6 +5005,7 @@ Blip.Remove(90@)
 Blip.Remove(91@)
 Blip.Remove(92@)
 Blip.Remove(93@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(94@)
 Pickup.Remove(95@)
 Pickup.Remove(96@)
@@ -5002,6 +5019,8 @@ World.SetPedDensityMultiplier(1.0)
 World.SetCarDensityMultiplier(1.0)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

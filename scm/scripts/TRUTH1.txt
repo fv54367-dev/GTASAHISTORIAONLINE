@@ -3,6 +3,7 @@
 
 :TRUTH1
 script_name 'TRUTH1'
+Coop.EnableSyncingThisScript()
 gosub @TRUTH1_47
 if 
   has_deatharrest_been_executed 
@@ -101,6 +102,7 @@ Camera.RestoreJumpcut
 Player.SetControl($player1, True)
 Hud.SwitchWidescreen(False)
 116@ = Blip.AddForCoord(-1047.593, -1347.254, 129.216)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1047.593, -1347.254, 129.216, 4.0, 4.0, 4.0)
 97@ = DecisionMakerChar.Load(DecisionMakerType.Empty)
 DecisionMakerChar.ClearEventResponse(97@, 7)
 DecisionMakerChar.AddEventResponse(97@, 7, 1000, 50.0, 50.0, 50.0, 50.0, True, True)
@@ -108,6 +110,7 @@ DecisionMakerChar.AddEventResponse(97@, 7, 1000, 50.0, 50.0, 50.0, 50.0, True, T
 Game.SetRelationship(RelationshipType.Hate, PedType.Mission1, PedType.Player1)
 Game.SetRelationship(RelationshipType.Respect, PedType.Mission1, PedType.Mission1)
 Char.SetCoordinates($scplayer, -2195.9, -2258.029, 30.0)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 141.0)
 Streaming.LoadSceneInDirection(-2196.46, -2256.96, 31.43, 141.0)
 Camera.DoFade(1, 500)
@@ -179,6 +182,7 @@ if
 goto_if_false @TRUTH1_2275
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(116@)
 Camera.DoFade(0, 500)
 
@@ -461,6 +465,7 @@ Char.SetAccuracy(38@, 30)
 Car.SetHealth(34@, 9000)
 116@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(116@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetCanBurstTires(34@, False)
 56@ = Car.Create(531, -1029.287, -1183.826, 128.184)
 Car.SetHeading(56@, 90.725)
@@ -1549,8 +1554,10 @@ goto_if_false @TRUTH1_11233
 Car.MarkAsNoLongerNeeded(90@)
 129@ = 1
 Text.PrintNow('TRU1_5', 5000, 1)
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(116@)
 116@ = Blip.AddForCoord(-1114.25, -1619.96, 76.68)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1114.25, -1619.96, 76.68, 4.0, 4.0, 4.0)
 130@ = 1
 
 :TRUTH1_11233
@@ -1567,9 +1574,11 @@ if
   129@ <= 1
 goto_if_false @TRUTH1_11347
 Text.PrintNow('TRU1_7', 5000, 1)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(116@)
 116@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(116@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 130@ = 0
 
 :TRUTH1_11347
@@ -1678,16 +1687,19 @@ if
   Char.IsInAnyCar($scplayer)
 goto_if_false @TRUTH1_11998
 Char.WarpFromCarToCoord($scplayer, -1098.84, -1623.997, 75.375)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 264.123)
 goto @TRUTH1_12028
 
 :TRUTH1_11998
 Char.SetCoordinates($scplayer, -1098.84, -1623.997, 75.375)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 264.123)
 
 :TRUTH1_12028
 Camera.SetFixedPosition(-1087.733, -1625.124, 76.7194, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(-1088.662, -1624.758, 76.6608, SwitchType.JumpCut)
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(116@)
 Camera.DoFade(1, 1000)
 if 
@@ -1717,6 +1729,7 @@ Char.ClearTasksImmediately(89@)
 Char.SetCoordinates(89@, -1093.189, -1624.021, 75.375)
 Char.SetHeading(89@, 88.0345)
 Char.SetCoordinates($scplayer, -1094.931, -1623.946, 75.375)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 264.123)
 Task.PlayAnim(89@, "IDLE_CHAT", "PED", 4.0, True, False, False, False, -1)
 129@ = 4
@@ -1810,6 +1823,7 @@ Car.Delete(34@)
 Char.Delete(89@)
 Hud.SwitchWidescreen(False)
 Char.SetCoordinates($scplayer, -1092.561, -1633.628, 75.37)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 273.438)
 Camera.DoFade(1, 1000)
 Camera.SetBehindPlayer
@@ -2495,6 +2509,8 @@ return
 
 :TRUTH1_16535
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Streaming.MarkModelAsNoLongerNeeded(532)
 Streaming.MarkModelAsNoLongerNeeded(531)
 Streaming.MarkModelAsNoLongerNeeded(#KMB_MARIJUANA)

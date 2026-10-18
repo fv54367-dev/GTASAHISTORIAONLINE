@@ -3,6 +3,7 @@
 
 :CATCUT
 script_name 'CATCUT'
+Coop.EnableSyncingThisScript()
 gosub @CATCUT_302
 if 
   has_deatharrest_been_executed 
@@ -96,6 +97,7 @@ Audio.LoadMissionAudio(23000, 3)
 34@ = 0
 gosub @CATCUT_47
 Char.SetCoordinates($scplayer, -2042.129, -2528.791, 29.625)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 284.27)
 Streaming.LoadScene(-2042.129, -2528.791, 29.625)
 Camera.RestoreJumpcut
@@ -180,6 +182,8 @@ return
 
 :CATCUT_912
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish
 Streaming.MarkModelAsNoLongerNeeded(330)

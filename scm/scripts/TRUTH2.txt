@@ -3,6 +3,7 @@
 
 :TRUTH2
 script_name 'TRUTH2'
+Coop.EnableSyncingThisScript()
 gosub @TRUTH2_47
 if 
   has_deatharrest_been_executed 
@@ -21,6 +22,7 @@ if
   $onmission == 0
 goto_if_false @TRUTH2_159
 42@ = Blip.AddForCoord(-1111.7, -1622.7, 76.4)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1111.7, -1622.7, 76.4, 4.0, 4.0, 4.0)
 41@ = Pickup.CreateWithAmmo(359, 3, 10, -1100.3, -1640.4, 76.4)
 40@ = Pickup.CreateWithAmmo(359, 3, 10, -1100.3, -1640.4, 76.4)
 
@@ -163,6 +165,7 @@ World.ClearArea(1, -913.3, -1720.5, 76.6, 300.0)
 World.ClearArea(1, -913.3, -1720.5, 76.6, 1.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -913.3, -1720.5, 76.6)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.GiveWeapon($scplayer, WeaponType.Flamethrower, 3000)
 World.ClearArea(1, -1079.404, -1640.694, 75.375, 20.0)
 $truth = Char.Create(24, 290, -1079.404, -1640.694, 75.375)
@@ -206,138 +209,183 @@ Char.SetCanBeShotInVehicle(36@, False)
 Char.SetDecisionMaker(36@, 216@)
 43@ = Blip.AddForCoord(-1062.1, -1631.7, 75.3)
 Blip.ChangeScale(43@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1062.1, -1631.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(43@, 2)
 44@ = Blip.AddForCoord(-1052.3, -1631.7, 75.3)
 Blip.ChangeScale(44@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1052.3, -1631.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(44@, 2)
 45@ = Blip.AddForCoord(-1042.4, -1631.7, 75.3)
 Blip.ChangeScale(45@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1042.4, -1631.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(45@, 2)
 46@ = Blip.AddForCoord(-1032.6, -1631.7, 75.3)
 Blip.ChangeScale(46@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1032.6, -1631.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(46@, 2)
 47@ = Blip.AddForCoord(-1023.1, -1631.7, 75.3)
 Blip.ChangeScale(47@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1023.1, -1631.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(47@, 2)
 48@ = Blip.AddForCoord(-1062.1, -1622.2, 75.3)
 Blip.ChangeScale(48@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1062.1, -1622.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(48@, 2)
 49@ = Blip.AddForCoord(-1052.3, -1622.2, 75.3)
 Blip.ChangeScale(49@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1052.3, -1622.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(49@, 2)
 50@ = Blip.AddForCoord(-1042.4, -1622.2, 75.3)
 Blip.ChangeScale(50@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1042.4, -1622.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(50@, 2)
 51@ = Blip.AddForCoord(-1032.6, -1622.2, 75.3)
 Blip.ChangeScale(51@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1032.6, -1622.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(51@, 2)
 52@ = Blip.AddForCoord(-1023.1, -1622.2, 75.3)
 Blip.ChangeScale(52@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1023.1, -1622.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(52@, 2)
 53@ = Blip.AddForCoord(-991.92, -1703.1, 75.3)
 Blip.ChangeScale(53@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-991.92, -1703.1, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(53@, 2)
 54@ = Blip.AddForCoord(-982.38, -1703.1, 75.3)
 Blip.ChangeScale(54@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.38, -1703.1, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(54@, 2)
 55@ = Blip.AddForCoord(-991.92, -1693.6, 75.3)
 Blip.ChangeScale(55@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-991.92, -1693.6, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(55@, 2)
 56@ = Blip.AddForCoord(-982.38, -1693.6, 75.3)
 Blip.ChangeScale(56@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.38, -1693.6, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(56@, 2)
 57@ = Blip.AddForCoord(-991.92, -1684.1, 75.3)
 Blip.ChangeScale(57@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-991.92, -1684.1, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(57@, 2)
 58@ = Blip.AddForCoord(-982.38, -1684.1, 75.3)
 Blip.ChangeScale(58@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.38, -1684.1, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(58@, 2)
 59@ = Blip.AddForCoord(-1011.8, -1667.6, 75.3)
 Blip.ChangeScale(59@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1011.8, -1667.6, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(59@, 2)
 60@ = Blip.AddForCoord(-1011.8, -1658.1, 75.3)
 Blip.ChangeScale(60@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1011.8, -1658.1, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(60@, 2)
 61@ = Blip.AddForCoord(-1011.8, -1648.7, 75.3)
 Blip.ChangeScale(61@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1011.8, -1648.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(61@, 2)
 62@ = Blip.AddForCoord(-1000.7, -1667.6, 75.3)
 Blip.ChangeScale(62@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.7, -1667.6, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(62@, 2)
 63@ = Blip.AddForCoord(-1000.7, -1658.1, 75.3)
 Blip.ChangeScale(63@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.7, -1658.1, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(63@, 2)
 64@ = Blip.AddForCoord(-1000.7, -1648.7, 75.3)
 Blip.ChangeScale(64@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.7, -1648.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(64@, 2)
 65@ = Blip.AddForCoord(-1011.8, -1672.3, 75.3)
 Blip.ChangeScale(65@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1011.8, -1672.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(65@, 2)
 66@ = Blip.AddForCoord(-991.92, -1688.8, 75.3)
 Blip.ChangeScale(66@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-991.92, -1688.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(66@, 2)
 67@ = Blip.AddForCoord(-982.38, -1688.8, 75.3)
 Blip.ChangeScale(67@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.38, -1688.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(67@, 2)
 68@ = Blip.AddForCoord(-982.38, -1698.2, 75.3)
 Blip.ChangeScale(68@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.38, -1698.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(68@, 2)
 69@ = Blip.AddForCoord(-991.92, -1698.2, 75.3)
 Blip.ChangeScale(69@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-991.92, -1698.2, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(69@, 2)
 70@ = Blip.AddForCoord(-982.38, -1707.7, 75.3)
 Blip.ChangeScale(70@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.38, -1707.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(70@, 2)
 71@ = Blip.AddForCoord(-1011.8, -1662.8, 75.3)
 Blip.ChangeScale(71@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1011.8, -1662.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(71@, 2)
 72@ = Blip.AddForCoord(-1000.7, -1672.3, 75.3)
 Blip.ChangeScale(72@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.7, -1672.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(72@, 2)
 73@ = Blip.AddForCoord(-1011.8, -1653.4, 75.3)
 Blip.ChangeScale(73@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1011.8, -1653.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(73@, 2)
 74@ = Blip.AddForCoord(-1032.6, -1636.3, 75.3)
 Blip.ChangeScale(74@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1032.6, -1636.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(74@, 2)
 75@ = Blip.AddForCoord(-1052.3, -1636.3, 75.3)
 Blip.ChangeScale(75@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1052.3, -1636.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(75@, 2)
 76@ = Blip.AddForCoord(-1042.4, -1636.3, 75.3)
 Blip.ChangeScale(76@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1042.4, -1636.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(76@, 2)
 77@ = Blip.AddForCoord(-1062.1, -1626.8, 75.3)
 Blip.ChangeScale(77@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1062.1, -1626.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(77@, 2)
 78@ = Blip.AddForCoord(-991.92, -1707.7, 75.3)
 Blip.ChangeScale(78@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-991.92, -1707.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(78@, 2)
 79@ = Blip.AddForCoord(-1023.1, -1626.8, 75.3)
 Blip.ChangeScale(79@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1023.1, -1626.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(79@, 2)
 80@ = Blip.AddForCoord(-1000.7, -1662.8, 75.3)
 Blip.ChangeScale(80@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.7, -1662.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(80@, 2)
 81@ = Blip.AddForCoord(-1000.7, -1653.4, 75.3)
 Blip.ChangeScale(81@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.7, -1653.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(81@, 2)
 82@ = Blip.AddForCoord(-1032.6, -1626.8, 75.3)
 Blip.ChangeScale(82@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1032.6, -1626.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(82@, 2)
 83@ = Blip.AddForCoord(-1042.4, -1626.8, 75.3)
 Blip.ChangeScale(83@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1042.4, -1626.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(83@, 2)
 84@ = Blip.AddForCoord(-1052.3, -1626.8, 75.3)
 Blip.ChangeScale(84@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1052.3, -1626.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(84@, 2)
 85@ = Blip.AddForCoord(-1062.1, -1636.3, 75.3)
 Blip.ChangeScale(85@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1062.1, -1636.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(85@, 2)
 86@ = Blip.AddForCoord(-1023.1, -1636.3, 75.3)
 Blip.ChangeScale(86@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1023.1, -1636.3, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(86@, 2)
 Hud.DisplayTimerWithString($t2_cop_timer, TimerDirection.Down, 'TRU2_06')
 Char.SetCoordinates($scplayer, -1089.9, -1644.1, 75.4)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 283.3)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -380,6 +428,7 @@ Text.ClearPrints
 
 :TRUTH2_3361
 Char.SetCoordinates($scplayer, -1104.7, -1648.0, 75.4)
+Coop.TeleportAllNetworkPlayersToHost()
 $t2_total_weed_burnt = 0
 
 :TRUTH2_3388
@@ -415,6 +464,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1062.1, -1631.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_3618
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
 $t2_total_weed_burnt -= 1
 91@ = 1
@@ -427,6 +477,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1052.3, -1631.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_3715
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
 $t2_total_weed_burnt -= 1
 92@ = 1
@@ -439,6 +490,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1042.4, -1631.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_3812
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
 $t2_total_weed_burnt -= 1
 93@ = 1
@@ -451,6 +503,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1032.6, -1631.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_3909
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(46@)
 $t2_total_weed_burnt -= 1
 94@ = 1
@@ -463,6 +516,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1023.1, -1631.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4006
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
 $t2_total_weed_burnt -= 1
 95@ = 1
@@ -475,6 +529,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1062.1, -1622.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4103
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(48@)
 $t2_total_weed_burnt -= 1
 96@ = 1
@@ -487,6 +542,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1052.3, -1622.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4200
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(49@)
 $t2_total_weed_burnt -= 1
 97@ = 1
@@ -499,6 +555,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1042.4, -1622.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4297
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
 $t2_total_weed_burnt -= 1
 98@ = 1
@@ -511,6 +568,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1032.6, -1622.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4394
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
 $t2_total_weed_burnt -= 1
 99@ = 1
@@ -523,6 +581,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1023.1, -1622.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4491
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(52@)
 $t2_total_weed_burnt -= 1
 100@ = 1
@@ -535,6 +594,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -991.92, -1703.1, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4588
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(53@)
 $t2_total_weed_burnt -= 1
 101@ = 1
@@ -547,6 +607,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -982.38, -1703.1, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4685
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
 $t2_total_weed_burnt -= 1
 102@ = 1
@@ -559,6 +620,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -991.92, -1693.6, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4782
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(55@)
 $t2_total_weed_burnt -= 1
 103@ = 1
@@ -571,6 +633,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -982.38, -1693.6, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4879
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(56@)
 $t2_total_weed_burnt -= 1
 104@ = 1
@@ -583,6 +646,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -991.92, -1684.1, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_4976
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
 $t2_total_weed_burnt -= 1
 105@ = 1
@@ -595,6 +659,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -982.38, -1684.1, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5073
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(58@)
 $t2_total_weed_burnt -= 1
 106@ = 1
@@ -607,6 +672,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1011.8, -1667.6, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5170
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
 $t2_total_weed_burnt -= 1
 107@ = 1
@@ -619,6 +685,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1011.8, -1658.1, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5267
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
 $t2_total_weed_burnt -= 1
 108@ = 1
@@ -631,6 +698,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1011.8, -1648.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5364
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
 $t2_total_weed_burnt -= 1
 109@ = 1
@@ -643,6 +711,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1000.7, -1667.6, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5461
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(62@)
 $t2_total_weed_burnt -= 1
 110@ = 1
@@ -655,6 +724,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1000.7, -1658.1, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5558
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(63@)
 $t2_total_weed_burnt -= 1
 111@ = 1
@@ -667,6 +737,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1000.7, -1648.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5655
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(64@)
 $t2_total_weed_burnt -= 1
 112@ = 1
@@ -679,6 +750,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1011.8, -1672.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5752
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(65@)
 $t2_total_weed_burnt -= 1
 113@ = 1
@@ -691,6 +763,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -991.92, -1688.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5849
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(66@)
 $t2_total_weed_burnt -= 1
 114@ = 1
@@ -703,6 +776,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -982.38, -1688.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_5946
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(67@)
 $t2_total_weed_burnt -= 1
 115@ = 1
@@ -715,6 +789,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -982.38, -1698.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6043
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(68@)
 $t2_total_weed_burnt -= 1
 116@ = 1
@@ -727,6 +802,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -991.92, -1698.2, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6140
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(69@)
 $t2_total_weed_burnt -= 1
 117@ = 1
@@ -739,6 +815,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -982.38, -1707.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6237
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(70@)
 $t2_total_weed_burnt -= 1
 118@ = 1
@@ -751,6 +828,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1011.8, -1662.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6334
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(71@)
 $t2_total_weed_burnt -= 1
 119@ = 1
@@ -763,6 +841,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1000.7, -1672.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6431
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
 $t2_total_weed_burnt -= 1
 120@ = 1
@@ -775,6 +854,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1011.8, -1653.4, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6528
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(73@)
 $t2_total_weed_burnt -= 1
 121@ = 1
@@ -787,6 +867,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1032.6, -1636.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6625
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(74@)
 $t2_total_weed_burnt -= 1
 122@ = 1
@@ -799,6 +880,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1052.3, -1636.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6722
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(75@)
 $t2_total_weed_burnt -= 1
 123@ = 1
@@ -811,6 +893,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1042.4, -1636.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6819
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(76@)
 $t2_total_weed_burnt -= 1
 124@ = 1
@@ -823,6 +906,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1062.1, -1626.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_6916
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(77@)
 $t2_total_weed_burnt -= 1
 125@ = 1
@@ -835,6 +919,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -991.92, -1707.7, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7013
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(78@)
 $t2_total_weed_burnt -= 1
 126@ = 1
@@ -847,6 +932,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1023.1, -1626.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7110
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(79@)
 $t2_total_weed_burnt -= 1
 127@ = 1
@@ -859,6 +945,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1000.7, -1662.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7207
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(80@)
 $t2_total_weed_burnt -= 1
 128@ = 1
@@ -871,6 +958,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1000.7, -1653.4, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7304
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(81@)
 $t2_total_weed_burnt -= 1
 129@ = 1
@@ -883,6 +971,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1032.6, -1626.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7401
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
 $t2_total_weed_burnt -= 1
 130@ = 1
@@ -895,6 +984,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1042.4, -1626.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7498
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(83@)
 $t2_total_weed_burnt -= 1
 131@ = 1
@@ -907,6 +997,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1052.3, -1626.8, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7595
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(84@)
 $t2_total_weed_burnt -= 1
 132@ = 1
@@ -919,6 +1010,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1062.1, -1636.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7692
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(85@)
 $t2_total_weed_burnt -= 1
 133@ = 1
@@ -931,6 +1023,7 @@ if
   World.IsClosestObjectOfTypeSmashedOrDamaged(#GRASSPLANT, -1023.1, -1636.3, 75.3, 1.0, False, True)
 goto_if_false @TRUTH2_7789
 Sound.AddOneOffSound(1058, 0.0, 0.0, 0.0)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(86@)
 $t2_total_weed_burnt -= 1
 134@ = 1
@@ -940,8 +1033,10 @@ if
   $t2_total_weed_burnt == 0
 goto_if_false @TRUTH2_7881
 Streaming.MarkModelAsNoLongerNeeded(361)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@)
 42@ = Blip.AddForCoord(-1075.5, -1648.5, 75.1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1075.5, -1648.5, 75.1, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(42@, 1)
 Text.Print('TRU2_14', 11000, 1)
 144@ = 0
@@ -976,6 +1071,7 @@ Streaming.RequestModel(359)
 Streaming.LoadAllModelsNow
 World.ClearArea(1, -1075.5, -1648.0, 75.1, 5.0)
 Char.SetCoordinates($scplayer, -1075.5, -1648.0, 75.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 157.1)
 Task.PlayAnim($scplayer, "IDLE_CHAT", "PED", 6.0, True, False, False, False, 4000)
 Camera.SetFixedPosition(-1071.3, -1647.8, 75.4, 0.0, 0.0, 0.0)
@@ -1077,6 +1173,7 @@ goto @TRUTH2_11910
 Char.GiveWeapon($scplayer, WeaponType.RocketLauncher, 10)
 World.ClearArea(1, -1075.5, -1648.0, 75.1, 1.0)
 Char.SetCoordinates($scplayer, -1075.5, -1648.0, 75.1)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 268.0)
 
 :TRUTH2_8745
@@ -1091,8 +1188,10 @@ Player.MakeGangReappear
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
 Task.CarDriveToCoord($truth, 34@, -939.5, -1718.8, 76.7, 10.0, DriveMode.Normal, 0, DrivingMode.AvoidCars)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@)
 42@ = Blip.AddForCar(35@)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@, false, BlipDisplay.Both, BlipColor.Red, 3)
 if 
   not Car.IsDead(35@)
 goto_if_false @TRUTH2_8872
@@ -1136,6 +1235,7 @@ Car.Explode(35@)
 
 :TRUTH2_9021
 Char.SetCoordinates($scplayer, -946.8, -1733.5, 76.8)
+Coop.TeleportAllNetworkPlayersToHost()
 
 :TRUTH2_9041
 if 
@@ -1186,9 +1286,11 @@ Char.WarpFromCarToCoord($truth, -1516.4, -1596.9, 41.0)
 :TRUTH2_9318
 Char.WarpIntoCarAsPassenger($truth, 34@, -1)
 Car.LockDoors(34@, CarLock.Unlocked)
+Coop.RemoveCarBlipForAllNetworkPlayers(35@)
 Blip.Remove(42@)
 42@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(42@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 88@ = 0
 87@ = 2
 goto @TRUTH2_9383
@@ -1211,9 +1313,11 @@ Text.ClearThisPrint('TRU2_17')
 Text.PrintNow('TRU2_12', 7000, 1)
 Char.ShutUpForScriptedSpeech($scplayer, True)
 Char.ShutUpForScriptedSpeech($truth, True)
+Coop.RemoveCarBlipForAllNetworkPlayers(34@)
 Blip.Remove(42@)
 42@ = Blip.AddForCoord(-2031.3, 178.5, 27.9)
 Blip.SetAsFriendly(42@, False)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2031.3, 178.5, 27.9, 4.0, 4.0, 4.0)
 TIMERB = 0
 136@ = 1
 88@ = 0
@@ -1535,6 +1639,7 @@ Game.ShutAllCharsUp(True)
 World.ClearArea(1, -2028.9, 172.3, 27.8, 30.0)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, -2028.9, 172.3, 27.8)
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 167.6)
 215@ = Sequence.Open()
 Task.GoStraightToCoord(-1, -2029.9, 167.7, 27.8, MoveState.Walk, -1)
@@ -1700,6 +1805,7 @@ Camera.RestoreJumpcut
 
 :TRUTH2_12201
 Streaming.RemoveIplDiscreetly("TRUTHSFARM")
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@)
 if 
   not Car.IsDead(35@)
@@ -1745,52 +1851,98 @@ Char.ShutUpForScriptedSpeech($scplayer, False)
 
 :TRUTH2_12428
 Game.ShutAllCharsUp(False)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(46@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(48@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(49@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(52@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(53@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(55@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(56@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(58@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(62@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(63@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(64@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(65@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(66@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(67@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(68@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(69@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(70@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(71@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(72@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(73@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(74@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(75@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(76@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(77@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(78@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(79@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(80@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(81@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(82@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(83@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(84@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(85@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(86@)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 
@@ -1830,28 +1982,51 @@ goto_if_false @TRUTH2_13016
 if 
   149@ == 0
 goto_if_false @TRUTH2_13016
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(43@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(44@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(45@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(46@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(47@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(48@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(49@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(50@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(51@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(52@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(53@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(54@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(55@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(56@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(57@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(58@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(59@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(60@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(62@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(63@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(64@)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@)
 40@ = Pickup.CreateWithAmmo(361, 3, 3000, -1100.3, -1640.4, 76.4)
 42@ = Blip.AddForPickup(40@)
@@ -1872,6 +2047,7 @@ if
 goto_if_false @TRUTH2_13107
 43@ = Blip.AddForCoord(-1061.9, -1630.7, 75.3)
 Blip.ChangeScale(43@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1061.9, -1630.7, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(43@, 2)
 
 :TRUTH2_13107
@@ -1880,6 +2056,7 @@ if
 goto_if_false @TRUTH2_13159
 44@ = Blip.AddForCoord(-1062.3, -1621.4, 75.3)
 Blip.ChangeScale(44@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1062.3, -1621.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(44@, 2)
 
 :TRUTH2_13159
@@ -1888,6 +2065,7 @@ if
 goto_if_false @TRUTH2_13211
 45@ = Blip.AddForCoord(-1052.8, -1630.8, 75.3)
 Blip.ChangeScale(45@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1052.8, -1630.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(45@, 2)
 
 :TRUTH2_13211
@@ -1896,6 +2074,7 @@ if
 goto_if_false @TRUTH2_13263
 46@ = Blip.AddForCoord(-1052.8, -1621.4, 75.3)
 Blip.ChangeScale(46@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1052.8, -1621.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(46@, 2)
 
 :TRUTH2_13263
@@ -1904,6 +2083,7 @@ if
 goto_if_false @TRUTH2_13315
 47@ = Blip.AddForCoord(-1042.8, -1630.8, 75.3)
 Blip.ChangeScale(47@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1042.8, -1630.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(47@, 2)
 
 :TRUTH2_13315
@@ -1912,6 +2092,7 @@ if
 goto_if_false @TRUTH2_13367
 48@ = Blip.AddForCoord(-1042.8, -1621.4, 75.3)
 Blip.ChangeScale(48@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1042.8, -1621.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(48@, 2)
 
 :TRUTH2_13367
@@ -1920,6 +2101,7 @@ if
 goto_if_false @TRUTH2_13419
 49@ = Blip.AddForCoord(-1032.8, -1630.8, 75.3)
 Blip.ChangeScale(49@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1032.8, -1630.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(49@, 2)
 
 :TRUTH2_13419
@@ -1928,6 +2110,7 @@ if
 goto_if_false @TRUTH2_13471
 50@ = Blip.AddForCoord(-1032.8, -1621.4, 75.3)
 Blip.ChangeScale(50@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1032.8, -1621.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(50@, 2)
 
 :TRUTH2_13471
@@ -1936,6 +2119,7 @@ if
 goto_if_false @TRUTH2_13523
 51@ = Blip.AddForCoord(-1022.8, -1630.8, 75.3)
 Blip.ChangeScale(51@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1022.8, -1630.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(51@, 2)
 
 :TRUTH2_13523
@@ -1944,6 +2128,7 @@ if
 goto_if_false @TRUTH2_13575
 52@ = Blip.AddForCoord(-1022.8, -1621.4, 75.3)
 Blip.ChangeScale(52@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1022.8, -1621.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(52@, 2)
 
 :TRUTH2_13575
@@ -1952,6 +2137,7 @@ if
 goto_if_false @TRUTH2_13627
 53@ = Blip.AddForCoord(-1012.1, -1666.8, 75.3)
 Blip.ChangeScale(53@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1012.1, -1666.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(53@, 2)
 
 :TRUTH2_13627
@@ -1960,6 +2146,7 @@ if
 goto_if_false @TRUTH2_13679
 54@ = Blip.AddForCoord(-1012.8, -1657.4, 75.3)
 Blip.ChangeScale(54@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1012.8, -1657.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(54@, 2)
 
 :TRUTH2_13679
@@ -1968,6 +2155,7 @@ if
 goto_if_false @TRUTH2_13731
 55@ = Blip.AddForCoord(-1012.8, -1648.4, 75.3)
 Blip.ChangeScale(55@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1012.8, -1648.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(55@, 2)
 
 :TRUTH2_13731
@@ -1976,6 +2164,7 @@ if
 goto_if_false @TRUTH2_13783
 56@ = Blip.AddForCoord(-1000.1, -1666.8, 75.3)
 Blip.ChangeScale(56@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.1, -1666.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(56@, 2)
 
 :TRUTH2_13783
@@ -1984,6 +2173,7 @@ if
 goto_if_false @TRUTH2_13835
 57@ = Blip.AddForCoord(-1000.8, -1657.4, 75.3)
 Blip.ChangeScale(57@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.8, -1657.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(57@, 2)
 
 :TRUTH2_13835
@@ -1992,6 +2182,7 @@ if
 goto_if_false @TRUTH2_13887
 58@ = Blip.AddForCoord(-1000.8, -1648.4, 75.3)
 Blip.ChangeScale(58@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-1000.8, -1648.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(58@, 2)
 
 :TRUTH2_13887
@@ -2000,6 +2191,7 @@ if
 goto_if_false @TRUTH2_13939
 59@ = Blip.AddForCoord(-992.1, -1702.8, 75.3)
 Blip.ChangeScale(59@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-992.1, -1702.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(59@, 2)
 
 :TRUTH2_13939
@@ -2008,6 +2200,7 @@ if
 goto_if_false @TRUTH2_13991
 60@ = Blip.AddForCoord(-992.8, -1693.4, 75.3)
 Blip.ChangeScale(60@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-992.8, -1693.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(60@, 2)
 
 :TRUTH2_13991
@@ -2016,6 +2209,7 @@ if
 goto_if_false @TRUTH2_14043
 61@ = Blip.AddForCoord(-992.8, -1684.4, 75.3)
 Blip.ChangeScale(61@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-992.8, -1684.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(61@, 2)
 
 :TRUTH2_14043
@@ -2024,6 +2218,7 @@ if
 goto_if_false @TRUTH2_14095
 62@ = Blip.AddForCoord(-982.1, -1702.8, 75.3)
 Blip.ChangeScale(62@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.1, -1702.8, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(62@, 2)
 
 :TRUTH2_14095
@@ -2032,6 +2227,7 @@ if
 goto_if_false @TRUTH2_14147
 63@ = Blip.AddForCoord(-982.8, -1693.4, 75.3)
 Blip.ChangeScale(63@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.8, -1693.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(63@, 2)
 
 :TRUTH2_14147
@@ -2040,6 +2236,7 @@ if
 goto_if_false @TRUTH2_14199
 64@ = Blip.AddForCoord(-982.8, -1684.4, 75.3)
 Blip.ChangeScale(64@, 1)
+Coop.UpdateCheckpointForAllNetworkPlayers(-982.8, -1684.4, 75.3, 4.0, 4.0, 4.0)
 Blip.SetCoordAppearance(64@, 2)
 
 :TRUTH2_14199
@@ -2076,6 +2273,7 @@ if
   not Car.IsDead(35@)
 goto_if_false @TRUTH2_14419
 42@ = Blip.AddForCar(35@)
+Coop.UpdateCarBlipForAllNetworkPlayers(35@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Text.PrintNow('TRU2_15', 11000, 1)
 
 :TRUTH2_14419
@@ -2091,9 +2289,11 @@ goto_if_false @TRUTH2_14504
 if 
   Char.IsInCar($scplayer, 34@)
 goto_if_false @TRUTH2_14504
+Coop.RemoveCarBlipForAllNetworkPlayers(35@)
 Blip.Remove(42@)
 42@ = Blip.AddForCoord(-2031.3, 178.5, 27.9)
 Blip.SetAsFriendly(42@, False)
+Coop.UpdateCheckpointForAllNetworkPlayers(-2031.3, 178.5, 27.9, 4.0, 4.0, 4.0)
 136@ = 1
 
 :TRUTH2_14504
@@ -2103,9 +2303,11 @@ goto_if_false @TRUTH2_14568
 if 
   not Char.IsInCar($scplayer, 34@)
 goto_if_false @TRUTH2_14568
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(42@)
 42@ = Blip.AddForCar(34@)
 Blip.SetAsFriendly(42@, True)
+Coop.UpdateCarBlipForAllNetworkPlayers(34@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 136@ = 0
 
 :TRUTH2_14568
