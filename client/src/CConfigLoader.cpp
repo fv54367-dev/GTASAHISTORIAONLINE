@@ -2,6 +2,7 @@
 #include "CConfigLoader.h"
 #include "CCustomMenuManager.h"
 #include <CCrashReporter.h>
+#include "CPreciseTime.h"
 #include <CLaunchManager.h>
 
 void CConfigLoader::BuildPath()
@@ -53,6 +54,11 @@ void CConfigLoader::SetDirMyDocuments_Hook()
     plugin::CallDyn(SetDirMyDocuments_Hook_ptr);
 }
 
+uint32_t CConfigLoader::GetSyncTime()
+{
+    return ms_bPreciseTimers ? GetPreciseTickCount() : GetTickCount();
+}
+
 void CConfigLoader::Init()
 {
     SetDirMyDocuments_Hook_ptr = injector::GetBranchDestination(0x748995).as_int();
@@ -95,6 +101,18 @@ void CConfigLoader::Load()
     {
         CCrashReporter::ms_bReportingEnabled = _strnicmp(szReports, "true", 5) == 0;
     }
+
+    auto readBool = [](const char* key)
+    {
+        char value[6];
+        GetPrivateProfileString(CONFIG_SECTION.c_str(), key, "true", value, sizeof(value), ms_sDataPath.c_str());
+        value[5] = 0;
+        return _strnicmp(value, "true", 5) == 0;
+    };
+    ms_bHighSyncRate = readBool("high-sync-rate");
+    ms_bAdaptiveJitterBuffer = readBool("adaptive-jitter-buffer");
+    ms_bNpcDistanceRate = readBool("npc-distance-rate");
+    ms_bPreciseTimers = readBool("precise-timers");
 
     char szSmooth[6];
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
@@ -146,6 +164,14 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "smooth-vehicles", ms_bSmoothVehicles ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "smooth-onfoot", ms_bSmoothOnFoot ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-sync-rate", ms_bHighSyncRate ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "adaptive-jitter-buffer", ms_bAdaptiveJitterBuffer ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "npc-distance-rate", ms_bNpcDistanceRate ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "precise-timers", ms_bPreciseTimers ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
         ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());

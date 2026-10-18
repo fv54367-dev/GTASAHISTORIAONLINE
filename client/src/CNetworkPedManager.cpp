@@ -49,17 +49,44 @@ void CNetworkPedManager::Remove(CNetworkPed* ped)
     }
 }
 
+// called every 50 ms: peds far from every other player are sent every 2nd/4th call
+static bool ShouldSendPedThisUpdate(CPed* pPed, uint32_t updateCount, size_t index)
+{
+    if (!CConfigLoader::ms_bNpcDistanceRate)
+        return true;
+
+    const CVector& pos = pPed->GetPosition();
+    float nearest = FLT_MAX;
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer->m_pPed)
+            nearest = std::min(nearest, (pNetworkPlayer->m_pPed->GetPosition() - pos).Magnitude());
+    }
+
+    uint32_t divisor = nearest > 150.0f ? 4 : (nearest > 60.0f ? 2 : 1);
+    // spread the far ones over the calls
+    return (updateCount + index) % divisor == 0;
+}
+
 void CNetworkPedManager::Update()
 {
     CNetworkPedManager::RemoveHostedUnused();
 
+    static uint32_t updateCount = 0;
+    updateCount++;
+    size_t index = 0;
+
     for (CNetworkPed* pNetworkPed : m_pPeds)
     {
+        index++;
         if (!pNetworkPed->m_bSyncing)
             continue;
 
         CPed* pPed = pNetworkPed->m_pPed;
         if (!pPed)
+            continue;
+
+        if (!ShouldSendPedThisUpdate(pPed, updateCount, index))
             continue;
 
         CVehicle* pVehicle = pPed->m_pVehicle;

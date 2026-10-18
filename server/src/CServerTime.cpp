@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CPreciseTime.h"
 
 server_time_t g_serverTime = 0;
 
@@ -6,12 +7,12 @@ uint32_t CServerTime::m_serverStartedAt = 0;
 
 void CServerTime::Init()
 {
-    m_serverStartedAt = GetTickCount();
+    m_serverStartedAt = GetPreciseTickCount();
 }
 
 void CServerTime::Update()
 {
-    g_serverTime = GetTickCount() - m_serverStartedAt;
+    g_serverTime = GetPreciseTickCount() - m_serverStartedAt;
 }
 
 PACKET_HANDLER(ePacketType::SERVER_TIME_REQUEST, Packets::System::ServerTimeRequest* pServerTimeRequest,

@@ -20,7 +20,11 @@ private:
 		{"smooth-vehicles", "true"},
 		{"smooth-onfoot", "true"},
 		{"settings-version", "1"},
-		{"cheat-menu-key", "F8"}
+		{"cheat-menu-key", "F8"},
+		{"high-sync-rate", "true"},
+		{"adaptive-jitter-buffer", "true"},
+		{"npc-distance-rate", "true"},
+		{"precise-timers", "true"}
 	};
 	
 public:
@@ -31,6 +35,17 @@ public:
 	static inline bool ms_bSmoothVehicles = true;
 	// experimental: same for players and peds on foot
 	static inline bool ms_bSmoothOnFoot = true;
+	// own vehicle sent at ~35 Hz while moving instead of 20 Hz
+	static inline bool ms_bHighSyncRate = true;
+	// the delay applied to received packets follows the measured network jitter instead of a fixed 50 ms
+	static inline bool ms_bAdaptiveJitterBuffer = true;
+	// peds hosted by us far from every other player are sent less often
+	static inline bool ms_bNpcDistanceRate = true;
+	// sync timers with QueryPerformanceCounter instead of GetTickCount (~15.6 ms steps)
+	static inline bool ms_bPreciseTimers = true;
+
+	// sync clock, see ms_bPreciseTimers
+	static uint32_t GetSyncTime();
 
 	static void Init();
 	static void Save();

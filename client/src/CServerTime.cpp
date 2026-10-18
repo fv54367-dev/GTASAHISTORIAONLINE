@@ -14,7 +14,7 @@ void CServerTime::Process()
 
     if (CNetwork::m_bAuthenticated)
     {
-        uint32_t clientTick = GetTickCount();
+        uint32_t clientTick = CConfigLoader::GetSyncTime();
         if (clientTick - m_lastUpdated > REQUEST_FREQUENCY)
         {
             SendRequest();
@@ -25,7 +25,7 @@ void CServerTime::Process()
 
 void CServerTime::RecalculateServerTime()
 {
-    g_serverTime = GetTickCount() + m_serverTimeOffset;
+    g_serverTime = CConfigLoader::GetSyncTime() + m_serverTimeOffset;
 
     CWeatherSync::ServerTimeRecalculated(g_serverTime);
 }
@@ -44,7 +44,7 @@ void CServerTime::RecalculateOffset(int32_t newOffset)
 
 void CServerTime::SendRequest()
 {
-    m_requestTick = GetTickCount();
+    m_requestTick = CConfigLoader::GetSyncTime();
 
     Packets::System::ServerTimeRequest serverTimeRequest{};
     GetPacketFactory().Send(serverTimeRequest);
@@ -58,7 +58,7 @@ PACKET_HANDLER(ePacketType::SERVER_TIME_REQUEST, Packets::System::ServerTimeRequ
         return;
     }
 
-    uint32_t clientTick = GetTickCount();
+    uint32_t clientTick = CConfigLoader::GetSyncTime();
     uint32_t rtt = clientTick - CServerTime::m_requestTick;
 
     uint32_t serverTime = pServerTimeRequest->serverTimeRespond + rtt / 2;

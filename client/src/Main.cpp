@@ -131,7 +131,7 @@ public:
                     }
                 }
 
-                unsigned int tickCount = GetTickCount();
+                unsigned int tickCount = CConfigLoader::GetSyncTime();
 
                 CPassengerEnter::Process();
 
@@ -153,6 +153,10 @@ public:
                 if (velocity.x == 0 && velocity.y == 0 && velocity.z == 0)
                 {
                     syncRate = 100;
+                }
+                else if (isDriver && CConfigLoader::ms_bHighSyncRate)
+                {
+                    syncRate = 28;  // ~35 Hz, vehicles move fast
                 }
 
                 if (!isPassenger && tickCount > (isDriver ? lastDriverSyncTickRate : lastOnFootSyncTickRate) + syncRate)
