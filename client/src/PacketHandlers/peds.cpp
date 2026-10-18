@@ -56,6 +56,12 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
         return;
     }
 
+    // explicit state: a repeated or out of order packet can't flip it back
+    if (pNetworkPed->m_bSyncing == pAssignPedSyncer->syncing)
+    {
+        return;
+    }
+
     if (pNetworkPed->m_bSyncing)
     {
 #ifdef PACKET_DEBUG_MESSAGES
@@ -300,7 +306,14 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
     if (!pNetworkVehicle->m_pVehicle->IsVTableValid() || !pNetworkPed->m_pPed->IsVTableValid())
         return;
 
-    if (!pNetworkPed->m_pPed->m_nPedFlags.bInVehicle || pNetworkVehicle->m_pVehicle->m_pDriver == pNetworkPed->m_pPed)
+    CPed* pPed = pNetworkPed->m_pPed;
+    CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
+    int8_t seatid = pPedPassengerSync->seatid;
+    // also when it sits in another vehicle or another seat (it changed seat or the warp was missed)
+    bool inRightSeat = pPed->m_nPedFlags.bInVehicle && pPed->m_pVehicle == pVehicle && seatid >= 0 &&
+                       seatid < pVehicle->m_nMaxPassengers && seatid < 8 && pVehicle->m_apPassengers[seatid] == pPed;
+
+    if (!inRightSeat)
     {
         pNetworkPed->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pPedPassengerSync->seatid);
     }

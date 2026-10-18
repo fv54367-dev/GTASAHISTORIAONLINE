@@ -19,10 +19,12 @@ void CNetworkVehicle::ReassignSyncer(CNetworkPlayer* newSyncer)
         // send to the old vehicle syncer
         if (m_pSyncer)
         {
+            packet.syncing = false;
             GetPacketFactory().Send(packet, m_pSyncer);
         }
 
         // send to the new
+        packet.syncing = true;
         GetPacketFactory().Send(packet, newSyncer);
 
         m_pSyncer = newSyncer;

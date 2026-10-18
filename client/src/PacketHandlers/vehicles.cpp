@@ -493,6 +493,12 @@ PACKET_HANDLER(ePacketType::ASSIGN_VEHICLE, Packets::Vehicles::AssignVehicleSync
         return;
     }
 
+    // explicit state: a repeated or out of order packet can't flip it back
+    if (pNetworkVehicle->m_bSyncing == pAssignVehicleSyncer->syncing)
+    {
+        return;
+    }
+
     if (pNetworkVehicle->m_bSyncing)
     {
 #ifdef PACKET_DEBUG_MESSAGES

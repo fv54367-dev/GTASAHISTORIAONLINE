@@ -122,10 +122,31 @@ CNetworkVehicle::~CNetworkVehicle()
     m_pVehicle = nullptr;
 }
 
+// peds left inside a deleted vehicle keep their in-car state and tasks: put them next to it first
+static void RemoveOccupants(CVehicle* pVehicle)
+{
+    CVector pos = pVehicle->GetPosition();
+    auto warpOut = [&](CPed* pPed)
+    {
+        if (pPed && pPed->IsVTableValid() && pPed->m_nPedFlags.bInVehicle)
+        {
+            plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(
+                CPools::GetPedRef(pPed), pos.x + 2.0f, pos.y, pos.z + 0.5f);
+        }
+    };
+
+    warpOut(pVehicle->m_pDriver);
+    for (int i = 0; i < pVehicle->m_nMaxPassengers && i < 8; i++)
+    {
+        warpOut(pVehicle->m_apPassengers[i]);
+    }
+}
+
 void CNetworkVehicle::DestroyGameVehicle()
 {
     if (m_pVehicle && m_pVehicle->IsVTableValid())
     {
+        RemoveOccupants(m_pVehicle);
         m_pVehicle->CleanUpOldReference((CEntity**)&m_pVehicle);
 
         if (m_nBlipHandle != -1)

@@ -267,6 +267,7 @@ PACKET_HANDLER(ePacketType::PED_RESET_ALL_CLAIMS, Packets::Peds::PedResetAllClai
                 Packets::Peds::AssignPedSyncer assignPedPacket{};
                 assignPedPacket.pedid = pPedResetAllClaims->pedid;
                 GetPacketFactory().Send(assignPedPacket, pNetworkPlayer);
+                assignPedPacket.syncing = false;
                 GetPacketFactory().Send(assignPedPacket, pNetworkPed->m_pSyncer);  // unassign old
 
                 pNetworkPed->m_pSyncer = pNetworkPlayer;
@@ -303,6 +304,7 @@ PACKET_HANDLER(ePacketType::PED_TAKE_HOST, Packets::Peds::PedTakeHost* pPedTakeH
                 pNetworkPlayer->m_vPedClaims.erase(it);
             }
 
+            assignPedPacket.syncing = false;
             GetPacketFactory().Send(assignPedPacket, pNetworkPed->m_pSyncer);
 
             if (pPedTakeHost->allowReturnToPreviousHost)

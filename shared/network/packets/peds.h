@@ -56,12 +56,14 @@ class AssignPedSyncer : public Packet
 
 public:
     pedid_t pedid{};
+    bool syncing = true;  // the receiver syncs the ped from now on (false: it stops)
 
 private:
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
         serialize_pedid(stream, pedid);
+        serialize_bool(stream, syncing);
         return true;
     }
 };

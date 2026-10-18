@@ -397,12 +397,14 @@ class AssignVehicleSyncer : public Packet
 
 public:
     vehicleid_t vehicleid{};
+    bool syncing = true;  // the receiver syncs the vehicle from now on (false: it stops)
 
 private:
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
         serialize_vehicleid(stream, vehicleid);
+        serialize_bool(stream, syncing);
 
         return true;
     }
