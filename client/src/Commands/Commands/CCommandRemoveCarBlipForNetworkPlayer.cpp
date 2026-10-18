@@ -10,6 +10,8 @@ void CCommandRemoveCarBlipForNetworkPlayer::Process(CRunningScript* script)
 
 	auto networkPlayer = CNetworkPlayerManager::GetPlayer(ped);
 	assert(networkPlayer && "opcode 0xF05: invalid CNetworkPlayer*");
+	if (!networkPlayer)
+		return;
 
 	auto vehicle = CPools::GetVehicle(ScriptParams[1]);
 	assert(vehicle && "opcode 0xF05: invalid CVehicle*");

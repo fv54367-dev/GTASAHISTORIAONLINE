@@ -10,6 +10,8 @@ void CCommandRemoveTextForNetworkPlayer::Process(CRunningScript* script)
 	script->CollectParameters(1);
 
 	auto networkPlayer = CNetworkPlayerManager::GetPlayer(CPools::GetPed(ScriptParams[0]));
+	if (!networkPlayer)
+		return;
 	
 	Packets::Scripts::RemoveMessageGXT packet{};
 	strncpy(packet.gxt, gxt, 8);

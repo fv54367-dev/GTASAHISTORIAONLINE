@@ -127,7 +127,7 @@ static void __fastcall CWeapon__DoBulletImpact_Hook(CWeapon* weapon, SKIP_EDX, C
 
         weapon->DoBulletImpact(owner, victim, startPoint, endPoint, colPoint, incrementalHit);
     }
-    else if (owner->m_nType == eEntityType::ENTITY_TYPE_PED)
+    else if (owner && owner->m_nType == eEntityType::ENTITY_TYPE_PED)
     {
         CPed* ped = (CPed*)owner;
 

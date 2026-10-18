@@ -40,6 +40,9 @@ CNetworkPlayer* CNetworkPlayerManager::GetPlayer(playerid_t playerid)
 
 CNetworkPlayer* CNetworkPlayerManager::GetPlayer(CEntity* entity)
 {
+    if (entity == nullptr)
+        return nullptr;
+
     for (int i = 0; i != m_pPlayers.size(); i++)
     {
         if (m_pPlayers[i]->m_pPed == entity)

@@ -4,7 +4,7 @@
 
 bool __fastcall CWeapon__FireProjectile_Hook(CWeapon* This, SKIP_EDX, CEntity* firingEntity, CVector* origin, CEntity* targetEntity, CVector* targetPos, float proj_force_)
 {
-	if (firingEntity == FindPlayerPed(0))
+	if (firingEntity == nullptr || firingEntity == FindPlayerPed(0))
 	{
 		return This->FireProjectile(firingEntity, origin, targetEntity, targetPos, proj_force_);
 	}

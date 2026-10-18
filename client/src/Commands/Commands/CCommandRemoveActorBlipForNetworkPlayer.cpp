@@ -6,6 +6,8 @@ void CCommandRemoveActorBlipForNetworkPlayer::Process(CRunningScript* script)
 	script->CollectParameters(2);
 
 	auto networkPlayer = CNetworkPlayerManager::GetPlayer(CPools::GetPed(ScriptParams[0]));
+	if (!networkPlayer)
+		return;
 
 	Packets::Blips::RemoveEntityBlip packet{};
 	packet.forWhoPlayerId = networkPlayer->m_playerId;

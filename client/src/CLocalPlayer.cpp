@@ -14,6 +14,9 @@ void CLocalPlayer::BuildTaskPacket(eTaskType type, bool toggle)
 
 bool CLocalPlayer::GetIsHostingEntity(CEntity* pEntity)
 {
+    if (pEntity == nullptr)
+        return false;
+
     if (pEntity->m_nType == ENTITY_TYPE_PED)
     {
         CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pEntity);

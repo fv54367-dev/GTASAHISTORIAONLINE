@@ -75,6 +75,9 @@ static void __cdecl CExplosion__AddExplosion(CEntity* newVictim, CPed* newCreato
 
 static void __cdecl CWorld__Add_Hook(CEntity* entity)
 {
+    if (entity == nullptr)
+        return;
+
     if (CNetwork::m_bAuthenticated)
     {
         bool dontCreateEntity = false;
@@ -104,6 +107,9 @@ static void __cdecl CWorld__Add_Hook(CEntity* entity)
 }
 static void __cdecl CWorld__Remove_Hook(CEntity* entity)
 {
+    if (entity == nullptr)
+        return;
+
     if (entity->m_nType == eEntityType::ENTITY_TYPE_VEHICLE)
     {
         CVehicle* vehicle = (CVehicle*)entity;

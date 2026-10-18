@@ -50,7 +50,7 @@ void __fastcall CVehicle__ProcessControl_Hook()
 
     CNetworkPlayer* player = CNetworkPlayerManager::GetPlayer(vehicle->m_pDriver);
 
-    if (player == nullptr)
+    if (player == nullptr || player->m_pPed == nullptr)
     {
         plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
         plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
