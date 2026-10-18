@@ -1,11 +1,10 @@
 //-------------Mission 29---------------
 // Originally: Wrong Side of the Tracks
-Coop.AddChatMessage("{ffff00}[CoopAndreas Warning]{ffffff} This mission is currently unsupported and not recommended to play!")
-Coop.AddChatMessage("{ffff00}[CoopAndreas Warning]{ffffff} It may cause desyncs, crashes, or other unexpected behavior!")
 
 
 :SMOKE3
 script_name 'SMOKE3'
+Coop.EnableSyncingThisScript()
 gosub @SMOKE3_47
 if 
   has_deatharrest_been_executed 
@@ -19,6 +18,7 @@ terminate_this_script
 :SMOKE3_47
 Stat.RegisterMissionGiven
 $onmission = 1
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 Text.LoadMissionText('SMOKE3')
 Weather.ForceNow(WeatherType.SunnyLa)
@@ -224,6 +224,13 @@ if
   80@ == 0
 goto_if_false @SMOKE3_1289
 118@ = Blip.AddForCoord(1783.211, -1933.133, 12.597)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(1783.211, -1933.133, 12.597, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 103@ = 1
 80@ = 1
 
@@ -310,8 +317,22 @@ if
   not Char.IsSittingInCar($scplayer, 78@)
 goto_if_false @SMOKE3_1781
 123@ = Blip.AddForCar(78@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Blip.SetAsFriendly(123@, True)
 Blip.Remove(118@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Text.ClearPrints
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.PlayMissionAudio(MissionAudioSlot.Slot2)
@@ -330,7 +351,21 @@ if
   Char.IsSittingInCar($scplayer, 78@)
 goto_if_false @SMOKE3_1907
 Blip.Remove(123@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 78@)
+    end
+end
 118@ = Blip.AddForCoord(1783.211, -1933.133, 12.597)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(1783.211, -1933.133, 12.597, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 if 
   103@ == 5
 goto_if_false @SMOKE3_1893
@@ -443,6 +478,13 @@ World.SetCarDensityMultiplier(0.0)
 World.SetPedDensityMultiplier(0.0)
 94@ = 1
 Blip.Remove(118@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 World.ClearArea(0, 1699.31, -1938.799, 100.0, 100.0)
 52@ = Object.CreateNoOffset(#IMMMCRAN, 2194.438, -1912.756, 11.907)
 Object.SetHeading(52@, 0.0)
@@ -557,6 +599,7 @@ goto_if_false @SMOKE3_3545
 Camera.SetFixedPosition(1778.61, -1938.675, 12.9064, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1779.275, -1937.944, 13.0581, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 1783.92, -1936.33, 12.6)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 117.0)
 Task.GoStraightToCoord($big_smoke, 1775.3, -1939.23, 12.9, MoveState.Walk, -1)
 64@ = Sequence.Open()
@@ -613,6 +656,7 @@ Camera.PointAtPoint(1731.492, -1945.129, 13.1107, SwitchType.JumpCut)
 Char.SetCoordinates($big_smoke, 1737.2, -1944.2, 12.6)
 Char.SetHeading($big_smoke, 88.5)
 Char.SetCoordinates($scplayer, 1737.2, -1945.7, 12.6)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 88.5)
 Task.GoStraightToCoord($big_smoke, 1718.04, -1944.2, 13.6, MoveState.Walk, -1)
 Task.GoStraightToCoord($scplayer, 1718.04, -1945.7, 13.6, MoveState.Walk, -1)
@@ -692,6 +736,7 @@ Task.PlayAnim(37@, "IDLE_CHAT", "PED", 4.0, True, False, False, False, -1)
 Task.PlayAnim(36@, "PRTIAL_GNGTLKG", "GANGS", 4.0, True, False, False, False, -1)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 1724.08, -1946.27, 12.5)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 86.93)
 Char.ClearTasksImmediately($big_smoke)
 Char.SetCoordinates($big_smoke, 1723.93, -1944.52, 12.5)
@@ -867,6 +912,7 @@ goto_if_false @SMOKE3_5813
 Char.ClearTasksImmediately($scplayer)
 Char.ClearTasksImmediately($big_smoke)
 Char.SetCoordinates($scplayer, 1715.0, -1946.79, 12.6)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetCoordinates($big_smoke, 1712.36, -1944.47, 12.6)
 
 :SMOKE3_5813
@@ -1154,6 +1200,16 @@ Char.SetProofs(37@, True, True, True, True, True)
 120@ = Blip.AddForChar(35@)
 121@ = Blip.AddForChar(36@)
 122@ = Blip.AddForChar(37@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 35@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 Char.ClearTasksImmediately($scplayer)
 Char.ClearTasksImmediately($big_smoke)
 TIMERA = 0
@@ -1194,6 +1250,16 @@ Blip.Remove(119@)
 Blip.Remove(120@)
 Blip.Remove(121@)
 Blip.Remove(122@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 35@)
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@)
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
+    end
+end
 World.DeleteMissionTrains
 Object.Delete(52@)
 52@ = Object.CreateNoOffset(#IMMMCRAN, 2194.438, -1912.756, 11.907)
@@ -1304,6 +1370,16 @@ Char.SetHealth(36@, 300)
 120@ = Blip.AddForChar(35@)
 121@ = Blip.AddForChar(36@)
 122@ = Blip.AddForChar(37@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 35@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@, false, BlipDisplay.Both, BlipColor.Red, 3)
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 if 
   114@ == 0
 goto_if_false @SMOKE3_9177
@@ -1347,6 +1423,7 @@ goto @SMOKE3_9405
 
 :SMOKE3_9375
 Char.SetCoordinates($scplayer, 1774.065, -1943.003, 12.558)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 263.195)
 
 :SMOKE3_9405
@@ -1361,6 +1438,7 @@ goto_if_false @SMOKE3_9720
 Player.SetGroupRecruitment($player1, False)
 Game.SetScriptLimitToGangSize(1)
 Char.SetCoordinates($scplayer, 1774.065, -1943.003, 12.558)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 263.195)
 if 
   not Char.IsDead($big_smoke)
@@ -1400,6 +1478,13 @@ if
   not Car.IsDead(54@)
 goto_if_false @SMOKE3_9753
 125@ = Blip.AddForCar(54@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 54@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Blip.SetAsFriendly(125@, True)
 
 :SMOKE3_9753
@@ -1445,6 +1530,13 @@ if
   Char.IsSittingInAnyCar($big_smoke)
 goto_if_false @SMOKE3_10302
 Blip.Remove(125@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 54@)
+    end
+end
 Char.GiveWeapon($big_smoke, WeaponType.Tec9, 99999)
 Char.SetCurrentWeapon($big_smoke, WeaponType.Tec9)
 Char.SetAccuracy($big_smoke, 70)
@@ -1461,6 +1553,13 @@ if
   Char.IsSittingInAnyCar($scplayer)
 goto_if_false @SMOKE3_10370
 Blip.Remove(125@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 54@)
+    end
+end
 Camera.SetPlayerInCarMode(3)
 112@ = 1
 
@@ -1976,6 +2075,13 @@ Task.PlayAnimNonInterruptable(37@, "TRAN_OUCH", "TRAIN", 4.0, False, False, Fals
 90@ = 1
 106@ = 1
 Blip.Remove(122@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
+    end
+end
 
 :SMOKE3_13781
 goto @SMOKE3_13819
@@ -2022,6 +2128,13 @@ if
   Blip.DoesExist(119@)
 goto_if_false @SMOKE3_14013
 Blip.Remove(119@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
+    end
+end
 
 :SMOKE3_14013
 if 
@@ -2036,6 +2149,13 @@ if
   Blip.DoesExist(120@)
 goto_if_false @SMOKE3_14082
 Blip.Remove(120@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 35@)
+    end
+end
 
 :SMOKE3_14082
 if 
@@ -2050,6 +2170,13 @@ if
   Blip.DoesExist(121@)
 goto_if_false @SMOKE3_14151
 Blip.Remove(121@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@)
+    end
+end
 
 :SMOKE3_14151
 if 
@@ -2064,6 +2191,13 @@ if
   Blip.DoesExist(122@)
 goto_if_false @SMOKE3_14220
 Blip.Remove(122@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
+    end
+end
 
 :SMOKE3_14220
 if 
@@ -2105,6 +2239,13 @@ if
   Char.IsGroupMember($big_smoke, $Players_Group)
 goto_if_false @SMOKE3_14484
 124@ = Blip.AddForCoord(2061.68, -1694.71, 12.554)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2061.68, -1694.71, 12.554, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 107@ = 1
 109@ = 1
 110@ = 0
@@ -2302,6 +2443,7 @@ goto @SMOKE3_15832
 
 :SMOKE3_15802
 Char.SetCoordinates($scplayer, 2814.828, 154.135, 17.2)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 9.0)
 
 :SMOKE3_15832
@@ -2696,6 +2838,7 @@ goto @SMOKE3_18134
 
 :SMOKE3_18104
 Char.SetCoordinates($scplayer, 2060.325, -1694.805, 12.5547)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 91.3046)
 
 :SMOKE3_18134
@@ -2856,6 +2999,7 @@ goto @SMOKE3_19048
 Char.Delete($big_smoke)
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2072.723, -1694.359, 12.54)
+Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
 Char.SetHeading($scplayer, 272.637)
 Hud.SwitchWidescreen(False)
 Player.SetControl($player1, False)
@@ -2881,6 +3025,13 @@ if
 goto_if_false @SMOKE3_19327
 Text.PrintNow('SMK3_18', 5000, 1)
 118@ = Blip.AddForChar($big_smoke)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke, true, BlipDisplay.Both, BlipColor.Blue, 3)
+    end
+end
 Blip.SetAsFriendly(118@, True)
 if 
   80@ == 2
@@ -2889,12 +3040,29 @@ Blip.Remove(119@)
 Blip.Remove(120@)
 Blip.Remove(121@)
 Blip.Remove(122@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 35@)
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@)
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
+    end
+end
 
 :SMOKE3_19290
 if 
   80@ == 3
 goto_if_false @SMOKE3_19320
 Blip.Remove(124@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 107@ = 0
 
 :SMOKE3_19320
@@ -2918,6 +3086,13 @@ Group.SetSeparationRange($Players_Group, 30.0)
 
 :SMOKE3_19434
 Blip.Remove(118@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], $big_smoke)
+    end
+end
 if 
   80@ == 2
 goto_if_false @SMOKE3_19569
@@ -2925,24 +3100,52 @@ if
   not Char.IsDead(34@)
 goto_if_false @SMOKE3_19481
 119@ = Blip.AddForChar(34@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :SMOKE3_19481
 if 
   not Char.IsDead(35@)
 goto_if_false @SMOKE3_19505
 120@ = Blip.AddForChar(35@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 35@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :SMOKE3_19505
 if 
   not Char.IsDead(36@)
 goto_if_false @SMOKE3_19529
 121@ = Blip.AddForChar(36@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 36@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :SMOKE3_19529
 if 
   not Char.IsDead(37@)
 goto_if_false @SMOKE3_19553
 122@ = Blip.AddForChar(37@)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
+    end
+end
 
 :SMOKE3_19553
 Text.PrintNow('SMK3_3', 5000, 1)
@@ -2956,6 +3159,13 @@ if
 goto_if_false @SMOKE3_19648
 Text.PrintNow('SMK3_22', 5000, 1)
 124@ = Blip.AddForCoord(2061.68, -1694.71, 12.554)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2061.68, -1694.71, 12.554, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 107@ = 1
 
 :SMOKE3_19648
@@ -2966,6 +3176,13 @@ if
   80@ == 3
 goto_if_false @SMOKE3_19739
 124@ = Blip.AddForCoord(2061.68, -1694.71, 12.554)
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.UpdateCheckpointForNetworkPlayer(2061.68, -1694.71, 12.554, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
+    end
+end
 107@ = 1
 109@ = 1
 110@ = 0
@@ -3070,6 +3287,14 @@ return
 
 :SMOKE3_20170
 $onmission = 0
+for $temp_int = 0 to 2
+    if
+        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+    then
+        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
+    end
+end
 Camera.RestoreJumpcut
 Camera.SetPlayerInCarMode(2)
 Object.MarkAsNoLongerNeeded(53@)
