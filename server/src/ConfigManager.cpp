@@ -37,6 +37,11 @@ uint16_t CConfigManager::GetConfigPort()
 	return (uint16_t)ms_pReader->GetUnsigned("", "port", ms_umDefaultConfig.at("port"));
 }
 
+bool CConfigManager::GetConfigPersistence()
+{
+	return ms_pReader->GetBoolean("", "persistence", ms_umDefaultConfig.at("persistence") != 0);
+}
+
 uint16_t CConfigManager::GetConfigMaxPlayers()
 {
 	return (uint16_t)ms_pReader->GetUnsigned("", "maxplayers", ms_umDefaultConfig.at("maxplayers"));

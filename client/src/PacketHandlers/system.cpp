@@ -77,6 +77,7 @@ PACKET_HANDLER(ePacketType::PLAYER_HANDSHAKE, Packets::System::PlayerHandshake* 
     CNetwork::m_bAuthenticated = true;
     CStatsSync::NotifyChanged();
     CStatsSync::ResetClothes();
+    CPersistenceSync::Reset();
     CPatch::RevertTemporaryPatches();
     logger::info("Authenticated, playerid %s", to_string(pPlayerHandshake->yourid).c_str());
 }

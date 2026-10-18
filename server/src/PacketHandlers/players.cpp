@@ -2,6 +2,7 @@
 #include "network/packet_types.h"
 #include "stdafx.h"
 #include "network/packet_handler.h"
+#include "CPersistence.h"
 
 PACKET_HANDLER(
     ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate, CNetworkPlayer* pNetworkPlayer)
@@ -82,6 +83,14 @@ PACKET_HANDLER(ePacketType::GIVE_AMMO, Packets::Players::GiveAmmo* pGiveAmmo, CN
         pGiveAmmo->senderPlayerid = pNetworkPlayer->m_playerId;
         GetPacketFactory().Send(*pGiveAmmo, pTargetPlayer);
     }
+}
+
+PACKET_HANDLER(ePacketType::PLAYER_PERSIST_STATE, Packets::Players::PlayerPersistState* pPersistState, CNetworkPlayer* pNetworkPlayer)
+{
+    if (!pPersistState->hasData || !CPersistence::IsEnabled())
+        return;
+
+    CPersistence::Save(pNetworkPlayer->m_Name, pPersistState->data);
 }
 
 PACKET_HANDLER(ePacketType::REBUILD_PLAYER, Packets::Players::RebuildPlayer* pRebuildPlayer, CNetworkPlayer* pNetworkPlayer)

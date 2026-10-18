@@ -9,6 +9,7 @@
 #include <network/packets/vehicles.h>
 #include <network/packets/peds.h>
 #include <network/packets/scripts.h>
+#include "CPersistence.h"
 
 bool CNetwork::Init(unsigned short port)
 {
@@ -263,6 +264,26 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
         snprintf(packet.specialModelName, sizeof(packet.specialModelName), "%s", i->m_szSpecialModelName);
         GetPacketFactory().Send(packet, pNewNetworkPlayer);
     }
+
+    // the state this player had last time; its clothes go to everyone right away
+    // (the client resends them after applying the state anyway)
+    Packets::Players::PlayerPersistState persistState{};
+    persistState.enabled = CPersistence::IsEnabled();
+    if (persistState.enabled && CPersistence::Load(pNewNetworkPlayer->m_Name, persistState.data))
+    {
+        persistState.hasData = true;
+
+        pNewNetworkPlayer->m_pPedClothesDesc = persistState.data.clothes;
+        pNewNetworkPlayer->m_ucSyncFlags.bClothesModified = true;
+
+        Packets::Players::RebuildPlayer rebuildPacket{};
+        rebuildPacket.senderPlayerid = newPlayerId;
+        rebuildPacket.clothesDesc = persistState.data.clothes;
+        GetPacketFactory().SendToAll(rebuildPacket, pNewNetworkPlayer);
+
+        logger::info("restored the saved state of %s", pNewNetworkPlayer->m_Name);
+    }
+    GetPacketFactory().Send(persistState, pNewNetworkPlayer);
 
      if (Packets::Scripts::g_pLastEnExPlayerOwner)
      {

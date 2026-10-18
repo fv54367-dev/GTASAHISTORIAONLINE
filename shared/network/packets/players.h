@@ -495,6 +495,85 @@ private:
     }
 };
 
+// state of a player kept by the server between sessions (key: nickname)
+// memcpy-able, the server writes it to disk as is (bump PERSIST_VERSION when the layout changes)
+struct SPersistData
+{
+    static constexpr uint32_t PERSIST_VERSION = 1;
+
+    int32_t money = 0;
+    float health = 100.0f;
+    float armour = 0.0f;
+    bool hasPosition = false;
+    float position[3]{};
+    float heading = 0.0f;
+    uint8_t fightingStyle = 4;
+    uint8_t activeWeaponSlot = 0;
+    uint8_t weaponTypes[13]{};
+    uint32_t weaponAmmo[13]{};
+    float floatStats[83]{};
+    int32_t intStats[224]{};
+    CPedClothesDesc clothes{};
+
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_uint32(stream, money);
+        serialize_float(stream, health);
+        serialize_float(stream, armour);
+        serialize_bool(stream, hasPosition);
+        if (hasPosition)
+        {
+            serialize_float(stream, position[0]);
+            serialize_float(stream, position[1]);
+            serialize_float(stream, position[2]);
+            serialize_float(stream, heading);
+        }
+        serialize_uint8(stream, fightingStyle);
+        serialize_int(stream, activeWeaponSlot, 0, 12);
+        for (size_t i = 0; i < ARRAY_SIZE(weaponTypes); i++)
+        {
+            serialize_int(stream, weaponTypes[i], 0, 46);
+            serialize_uint32(stream, weaponAmmo[i]);
+        }
+        for (size_t i = 0; i < ARRAY_SIZE(floatStats); i++)
+        {
+            serialize_float(stream, floatStats[i]);
+        }
+        for (size_t i = 0; i < ARRAY_SIZE(intStats); i++)
+        {
+            serialize_uint32(stream, intStats[i]);
+        }
+        serialize_object(stream, clothes);
+        return true;
+    }
+};
+
+// client -> server: current state to keep (every few seconds)
+// server -> client: once after the handshake, whether the server keeps states and the saved one if any
+class PlayerPersistState : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerPersistState, ePacketType::PLAYER_PERSIST_STATE, ePacketChannel::EVENT);
+
+public:
+    bool enabled = false;
+    bool hasData = false;
+    SPersistData data{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bool(stream, enabled);
+        serialize_bool(stream, hasData);
+        if (hasData)
+        {
+            serialize_object(stream, data);
+        }
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

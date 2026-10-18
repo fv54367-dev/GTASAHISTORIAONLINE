@@ -31,7 +31,7 @@ public:
     {
         uint8_t bStatsModified : 1;
         uint8_t bClothesModified : 1;
-    } m_ucSyncFlags;
+    } m_ucSyncFlags{};
     std::vector<CNetworkPed*> m_vPedClaims;
 
     void RemoveFromVehicle();

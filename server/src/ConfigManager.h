@@ -12,11 +12,13 @@ public:
     inline static std::string ms_sConfigPath = "server-config.ini";
 
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
-        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}};
+        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1}};
 
     static void Init();
     static bool HasConfigExists();
     static void CreateConfig();
     static uint16_t GetConfigPort();
     static uint16_t GetConfigMaxPlayers();
+    // keep each player's state (money, weapons, stats, clothes, health, position) between sessions
+    static bool GetConfigPersistence();
 };

@@ -235,6 +235,7 @@ public:
 
                 if (tickCount > lastClothesSyncTickRate + 1000)
                 {
+                    CPersistenceSync::Process(tickCount);
                     CStatsSync::ProcessClothes();
                     lastClothesSyncTickRate = tickCount;
                 }
