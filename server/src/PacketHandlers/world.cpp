@@ -69,3 +69,8 @@ PACKET_HANDLER(ePacketType::UPDATE_MOON_SIZE, Packets::World::UpdateMoonSize* pU
 {
 	GetPacketFactory().SendToAll(*pUpdateMoonSize, pNetworkPlayer);
 }
+
+PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync, CNetworkPlayer* pNetworkPlayer)
+{
+	GetPacketFactory().SendToAll(*pCheatSync, pNetworkPlayer);
+}

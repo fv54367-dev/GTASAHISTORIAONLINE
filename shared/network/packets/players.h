@@ -614,6 +614,28 @@ private:
     }
 };
 
+// the skydive/parachute animation the player's PLCHUTE script is playing (0 = not skydiving), sent on change and
+// repeated every second while skydiving; the others play it on the remote ped and show the open parachute
+class PlayerParachuteState : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerParachuteState, ePacketType::PLAYER_PARACHUTE_STATE, ePacketChannel::EVENT);
+
+public:
+    static constexpr uint8_t MAX_ANIM = 15;
+
+    SenderPlayerId senderPlayerid{};
+    uint8_t anim = 0;  // index into the parachute anim table (CParachuteSync.cpp)
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_int(stream, anim, 0, MAX_ANIM);
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

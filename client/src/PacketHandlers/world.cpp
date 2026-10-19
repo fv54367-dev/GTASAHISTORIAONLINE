@@ -7,6 +7,12 @@
 #include <CPickupSync.h>
 #include <CFireSync.h>
 #include <CObjectSync.h>
+#include <CCheatSync.h>
+
+PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync)
+{
+    CCheatSync::HandlePacket(pCheatSync);
+}
 
 PACKET_HANDLER(ePacketType::OBJECT_SYNC, Packets::World::ObjectSync* pObjectSync)
 {

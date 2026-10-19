@@ -245,14 +245,28 @@ void CUtil::SetPlayerJetpack(CNetworkPlayer* player, bool set)
 {
     if (set)
     {
-        int playerNum = player->GetInternalId();
+        CPlayerPed* ped = player->m_pPed;
 
-        if (playerNum == -1)
+        if (ped == nullptr || player->GetInternalId() == -1)
             return;
 
-        CWorld::PlayerInFocus = playerNum;
-        CCheat::JetpackCheat(); // its easier to call this instead of implementing jetpack giving
-        CWorld::PlayerInFocus = 0;
+        // the on-foot update comes every 50-100 ms: a new task each time would reset the thrust/leg animation state
+        // and the exhaust fx of the remote jetpack, so only give it once
+        if (IsPedHasJetpack(ped) || ped->m_nPedFlags.bInVehicle)
+            return;
+
+        // CTaskSimpleJetPack renders the jetpack model (CPed::Render) and plays the thrust anims/fx from the
+        // remote ped's synced pad (CPlayerPed::ProcessControl hook); it needs the jetpack model loaded.
+        // the task is given directly instead of CCheat::JetpackCheat so the cheat code paths/stats are not touched
+        if (CStreaming::ms_aInfoForModel[MODEL_JETPACK].m_nLoadState != LOADSTATE_LOADED)
+        {
+            CStreaming::RequestModel(MODEL_JETPACK, eStreamingFlags::GAME_REQUIRED);
+            CStreaming::LoadAllRequestedModels(false);
+            if (CStreaming::ms_aInfoForModel[MODEL_JETPACK].m_nLoadState != LOADSTATE_LOADED)
+                return;
+        }
+
+        ped->m_pIntelligence->m_TaskMgr.SetTask(new CTaskSimpleJetPack(nullptr, 10.0f, 0), 3, false); // TASK_PRIMARY_PRIMARY
     }
     else
     {

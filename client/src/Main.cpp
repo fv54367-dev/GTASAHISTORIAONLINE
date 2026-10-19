@@ -36,6 +36,7 @@
 #include <CCutsceneSkipVote.h>
 #include <CObjectSync.h>
 #include <CMinigameVs.h>
+#include <CCheatSync.h>
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -50,6 +51,7 @@ unsigned int lastPickupSyncTickRate = 0;
 unsigned int lastStreamingSyncTickRate = 0;
 unsigned int lastFireSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
+unsigned int lastCheatSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
 uint32_t startTime;
@@ -242,6 +244,12 @@ public:
                 {
                     CFireSync::Process();
                     lastFireSyncTickRate = tickCount;
+                }
+
+                if (tickCount > lastCheatSyncTickRate + 250)
+                {
+                    CCheatSync::Process();
+                    lastCheatSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastStreamingSyncTickRate + 500)

@@ -24,7 +24,14 @@ PACKET_HANDLER(ePacketType::PLAYER_CAMERA_SYNC, Packets::Players::PlayerCameraSy
     GetPacketFactory().SendToAll(*pPlayerCameraSync, pNetworkPlayer);
 }
 
-PACKET_HANDLER(ePacketType::SET_PLAYER_TASK, Packets::Players::SetPlayerTask* pSetPlayerTask, CNetworkPlayer* pNetworkPlayer)
+PACKET_HANDLER(ePacketType::PLAYER_PARACHUTE_STATE, Packets::Players::PlayerParachuteState* pParachuteState,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    pParachuteState->senderPlayerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pParachuteState, pNetworkPlayer);
+}
+
+PACKET_HANDLER(ePacketType::SET_PLAYER_TASK,Packets::Players::SetPlayerTask* pSetPlayerTask, CNetworkPlayer* pNetworkPlayer)
 {
     pSetPlayerTask->senderPlayerid = pNetworkPlayer->m_playerId;
     GetPacketFactory().SendToAll(*pSetPlayerTask, pNetworkPlayer);

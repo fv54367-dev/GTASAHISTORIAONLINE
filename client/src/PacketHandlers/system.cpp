@@ -6,6 +6,7 @@
 #include <CWeatherSync.h>
 #include <CMoonSync.h>
 #include <CObjectSync.h>
+#include <CCheatSync.h>
 #include <game_sa/CTagManager.h>
 
 PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* pPlayerConnected)
@@ -30,6 +31,7 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
         CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame = true;
         CTagSync::SyncCurrentState();
         CMoonSync::SyncCurrentState();
+        CCheatSync::SyncCurrentState();
     }
 }
 

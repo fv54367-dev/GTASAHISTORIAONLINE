@@ -342,4 +342,23 @@ private:
     }
 };
 
+// a world cheat toggled by a player: index into CCheat::m_aCheatsActive (see CCheatSync)
+class CheatSync : public Packet
+{
+    DEFINE_PACKET_TYPE(CheatSync, ePacketType::CHEAT_SYNC, ePacketChannel::EVENT);
+
+public:
+    uint8_t index{};
+    bool active{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, index, 0, 91);
+        serialize_bool(stream, active);
+        return true;
+    }
+};
+
 }  // namespace Packets::World
