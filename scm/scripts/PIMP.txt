@@ -22,55 +22,12 @@ Stat.RegisterMissionGiven
 :PIMP_67
 $flag_player_on_pimp_mission = 1
 $onmission = 1
-542@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    543@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            543@ = 1
-        end
-    end
-    if
-      543@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Proxeneta]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        544@ = Clock.GetGameTimer()
-
-        :PIMP_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            542@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                545@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 545@ -= 544@
-                if
-                  5000 > 545@
-                then
-                    goto @PIMP_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  542@ == 1
-then
-    script_name 'PIMP'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Proxeneta]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Proxeneta]{ffffff} Modo individual")
-end
+:PIMP_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('PIMP', "Proxeneta")
+goto_if_false @PIMP_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 wait 0
 Text.LoadMissionText('PIMP')

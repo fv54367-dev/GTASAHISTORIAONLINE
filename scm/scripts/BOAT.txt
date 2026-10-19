@@ -41,55 +41,12 @@ goto @BOAT_330
 
 :BOAT_416
 $onmission = 1
-253@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    254@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            254@ = 1
-        end
-    end
-    if
-      254@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Escuela de botes]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        255@ = Clock.GetGameTimer()
-
-        :BOAT_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            253@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                256@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 256@ -= 255@
-                if
-                  5000 > 256@
-                then
-                    goto @BOAT_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  253@ == 1
-then
-    script_name 'BOAT'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Escuela de botes]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Escuela de botes]{ffffff} Modo individual")
-end
+:BOAT_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('BOAT', "Escuela de botes")
+goto_if_false @BOAT_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 if 
   $boat_passed_once == 0
 goto_if_false @BOAT_443

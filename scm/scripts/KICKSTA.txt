@@ -17,55 +17,12 @@ terminate_this_script
 :KICKSTA_54
 Text.ClearThisPrintBigNow(TextStyle.Middle)
 $onmission = 1
-259@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    260@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            260@ = 1
-        end
-    end
-    if
-      260@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Kickstart]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        261@ = Clock.GetGameTimer()
-
-        :KICKSTA_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            259@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                262@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 262@ -= 261@
-                if
-                  5000 > 262@
-                then
-                    goto @KICKSTA_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  259@ == 1
-then
-    script_name 'KICKSTA'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Kickstart]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Kickstart]{ffffff} Modo individual")
-end
+:KICKSTA_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('KICKSTA', "Kickstart")
+goto_if_false @KICKSTA_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 48@ = 0
 249@ = 1.5
 253@ = 0

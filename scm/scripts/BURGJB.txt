@@ -18,55 +18,12 @@ goto_if_false @BURGJB_65
 
 :BURGJB_65
 $onmission = 1
-113@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    114@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            114@ = 1
-        end
-    end
-    if
-      114@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Robo]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        115@ = Clock.GetGameTimer()
-
-        :BURGJB_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            113@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                116@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 116@ -= 115@
-                if
-                  5000 > 116@
-                then
-                    goto @BURGJB_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  113@ == 1
-then
-    script_name 'BURGJB'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Robo]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Robo]{ffffff} Modo individual")
-end
+:BURGJB_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('BURGJB', "Robo")
+goto_if_false @BURGJB_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 Stat.RegisterMissionGiven
 wait 0
 Camera.SetFadingColor(0, 0, 0)

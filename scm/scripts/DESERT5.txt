@@ -16,55 +16,12 @@ terminate_this_script
 :DESERT5_47
 Text.ClearThisPrint('M_FAIL')
 $onmission = 1
-272@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    273@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            273@ = 1
-        end
-    end
-    if
-      273@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Escuela de vuelo]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        274@ = Clock.GetGameTimer()
-
-        :DESERT5_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            272@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                275@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 275@ -= 274@
-                if
-                  5000 > 275@
-                then
-                    goto @DESERT5_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  272@ == 1
-then
-    script_name 'DESERT5'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Escuela de vuelo]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Escuela de vuelo]{ffffff} Modo individual")
-end
+:DESERT5_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('DESERT5', "Escuela de vuelo")
+goto_if_false @DESERT5_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 if 
   $pilot_test_passed <> 1
 goto_if_false @DESERT5_85

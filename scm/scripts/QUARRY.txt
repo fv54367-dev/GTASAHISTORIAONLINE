@@ -21,55 +21,12 @@ Stat.RegisterMissionGiven
 
 :QUARRY_67
 $onmission = 1
-297@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    298@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            298@ = 1
-        end
-    end
-    if
-      298@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Cantera]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        299@ = Clock.GetGameTimer()
-
-        :QUARRY_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            297@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                300@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 300@ -= 299@
-                if
-                  5000 > 300@
-                then
-                    goto @QUARRY_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  297@ == 1
-then
-    script_name 'QUARRY'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Cantera]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Cantera]{ffffff} Modo individual")
-end
+:QUARRY_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('QUARRY', "Cantera")
+goto_if_false @QUARRY_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 $flag_player_on_oddjob = 1
 82@ = 0
 83@ = 0

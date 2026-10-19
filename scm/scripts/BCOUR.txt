@@ -48,55 +48,12 @@ Stat.RegisterMissionGiven
 
 :BCOUR_185
 $onmission = 1
-883@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    884@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            884@ = 1
-        end
-    end
-    if
-      884@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Mensajero]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        885@ = Clock.GetGameTimer()
-
-        :BCOUR_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            883@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                886@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 886@ -= 885@
-                if
-                  5000 > 886@
-                then
-                    goto @BCOUR_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  883@ == 1
-then
-    script_name 'BCOUR'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Mensajero]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Mensajero]{ffffff} Modo individual")
-end
+:BCOUR_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('BCOUR', "Mensajero")
+goto_if_false @BCOUR_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 wait 0
 Text.LoadMissionText('BCOU')

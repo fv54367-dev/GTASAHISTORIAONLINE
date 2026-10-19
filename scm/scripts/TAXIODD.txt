@@ -22,55 +22,12 @@ Stat.RegisterMissionGiven
 
 :TAXIODD_74
 $onmission = 1
-149@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    150@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            150@ = 1
-        end
-    end
-    if
-      150@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Taxi]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        151@ = Clock.GetGameTimer()
-
-        :TAXIODD_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            149@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                152@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 152@ -= 151@
-                if
-                  5000 > 152@
-                then
-                    goto @TAXIODD_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  149@ == 1
-then
-    script_name 'TAXIODD'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Taxi]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Taxi]{ffffff} Modo individual")
-end
+:TAXIODD_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('TAXIODD', "Taxi")
+goto_if_false @TAXIODD_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 $flag_player_on_oddjob = 1
 if 
   not Char.IsDead($scplayer)

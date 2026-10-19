@@ -22,55 +22,12 @@ Stat.RegisterMissionGiven
 
 :BSKOOL_78
 $onmission = 1
-71@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    72@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            72@ = 1
-        end
-    end
-    if
-      72@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Escuela de motos]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        73@ = Clock.GetGameTimer()
-
-        :BSKOOL_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            71@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                74@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 74@ -= 73@
-                if
-                  5000 > 74@
-                then
-                    goto @BSKOOL_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  71@ == 1
-then
-    script_name 'BSKOOL'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Escuela de motos]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Escuela de motos]{ffffff} Modo individual")
-end
+:BSKOOL_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('BSKOOL', "Escuela de motos")
+goto_if_false @BSKOOL_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 Text.LoadMissionText('BS')
 Camera.SetFadingColor(0, 0, 0)
 wait 0

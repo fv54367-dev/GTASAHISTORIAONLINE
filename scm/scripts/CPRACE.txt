@@ -29,55 +29,12 @@ terminate_this_script
 $onmission = 1
 $disable_mod_garage = 1
 script_name 'CPRSOLO'
-743@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    744@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            744@ = 1
-        end
-    end
-    if
-      744@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Carrera]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        745@ = Clock.GetGameTimer()
-
-        :CPRACE_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            743@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                746@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 746@ -= 745@
-                if
-                  5000 > 746@
-                then
-                    goto @CPRACE_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  743@ == 1
-then
-    script_name 'CPRACE'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Carrera]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Carrera]{ffffff} Modo individual")
-end
+:CPRACE_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('CPRACE', "Carrera")
+goto_if_false @CPRACE_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 World.DisableAllEntryExits(True)
 Text.LoadMissionText('RACETOR')

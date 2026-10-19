@@ -15,55 +15,12 @@ terminate_this_script
 
 :DSKOOL_47
 $onmission = 1
-92@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    93@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            93@ = 1
-        end
-    end
-    if
-      93@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Escuela de manejo]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        94@ = Clock.GetGameTimer()
-
-        :DSKOOL_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            92@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                95@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 95@ -= 94@
-                if
-                  5000 > 95@
-                then
-                    goto @DSKOOL_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  92@ == 1
-then
-    script_name 'DSKOOL'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Escuela de manejo]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Escuela de manejo]{ffffff} Modo individual")
-end
+:DSKOOL_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('DSKOOL', "Escuela de manejo")
+goto_if_false @DSKOOL_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 if 
   $driving_test_passed == 0
 goto_if_false @DSKOOL_74

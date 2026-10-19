@@ -7,55 +7,12 @@ terminate_this_script
 $onmission = 1
 $flag_player_on_fire_mission = 1
 script_name 'FIRSOLO'
-166@ = 0
-if
-  Coop.IsHost()
-then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    167@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            167@ = 1
-        end
-    end
-    if
-      167@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Bombero]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        168@ = Clock.GetGameTimer()
-
-        :FIRETRU_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            166@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                169@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 169@ -= 168@
-                if
-                  5000 > 169@
-                then
-                    goto @FIRETRU_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  166@ == 1
-then
-    script_name 'FIRETRU'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Bombero]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Bombero]{ffffff} Modo individual")
-end
+:FIRETRU_COOP_CHOOSE
+wait 0
+if 
+  Coop.ChooseSideMissionMode('FIRETRU', "Bombero")
+goto_if_false @FIRETRU_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
 wait 0
 if 
   $done_firetruck_progress == 0
