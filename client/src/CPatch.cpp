@@ -122,7 +122,9 @@ void PatchStreaming()
     patch::SetUInt(0x5B8E6A, 536870912);  // hardcoded value
 
     // patch game freezeing if inactive
-    //patch::Nop(0x561AF0, 7);  // dont pause the game loop if paused
+    // never pause the world: CTimer::StartUserPause (sets m_UserPause, called when the pause menu opens) does nothing. In a
+    // coop session a player opening the menu or alt-tabbing must not freeze the NPCs / vehicles he hosts for the others
+    patch::SetUChar(0x561AF0, 0xC3);
     patch::Nop(0x745BC9, 2);  // unlock resolutions
     // patch::SetUChar(0x747FB6, 1);
     patch::SetUChar(0x74805A, 1);  // ForegroundApp always 1
