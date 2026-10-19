@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <CMissionMirror.h>
 #include "CNetworkPadSync.h"
 #include "CCrashLog.h"
 #include "Commands/CCustomCommandRegistrar.h"
@@ -84,6 +85,7 @@ void CCore::Init()
     CDXFont::Init();
     CDiscordRPC::Init();
     COpCodeSync::Init();
+    CMissionMirror::Init();
     CNetworkPadSync::Init();
     Events::initGameEvent.after += []
     {

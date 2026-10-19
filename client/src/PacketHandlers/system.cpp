@@ -9,6 +9,8 @@
 #include <CObjectSync.h>
 #include <CCheatSync.h>
 #include <CGangSync.h>
+#include <CMissionMirror.h>
+#include <CCoopMission.h>
 #include <game_sa/CTagManager.h>
 
 PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* pPlayerConnected)
@@ -25,6 +27,10 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
     {
         CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + pNetworkPlayer->GetName() + " se conectó");
     }
+    // the mission view (text table, objective, help box) for the newcomer
+    if (!pNetworkPlayer->m_bHasBeenConnectedBeforeMe && CCoopMission::IsScriptAuthority())
+        CMissionMirror::OnPlayerJoined(pPlayerConnected->payload.GetPlayerId());
+
     // TODO REFACTOR
     if (CLocalPlayer::m_bIsHost)
     {

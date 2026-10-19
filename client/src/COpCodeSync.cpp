@@ -42,6 +42,7 @@
 #include <CCutsceneSkipVote.h>
 #include <Hooks/MissionAudioHooks.h>
 #include <CCoopMission.h>
+#include <CMissionMirror.h>
 
 // Keep sorted!
 const SSyncedOpCode syncedOpcodes[] = {
@@ -53,6 +54,21 @@ const SSyncedOpCode syncedOpcodes[] = {
     {COMMAND_PRINT_NOW},                   // {key} [gxt_key] {duration} [int] {flag} [int]
     {COMMAND_PRINT_WITH_NUMBER_NOW},       // {key} [gxt_key] {num} [int] {duration} [int] {flag} [int]
     {COMMAND_PRINT_STRING_IN_STRING_NOW},  // {key} [gxt_key] {key2} [gxt_key] {duration} [int] {style} [TextStyle]
+    // Mission mirror layer (CMissionMirror): the other texts. The authority sends them for its mission family (also from
+    // scripts that are not registered, e.g. the AUDIOL/A_CONT dialogue helpers); a receiver drops a replayed opcode that is
+    // not in this table.
+    {0x01E4},  // print_with_number {key} [gxt_key] {num} [int] {duration} [int] {flag} [int]
+    {0x0217},  // print_big_q {key} [gxt_key] {duration} [int] {style} [TextStyle]
+    {0x02FF},  // print_with_3_numbers
+    {0x0302},  // print_with_4_numbers
+    {0x0303},  // print_with_4_numbers_now
+    {0x0308},  // print_with_6_numbers
+    {0x036D},  // print_with_2_numbers_big
+    {0x03E7},  // flash_hud_object {object} [HudObject]
+    {0x03EB},  // clear_small_prints
+    {0x0513},  // print_help_forever_with_number {gxt} [gxt_key] {number} [int]
+    {0x09C1},  // add_next_message_to_previous_briefs {state} [bool]
+    {0x0A0E},  // clear_this_print_big_now {textStyle} [TextStyle]
     {0x0318},  // register_mission_passed {key} [gxt_key]
     {0x03E5},  // print_help {key} [gxt_key]
     {0x054C},  // load_mission_text {tableName} [string]
@@ -319,6 +335,13 @@ static uint16_t textParamCount = 0;
 
 static uint32_t lastOpCodeProcessed;
 static CRunningScript* lastProcessedScript;
+// set by FinishedOpcodeProcessing_Hook around a command's handler and BuildAndSendOpcode
+static CRunningScript* scriptRunningCommand;
+
+CRunningScript* COpCodeSync::GetScriptRunningCommand()
+{
+    return scriptRunningCommand;
+}
 
 static uint8_t currentStringIdx = 0;
 
@@ -361,7 +384,7 @@ static bool IsPhoneTextOpcode(int opcode)
 }
 
 /// <param name="opcodeIdx">syncedOpcodes index</param>
-bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync)
+bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync, bool* pbMirrorOnly)
 {
     bool bScriptSynced = false;
 
@@ -381,8 +404,16 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
     // so only their texts are forwarded while the host is the one on the phone
     const bool bPhoneText = CCoopMission::IsScriptAuthority() && IsPhoneTextOpcode(opcode) && IsLocalPlayerOnPhone();
 
-    if (((CCoopMission::IsScriptAuthority() && ms_bSyncingEnabled) && bScriptSynced) || ignoreOpCodeSync ||
-        CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode) || bPhoneText)
+    const bool bGeneral = ((CCoopMission::IsScriptAuthority() && ms_bSyncingEnabled) && bScriptSynced) || ignoreOpCodeSync ||
+        CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode) || bPhoneText;
+    // the mission mirror layer adds the texts of the authority's mission family and the mission titles
+    const bool bMirror = !bGeneral && CMissionMirror::WantsCommand(lastProcessedScript, static_cast<uint16_t>(opcode));
+    if (pbMirrorOnly)
+    {
+        *pbMirrorOnly = bMirror;
+    }
+
+    if (bGeneral || bMirror)
     {
         for (int i = 0; i < ARRAY_SIZE(syncedOpcodes); ++i)
         {
@@ -829,6 +860,9 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
 
 void BuildAndSendOpcode()
 {
+    // the mission mirror layer's post-command call, after every command of every script
+    CMissionMirror::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
+
     if (!CTaskSequenceSync::OnOpCodeExecuted((eScriptCommands)lastOpCodeProcessed))
     {
         memset(textParamBuffer, 0, sizeof textParamBuffer);
@@ -852,11 +886,24 @@ void BuildAndSendOpcode()
     }
 
     int idx = 0;
-    if (!COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed, &idx))
+    bool bMirrorOnly = false;
+    if (!COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed, &idx, false, &bMirrorOnly))
         return;
 
     int dataSize = 0;
     std::vector<uint8_t> buffer = COpCodeSync::SerializeOpcode(idx, dataSize);
+
+    // the mission mirror layer keeps back what doesn't go out now (a print_big that isn't a mission title) and notes the
+    // texts a joiner gets
+    if (!CMissionMirror::OnCommandSerialized(
+            lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed), bMirrorOnly, buffer.data(), dataSize))
+    {
+        memset(textParamBuffer, 0, sizeof textParamBuffer);
+        memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+        scriptParamCount = 0;
+        textParamCount = 0;
+        return;
+    }
 
     // missions print the same text every frame (countdowns, "get back in the car"...); only send it again when it
     // changes or after a second (the receiver keeps short texts on screen longer, see HandlePacket)
@@ -1447,6 +1494,13 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
         }
     }
 
+    // mission mirror layer, receiver side: the authority's text table for the keys of a replayed print; load_mission_text
+    // only names that table (CMissionMirror::OnReplayingCommand)
+    if (!CMissionMirror::OnReplayingCommand(buffer, bufferSize))
+    {
+        return;
+    }
+
     argCount = 0;
 
     bProcessingNetworkOpcode = true;
@@ -1475,12 +1529,14 @@ void __declspec(naked) FinishedOpcodeProcessing_Hook()
     {
         mov lastOpCodeProcessed, ecx
         mov lastProcessedScript, esi
+        mov scriptRunningCommand, esi
 
         mov ecx, esi
         call edx
 
         push eax
         call BuildAndSendOpcode
+        mov scriptRunningCommand, 0
         pop eax
 
         test al, al
@@ -1574,6 +1630,7 @@ static uintptr_t FinishedProcessingScripts_ptr = 0x0;
 static void FinishedProcessingScripts()
 {
     plugin::CallDyn(FinishedProcessingScripts_ptr);
+    CMissionMirror::OnScriptsProcessed(); // mission start/end tracking
 
     if (CLocalPlayer::m_bIsHost)
     {

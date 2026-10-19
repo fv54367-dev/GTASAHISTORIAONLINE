@@ -1,6 +1,7 @@
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include <CMissionMirror.h>
 #include <CNetworkCheckpoint.h>
 #include <CNetworkEntityBlip.h>
 #include <CEntryExitMarkerSync.h>
@@ -63,6 +64,7 @@ PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFla
         if (bWasOnMission && pOnMissionFlagSync->bOnMission == false)
 		{
 			ClearHostMissionState();
+			CMissionMirror::OnHostMissionEnded(false);
 		}
 	}
 }
@@ -78,6 +80,7 @@ PACKET_HANDLER(ePacketType::MISSION_ABORTED, Packets::Scripts::MissionAborted* p
 
 	ClearHostMissionState();
 	ClearNetworkMissionHud();
+	CMissionMirror::OnHostMissionEnded(true);
 
 	CHud::SetHelpMessage("El host se desconecto: mision cancelada.", true, false, false);
 	CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} El host se desconecto: mision cancelada.");

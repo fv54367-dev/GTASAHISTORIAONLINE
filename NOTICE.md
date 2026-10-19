@@ -31,3 +31,7 @@ Proyecto sin fines comerciales; como máximo se aceptan donaciones voluntarias q
 ## Marca / Name
 
 "CoopAndreas" es el nombre del proyecto original. Este fork usará un nombre propio para no inducir a confusión.
+
+## Código portado de project_gta_sa_coop (GPL-3.0)
+
+La capa "mission mirror" (`client/src/CMissionMirror.*`, `CMirrorPolicy.h` y las que se vayan agregando: blips, áreas, HUD) está portada y adaptada de `sametozbalkan/project_gta_sa_coop` (GPL-3.0), diseño en su `docs/design/mirror-layer.md`. Adaptaciones: el "host" es `CCoopMission::IsScriptAuthority()` y las recompensas (dinero/respeto) no se espejan.

@@ -88,7 +88,9 @@ public:
 	static void Init();
 	static void HandlePacket(const uint8_t* buffer, int bufferSize);
 	static std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize);
-	static bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx = nullptr, bool ignoreOpCodeSync = false);
+	static bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx = nullptr, bool ignoreOpCodeSync = false, bool* pbMirrorOnly = nullptr);
+	// the script whose command CRunningScript::Process is running (null outside one); for the hooks that run inside handlers
+	static CRunningScript* GetScriptRunningCommand();
 	static bool IsLocalMissionRunning();
 	static bool IsSyncedMissionRunning();
 	static bool IsLocalOnlyMissionRunning();
