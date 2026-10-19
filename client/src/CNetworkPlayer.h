@@ -44,12 +44,18 @@ public:
 
 	bool m_bIsHost = false;
 
+	// the player is dead/arrested on his own client: the remote ped must keep the death pose and must not be
+	// warped back into the vehicle by the driver/passenger updates still in flight
+	bool m_bDead = false;
+	uint32_t m_deadSince = 0;
+
 	~CNetworkPlayer();
 	CNetworkPlayer(playerid_t id, CVector position);
 
-	void CreatePed(CVector position);
+	bool CreatePed(CVector position);
 	void DestroyPed();
-	void Respawn();
+	void Respawn(const Packets::Players::RespawnPlayer& packet);
+	void HandleDeath(const Packets::Players::PlayerDeath& packet);
 	int GetInternalId();
 	std::string GetName();
 	char GetWeaponSkill(eWeaponType weaponType);

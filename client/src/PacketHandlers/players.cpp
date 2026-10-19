@@ -15,10 +15,32 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
 
     CPlayerPed* pPlayerPed = pNetworkPlayer->m_pPed;
 
+    if (pNetworkPlayer->m_bDead)
+    {
+        // still dead (or arrested): keep the pose, a live update would stand the corpse up again. Only a respawn
+        // packet ends the state, the timeout is a last resort for a lost packet or a scripted resurrection
+        if (GetTickCount() - pNetworkPlayer->m_deadSince < 20000)
+        {
+            return;
+        }
+
+        pNetworkPlayer->m_bDead = false;
+        if (pPlayerPed != nullptr)
+        {
+            pNetworkPlayer->DestroyPed();
+            pPlayerPed = nullptr;
+        }
+    }
+
     if (pPlayerPed == nullptr)
     {
         pNetworkPlayer->CreatePed(pOnFootUpdate->vecPos);
         pPlayerPed = pNetworkPlayer->m_pPed;
+
+        if (pPlayerPed == nullptr)
+        {
+            return;  // the player pool is full, try again with the next update
+        }
     }
 
     if (pPlayerPed->m_pVehicle != nullptr && pPlayerPed->m_nPedFlags.bInVehicle)
@@ -140,7 +162,18 @@ PACKET_HANDLER(ePacketType::RESPAWN_PLAYER, Packets::Players::RespawnPlayer* pRe
         return;
     }
 
-    pNetworkPlayer->Respawn();
+    pNetworkPlayer->Respawn(*pRespawnPlayer);
+}
+
+PACKET_HANDLER(ePacketType::PLAYER_DEATH, Packets::Players::PlayerDeath* pPlayerDeath)
+{
+    CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pPlayerDeath->senderPlayerid);
+    if (pNetworkPlayer == nullptr)
+    {
+        return;
+    }
+
+    pNetworkPlayer->HandleDeath(*pPlayerDeath);
 }
 
 PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletShot* pPlayerBulletShot)
@@ -203,19 +236,26 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
 
 PACKET_HANDLER(ePacketType::ADD_PROJECTILE, Packets::Players::AddProjectile* pAddProjectile)
 {
-    if (pAddProjectile->creator.GetEntity() == nullptr)
+    CEntity* creator = pAddProjectile->creator.GetEntity();
+    if (creator == nullptr)
     {
         return;
     }
 
     CVector origin = pAddProjectile->origin;
-    CVector dir = pAddProjectile->dir;
 
+    // the camera context is only needed (and only safe) while the remote player actually has a ped: it can be
+    // gone between DestroyPed and CreatePed during a respawn, or if CreatePed failed
+    bool aimContextApplied = false;
     if (pAddProjectile->creator.entityType == NETWORK_ENTITY_TYPE_PLAYER)
     {
-        if (auto networkPlayer = CNetworkPlayerManager::GetPlayer(pAddProjectile->creator.GetEntity()))
+        if (auto networkPlayer = CNetworkPlayerManager::GetPlayer(creator))
         {
-            CAimSync::ApplyNetworkPlayerContext(networkPlayer);
+            if (networkPlayer->m_pPed)
+            {
+                CAimSync::ApplyNetworkPlayerContext(networkPlayer);
+                aimContextApplied = true;
+            }
         }
     }
 
@@ -223,17 +263,17 @@ PACKET_HANDLER(ePacketType::ADD_PROJECTILE, Packets::Players::AddProjectile* pAd
     if (pAddProjectile->bTarget)
     {
         pTarget = pAddProjectile->target.GetEntity();
-    }
-    if (pAddProjectile->bDir)
-    {
-        CProjectileInfo::AddProjectile(pAddProjectile->creator.GetEntity(), pAddProjectile->projectileType, origin, pAddProjectile->force, nullptr, pTarget);
-    }
-    else
-    {
-        CProjectileInfo::AddProjectile(pAddProjectile->creator.GetEntity(), pAddProjectile->projectileType, origin, pAddProjectile->force, &pAddProjectile->dir, pTarget);
+        if (pTarget && !pTarget->IsVTableValid())
+        {
+            pTarget = nullptr;
+        }
     }
 
-    if (pAddProjectile->creator.entityType == NETWORK_ENTITY_TYPE_PLAYER && CNetworkPlayerManager::GetPlayer(pAddProjectile->creator.GetEntity()))
+    // bDir = the sender had a direction (thrown/launched); without it the game picks the default one
+    CProjectileInfo::AddProjectile(creator, pAddProjectile->projectileType, origin, pAddProjectile->force,
+        pAddProjectile->bDir ? &pAddProjectile->dir : nullptr, pTarget);
+
+    if (aimContextApplied)
     {
         CAimSync::ApplyLocalContext();
     }

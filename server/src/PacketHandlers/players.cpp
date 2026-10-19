@@ -52,10 +52,48 @@ PACKET_HANDLER(ePacketType::PLAYER_PLACE_WAYPOINT, Packets::Players::PlayerPlace
     GetPacketFactory().SendToAll(*pPlayerPlaceWaypoint, pNetworkPlayer);
 }
 
+// A3/A12: the player died/respawned, so his seat must be released (the corpse is not in the vehicle anymore); if he
+// was the syncer, the sync goes to the first remaining occupant, otherwise the vehicle would stay synced to him
+static void ReleasePlayerVehicleSeat(CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pNetworkPlayer->m_vehicleId);
+    if (pNetworkVehicle == nullptr)
+    {
+        pNetworkPlayer->m_vehicleId = vehicleid_t();
+        pNetworkPlayer->m_nSeatId = -1;
+        return;
+    }
+
+    bool wasSyncer = pNetworkVehicle->m_pSyncer == pNetworkPlayer;
+    pNetworkPlayer->RemoveFromVehicle();
+
+    if (wasSyncer)
+    {
+        for (int i = 0; i < 8; i++)
+        {
+            if (pNetworkVehicle->m_pPlayers[i] != nullptr)
+            {
+                pNetworkVehicle->ReassignSyncer(pNetworkVehicle->m_pPlayers[i]);
+                break;
+            }
+        }
+    }
+}
+
 PACKET_HANDLER(ePacketType::RESPAWN_PLAYER, Packets::Players::RespawnPlayer* pRespawnPlayer, CNetworkPlayer* pNetworkPlayer)
 {
     pRespawnPlayer->senderPlayerid = pNetworkPlayer->m_playerId;
     GetPacketFactory().SendToAll(*pRespawnPlayer, pNetworkPlayer);
+
+    ReleasePlayerVehicleSeat(pNetworkPlayer);
+}
+
+PACKET_HANDLER(ePacketType::PLAYER_DEATH, Packets::Players::PlayerDeath* pPlayerDeath, CNetworkPlayer* pNetworkPlayer)
+{
+    pPlayerDeath->senderPlayerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pPlayerDeath, pNetworkPlayer);
+
+    ReleasePlayerVehicleSeat(pNetworkPlayer);
 }
 
 PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletShot* pPlayerBulletShot, CNetworkPlayer* pNetworkPlayer)

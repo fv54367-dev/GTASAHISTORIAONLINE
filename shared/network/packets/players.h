@@ -393,11 +393,50 @@ class RespawnPlayer : public Packet
 
 public:
     SenderPlayerId senderPlayerid{};
+    // where the game actually respawned the player (hospital, police station...); sending it avoids creating the
+    // remote ped at the last on-foot position, which could be the place where he died (possibly another interior)
+    WorldPositionCompressed vecPos{};
+    uint8_t areaCode = 0;
 
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
         serialize_object(stream, senderPlayerid);
+        serialize_object(stream, vecPos);
+        serialize_uint8(stream, areaCode);
+        return true;
+    }
+};
+
+// a player died or was arrested: the others play the death/arrest on the remote ped and let go of the vehicle
+// seat, so the driver/passenger updates still in flight do not warp the corpse back into the car
+class PlayerDeath : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerDeath, ePacketType::PLAYER_DEATH, ePacketChannel::EVENT);
+
+public:
+    enum eDeathState : uint8_t
+    {
+        DIED = 0,
+        BUSTED = 1,
+    };
+
+    SenderPlayerId senderPlayerid{};
+    WorldPositionCompressed pos{};
+    RadianAngleCompressed heading{};
+    eWeaponType weaponType = WEAPON_UNARMED;  // means of death (picks the death animation)
+    uint8_t deathState = DIED;
+    int8_t seatid = -1;  // seat of the vehicle he died in (-1: on foot)
+
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_object(stream, pos);
+        serialize_object(stream, heading);
+        serialize_int(stream, (int&)weaponType, WEAPON_UNARMED, WEAPON_FLARE);
+        serialize_uint8(stream, deathState);
+        serialize_int(stream, seatid, -1, 7);
         return true;
     }
 };

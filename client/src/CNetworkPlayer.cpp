@@ -3,6 +3,8 @@
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CTaskComplexEnterCarAsPassenger.h>
+#include <CTaskComplexDie.h>
+#include <eAnimations.h>
 
 CNetworkPlayer::~CNetworkPlayer()
 {
@@ -43,8 +45,13 @@ void CNetworkPlayer::SetKeys(const Packets::Players::SKeySnapshot& keys)
     m_newControllerState = keys.newControllerState;
 }
 
-void CNetworkPlayer::CreatePed(CVector position)
+bool CNetworkPlayer::CreatePed(CVector position)
 {
+    if (m_pPed != nullptr)
+    {
+        return true;  // already created (a failed creation leaves it null and is retried by the on-foot update)
+    }
+
     unsigned int actorId = 0;
     int playerId = m_nSlot + 2;
 
@@ -52,7 +59,24 @@ void CNetworkPlayer::CreatePed(CVector position)
     plugin::Command<Commands::CREATE_PLAYER>(playerId, position.x, position.y, position.z, &actorId);
     plugin::Command<Commands::GET_PLAYER_CHAR>(playerId, &actorId);
 
-    m_pPed = (CPlayerPed*)CPools::GetPed(actorId);
+    // if the player pool is full the commands fail and CPools::GetPed(0) would return the ped of another slot
+    // (possibly the local player): never dereference that
+    CPlayerPed* ped = actorId != 0 ? (CPlayerPed*)CPools::GetPed((int)actorId) : nullptr;
+    if (ped == nullptr || !ped->IsVTableValid())
+    {
+        logger::warn("CNetworkPlayer::CreatePed: could not create the ped of the slot %d", playerId);
+        return false;
+    }
+
+    // it must be the ped the game assigned to our slot, and it must not be a ped that already belongs to someone
+    if (CWorld::Players[playerId].m_pPed != ped || ped == FindPlayerPed(0) ||
+        CNetworkPlayerManager::GetPlayer((CEntity*)ped) != nullptr)
+    {
+        logger::warn("CNetworkPlayer::CreatePed: the ped of the slot %d is not ours, not using it", playerId);
+        return false;
+    }
+
+    m_pPed = ped;
     m_pPed->RegisterReference((CEntity**)&m_pPed);
     m_pPed->m_fMaxHealth = std::max(100.0f, m_stats[STAT_MAX_HEALTH] / 5.69f);
 
@@ -61,47 +85,165 @@ void CNetworkPlayer::CreatePed(CVector position)
     // set player immunies, he doesn't care about the pain now
     Command<Commands::SET_CHAR_PROOFS>(actorId, 0, 1, 1, 0, 0);
 
-    *m_pPed->m_pPlayerData->m_pPedClothesDesc = m_pPedClothesDesc;
+    if (m_pPed->m_pPlayerData != nullptr && m_pPed->m_pPlayerData->m_pPedClothesDesc != nullptr)
+    {
+        *m_pPed->m_pPlayerData->m_pPedClothesDesc = m_pPedClothesDesc;
+    }
 
     CClothes::RebuildPlayer(m_pPed, false);
 
     // THIS IS AN EXPERIMENTAL SOLUTION FOR THE 0x4D68BA CRASH
     m_pPed->m_bStreamingDontDelete = true;
+
+    return true;
 }
 
 void CNetworkPlayer::DestroyPed()
 {
-    if (m_pPed->m_pVehicle)
+    if (m_pPed == nullptr)
     {
-        plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(CPools::GetPedRef(m_pPed), 0.f, 0.f, 0.f);
+        return;
     }
 
-    m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
-
-    // the game doesn't clear CWorld::Players[n].m_pPed when the ped is deleted
+    CPlayerPed* ped = m_pPed;
     int internalId = GetInternalId();
+    CVehicle* vehicle = ped->m_pVehicle;
 
-    if (m_pPed->IsVTableValid())
+    if (vehicle != nullptr && vehicle->IsVTableValid())
     {
-        CWorld::Remove(m_pPed);
-        delete m_pPed;
+        plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(CPools::GetPedRef(ped), 0.f, 0.f, 0.f);
+    }
+
+    // a seat (or the driver slot) still pointing at the ped would be a dangling reference after the delete, even
+    // when bInVehicle went out of sync with the vehicle arrays
+    if (vehicle != nullptr && vehicle->IsVTableValid())
+    {
+        if (vehicle->m_pDriver == ped)
+        {
+            vehicle->m_pDriver = nullptr;
+        }
+
+        for (int i = 0; i < 8; i++)
+        {
+            if (vehicle->m_apPassengers[i] == ped)
+            {
+                vehicle->m_apPassengers[i] = nullptr;
+            }
+        }
+    }
+
+    // abort the tasks that may keep a pointer to the ped (or to the vehicle it was entering)
+    if (ped->m_pIntelligence != nullptr)
+    {
+        ped->m_pIntelligence->FlushImmediately(false);
+    }
+
+    CWorld::RemoveReferencesToDeletedObject(ped);
+
+    if (m_pPed != nullptr)
+    {
+        ped->CleanUpOldReference((CEntity**)&m_pPed);
     }
     m_pPed = nullptr;
 
+    // a ped in a local player slot is not ours: drop the pointer instead of deleting the local player's ped
+    if (internalId >= 0 && internalId < 2)
+    {
+        logger::error("CNetworkPlayer::DestroyPed: refusing to delete a ped of the local slot %d", internalId);
+        return;
+    }
+
+    if (ped->IsVTableValid())
+    {
+        CWorld::Remove(ped);
+        delete ped;
+    }
+
+    // the game doesn't clear CWorld::Players[n].m_pPed when the ped is deleted
     if (internalId >= 2)
     {
         CWorld::Players[internalId].m_pPed = nullptr;
     }
 }
 
-void CNetworkPlayer::Respawn()
+void CNetworkPlayer::Respawn(const Packets::Players::RespawnPlayer& packet)
 {
-    if (m_pPed)
+    // a respawn always ends the death/arrest state
+    m_bDead = false;
+    m_bHasPosError = false;
+    m_vecPosError = CVector(0.0f, 0.0f, 0.0f);
+
+    CVector position = packet.vecPos;
+    if (position.x == 0.0f && position.y == 0.0f && position.z == 0.0f)
     {
-        this->DestroyPed();
+        // a short packet (or an unknown position): use the last on-foot position as before
+        position = m_onFootSnapshotInterpolated.vecPos;
     }
 
-    this->CreatePed(m_onFootSnapshotInterpolated.vecPos);
+    if (m_pPed != nullptr)
+    {
+        DestroyPed();
+    }
+
+    if (CreatePed(position))
+    {
+        m_pPed->m_nAreaCode = packet.areaCode;
+    }
+
+    m_onFootSnapshotInterpolated.vecPos = position;
+}
+
+void CNetworkPlayer::HandleDeath(const Packets::Players::PlayerDeath& packet)
+{
+    if (m_pPed == nullptr || !m_pPed->IsVTableValid())
+    {
+        return;
+    }
+
+    if (m_bDead)
+    {
+        return;  // repeated packet
+    }
+    m_bDead = true;
+    m_deadSince = GetTickCount();
+
+    // let go of the seat first: the driver/passenger updates still in flight must not warp the corpse back into
+    // the vehicle it died in
+    if (m_pPed->m_pVehicle != nullptr && m_pPed->m_pVehicle->IsVTableValid())
+    {
+        RemoveFromVehicle(m_pPed->m_pVehicle);
+    }
+
+    m_bHasPosError = false;
+    m_vecPosError = CVector(0.0f, 0.0f, 0.0f);
+
+    m_onFootSnapshotInterpolated.vecPos = packet.pos;
+
+    m_pPed->SetPosn(packet.pos);
+    m_pPed->m_fCurrentRotation = packet.heading.m_angle;
+    m_pPed->m_fAimingRotation = packet.heading.m_angle;
+
+    if (m_pPed->m_pIntelligence != nullptr)
+    {
+        m_pPed->m_pIntelligence->FlushImmediately(false);
+    }
+
+    if (packet.deathState == Packets::Players::PlayerDeath::BUSTED)
+    {
+        // arrested: the ped is alive, he just stands with the hands up until the respawn
+        m_pPed->SetPedState(PEDSTATE_ARRESTED);
+        return;
+    }
+
+    m_pPed->m_fHealth = 0.0f;
+    m_pPed->m_fArmour = 0.0f;
+    m_onFootSnapshotInterpolated.healthSnapshot.iHealth = 0;
+    m_onFootSnapshotInterpolated.healthSnapshot.iArmour = 0;
+
+    // the game plays the same task on the local player when he dies; ANIM_GROUP_DEFAULT is the ped/player ifp
+    auto task = new CTaskComplexDie((eWeaponType)packet.weaponType, ANIM_GROUP_DEFAULT, ANIM_DEFAULT_KO_SHOT_FRONT_0,
+        4.0f, 1.0f, false, false, 0, false);
+    m_pPed->m_pIntelligence->m_TaskMgr.SetTask(task, TASK_PRIMARY_PRIMARY, true);
 }
 
 int CNetworkPlayer::GetInternalId()  // most used for CWorld::PlayerInFocus
@@ -156,7 +298,7 @@ void CNetworkPlayer::WarpIntoVehicleDriver(CVehicle* vehicle)
 {
     assert(m_pPed != nullptr);
 
-    if (!vehicle->IsVTableValid() || !m_pPed->IsVTableValid())
+    if (vehicle == nullptr || !vehicle->IsVTableValid() || !m_pPed->IsVTableValid() || m_bDead)
     {
         return;
     }
@@ -173,13 +315,16 @@ void CNetworkPlayer::WarpIntoVehicleDriver(CVehicle* vehicle)
     auto task = CTaskSimpleCarSetPedInAsDriver(vehicle, nullptr);
     task.m_bWarpingInToCar = true;
     task.ProcessPed(m_pPed);
+
+    m_onFootSnapshotInterpolated.vecPos = vehicle->GetPosition();
 }
 
 void CNetworkPlayer::WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid)
 {
     assert(m_pPed != nullptr);
 
-    if (!vehicle->IsVTableValid() || !m_pPed->IsVTableValid())
+    if (vehicle == nullptr || !vehicle->IsVTableValid() || !m_pPed->IsVTableValid() || m_bDead ||
+        seatid < 0 || seatid >= 8 || seatid >= vehicle->m_nMaxPassengers)
     {
         return;
     }
@@ -194,16 +339,24 @@ void CNetworkPlayer::WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid)
     m_pPed->m_nPedFlags.CantBeKnockedOffBike = 1;  // 1 - never
 
     int doorId = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
+    if (doorId < 0)
+    {
+        return;
+    }
+
     auto task = CTaskSimpleCarSetPedInAsPassenger(vehicle, doorId, nullptr);
     task.m_bWarpingInToCar = true;
     task.ProcessPed(m_pPed);
+
+    m_onFootSnapshotInterpolated.vecPos = vehicle->GetPosition();
 }
 
 void CNetworkPlayer::EnterVehiclePassenger(CVehicle* vehicle, int seatid)
 {
     assert(m_pPed != nullptr);
 
-    if (!vehicle->IsVTableValid() || !m_pPed->IsVTableValid())
+    if (vehicle == nullptr || !vehicle->IsVTableValid() || !m_pPed->IsVTableValid() || m_bDead ||
+        seatid < 0 || seatid >= 8 || seatid >= vehicle->m_nMaxPassengers)
     {
         return;
     }
@@ -218,6 +371,11 @@ void CNetworkPlayer::EnterVehiclePassenger(CVehicle* vehicle, int seatid)
     m_pPed->m_nPedFlags.CantBeKnockedOffBike = 1;  // 1 - never
 
     int doorId = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
+    if (doorId < 0)
+    {
+        return;
+    }
+
     auto task = new CTaskComplexEnterCarAsPassenger(vehicle, doorId, false);
     m_pPed->m_pIntelligence->m_TaskMgr.SetTask(task, 3, false);
 }
@@ -226,7 +384,7 @@ void CNetworkPlayer::RemoveFromVehicle(CVehicle* vehicle)
 {
     assert(m_pPed != nullptr);
 
-    if (!vehicle->IsVTableValid() || !m_pPed->IsVTableValid())
+    if (vehicle == nullptr || !vehicle->IsVTableValid() || !m_pPed->IsVTableValid())
     {
         return;
     }
@@ -242,7 +400,7 @@ void CNetworkPlayer::RemoveFromVehicle(CVehicle* vehicle)
 
 void CNetworkPlayer::HandleTask(Packets::Players::SetPlayerTask& packet)
 {
-    if (!m_pPed)
+    if (!m_pPed || m_bDead)
     {
         return;
     }
@@ -302,7 +460,7 @@ void CNetworkPlayer::HandleTask(Packets::Players::SetPlayerTask& packet)
 
 void CNetworkPlayer::ApplyWeaponSnapshot(Packets::Players::SWeaponSnapshot& weaponSnapshot)
 {
-    if (m_pPed == nullptr)
+    if (m_pPed == nullptr || m_bDead)
     {
         return;
     }

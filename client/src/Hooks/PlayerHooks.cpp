@@ -6,12 +6,123 @@
 #include <CPacketBuffer.h>
 #include <CServerTime.h>
 
+// C5: CReferences::RemoveReferencesToPlayer is called before the game (main.scm) moves the ped to the hospital or
+// the police station, so the respawn packet is sent a few frames later from the local player's ProcessControl with
+// the real position
+static bool g_bRespawnPending = false;
+static int g_nRespawnWaitFrames = 0;
+static bool g_bLocalDeathReported = false;
+static CVector g_vecLocalDeathPos;
+
+static void SendLocalPlayerDeath(CPlayerPed* localPlayer)
+{
+    if (!CNetwork::m_bAuthenticated)
+    {
+        return;
+    }
+
+    Packets::Players::PlayerDeath packet{};
+    packet.pos = localPlayer->GetPosition();
+    packet.heading = localPlayer->m_fCurrentRotation;
+    packet.deathState = CWorld::Players[0].m_nPlayerState == ePlayerState::PLAYERSTATE_HASBEENARRESTED
+        ? Packets::Players::PlayerDeath::BUSTED
+        : Packets::Players::PlayerDeath::DIED;
+
+    // the means of death picks the death animation on the other clients
+    eWeaponType weaponType = localPlayer->m_aWeapons[localPlayer->m_nActiveWeaponSlot].m_eWeaponType;
+    packet.weaponType = weaponType <= WEAPON_FLARE ? weaponType : WEAPON_UNARMED;
+
+    // -1 on foot, 0 for the driver, 1..7 for the passenger slots, so the others know he died inside a vehicle
+    CVehicle* vehicle = localPlayer->m_pVehicle;
+    if (vehicle != nullptr && vehicle->IsVTableValid() && localPlayer->m_nPedFlags.bInVehicle)
+    {
+        if (vehicle->m_pDriver == localPlayer)
+        {
+            packet.seatid = 0;
+        }
+        else
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                if (vehicle->m_apPassengers[i] == localPlayer)
+                {
+                    packet.seatid = (int8_t)(i + 1);
+                    break;
+                }
+            }
+        }
+    }
+
+    GetPacketFactory().Send(packet);
+    g_vecLocalDeathPos = packet.pos;
+}
+
+static void SendLocalPlayerRespawn(CPlayerPed* localPlayer)
+{
+    Packets::Players::RespawnPlayer packet{};
+    packet.vecPos = localPlayer->GetPosition();
+    packet.areaCode = localPlayer->m_nAreaCode;
+    GetPacketFactory().Send(packet);
+}
+
+static void ProcessLocalPlayerLifeState(CPlayerPed* localPlayer)
+{
+    if (g_bRespawnPending)
+    {
+        // the respawn point is set a few frames after the hook (main.scm warps the ped): wait before sending it
+        g_nRespawnWaitFrames++;
+
+        bool alive = localPlayer->m_fHealth > 0.0f;
+        bool moved = DistanceBetweenPoints(localPlayer->GetPosition(), g_vecLocalDeathPos) > 5.0f;
+
+        if ((alive && (moved || g_nRespawnWaitFrames >= 30)) || g_nRespawnWaitFrames > 180)
+        {
+            SendLocalPlayerRespawn(localPlayer);
+
+            g_bRespawnPending = false;
+            g_nRespawnWaitFrames = 0;
+            if (alive)
+            {
+                g_bLocalDeathReported = false;
+            }
+            return;
+        }
+    }
+
+    bool dead = localPlayer->m_fHealth <= 0.0f ||
+        CWorld::Players[0].m_nPlayerState == ePlayerState::PLAYERSTATE_HASDIED ||
+        CWorld::Players[0].m_nPlayerState == ePlayerState::PLAYERSTATE_HASBEENARRESTED;
+
+    if (!dead)
+    {
+        if (!g_bRespawnPending)
+        {
+            if (g_bLocalDeathReported)
+            {
+                // alive again without CReferences::RemoveReferencesToPlayer (a script healed/revived him)
+                SendLocalPlayerRespawn(localPlayer);
+            }
+            g_bLocalDeathReported = false;
+        }
+        return;
+    }
+
+    if (g_bLocalDeathReported)
+    {
+        return;
+    }
+
+    g_bLocalDeathReported = true;
+    SendLocalPlayerDeath(localPlayer);
+}
+
 static void __fastcall CPlayerPed__ProcessControl_Hook(CPlayerPed* This)
 {
     CPlayerPed* localPlayer = FindPlayerPed(0);
 
     if (This == localPlayer)
     {
+        ProcessLocalPlayerLifeState(localPlayer);
         patch::SetRaw(0x6884C4, (void*)"\xD9\x96\x5C\x05\x00\x00", 6, false);
         plugin::CallMethod<0x60EA90, CPlayerPed*>(This);
         patch::Nop(0x6884C4, 6, false);
@@ -214,8 +325,9 @@ void CReferences__RemoveReferencesToPlayer_Hook()
 
     if (CNetwork::m_bAuthenticated)
     {
-        Packets::Players::RespawnPlayer respawnPlayer{};
-        GetPacketFactory().Send(respawnPlayer);
+        // the game has not moved the respawned ped yet (C5): the packet is sent from ProcessControl
+        g_bRespawnPending = true;
+        g_nRespawnWaitFrames = 0;
     }
 }
 
