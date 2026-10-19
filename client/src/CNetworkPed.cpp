@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <CPedModelInfo.h>
 #include "CNetworkPed.h"
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CCarEnterExit.h>
@@ -257,6 +258,15 @@ bool CNetworkPed::CreateGamePed(CVector pos)
     if (CStreaming::ms_aInfoForModel[modelId].m_nLoadState != LOADSTATE_LOADED)
         return false;
 
+    // CPed::CPed indexes the stats table with the ped type (a garbage type crashes inside the constructor)
+    if ((unsigned)pedType >= 32)
+        return false;
+
+    // CPed::CPed reads the stats table with the model's stat id: a model slot that is not fully set up (special
+    // models whose name did not arrive, a stale slot) has a garbage id and the game crashes inside the constructor
+    if (((CPedModelInfo*)CModelInfo::ms_modelInfoPtrs[modelId])->m_nStatType >= 64)
+        return false;
+
     if (pedType == PED_TYPE_COP)
     {
         switch (modelId) 
@@ -481,6 +491,7 @@ CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)
     networkPed->m_pedId = CNetworkPedManager::AllocatePedId();
     networkPed->m_nCreatedBy = ped->m_nCreatedBy;
     networkPed->m_nModelId = ped->m_nModelIndex;
+    networkPed->m_nPedType = static_cast<ePedType>(ped->m_nPedType);  // used when this record is re-created in another client
     networkPed->m_nAreaCode = ped->m_nAreaCode;
     networkPed->m_bSyncing = true;
 

@@ -12,7 +12,7 @@ public:
 	pedid_t m_pedId{};
 	CPed* m_pPed = nullptr;
 	bool m_bSyncing = false;
-	ePedType m_nPedType;
+	ePedType m_nPedType = PED_TYPE_CIVMALE;
 	unsigned char m_nCreatedBy;
 	CVector m_vecVelocity{0.0f, 0.0f, 0.0f};
 
