@@ -12,6 +12,7 @@ static bool ms_bEnabled = false;
 static bool ms_bPendingApply = false;
 static Packets::Players::SPersistData ms_pendingData{};
 static unsigned int ms_nLastSendTime = 0;
+static bool ms_bSendNow = false;  // the server asked for the state (forced save)
 
 // last position outside interiors (positions inside one aren't restored)
 static bool ms_bHasOutdoorPos = false;
@@ -24,6 +25,12 @@ void CPersistenceSync::Reset()
     ms_bEnabled = false;
     ms_bPendingApply = false;
     ms_nLastSendTime = 0;
+    ms_bSendNow = false;
+}
+
+void CPersistenceSync::RequestImmediateSend()
+{
+    ms_bSendNow = true;
 }
 
 void CPersistenceSync::HandleState(Packets::Players::PlayerPersistState* pPacket)
@@ -138,8 +145,10 @@ void CPersistenceSync::Process(unsigned int tickCount)
         return;
     }
 
-    if (ms_nLastSendTime != 0 && tickCount < ms_nLastSendTime + PERSIST_SEND_INTERVAL)
+    if (ms_nLastSendTime != 0 && !ms_bSendNow && tickCount < ms_nLastSendTime + PERSIST_SEND_INTERVAL)
         return;
+
+    ms_bSendNow = false;
 
     Packets::Players::PlayerPersistState packet{};
     packet.enabled = true;

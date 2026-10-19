@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CServerConsole.h"
 
 #if defined(_WIN32)
 #pragma comment(lib, "ws2_32.lib")
@@ -58,6 +59,7 @@ int main(int argc, char* argv[])
 
     CConfigManager::Init();
     CServerTime::Init();
+    CServerConsole::Start();
 
     CNetwork::Init(CConfigManager::GetConfigPort());
     return 0;

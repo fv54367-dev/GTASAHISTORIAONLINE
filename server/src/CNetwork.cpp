@@ -12,6 +12,9 @@
 #include "CPersistence.h"
 #include "CStorySave.h"
 #include "CHandover.h"
+#include "CSaveManager.h"
+#include "CServerConsole.h"
+#include "CStringUtil.h"
 #include <chrono>
 #include <list>
 #include <random>
@@ -141,6 +144,8 @@ bool CNetwork::Init(unsigned short port)
     {
         CServerTime::Update();
         CRTTBroadcastManager::Update();
+        CServerConsole::Process();
+        CSaveManager::Process();
         SimFlush();
 
         while (enet_host_service(pENetHost, &eNetEvent, 1) > 0)
@@ -204,6 +209,9 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
         return;
     }
 
+    // E: captured before the player is deleted (the mission abort depends on it)
+    const bool bHostLeftOnMission = pNetworkPlayer->m_bIsHost && pNetworkPlayer->m_bOnMission;
+
     // nothing may keep pointing at the player, it is deleted below
     for (auto pVehicle : CNetworkVehicleManager::m_pVehicles)
     {
@@ -237,7 +245,26 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
 
     delete pNetworkPlayer;
 
+    // E: a host that was in a coop mission aborts it for the others before anyone else takes over
+    const bool bAbortMission = bHostLeftOnMission && CConfigManager::GetConfigHostLeaveAbort();
+    if (bAbortMission)
+    {
+        Packets::Scripts::MissionAborted missionAborted{};
+        missionAborted.reason = Packets::Scripts::MissionAborted::HOST_LEFT;
+        GetPacketFactory().SendToAll(missionAborted);
+    }
+
     CNetworkPlayerManager::AssignHostToFirstPlayer();
+
+    if (bAbortMission)
+    {
+        if (CNetworkPlayer* pNewHost = CNetworkPlayerManager::GetHost())
+        {
+            Packets::System::ServerChat chat{};
+            ServerTextToWide("Ahora sos el host.", chat.message, ARRAY_SIZE(chat.message));
+            GetPacketFactory().Send(chat, pNewHost);
+        }
+    }
 }
 
 void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::PlayerConnected& playerConnected)

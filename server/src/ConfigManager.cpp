@@ -38,6 +38,9 @@ void CConfigManager::CreateConfig()
 	file << "handover = 1\n";
 	file << "handover-ped-radius = 100\n";
 	file << "handover-vehicle-radius = 200\n";
+	file << "host-leave-abort = 1\n";
+	file << "autosave-minutes = 10\n";
+	file << "save-backups = 5\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
@@ -93,4 +96,19 @@ uint32_t CConfigManager::GetConfigHandoverPedRadius()
 uint32_t CConfigManager::GetConfigHandoverVehicleRadius()
 {
 	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "handover-vehicle-radius", 200), 2000);
+}
+
+bool CConfigManager::GetConfigHostLeaveAbort()
+{
+	return ms_pReader->GetBoolean("", "host-leave-abort", ms_umDefaultConfig.at("host-leave-abort") != 0);
+}
+
+uint32_t CConfigManager::GetConfigAutosaveMinutes()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "autosave-minutes", 10), 1440);
+}
+
+uint32_t CConfigManager::GetConfigSaveBackups()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "save-backups", 5), 5);
 }

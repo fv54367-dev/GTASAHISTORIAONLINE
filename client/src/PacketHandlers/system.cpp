@@ -156,3 +156,8 @@ PACKET_HANDLER(ePacketType::PLAYER_CHAT_MESSAGE, Packets::System::ChatMessage* p
         CChat::AddPlayerChatMessage(player->GetName().c_str(), pChatMessage->message);
     }
 }
+
+PACKET_HANDLER(ePacketType::SERVER_CHAT, Packets::System::ServerChat* pServerChat)
+{
+    CChat::AddMessageRich(std::wstring(L"{c7a6ff}[Server]{d6dce8} ") + pServerChat->message, true);
+}

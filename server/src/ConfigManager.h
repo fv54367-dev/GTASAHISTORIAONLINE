@@ -13,7 +13,7 @@ public:
 
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
         {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
-        {"handover", 1}};
+        {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5}};
 
     static void Init();
     static bool HasConfigExists();
@@ -34,4 +34,10 @@ public:
     static bool GetConfigHandover();
     static uint32_t GetConfigHandoverPedRadius();
     static uint32_t GetConfigHandoverVehicleRadius();
+    // E: the host leaving in the middle of a coop mission aborts it for everyone (MISSION_ABORTED). Default 1
+    static bool GetConfigHostLeaveAbort();
+    // E: minutes between automatic saves of all players (0 = off). Default 10
+    static uint32_t GetConfigAutosaveMinutes();
+    // E: how many backups (.1 ... .5) to keep of each save file before overwriting it (0 = none). Default 5
+    static uint32_t GetConfigSaveBackups();
 };

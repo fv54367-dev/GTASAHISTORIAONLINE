@@ -310,6 +310,11 @@ PACKET_HANDLER(ePacketType::PLAYER_PERSIST_STATE, Packets::Players::PlayerPersis
     CPersistenceSync::HandleState(pPersistState);
 }
 
+PACKET_HANDLER(ePacketType::PERSIST_SAVE_REQUEST, Packets::Players::PersistSaveRequest* pPersistSaveRequest)
+{
+    CPersistenceSync::RequestImmediateSend();
+}
+
 PACKET_HANDLER(ePacketType::REBUILD_PLAYER, Packets::Players::RebuildPlayer* pRebuildPlayer)
 {
     if (auto pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pRebuildPlayer->senderPlayerid))

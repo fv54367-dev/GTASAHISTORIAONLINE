@@ -10,6 +10,8 @@ public:
     static void Reset();
     static void HandleState(Packets::Players::PlayerPersistState* pPacket);
     static void Process(unsigned int tickCount);
+    // the server asked for our state now (forced save, "/guardar"): send it on the next Process, not in 10 s
+    static void RequestImmediateSend();
 
 private:
     static bool CanApplyOrCollect();

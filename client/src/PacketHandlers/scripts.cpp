@@ -11,6 +11,31 @@
 #include <Hooks/MissionAudioHooks.h>
 #include <CMinigameVs.h>
 
+static void ClearNetworkMissionHud();
+
+// the state the host's coop mission mirrors on us (the OnAMissionFlag and what he sent for the mission): used both
+// when the host ends the mission normally and when he leaves in the middle of it (MISSION_ABORTED)
+static void ClearHostMissionState()
+{
+	if (CTheScripts::OnAMissionFlag)
+		CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = 0;
+
+	CNetworkCheckpoint::Remove();
+	CNetworkEntityBlip::ClearEntityBlips();
+	TheCamera.SetWideScreenOff();
+	CPad::GetPad(0)->SetDrunkInputDelay(0);
+	CPad::GetPad(0)->DisablePlayerControls = 0;
+	CPad::GetPad(0)->bApplyBrakes = 0;
+	CPad::GetPad(0)->bDisablePlayerEnterCar = 0;
+	CPad::GetPad(0)->bDisablePlayerDuck = 0;
+	CPad::GetPad(0)->bDisablePlayerFireWeapon = 0;
+	CPad::GetPad(0)->bDisablePlayerFireWeaponWithL1 = 0;
+	CPad::GetPad(0)->bDisablePlayerCycleWeapon = 0;
+	CPad::GetPad(0)->bDisablePlayerJump = 0;
+	CPad::GetPad(0)->bDisablePlayerDisplayVitalStats = 0;
+	CDraw::FadeValue = 0;
+}
+
 PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal)
 {
 	if (CLocalPlayer::m_bIsHost)
@@ -52,23 +77,25 @@ PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFla
 		CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = pOnMissionFlagSync->bOnMission;
         if (bWasOnMission && pOnMissionFlagSync->bOnMission == false)
 		{
-			// cleanup
-			CNetworkCheckpoint::Remove();
-			CNetworkEntityBlip::ClearEntityBlips();
-			TheCamera.SetWideScreenOff();
-			CPad::GetPad(0)->SetDrunkInputDelay(0);
-			CPad::GetPad(0)->DisablePlayerControls = 0;
-			CPad::GetPad(0)->bApplyBrakes = 0;
-			CPad::GetPad(0)->bDisablePlayerEnterCar = 0;
-			CPad::GetPad(0)->bDisablePlayerDuck = 0;
-			CPad::GetPad(0)->bDisablePlayerFireWeapon = 0;
-			CPad::GetPad(0)->bDisablePlayerFireWeaponWithL1 = 0;
-			CPad::GetPad(0)->bDisablePlayerCycleWeapon = 0;
-			CPad::GetPad(0)->bDisablePlayerJump = 0;
-			CPad::GetPad(0)->bDisablePlayerDisplayVitalStats = 0;
-			CDraw::FadeValue = 0;
+			ClearHostMissionState();
 		}
 	}
+}
+
+// E: the host left in the middle of a coop mission, the server aborted it for everyone
+PACKET_HANDLER(ePacketType::MISSION_ABORTED, Packets::Scripts::MissionAborted* pMissionAborted)
+{
+	if (CLocalPlayer::m_bIsHost)
+		return;
+
+	if (COpCodeSync::IsLocalMissionRunning())
+		return; // our own individual mission is not the host's
+
+	ClearHostMissionState();
+	ClearNetworkMissionHud();
+
+	CHud::SetHelpMessage("El host se desconecto: mision cancelada.", true, false, false);
+	CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} El host se desconecto: mision cancelada.");
 }
 
 PACKET_HANDLER(ePacketType::ENEX_SYNC, Packets::Scripts::EnExSync* pEnExSync)
@@ -327,6 +354,15 @@ static void ApplyNetworkCounter(int index, Packets::Scripts::SOnscreenCounterSta
     }
 
     counter.m_nColourId = state.colour;
+}
+
+// drops the clock/counters that were coming from the host's mission (the mission ended or he left)
+static void ClearNetworkMissionHud()
+{
+    Packets::Scripts::OnscreenTimerSync packet{};
+    ApplyNetworkClock(&packet);
+    for (int i = 0; i < 4; i++)
+        ApplyNetworkCounter(i, packet.counters[i]);
 }
 
 PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimerSync* pOnscreenTimerSync)

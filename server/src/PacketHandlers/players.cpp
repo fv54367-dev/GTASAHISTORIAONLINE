@@ -4,6 +4,7 @@
 #include "network/packet_handler.h"
 #include "CPersistence.h"
 #include "CStorySave.h"
+#include "CSaveManager.h"
 
 PACKET_HANDLER(
     ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate, CNetworkPlayer* pNetworkPlayer)
@@ -156,6 +157,7 @@ PACKET_HANDLER(ePacketType::PLAYER_PERSIST_STATE, Packets::Players::PlayerPersis
         return;
 
     CPersistence::Save(pNetworkPlayer->m_Name, pPersistState->data);
+    CSaveManager::NotifySaved(pNetworkPlayer);
 }
 
 PACKET_HANDLER(ePacketType::STORY_SAVE_CHUNK, Packets::Players::StorySaveChunk* pChunk, CNetworkPlayer* pNetworkPlayer)

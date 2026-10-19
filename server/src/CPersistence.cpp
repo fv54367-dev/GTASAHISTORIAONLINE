@@ -21,6 +21,28 @@ static std::filesystem::path GetPlayerFile(const char* name)
     return SAVES_DIR / (std::string(name) + ".bin");
 }
 
+// <file>.1 ... <file>.5, the previous versions of a save (E: save-backups)
+static std::filesystem::path GetBackupFile(const std::filesystem::path& path, uint32_t index)
+{
+    return std::filesystem::path(path.string() + "." + std::to_string(index));
+}
+
+// shift <file>.1 -> .2 ... -> .N before the current file is overwritten (the oldest one is dropped)
+static void RotateBackups(const std::filesystem::path& path)
+{
+    uint32_t count = CConfigManager::GetConfigSaveBackups();
+    if (count == 0)
+        return;
+
+    std::error_code ec;
+    std::filesystem::remove(GetBackupFile(path, count), ec);
+    for (uint32_t i = count; i > 1; i--)
+    {
+        std::filesystem::rename(GetBackupFile(path, i - 1), GetBackupFile(path, i), ec);
+    }
+    std::filesystem::rename(path, GetBackupFile(path, 1), ec);
+}
+
 bool CPersistence::IsEnabled()
 {
     return CConfigManager::GetConfigPersistence();
@@ -84,7 +106,8 @@ void CPersistence::Save(const char* name, const Packets::Players::SPersistData& 
             return;
     }
 
-    // replace the old save only once the new one is complete
+    // replace the old save only once the new one is complete; the previous version is kept as a backup
+    RotateBackups(path);
     std::filesystem::rename(tmpPath, path, ec);
     if (ec)
     {

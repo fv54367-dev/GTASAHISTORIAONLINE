@@ -628,6 +628,32 @@ private:
     }
 };
 
+// client -> server: the chat command "/guardar" asks the server to force the persistence save of everyone now
+class SaveAllRequest : public Packet
+{
+    DEFINE_PACKET_TYPE(SaveAllRequest, ePacketType::SAVE_ALL_REQUEST, ePacketChannel::EVENT);
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        return true;
+    }
+};
+
+// server -> client: send your current persistence state right now (the server is forcing a save)
+class PersistSaveRequest : public Packet
+{
+    DEFINE_PACKET_TYPE(PersistSaveRequest, ePacketType::PERSIST_SAVE_REQUEST, ePacketChannel::EVENT);
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        return true;
+    }
+};
+
 // host -> server: a piece of the savegame the host just saved (the story progress shared with everyone)
 class StorySaveChunk : public Packet
 {

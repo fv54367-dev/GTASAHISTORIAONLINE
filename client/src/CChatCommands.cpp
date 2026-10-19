@@ -116,9 +116,22 @@ static void ExecuteCommand(const std::wstring& text)
     {
         CommandGiveAmmo(args);
     }
+    else if (name == L"guardar" || name == L"save")
+    {
+        if (!CNetwork::m_bAuthenticated)
+        {
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No estas conectado al servidor.");
+            return;
+        }
+
+        Packets::Players::SaveAllRequest packet{};
+        GetPacketFactory().Send(packet);
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Guardando la partida en el servidor...");
+    }
     else if (name == L"ayuda" || name == L"help")
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardar - guarda ya la partida de todos en el servidor.");
         if (CTestMode::ms_bEnabled)
             CChat::AddMessage(CTestMode::GetHelpText());
     }

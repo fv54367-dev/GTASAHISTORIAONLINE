@@ -1,14 +1,34 @@
 #include "network/packets/scripts.h"
+#include "network/packets/players.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CSaveManager.h"
 
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync,
     CNetworkPlayer* pNetworkPlayer)
 {
     if (pNetworkPlayer->m_bIsHost)
     {
+        // E: remember whether the host is in a coop mission; his leaving then aborts it, and his finishing it
+        // triggers a save of everyone
+        if (pNetworkPlayer->m_bOnMission != pOnMissionFlagSync->bOnMission)
+        {
+            pNetworkPlayer->m_bOnMission = pOnMissionFlagSync->bOnMission;
+
+            if (!pOnMissionFlagSync->bOnMission)
+            {
+                CSaveManager::RequestSaveAll(nullptr);
+            }
+        }
+
         GetPacketFactory().SendToAll(*pOnMissionFlagSync, pNetworkPlayer);
     }
+}
+
+PACKET_HANDLER(ePacketType::SAVE_ALL_REQUEST, Packets::Players::SaveAllRequest* pSaveAllRequest,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    CSaveManager::RequestSaveAll(pNetworkPlayer);
 }
 
 PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal,

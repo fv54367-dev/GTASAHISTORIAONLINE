@@ -20,6 +20,29 @@ private:
     }
 };
 
+// the host left in the middle of a coop mission: the others drop the mission state he left on them (mirrored
+// OnAMissionFlag, checkpoints, blips, mission HUD) and show a notice; sent by the server before it picks a new host
+class MissionAborted : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionAborted, ePacketType::MISSION_ABORTED, ePacketChannel::SCRIPT);
+
+public:
+    enum eReason : uint8_t
+    {
+        HOST_LEFT = 0,
+    };
+
+    uint8_t reason = HOST_LEFT;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_uint8(stream, reason);
+        return true;
+    }
+};
+
 struct _EnExPayload
 {
     uint8_t areaId = 0;

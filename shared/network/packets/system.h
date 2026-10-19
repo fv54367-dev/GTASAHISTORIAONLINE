@@ -203,6 +203,24 @@ private:
     }
 };
 
+// server -> client: a chat line written by the server itself (console `say`, save results); sent to one player or
+// broadcast with SendToAll
+class ServerChat : public Packet
+{
+    DEFINE_PACKET_TYPE(ServerChat, ePacketType::SERVER_CHAT, ePacketChannel::SYSTEM);
+
+public:
+    wchar_t message[Config::MAX_CHAT_MESSAGE_LENGTH + 1]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_wstring(stream, message, Config::MAX_CHAT_MESSAGE_LENGTH + 1);
+        return true;
+    }
+};
+
 class RTTBroadcast : public Packet
 {
     DEFINE_PACKET_TYPE(RTTBroadcast, ePacketType::RTT_BROADCAST, ePacketChannel::SYSTEM);

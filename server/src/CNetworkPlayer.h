@@ -20,6 +20,9 @@ public:
     playerid_t m_playerId;
     char m_Name[32 + 1] = {0};
     bool m_bIsHost = false;
+    // E: whether the host has a coop mission running (from ON_MISSION_FLAG_SYNC); a host that leaves with it active
+    // aborts the mission for everyone
+    bool m_bOnMission = false;
     int8_t m_nSeatId = -1;
     vehicleid_t m_vehicleId{};
     bool m_bCorrectVersion = false;
