@@ -254,6 +254,9 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
     // (reason 4), and the host leaving is just one participant less
     CCoopMission::OnPlayerLeft(pNetworkPlayer);
 
+    // E bug 6: he will not answer a save-all that is waiting for him
+    CSaveManager::OnPlayerDisconnected(pNetworkPlayer);
+
     delete pNetworkPlayer;
 
     // E: a host that was in a coop mission aborts it for the others before anyone else takes over. F: if the leaving

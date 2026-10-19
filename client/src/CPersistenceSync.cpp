@@ -135,7 +135,21 @@ void CPersistenceSync::Process(unsigned int tickCount)
         return;
 
     if (!CanApplyOrCollect())
+    {
+        // E bug 12: the server asked for the state (forced save) and we cannot collect it yet (loading, cutscene,
+        // dead); answer now with an empty state instead of leaving the save-all to time out over us
+        if (ms_bSendNow)
+        {
+            ms_bSendNow = false;
+
+            Packets::Players::PlayerPersistState packet{};
+            packet.enabled = true;
+            packet.hasData = false;
+            GetPacketFactory().Send(packet);
+        }
+
         return;
+    }
 
     if (ms_bPendingApply)
     {

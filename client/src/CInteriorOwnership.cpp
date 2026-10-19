@@ -131,6 +131,7 @@ void CInteriorOwnership::BecomeOwner(bool unconfirmed)
     s_ownerId = CNetworkPlayerManager::m_localPlayerId;
     s_bOwnerUnconfirmed = unconfirmed;
     s_nOwnerMissingTicks = 0;
+    s_bGotTakeover = false;  // F bug 11: a takeover of a previous ownership must not skip the handover grace
 
     // D interior-handover: when the previous owner leaves, his peds are released (B2) and the take-overs arrive a
     // couple of ticks later; showing (and hosting) our own local population right away would flash a different one.

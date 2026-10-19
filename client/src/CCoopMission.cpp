@@ -75,7 +75,10 @@ void EnableScriptSyncing(CRunningScript* pScript)
     if (pScript == nullptr)
         return;
 
-    assert(COpCodeSync::ms_iFreeSyncedScript < ARRAY_SIZE(COpCodeSync::ms_aszSyncedScripts));
+    // F bug 3: the table never empties, so more than 256 different mission names in the same session would write past
+    // the array (the assert compiles out in release); the mission simply stays unsynced
+    if (COpCodeSync::ms_iFreeSyncedScript >= ARRAY_SIZE(COpCodeSync::ms_aszSyncedScripts))
+        return;
 
     for (size_t i = 0; i < COpCodeSync::ms_iFreeSyncedScript; i++)
     {
@@ -227,14 +230,27 @@ void CCoopMission::PruneChoices()
 
 void CCoopMission::ResolveWaitingChoices(uint8_t eStage)
 {
-    for (auto& choice : ms_vChoices)
+    for (auto it = ms_vChoices.begin(); it != ms_vChoices.end();)
     {
+        SChoice& choice = *it;
+
+        // F bug 1: the mission script may have died while the offer was pending (player death, cancelled side
+        // mission). Writing its name or enabling its syncing then touches freed memory: the packets are processed
+        // before PruneChoices runs, so drop the choice here exactly like PruneChoices does.
+        if (choice.pScript == nullptr || !IsScriptRunning(choice.pScript))
+        {
+            it = ms_vChoices.erase(it);
+            continue;
+        }
+
+        ++it;
+
         if (choice.eStage != CHOICE_WAITING)
             continue;
 
         choice.eStage = eStage;
 
-        if (eStage != CHOICE_COOP || choice.pScript == nullptr)
+        if (eStage != CHOICE_COOP)
             continue;
 
         // the server accepted the offer: the owner runs the coop mission, rename the running script and sync it
@@ -299,6 +315,7 @@ void CCoopMission::ProcessChoices(uint32_t now)
 
                 choice.eStage = CHOICE_WAITING;
                 choice.nDeadline = now + OFFER_TIMEOUT_MS;
+                choice.nSafetyDeadline = now + OFFER_SAFETY_TIMEOUT_MS;
             }
             else if (CPad::GetPad(0)->ConversationNoJustDown())
             {
@@ -307,6 +324,22 @@ void CCoopMission::ProcessChoices(uint32_t now)
         }
         else if (choice.eStage == CHOICE_WAITING)
         {
+            // F bug 5: the mirrored server state decides, not the local clock. The owner's 12 s start before the offer
+            // leaves, so the server's RUNNING arrives after this deadline; falling back to individual there would
+            // leave the owner out of his own coop mission (the server would stay in PHASE_RUNNING until he leaves).
+            const bool bOwnSlotTaken = IsActive() && ms_ownerId == CNetworkPlayerManager::m_localPlayerId;
+            if (bOwnSlotTaken)
+            {
+                // OFFER: the invited players are still answering (OnState resolves it when RUNNING/FREE arrives);
+                // the hard cap releases a mission the server never closes, e.g. one whose script is not syncing
+                if ((int32_t)(now - choice.nSafetyDeadline) < 0)
+                    continue;
+
+                choice.eStage = CHOICE_INDIVIDUAL;
+                SendEnd();  // let the server release the slot
+                continue;
+            }
+
             if ((int32_t)(now - choice.nDeadline) >= 0)
                 choice.eStage = CHOICE_INDIVIDUAL;  // the server never answered: play it alone
         }

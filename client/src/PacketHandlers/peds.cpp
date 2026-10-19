@@ -148,9 +148,11 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
                 pPed->field_54C = CTimer::m_snTimeInMilliseconds + 10000;
 
                 // D interior handover: the peds of an interior are handed over when its owner leaves; there is no
-                // AI for them here (its brains ran only on the owner and wander would walk through the walls)
-                bool interior = CConfigLoader::ms_bInteriorHandover &&
-                                (pNetworkPed->m_nAreaCode != 0 || CInteriorOwnership::GetLocalArea() != 0);
+                // AI for them here (its brains ran only on the owner and wander would walk through the walls).
+                // Only a ped of our own interior takes this branch: an ambient ped of the main map (area 0) must
+                // wander, even when we happen to be inside an interior.
+                bool interior = CConfigLoader::ms_bInteriorHandover && pNetworkPed->m_nAreaCode != 0 &&
+                                pNetworkPed->m_nAreaCode == CInteriorOwnership::GetLocalArea();
 
                 if (interior)
                 {

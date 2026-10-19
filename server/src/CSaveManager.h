@@ -16,6 +16,8 @@ public:
     static void RequestSaveAll(CNetworkPlayer* pRequester);
     // a player answered a PERSIST_SAVE_REQUEST and his state was already written to disk
     static void NotifySaved(CNetworkPlayer* pNetworkPlayer);
+    // a player left in the middle of a save-all: he will not answer, drop him from the pending list
+    static void OnPlayerDisconnected(CNetworkPlayer* pNetworkPlayer);
 
 private:
     static void Finish(bool bTimedOut);

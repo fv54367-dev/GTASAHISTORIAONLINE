@@ -80,6 +80,23 @@ void CSaveManager::NotifySaved(CNetworkPlayer* pNetworkPlayer)
         Finish(false);
 }
 
+// E bug 6: a player that disconnects in the middle of a save-all is not answering anymore; without this his id would
+// stay pending until the deadline and the requester would be told the save failed
+void CSaveManager::OnPlayerDisconnected(CNetworkPlayer* pNetworkPlayer)
+{
+    if (!ms_bSaving || pNetworkPlayer == nullptr)
+        return;
+
+    auto it = std::find(ms_pendingPlayers.begin(), ms_pendingPlayers.end(), pNetworkPlayer->m_playerId);
+    if (it == ms_pendingPlayers.end())
+        return;
+
+    ms_pendingPlayers.erase(it);
+
+    if (ms_pendingPlayers.empty())
+        Finish(false);
+}
+
 void CSaveManager::Finish(bool bTimedOut)
 {
     ms_bSaving = false;

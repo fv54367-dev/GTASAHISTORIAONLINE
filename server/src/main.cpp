@@ -12,6 +12,24 @@
 #include <unistd.h>
 #endif
 
+#include <cstdlib>
+
+// E bug 9: the console reader thread blocks on std::getline and cannot be interrupted portably. Exiting through
+// quick_exit skips the static destructors it uses (std::cin, the console queue and its mutex) and, since the thread is
+// not detached, also avoids the std::terminate a joinable std::thread would trigger at shutdown.
+static void ExitWithoutDestructors()
+{
+    std::quick_exit(0);
+}
+
+#if defined(_WIN32)
+static BOOL WINAPI ConsoleCtrlHandler(DWORD)
+{
+    ExitWithoutDestructors();
+    return TRUE;
+}
+#endif
+
 std::filesystem::path GetExecutableDir()
 {
 #if defined(_WIN32)
@@ -59,8 +77,17 @@ int main(int argc, char* argv[])
 
     CConfigManager::Init();
     CServerTime::Init();
+
+#if defined(_WIN32)
+    // Ctrl+C / console close would otherwise run the static destructors while the reader thread is blocked on std::cin
+    SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
+#endif
+
     CServerConsole::Start();
 
     CNetwork::Init(CConfigManager::GetConfigPort());
-    return 0;
+
+    // E bug 9: the main loop never returns; if it ever does (or the server fails to start) leave without running the
+    // static destructors the console thread still uses
+    ExitWithoutDestructors();
 }

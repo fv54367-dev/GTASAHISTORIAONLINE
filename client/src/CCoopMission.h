@@ -25,6 +25,7 @@ public:
     static constexpr int MAX_PARTICIPANTS = 4;
     static constexpr uint32_t CHOICE_TIMEOUT_MS = 5000;  // Y / N window
     static constexpr uint32_t OFFER_TIMEOUT_MS = 12000;  // matches the server offer timeout
+    static constexpr uint32_t OFFER_SAFETY_TIMEOUT_MS = 30000;  // hard cap for a pending offer (F bug 5)
     static constexpr uint32_t ABANDON_HOLD_MS = 1500;    // hold "2" this long to abandon
 
     enum ePhase : uint8_t
@@ -78,6 +79,7 @@ private:
         char szTitle[24]{};
         uint8_t eStage = CHOICE_DECIDING;
         uint32_t nDeadline = 0;
+        uint32_t nSafetyDeadline = 0;  // hard cap while the server mirror holds the slot
     };
 
     static bool CanOfferCoop();

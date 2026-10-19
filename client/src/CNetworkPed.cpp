@@ -1044,7 +1044,7 @@ void CNetworkPed::RetryPendingTaskState()
         return;
     }
 
-    if (m_bStreamedOut || m_pPed == nullptr)
+    if (m_bStreamedOut || m_pPed == nullptr || !m_pPed->IsVTableValid() || m_pPed->m_pIntelligence == nullptr)
         return;  // applied again when it streams in
 
     if ((int32_t)(now - m_nPendingTaskStateUntil) >= 0)

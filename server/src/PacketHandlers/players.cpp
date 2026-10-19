@@ -153,10 +153,14 @@ PACKET_HANDLER(ePacketType::TEST_COMMAND, Packets::Players::TestCommand* pTestCo
 
 PACKET_HANDLER(ePacketType::PLAYER_PERSIST_STATE, Packets::Players::PlayerPersistState* pPersistState, CNetworkPlayer* pNetworkPlayer)
 {
-    if (!pPersistState->hasData || !CPersistence::IsEnabled())
+    if (!CPersistence::IsEnabled())
         return;
 
-    CPersistence::Save(pNetworkPlayer->m_Name, pPersistState->data);
+    // E bug 6: an empty answer (client loading, cutscene, dead) is still the answer of the save-all: write the state
+    // when there is one and free the player from the pending list either way, or the requester would see a timeout
+    if (pPersistState->hasData)
+        CPersistence::Save(pNetworkPlayer->m_Name, pPersistState->data);
+
     CSaveManager::NotifySaved(pNetworkPlayer);
 }
 

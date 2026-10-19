@@ -31,7 +31,8 @@ void CServerConsole::Start()
     printf("[!] : Console ready, type 'help' for the command list\n");
 
     ms_thread = std::thread(ReaderThread);
-    ms_thread.detach();
+    // E bug 9: not detached and never joined: std::getline cannot be interrupted portably, so the process is left
+    // through std::quick_exit (main/console handler), which does not destroy std::cin or the queue/mutex under it
 }
 
 void CServerConsole::ReaderThread()
