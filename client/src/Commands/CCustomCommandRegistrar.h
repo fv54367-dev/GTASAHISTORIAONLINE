@@ -34,6 +34,7 @@
 #include "Commands/CCommandGrantOddjobRewardToNetworkPlayers.h"
 #include "Commands/CCommandsForAllNetworkPlayers.h"
 #include "Commands/CCommandChooseSideMissionMode.h"
+#include "Commands/CCommandIsCoopMission.h"
 
 class CCustomCommandRegistrar
 {
@@ -80,5 +81,6 @@ public:
 		CCustomCommandMgr::RegisterCommand(0x1D27, new CCommandMinigameVsReport());
 		CCustomCommandMgr::RegisterCommand(0x1D28, new CCommandPutNetworkPlayersInCar());
 		CCustomCommandMgr::RegisterCommand(0x1D29, new CCommandChooseSideMissionMode());
+		CCustomCommandMgr::RegisterCommand(0x1D2A, new CCommandIsCoopMission());
 	}
 };

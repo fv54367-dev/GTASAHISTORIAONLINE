@@ -16,54 +16,16 @@ script_name 'COPCAR'
 // coop: individual by default, an unsynced name keeps this run local
 script_name 'COPSOLO'
 280@ = 0
+:COPCAR_COOP_CHOOSE
 wait 0
-if
-  Coop.IsHost()
+if 
+  Coop.ChooseSideMissionMode('COPCAR', "Vigilante")
+goto_if_false @COPCAR_COOP_CHOOSE
+$NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
+if 
+  Coop.IsCoopMission()
 then
-    $NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2] = Coop.CollectNetworkPlayersForTheMission()
-    281@ = 0
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            281@ = 1
-        end
-    end
-    if
-      281@ == 1
-    then
-        Coop.AddChatMessage("{c7a6ff}[Vigilante]{ffffff} Y = cooperativo, N = individual (5 seg)")
-        282@ = Clock.GetGameTimer()
-
-        :COPCAR_COOP_CHOOSE
-        wait 0
-        if
-          Pad.IsButtonPressed(PadId.Pad1, Button.DpadRight)
-        then
-            280@ = 1
-        else
-            if
-              not Pad.IsButtonPressed(PadId.Pad1, Button.DpadLeft)
-            then
-                283@ = Clock.GetGameTimer()
-                sub_int_lvar_from_int_lvar 283@ -= 282@
-                if
-                  5000 > 283@
-                then
-                    goto @COPCAR_COOP_CHOOSE
-                end
-            end
-        end
-    end
-end
-if
-  280@ == 1
-then
-    script_name 'COPCAR'
-    Coop.EnableSyncingThisScript()
-    Coop.AddChatMessage("{c7a6ff}[Vigilante]{ffffff} Modo cooperativo")
-else
-    Coop.AddChatMessage("{c7a6ff}[Vigilante]{ffffff} Modo individual")
+    280@ = 1
 end
 if 
   $done_copcar_progress == 0

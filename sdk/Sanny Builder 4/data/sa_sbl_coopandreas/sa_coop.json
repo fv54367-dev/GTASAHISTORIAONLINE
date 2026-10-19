@@ -65091,6 +65091,18 @@
                         "is_condition": true
                     },
                     "short_desc": "coop_choose_side_mission_mode"
+                },
+                {
+                    "id": "1D2A",
+                    "name": "coop_is_coop_mission",
+                    "num_params": 0,
+                    "class": "Coop",
+                    "member": "IsCoopMission",
+                    "attrs": {
+                        "is_static": true,
+                        "is_condition": true
+                    },
+                    "short_desc": "coop_is_coop_mission"
                 }
             ]
         }
