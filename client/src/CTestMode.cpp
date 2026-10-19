@@ -323,6 +323,9 @@ void CTestMode::EarlyInit()
         // WndProc WM_ACTIVATE(WA_INACTIVE) does `mov ForegroundApp, 0` (0x747FB0, imm at +6); WM_KILLFOCUS already
         // writes 1 instead of 0 (CPatch, 0x74805A). Same here, so the copy without focus never stops its loop
         patch::SetUInt(ADDR_WM_ACTIVATE_FOREGROUNDAPP_IMM, 1);
+        // and never take the "window lost focus" branch of WM_ACTIVATE (0x747FA3: `jne active` -> `jmp active`): it tells the
+        // engine the app went inactive, which opens the pause menu and freezes this copy (and its NPCs/vehicles for the other)
+        patch::SetUChar(0x747FA3, 0xEB);
         patch::RedirectCall(ADDR_CALL_UPDATEPADS_GAME, UpdatePads_Hook);
         patch::RedirectCall(ADDR_CALL_UPDATEPADS_FRONTEND, UpdatePads_Hook);
     }
