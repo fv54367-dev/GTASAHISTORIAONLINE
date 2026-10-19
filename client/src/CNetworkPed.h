@@ -6,6 +6,9 @@ class CNetworkPed
 private:
 	CNetworkPed() {}
 public:
+	// D npc-named-anim-sync: an animation state whose block is still loading is retried for this long
+	static constexpr uint32_t PENDING_TASK_STATE_TIMEOUT = 5000;
+
 	pedid_t m_pedId{};
 	CPed* m_pPed = nullptr;
 	bool m_bSyncing = false;
@@ -53,13 +56,29 @@ public:
 	bool m_bLastSentHasAnim = false;
 	uint16_t m_nLastSentAnimGroup = 0;
 	uint16_t m_nLastSentAnimId = 0;
+	// D npc-named-anim-sync: last state sent (hosted), to detect a change of the named animation
+	bool m_bLastSentNamedAnim = false;
+	uint32_t m_nLastSentAnimHash = 0;
 	uint32_t m_nLastTaskStateSentAt = 0;
 	// remote copy: the association we blended ourselves (validated against the clump before touching it)
 	CAnimBlendAssociation* m_pSyncedAnim = nullptr;
 	uint16_t m_nSyncedAnimGroup = 0;
 	uint16_t m_nSyncedAnimId = 0;
+	// remote copy: the synced animation is a named one (CAnimManager::BlendAnimation by hierarchy)
+	bool m_bSyncedAnimNamed = false;
+	uint32_t m_nSyncedAnimHash = 0;
 	// remote copy: anim block we keep referenced while the association plays (-1 if we hold no reference)
 	int m_nSyncedAnimBlock = -1;
+	// D npc-named-anim-sync: last task / animation state of a remote copy, kept so it can be applied again when the
+	// copy streams back in (bug 3) or when its animation block finishes loading (bug 2)
+	Packets::Peds::PedTaskState m_lastTaskState{};
+	bool m_bHasLastTaskState = false;
+	bool m_bPendingTaskState = false;
+	uint32_t m_nPendingTaskStateUntil = 0;
+	// D interior handover: the named animation a ped handed over to us keeps playing while we host it
+	CAnimBlendAssociation* m_pHostedAnim = nullptr;
+	uint32_t m_nHostedAnimHash = 0;
+	int m_nHostedAnimBlock = -1;
 	// remote copy: while the enter / leave car task runs, the position sync must not move it (max 5 s)
 	uint32_t m_nSkipPosSyncUntil = 0;
 	bool m_bTaskSyncExpectInside = false;
@@ -75,6 +94,17 @@ public:
 
 	void UpdateTaskSync();
 	void ApplyTaskState(Packets::Peds::PedTaskState& packet);
+	// D npc-named-anim-sync: apply the last state kept in the record (a copy that just streamed in)
+	void ApplySavedTaskState();
+	// D npc-named-anim-sync: retry a state whose animation block is still loading (CNetworkPedManager::Process)
+	void RetryPendingTaskState();
+	// D interior handover: keep the last named animation of a take-over ped playing in loop
+	bool PlayHostedNamedAnim(Packets::Peds::PedTaskState& state);
+	void StopHostedAnim();
+	void ReleaseHostedAnimBlock();
+	// apply a task state to the game ped (false: its animation block is still loading)
+	bool ApplyTaskStateInternal(Packets::Peds::PedTaskState& packet, bool applyTask = true);
+	bool ApplyNamedAnimState(Packets::Peds::PedTaskState& packet);
 	bool IsPosSyncSkipped();
 	void StopSyncedAnimation();
 	void ReleaseSyncedAnimBlock();

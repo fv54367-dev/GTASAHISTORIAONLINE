@@ -5,12 +5,23 @@
 #include <CTaskSimpleCarSetPedOut.h>
 #include <CTaskComplexEnterCarAsPassenger.h>
 #include <eAnimations.h>
+#include <CAnimBlendHierarchy.h>
 #include <Hooks/PedHooks.h>
 
 // npc-task-sync: games are 50 ms long
 static const uint32_t TASK_SYNC_DURATION = 5000;
 // npc-task-sync: animations are sent at most once per second
 static const uint32_t TASK_SYNC_SEND_INTERVAL = 1000;
+// npc-named-anim-sync: while the ped has an animation the full state is resent this often (the receiver may have
+// streamed in / finished loading the block after the last change and would never receive it otherwise)
+static const uint32_t TASK_SYNC_ANIM_RESEND_INTERVAL = 3000;
+// npc-named-anim-sync: only peds this close to some network player get the periodic resend (indoors they are few)
+static const float TASK_SYNC_ANIM_RESEND_RADIUS = 60.0f;
+// npc-named-anim-sync: a state whose animation block is still loading is retried for this long
+static const uint32_t TASK_SYNC_PENDING_TIMEOUT = CNetworkPed::PENDING_TASK_STATE_TIMEOUT;
+// npc-named-anim-sync: the association of a named animation has no group (see the CAnimBlendAssociation
+// (RpClump*, CAnimBlendHierarchy*) constructor): m_nAnimGroup is -1 and m_nAnimId -1
+static const uint16_t NAMED_ANIM_GROUP = 0xFFFF;
 
 // plugin-sdk declares CAnimManager::ms_aAnimAssocGroups as an array, but 0xB4EA34 holds a pointer to it
 static CAnimBlendAssocGroup* GetAnimAssocGroups()
@@ -21,9 +32,20 @@ static CAnimBlendAssocGroup* GetAnimAssocGroups()
 // the game requests the animation block `index` as the streaming model 25575 + index (see CParachuteSync)
 static const int ANIM_BLOCK_MODEL_BASE = 25575;
 
-// index of the block the group plays from (-1 if the group has no block); block 0 is `ped`, always loaded
-static int GetAnimBlockIndex(CAnimBlendAssocGroup& assocGroup)
+// index of the block the group plays from (-1 if the group has no block)
+static int GetAnimBlockIndex(CAnimBlendAssocGroup& assocGroup, int group)
 {
+    // D bug 2: ask the block by name instead of trusting m_pAnimBlock, which is nullptr until THIS game loaded the
+    // block (CAnimManager::CreateAnimAssocGroups skips unloaded blocks): dancing, bar, int_house... never loaded
+    // would otherwise be dropped. With the switch off, the old (broken) behaviour is kept.
+    if (CConfigLoader::ms_bNpcNamedAnimSync)
+    {
+        const char* blockName = CAnimManager::GetAnimBlockName(group);
+        if (blockName != nullptr && blockName[0] != '\0')
+            return CAnimManager::GetAnimationBlockIndex(blockName);
+        return -1;
+    }
+
     if (assocGroup.m_pAnimBlock == nullptr)
         return -1;
 
@@ -120,6 +142,43 @@ static CAnimBlendAssociation* FindRelevantAssociation(CPed* ped)
             best = assoc;
     }
     return best;
+}
+
+// D npc-named-anim-sync: the animation of a named IFP block (dancing, bar, strip, casino, food...) has no assoc
+// group: it is the one with the biggest blend whose group is -1 and whose hierarchy is known. Partial associations
+// (look / walk overlays) are never replicated.
+static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
+{
+    if (ped == nullptr || ped->m_pRwClump == nullptr)
+        return nullptr;
+
+    CAnimBlendAssociation* best = nullptr;
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        if (!assoc->m_bPlaying || assoc->m_fBlendAmount <= 0.0f || assoc->m_bPartial)
+            continue;
+        if (assoc->m_nAnimGroup != NAMED_ANIM_GROUP || assoc->m_pHierarchy == nullptr)
+            continue;
+        if (assoc->m_pHierarchy->m_nAnimBlockId < 0 ||
+            assoc->m_pHierarchy->m_nAnimBlockId >= CAnimManager::ms_numAnimBlocks)
+            continue;
+        if (best == nullptr || assoc->m_fBlendAmount > best->m_fBlendAmount)
+            best = assoc;
+    }
+    return best;
+}
+
+// D bug 3: the periodic resend of the state is only worth it near another player (indoors that is a handful of peds)
+static bool IsNearAnyNetworkPlayer(CPed* ped, float radius)
+{
+    for (CNetworkPlayer* networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (networkPlayer->m_pPed != nullptr &&
+            DistanceBetweenPoints(networkPlayer->m_pPed->GetPosition(), ped->GetPosition()) < radius)
+            return true;
+    }
+    return false;
 }
 
 // CAnimManager::BlendAnimation wants the global id (the one in eAnimations.h); in a loaded group the id can be
@@ -267,6 +326,8 @@ void CNetworkPed::DestroyGamePed()
     // the association belongs to the clump that is going away, and the block it played from must be free again
     ReleaseSyncedAnimBlock();
     m_pSyncedAnim = nullptr;
+    m_bSyncedAnimNamed = false;
+    StopHostedAnim();
     m_nSkipPosSyncUntil = 0;
 
     if (m_pPed)
@@ -343,6 +404,8 @@ void CNetworkPed::Release()
     // same clean up as DestroyGamePed but without removing / deleting the game ped: the game is about to do it
     ReleaseSyncedAnimBlock();
     m_pSyncedAnim = nullptr;
+    m_bSyncedAnimNamed = false;
+    StopHostedAnim();
     m_nSkipPosSyncUntil = 0;
 
     if (m_nBlipHandle != -1)
@@ -386,6 +449,7 @@ CNetworkPed::~CNetworkPed()
 {
     // the record goes away (as a copy or because it was taken over by us): the block reference must go too
     ReleaseSyncedAnimBlock();
+    StopHostedAnim();
 
     if (m_bSyncing)
     {
@@ -579,9 +643,15 @@ void CNetworkPed::ReleaseSyncedAnimBlock()
 void CNetworkPed::StopSyncedAnimation()
 {
     // only stop the association we blended ourselves, and only while it is still the one we put there
-    if (m_pSyncedAnim && IsAssociationAlive(m_pPed, m_pSyncedAnim) &&
-        m_pSyncedAnim->m_nAnimGroup == m_nSyncedAnimGroup &&
-        NormalizeAnimId(m_pSyncedAnim->m_nAnimGroup, m_pSyncedAnim->m_nAnimId) == (int)m_nSyncedAnimId)
+    bool ours = false;
+    if (m_pSyncedAnim && IsAssociationAlive(m_pPed, m_pSyncedAnim) && m_pSyncedAnim->m_nAnimGroup == m_nSyncedAnimGroup)
+    {
+        ours = m_bSyncedAnimNamed
+                   ? (m_pSyncedAnim->m_pHierarchy != nullptr && m_pSyncedAnim->m_pHierarchy->m_hashKey == m_nSyncedAnimHash)
+                   : (NormalizeAnimId(m_pSyncedAnim->m_nAnimGroup, m_pSyncedAnim->m_nAnimId) == (int)m_nSyncedAnimId);
+    }
+
+    if (ours)
     {
         // fade it out (delta -4) and let the clump delete the association once the blend reaches zero; plugin-sdk
         // names 0x4 "freeze last frame", but in the game it is the auto remove flag (UpdateBlend)
@@ -590,6 +660,7 @@ void CNetworkPed::StopSyncedAnimation()
     }
 
     m_pSyncedAnim = nullptr;
+    m_bSyncedAnimNamed = false;
     ReleaseSyncedAnimBlock();
 }
 
@@ -607,27 +678,165 @@ bool CNetworkPed::IsPosSyncSkipped()
     return false;
 }
 
-void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
+void CNetworkPed::ReleaseHostedAnimBlock()
 {
-    if (!CConfigLoader::ms_bNpcTaskSync)
+    if (m_nHostedAnimBlock < 0)
         return;
 
+    CAnimManager::RemoveAnimBlockRef(m_nHostedAnimBlock);
+    m_nHostedAnimBlock = -1;
+}
+
+// D interior handover: the ped was handed over to us; stop the named animation we were keeping for it
+void CNetworkPed::StopHostedAnim()
+{
+    if (m_pHostedAnim && IsAssociationAlive(m_pPed, m_pHostedAnim))
+    {
+        m_pHostedAnim->m_nFlags |= (unsigned short)ANIMATION_FREEZE_LAST_FRAME;
+        m_pHostedAnim->m_fBlendDelta = -4.0f;
+    }
+
+    m_pHostedAnim = nullptr;
+    ReleaseHostedAnimBlock();
+}
+
+// D interior handover: the previous owner left the interior and its (still dancing / sitting) peds were handed to
+// us. There is no AI indoors (the brains ran only on the owner and wander would walk through walls): keep the last
+// named animation playing in loop, or let the caller stand the ped still.
+bool CNetworkPed::PlayHostedNamedAnim(Packets::Peds::PedTaskState& state)
+{
+    if (!state.namedAnim || state.animBlock[0] == '\0' || m_pPed == nullptr || !m_pPed->IsVTableValid() ||
+        m_pPed->m_pRwClump == nullptr)
+        return false;
+
+    const int blockIndex = CAnimManager::GetAnimationBlockIndex(state.animBlock);
+    if (blockIndex < 0)
+        return false;
+
+    if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
+    {
+        // the block is not loaded here yet: ask for it and let the caller retry (CNetworkPedManager::Process)
+        CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+        return false;
+    }
+
+    CAnimBlendHierarchy* hierarchy =
+        CAnimManager::GetAnimation(state.animHash, &CAnimManager::ms_aAnimBlocks[blockIndex]);
+    if (hierarchy == nullptr)
+        return false;
+
+    if (m_pHostedAnim && IsAssociationAlive(m_pPed, m_pHostedAnim) && m_pHostedAnim->m_pHierarchy == hierarchy)
+        return true;  // the very same animation is already ours
+
+    StopHostedAnim();
+
+    if (blockIndex != 0 && m_nHostedAnimBlock != blockIndex)
+    {
+        CAnimManager::AddAnimBlockRef(blockIndex);
+        m_nHostedAnimBlock = blockIndex;
+    }
+
+    // the translate bits would move the ped away from the position its previous owner left it
+    unsigned short flags =
+        state.animFlags & ~(unsigned short)(ANIMATION_TRANLSATE_X | ANIMATION_TRANLSATE_Y | ANIMATION_FREEZE_TRANSLATION);
+    flags |= (unsigned short)ANIMATION_LOOPED;
+
+    m_pHostedAnim = CAnimManager::BlendAnimation(m_pPed->m_pRwClump, hierarchy, flags, 4.0f);
+    m_nHostedAnimHash = state.animHash;
+
+    if (m_pHostedAnim != nullptr)
+    {
+        m_pHostedAnim->SetCurrentTime(state.animTime);
+        if (state.animSpeed > 0.0f && state.animSpeed < 5.0f)
+            m_pHostedAnim->m_fSpeed = state.animSpeed;
+    }
+    return true;
+}
+
+// D npc-named-anim-sync: the animation of a named IFP block, as the syncer described it. Returns false while the
+// block is still loading (the state has to be retried).
+bool CNetworkPed::ApplyNamedAnimState(Packets::Peds::PedTaskState& packet)
+{
     CPed* ped = m_pPed;
-    if (m_bSyncing || m_bStreamedOut || ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr)
-        return;
+    if (ped->m_pRwClump == nullptr || packet.animBlock[0] == '\0')
+    {
+        StopSyncedAnimation();
+        return true;
+    }
 
-    // ignore a repeated or older state (uint8 arithmetic: works across the wrap); a jump far back is a new
-    // syncer that started counting from its own value, so it has to be accepted
-    int8_t serialDelta = (int8_t)(uint8_t)(packet.serial - m_nTaskSerial);
-    if (m_bHasTaskSerial && serialDelta <= 0 && serialDelta > -32)
-        return;
+    const int blockIndex = CAnimManager::GetAnimationBlockIndex(packet.animBlock);
+    if (blockIndex < 0)
+    {
+        // the block is not part of this game: nothing to wait for
+        StopSyncedAnimation();
+        return true;
+    }
 
-    m_nTaskSerial = packet.serial;
-    m_bHasTaskSerial = true;
+    // the association points into the block, so the streaming must not free it while it plays: while it is still
+    // loading, ask for it and keep the state pending (bug 2)
+    if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
+    {
+        CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+        return false;
+    }
 
+    CAnimBlendHierarchy* hierarchy =
+        CAnimManager::GetAnimation(packet.animHash, &CAnimManager::ms_aAnimBlocks[blockIndex]);
+    if (hierarchy == nullptr)
+    {
+        StopSyncedAnimation();
+        return true;
+    }
+
+    // the very same animation is already ours: keep it playing (do not restart it)
+    if (m_pSyncedAnim && m_bSyncedAnimNamed && IsAssociationAlive(ped, m_pSyncedAnim) &&
+        m_pSyncedAnim->m_pHierarchy == hierarchy)
+        return true;
+
+    if (m_pSyncedAnim && !IsAssociationAlive(ped, m_pSyncedAnim))
+    {
+        ReleaseSyncedAnimBlock();
+        m_pSyncedAnim = nullptr;
+        m_bSyncedAnimNamed = false;
+    }
+
+    if (m_pSyncedAnim)
+        StopSyncedAnimation();
+
+    // keep the block in memory until we let this animation go (block 0, `ped`, is always loaded)
+    if (blockIndex != 0 && m_nSyncedAnimBlock != blockIndex)
+    {
+        ReleaseSyncedAnimBlock();
+        CAnimManager::AddAnimBlockRef(blockIndex);
+        m_nSyncedAnimBlock = blockIndex;
+    }
+
+    // the translate bits would move the ped away from the position its syncer gives it
+    unsigned short flags = packet.animFlags & ~(unsigned short)(ANIMATION_TRANLSATE_X | ANIMATION_TRANLSATE_Y);
+
+    m_pSyncedAnim = CAnimManager::BlendAnimation(ped->m_pRwClump, hierarchy, flags, 4.0f);
+    m_bSyncedAnimNamed = m_pSyncedAnim != nullptr;
+    m_nSyncedAnimGroup = NAMED_ANIM_GROUP;
+    m_nSyncedAnimId = 0;
+    m_nSyncedAnimHash = packet.animHash;
+
+    if (m_pSyncedAnim != nullptr)
+    {
+        m_pSyncedAnim->SetCurrentTime(packet.animTime);
+        if (packet.animSpeed > 0.0f && packet.animSpeed < 5.0f)
+            m_pSyncedAnim->m_fSpeed = packet.animSpeed;
+    }
+    return true;
+}
+
+// apply a state to the game ped; returns false when the animation block is still loading (the caller keeps the
+// state pending / retries it). `applyTask` is false for the retries that only wait for the animation block.
+bool CNetworkPed::ApplyTaskStateInternal(Packets::Peds::PedTaskState& packet, bool applyTask)
+{
+    CPed* ped = m_pPed;
     uint32_t now = CConfigLoader::GetSyncTime();
 
-    if (packet.hasVehicle)
+    if (applyTask && packet.hasVehicle)
     {
         CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(packet.vehicleid);
         CVehicle* pVehicle = pNetworkVehicle != nullptr && !pNetworkVehicle->m_bStreamedOut
@@ -675,8 +884,12 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
     if (!packet.hasAnim)
     {
         StopSyncedAnimation();
-        return;
+        return true;
     }
+
+    // D: a named animation of an interior (dancing, bar, casino...), only with the switch on
+    if (packet.namedAnim && CConfigLoader::ms_bNpcNamedAnimSync)
+        return ApplyNamedAnimState(packet);
 
     int group = packet.animGroup;
     CAnimBlendAssocGroup* groups = GetAnimAssocGroups();
@@ -684,27 +897,36 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
     {
         // the animation can't be played here (unknown group): don't keep the previous one playing
         StopSyncedAnimation();
-        return;
+        return true;
     }
 
-    const int blockIndex = GetAnimBlockIndex(groups[group]);
+    const int blockIndex = GetAnimBlockIndex(groups[group], group);
     if (blockIndex < 0)
     {
         StopSyncedAnimation();
-        return;
+        return true;
     }
 
-    // the association points into the block, so the streaming must not free it while it plays: while it is still
-    // loading, ask for it and let this state go (the syncer resends it every second)
+    // the association points into the block, so the streaming must not free it while it plays
     if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
+    {
         CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+
+        // D bug 2: keep the state pending until the block loads instead of dropping it (the syncer used to resend
+        // it only when it changed); with the switch off the old behaviour is kept
+        if (CConfigLoader::ms_bNpcNamedAnimSync)
+            return false;
+
+        StopSyncedAnimation();
+        return true;
+    }
 
     int animId = NormalizeAnimId(group, packet.animId);
     if (animId < 0)
     {
         // the animation can't be played here (block not streamed): don't keep the previous one playing
         StopSyncedAnimation();
-        return;
+        return true;
     }
 
     // the game may have deleted it already (then it is not ours to stop anymore, and its ref is not needed either)
@@ -712,9 +934,10 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
     {
         ReleaseSyncedAnimBlock();
         m_pSyncedAnim = nullptr;
+        m_bSyncedAnimNamed = false;
     }
 
-    if (m_pSyncedAnim && (m_nSyncedAnimGroup != group || m_nSyncedAnimId != animId))
+    if (m_pSyncedAnim && (m_bSyncedAnimNamed || m_nSyncedAnimGroup != group || m_nSyncedAnimId != animId))
         StopSyncedAnimation();
 
     if (m_pSyncedAnim == nullptr)
@@ -724,7 +947,7 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
         if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
         {
             CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
-            return;
+            return CConfigLoader::ms_bNpcNamedAnimSync ? false : true;
         }
 
         // keep the block in memory until we let this animation go (block 0, `ped`, is always loaded)
@@ -736,9 +959,102 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
         }
 
         m_pSyncedAnim = CAnimManager::BlendAnimation(ped->m_pRwClump, group, animId, 4.0f);
+        m_bSyncedAnimNamed = false;
         m_nSyncedAnimGroup = (uint16_t)group;
         m_nSyncedAnimId = (uint16_t)animId;
     }
+    return true;
+}
+
+void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
+{
+    if (!CConfigLoader::ms_bNpcTaskSync || m_bSyncing)
+        return;
+
+    const bool namedSync = CConfigLoader::ms_bNpcNamedAnimSync;
+
+    CPed* ped = m_pPed;
+    bool havePed = !m_bStreamedOut && ped != nullptr && ped->IsVTableValid() && ped->m_pIntelligence != nullptr;
+
+    // with the switch off a streamed out copy is left alone, exactly like before
+    if (!havePed && !namedSync)
+        return;
+
+    // ignore a repeated or older state (uint8 arithmetic: works across the wrap); a jump far back is a new
+    // syncer that started counting from its own value, so it has to be accepted
+    int8_t serialDelta = (int8_t)(uint8_t)(packet.serial - m_nTaskSerial);
+    if (m_bHasTaskSerial && serialDelta <= 0 && serialDelta > -32)
+        return;
+
+    m_nTaskSerial = packet.serial;
+    m_bHasTaskSerial = true;
+
+    // D bug 3: keep the last state of a streamed out copy, it is applied again when the copy streams back in
+    if (!havePed)
+    {
+        m_lastTaskState = packet;
+        m_bHasLastTaskState = true;
+        return;
+    }
+
+    if (namedSync)
+    {
+        m_lastTaskState = packet;
+        m_bHasLastTaskState = true;
+        m_bPendingTaskState = false;
+    }
+
+    if (!ApplyTaskStateInternal(packet))
+    {
+        m_bPendingTaskState = true;
+        m_nPendingTaskStateUntil = CConfigLoader::GetSyncTime() + TASK_SYNC_PENDING_TIMEOUT;
+    }
+}
+
+// D bug 3: a copy that just streamed in applies the last state its syncer sent (it is only resent every 3 s)
+void CNetworkPed::ApplySavedTaskState()
+{
+    if (m_bSyncing || !m_bHasLastTaskState || m_bStreamedOut || m_pPed == nullptr || !m_pPed->IsVTableValid() ||
+        m_pPed->m_pIntelligence == nullptr)
+        return;
+
+    m_bPendingTaskState = false;
+    if (!ApplyTaskStateInternal(m_lastTaskState))
+    {
+        m_bPendingTaskState = true;
+        m_nPendingTaskStateUntil = CConfigLoader::GetSyncTime() + TASK_SYNC_PENDING_TIMEOUT;
+    }
+}
+
+// D npc-named-anim-sync: retry a state whose animation block is still loading (called from CNetworkPedManager::Process)
+void CNetworkPed::RetryPendingTaskState()
+{
+    if (!m_bPendingTaskState || !m_bHasLastTaskState)
+        return;
+
+    uint32_t now = CConfigLoader::GetSyncTime();
+
+    if (m_bSyncing)
+    {
+        // interior take-over: the last named animation is replayed on the ped we are hosting
+        if (PlayHostedNamedAnim(m_lastTaskState))
+            m_bPendingTaskState = false;
+        else if ((int32_t)(now - m_nPendingTaskStateUntil) >= 0)
+            m_bPendingTaskState = false;
+        return;
+    }
+
+    if (m_bStreamedOut || m_pPed == nullptr)
+        return;  // applied again when it streams in
+
+    if ((int32_t)(now - m_nPendingTaskStateUntil) >= 0)
+    {
+        m_bPendingTaskState = false;
+        return;
+    }
+
+    if (ApplyTaskStateInternal(m_lastTaskState, false))
+        m_bPendingTaskState = false;
 }
 
 void CNetworkPed::UpdateTaskSync()
@@ -806,6 +1122,12 @@ void CNetworkPed::UpdateTaskSync()
     bool hasAnim = false;
     uint16_t animGroup = 0;
     uint16_t animId = 0;
+    bool namedAnim = false;
+    char animBlock[16] = {'\0'};
+    uint32_t animHash = 0;
+    uint16_t animFlags = 0;
+    float animTime = 0.0f;
+    float animSpeed = 1.0f;
 
     // seated animations belong to the car, the position sync covers the ped from the driver / passenger packet
     if (!ped->m_nPedFlags.bInVehicle)
@@ -820,19 +1142,44 @@ void CNetworkPed::UpdateTaskSync()
                 animId = (uint16_t)id;
             }
         }
-    }
+        // D: no association of a whitelisted group: maybe it is a named animation (dancing, bar, casino...)
+        else if (CConfigLoader::ms_bNpcNamedAnimSync)
+        {
+            if (CAnimBlendAssociation* named = FindNamedAssociation(ped))
+            {
+                CAnimBlock& block = CAnimManager::ms_aAnimBlocks[named->m_pHierarchy->m_nAnimBlockId];
+                memset(animBlock, 0, sizeof(animBlock));
+                strncpy_s(animBlock, sizeof(animBlock), block.szName, _TRUNCATE);
 
-    bool changed = !m_bHasSentTaskState || taskType != m_nLastSentTaskType || hasVehicle != m_bLastSentHasVehicle ||
-                   vehicleId != m_nLastSentVehicleId || seat != m_nLastSentSeat || door != m_nLastSentDoor ||
-                   hasAnim != m_bLastSentHasAnim || animGroup != m_nLastSentAnimGroup || animId != m_nLastSentAnimId;
-    if (!changed)
-        return;
+                hasAnim = true;
+                namedAnim = true;
+                animHash = named->m_pHierarchy->m_hashKey;
+                animFlags = named->m_nFlags;
+                animTime = named->m_fCurrentTime;
+                animSpeed = named->m_fSpeed;
+            }
+        }
+    }
 
     uint32_t now = CConfigLoader::GetSyncTime();
 
+    // D bug 3: while the ped has an animation, resend the whole state every 3 s; a copy that streamed in (or that
+    // finished loading the block) after the last change would never receive it otherwise
+    bool resendAnim = CConfigLoader::ms_bNpcNamedAnimSync && hasAnim && m_bHasSentTaskState &&
+                      (uint32_t)(now - m_nLastTaskStateSentAt) >= TASK_SYNC_ANIM_RESEND_INTERVAL &&
+                      IsNearAnyNetworkPlayer(ped, TASK_SYNC_ANIM_RESEND_RADIUS);
+
+    bool changed = !m_bHasSentTaskState || taskType != m_nLastSentTaskType || hasVehicle != m_bLastSentHasVehicle ||
+                   vehicleId != m_nLastSentVehicleId || seat != m_nLastSentSeat || door != m_nLastSentDoor ||
+                   hasAnim != m_bLastSentHasAnim || animGroup != m_nLastSentAnimGroup || animId != m_nLastSentAnimId ||
+                   namedAnim != m_bLastSentNamedAnim || animHash != m_nLastSentAnimHash;
+    if (!changed && !resendAnim)
+        return;
+
     // entering / leaving starts (and ends) at once: the rest of the state is limited to one packet per second
     bool importantTask = IsCarTask(taskType) || IsCarTask(m_nLastSentTaskType);
-    if (!importantTask && m_bHasSentTaskState && (uint32_t)(now - m_nLastTaskStateSentAt) < TASK_SYNC_SEND_INTERVAL)
+    if (!importantTask && !resendAnim && m_bHasSentTaskState &&
+        (uint32_t)(now - m_nLastTaskStateSentAt) < TASK_SYNC_SEND_INTERVAL)
         return;
 
     Packets::Peds::PedTaskState packet{};
@@ -845,6 +1192,12 @@ void CNetworkPed::UpdateTaskSync()
     packet.hasAnim = hasAnim;
     packet.animGroup = animGroup;
     packet.animId = animId;
+    packet.namedAnim = namedAnim;
+    memcpy(packet.animBlock, animBlock, sizeof(packet.animBlock));
+    packet.animHash = animHash;
+    packet.animFlags = animFlags;
+    packet.animTime = animTime;
+    packet.animSpeed = animSpeed;
     packet.serial = ++m_nTaskSerial;
 
     GetPacketFactory().Send(packet);
@@ -858,5 +1211,7 @@ void CNetworkPed::UpdateTaskSync()
     m_bLastSentHasAnim = hasAnim;
     m_nLastSentAnimGroup = animGroup;
     m_nLastSentAnimId = animId;
+    m_bLastSentNamedAnim = namedAnim;
+    m_nLastSentAnimHash = animHash;
     m_nLastTaskStateSentAt = now;
 }

@@ -7,6 +7,8 @@ playerid_t CInteriorOwnership::s_ownerId;
 unsigned char CInteriorOwnership::s_nAreaCode = 0;
 bool CInteriorOwnership::s_bOwnerUnconfirmed = false;
 unsigned int CInteriorOwnership::s_nOwnerMissingTicks = 0;
+uint32_t CInteriorOwnership::s_nHandoverGraceUntil = 0;
+bool CInteriorOwnership::s_bGotTakeover = false;
 std::list<CPed*> CInteriorOwnership::s_hiddenPeds;
 
 static bool IsValidPed(CPed* ped)
@@ -125,17 +127,36 @@ void CInteriorOwnership::HideLocalInteriorPeds()
 
 void CInteriorOwnership::BecomeOwner(bool unconfirmed)
 {
-    // TODO handover interiores: with the `handover` switch on, when the owner leaves an interior his peds are
-    // released by CWorld__Remove_Hook (Release() instead of PED_REMOVE) instead of being deleted for everyone,
-    // but the guest that stays still un-hides its own local peds right away (and hosts them again) instead of
-    // keeping them hidden ~3 s to avoid a duplicate flash. Doing that needs a timer in this state machine and the
-    // old owner's records to be gone first; it is not changed here to keep this task (B2) safe.
-    RestoreHiddenPeds(s_nAreaCode != 0);
-
     s_role = Role::Owner;
     s_ownerId = CNetworkPlayerManager::m_localPlayerId;
     s_bOwnerUnconfirmed = unconfirmed;
     s_nOwnerMissingTicks = 0;
+
+    // D interior-handover: when the previous owner leaves, his peds are released (B2) and the take-overs arrive a
+    // couple of ticks later; showing (and hosting) our own local population right away would flash a different one.
+    // A take-over that already arrived while we were still his guest needs no extra wait.
+    if (!unconfirmed && CConfigLoader::ms_bInteriorHandover)
+    {
+        if (!s_bGotTakeover)
+            s_nHandoverGraceUntil = CConfigLoader::GetSyncTime() + INTERIOR_HANDOVER_GRACE;
+        return;
+    }
+
+    RestoreHiddenPeds(s_nAreaCode != 0);
+}
+
+// D interior-handover: a ped of our interior was handed over to us; while the grace period runs, this keeps our own
+// hidden population hidden (LeaveInterior shows it again when we finally leave)
+void CInteriorOwnership::OnPedTakeover(unsigned char areaCode)
+{
+    if (s_nAreaCode == 0)
+        return;
+
+    // an unknown area (the record never learned it) is accepted: interiors are far away from the main map
+    if (areaCode != 0 && areaCode != s_nAreaCode)
+        return;
+
+    s_bGotTakeover = true;
 }
 
 void CInteriorOwnership::BecomeGuest(playerid_t ownerId)
@@ -146,6 +167,8 @@ void CInteriorOwnership::BecomeGuest(playerid_t ownerId)
     s_ownerId = ownerId;
     s_bOwnerUnconfirmed = false;
     s_nOwnerMissingTicks = 0;
+    s_nHandoverGraceUntil = 0;
+    s_bGotTakeover = false;
 
     if (!wasGuest)
         HideLocalInteriorPeds();
@@ -159,6 +182,8 @@ void CInteriorOwnership::LeaveInterior()
     s_ownerId = playerid_t();
     s_bOwnerUnconfirmed = false;
     s_nOwnerMissingTicks = 0;
+    s_nHandoverGraceUntil = 0;
+    s_bGotTakeover = false;
 }
 
 void CInteriorOwnership::Reset()
@@ -203,6 +228,21 @@ void CInteriorOwnership::Process()
 
     if (s_role == Role::Owner)
     {
+        // D interior-handover: wait out the grace period before showing (and hosting) our own hidden population:
+        // the peds of the owner that left are handed over to us during it
+        if (s_nHandoverGraceUntil != 0)
+        {
+            if ((int32_t)(CConfigLoader::GetSyncTime() - s_nHandoverGraceUntil) < 0)
+                return;
+
+            s_nHandoverGraceUntil = 0;
+
+            // at least one take-over arrived: the peds of the previous owner are ours, keep ours hidden
+            if (!s_bGotTakeover)
+                RestoreHiddenPeds(s_nAreaCode != 0);
+            return;
+        }
+
         if (!s_bOwnerUnconfirmed)
             return;
 

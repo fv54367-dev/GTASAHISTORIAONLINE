@@ -88,6 +88,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
         pNetworkPed->m_bHasTaskSerial = false;
         pNetworkPed->m_nSkipPosSyncUntil = 0;
         pNetworkPed->m_pSyncedAnim = nullptr;
+        pNetworkPed->StopHostedAnim();
 
         if (auto pPed = pNetworkPed->m_pPed)
         {
@@ -146,8 +147,36 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
                 // keep-alive so the game doesn't cull it right away (same trick as CreateHosted)
                 pPed->field_54C = CTimer::m_snTimeInMilliseconds + 10000;
 
+                // D interior handover: the peds of an interior are handed over when its owner leaves; there is no
+                // AI for them here (its brains ran only on the owner and wander would walk through the walls)
+                bool interior = CConfigLoader::ms_bInteriorHandover &&
+                                (pNetworkPed->m_nAreaCode != 0 || CInteriorOwnership::GetLocalArea() != 0);
+
+                if (interior)
+                {
+                    CInteriorOwnership::OnPedTakeover(pNetworkPed->m_nAreaCode);
+
+                    // keep the last synchronised animation (dancing, sitting at the bar...) in loop; when there was
+                    // none (or it was a one shot), the ped just stands still
+                    if (CConfigLoader::ms_bNpcNamedAnimSync && pNetworkPed->m_bHasLastTaskState &&
+                        pNetworkPed->m_lastTaskState.namedAnim &&
+                        (pNetworkPed->m_lastTaskState.animFlags & ANIMATION_LOOPED))
+                    {
+                        if (!pNetworkPed->PlayHostedNamedAnim(pNetworkPed->m_lastTaskState))
+                        {
+                            // the block is still loading: CNetworkPedManager::Process retries this
+                            pNetworkPed->m_bPendingTaskState = true;
+                            pNetworkPed->m_nPendingTaskStateUntil =
+                                CConfigLoader::GetSyncTime() + CNetworkPed::PENDING_TASK_STATE_TIMEOUT;
+                        }
+                    }
+                    else
+                    {
+                        plugin::Command<Commands::TASK_STAND_STILL>(CPools::GetPedRef(pPed), -1);
+                    }
+                }
                 // an ambient ped on foot must wander like the population would
-                if (!pPed->m_nPedFlags.bInVehicle && CStreamingSync::IsAmbientPed(pNetworkPed->m_nCreatedBy))
+                else if (!pPed->m_nPedFlags.bInVehicle && CStreamingSync::IsAmbientPed(pNetworkPed->m_nCreatedBy))
                 {
                     plugin::Command<Commands::TASK_WANDER_STANDARD>(CPools::GetPedRef(pPed));
                 }

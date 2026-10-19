@@ -104,6 +104,8 @@ void CConfigLoader::Load()
     ms_bPreciseTimers = readBool("precise-timers");
     ms_bCameraMirror = readBool("camera-mirror");
     ms_bNpcTaskSync = readBool("npc-task-sync");
+    ms_bNpcNamedAnimSync = readBool("npc-named-anim-sync");
+    ms_bInteriorHandover = readBool("interior-handover");
     ms_bHandover = readBool("handover");
     ms_bZonePopulation = readBool("zone-population");
     ms_bPolicePerPlayer = readBool("police-per-player");
@@ -173,6 +175,10 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "camera-mirror", ms_bCameraMirror ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "npc-task-sync", ms_bNpcTaskSync ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-named-anim-sync",
+        ms_bNpcNamedAnimSync ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-handover",
+        ms_bInteriorHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "handover", ms_bHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

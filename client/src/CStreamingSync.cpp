@@ -285,7 +285,13 @@ void CStreamingSync::Process()
             bool mustExist = networkPed->m_bSyncing || !IsAmbientPed(networkPed->m_nCreatedBy);
             if (mustExist ||
                 (networkPed->m_fHealth > 0.0f && DistanceToLocalPlayer(networkPed->m_vecLastPos) < PED_STREAM_IN))
+            {
                 networkPed->StreamIn();
+
+                // D bug 3: the copy applies the last state its syncer sent (it is only resent every 3 s)
+                if (networkPed->m_pPed != nullptr)
+                    networkPed->ApplySavedTaskState();
+            }
             continue;
         }
 

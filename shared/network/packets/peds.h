@@ -134,6 +134,15 @@ public:
     uint16_t animGroup = 0;  // eAnimGroup of the association, see IsRelevantAnimation
     uint16_t animId = 0;     // global eAnimations id, as CAnimManager::BlendAnimation expects
     uint8_t serial = 0;      // last state wins, an older packet is dropped by the receiver
+    // D npc-named-anim-sync: an animation with a name (an IFP block that is not one of the whitelisted assoc
+    // groups: dancing, bar, strip, casino, food...). The receiver loads the block by name and blends the
+    // hierarchy itself; serialized only when namedAnim (with the switch off the wire format is the old one)
+    bool namedAnim = false;
+    char animBlock[16] = {'\0'};  // CAnimBlock::szName the hierarchy lives in
+    uint32_t animHash = 0;        // CAnimBlendHierarchy::m_hashKey
+    uint16_t animFlags = 0;       // CAnimBlendAssociation::m_nFlags (loop / freeze / translate...)
+    float animTime = 0.0f;        // CAnimBlendAssociation::m_fCurrentTime
+    float animSpeed = 1.0f;       // CAnimBlendAssociation::m_fSpeed
 
 private:
     template <typename Stream>
@@ -155,6 +164,16 @@ private:
             serialize_uint16(stream, animId);
         }
         serialize_uint8(stream, serial);
+        serialize_bool(stream, namedAnim);
+        if (namedAnim)
+        {
+            serialize_string(stream, animBlock, 16);
+            animBlock[15] = '\0';
+            serialize_uint32(stream, animHash);
+            serialize_uint16(stream, animFlags);
+            serialize_float(stream, animTime);
+            serialize_float(stream, animSpeed);
+        }
         return true;
     }
 };

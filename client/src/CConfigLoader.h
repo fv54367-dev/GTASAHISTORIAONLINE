@@ -27,6 +27,8 @@ private:
 		{"precise-timers", "true"},
 		{"camera-mirror", "true"},
 		{"npc-task-sync", "true"},
+		{"npc-named-anim-sync", "true"},
+		{"interior-handover", "true"},
 		{"handover", "true"},
 		{"zone-population", "true"},
 		{"zone-ped-budget", "25"},
@@ -53,6 +55,12 @@ public:
 	static inline bool ms_bCameraMirror = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;
+	// D: animations of interiors with a name (dancing, bar, strip, casino, food...) plus the animation-block-by-name
+	// and the periodic resend fixes; it depends on npc-task-sync
+	static inline bool ms_bNpcNamedAnimSync = true;
+	// D: an interior handed over to us when its owner leaves waits 3 s for the take-overs before showing (and
+	// hosting) our own hidden population
+	static inline bool ms_bInteriorHandover = true;
 	// ambient peds/vehicles the game removes are handed over to another client (B2) instead of being deleted for
 	// everyone; with it off the game removal keeps sending PED_REMOVE/VEHICLE_REMOVE as before
 	static inline bool ms_bHandover = true;

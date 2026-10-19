@@ -11,6 +11,10 @@ public:
     // code of one of them is still unknown
     static constexpr float SAME_INTERIOR_RADIUS = 150.0f;
 
+    // D interior-handover: when the owner leaves, his peds are released (B2) and their take-over must reach us
+    // before we show (and host) our own hidden population
+    static constexpr uint32_t INTERIOR_HANDOVER_GRACE = 3000;
+
     // called every 500 ms by CStreamingSync::Process
     static void Process();
 
@@ -28,6 +32,10 @@ public:
 
     // owner side (tie backup): a remote ped spawned inside our interior by a guest must not be created
     static bool ShouldSuppressRemotePed(const CNetworkPed* networkPed);
+
+    // D interior-handover: a ped of our interior was handed over to us (the owner left); while the grace period
+    // runs, this keeps our own hidden population hidden instead of showing a second, different one
+    static void OnPedTakeover(unsigned char areaCode);
 
 private:
     enum class Role
@@ -50,6 +58,10 @@ private:
     static bool s_bOwnerUnconfirmed;
     // consecutive ticks the owner has not been seen: avoids giving the interior away on a single missing packet
     static unsigned int s_nOwnerMissingTicks;
+    // D interior-handover: while these ticks are still ahead, the hidden population waits for the take-overs of
+    // the owner that left; s_bGotTakeover says at least one arrived in that period
+    static uint32_t s_nHandoverGraceUntil;
+    static bool s_bGotTakeover;
     // local peds hidden while we are a guest (RegisterReference nulls the pointer when the game deletes them)
     static std::list<CPed*> s_hiddenPeds;
 };
