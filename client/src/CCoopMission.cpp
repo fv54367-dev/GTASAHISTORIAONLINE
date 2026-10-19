@@ -379,10 +379,28 @@ void CCoopMission::ProcessAbandon(uint32_t now)
     }
 
     // a participant just drops out, the mission goes on for the others
+    LeaveMission();
+}
+
+void CCoopMission::LeaveMission()
+{
     ms_bLocalLeft = true;
     Packets::Scripts::CoopMissionLeave packet{};
     GetPacketFactory().Send(packet);
     LocalCleanup();
+}
+
+void CCoopMission::ProcessLocalFall()
+{
+    if (!IsRunning() || !IsLocalParticipant() || IsOwner())
+        return;
+
+    // N_busted: a fallen guest is not a mission failure; he leaves the mission and his own game carries on
+    // (hospital/police). ms_bLocalLeft keeps this from firing again while the server processes the leave.
+    if (!IsLocalPlayerDeadOrArrested())
+        return;
+
+    LeaveMission();
 }
 
 void CCoopMission::ProcessEnd()
@@ -422,6 +440,7 @@ void CCoopMission::Process()
     ProcessInvite(now);
     ProcessChoices(now);
     ProcessAbandon(now);
+    ProcessLocalFall();
     ProcessEnd();
 }
 
@@ -497,6 +516,12 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
         // at least one guest accepted: the owner's side resolves to coop
         ResolveWaitingChoices(CHOICE_COOP);
         ms_bOwnerMissionWasRunning = false;
+
+        // N_busted: the authority reported our fall and the server dropped us from the mission: drop the mission
+        // state it left on us (OnAMissionFlag, checkpoints, blips, mission HUD) instead of staying stuck in it
+        if (bWasRunning && bWasLocalParticipant && !IsOwner() && !IsLocalParticipant())
+            LocalCleanup();
+
         return;
     }
 

@@ -5,6 +5,8 @@
 #include <game_sa/CPedDamageResponseInfo.h>
 #include <CPacketBuffer.h>
 #include <CServerTime.h>
+#include <CCoopMission.h>
+#include <COpCodeSync.h>
 
 // C5: CReferences::RemoveReferencesToPlayer is called before the game (main.scm) moves the ped to the hospital or
 // the police station, so the respawn packet is sent a few frames later from the local player's ProcessControl with
@@ -461,7 +463,12 @@ void __fastcall CRunningScript__DoDeatharrestCheck_Hook(CRunningScript* This, SK
         wastedOrBusted = true;
     }
 
-    if (!wastedOrBusted)
+    // N_busted: in a coop mission (the script the owner renamed and started syncing) the authority only fails for his
+    // own state. A fallen guest drops out of the mission from his own machine (CCoopMission), the mission goes on here;
+    // if everyone falls the authority is the last one standing and his own state ends it anyway.
+    const bool bCoopMission = CCoopMission::IsRunning() && COpCodeSync::IsScriptSynced(This);
+
+    if (!wastedOrBusted && !bCoopMission)
     {
         for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
         {

@@ -89,9 +89,13 @@ private:
     static void ProcessInvite(uint32_t now);
     static void ProcessChoices(uint32_t now);
     static void ProcessAbandon(uint32_t now);
+    // N_busted: the local participant fell (death/arrest): he drops out, the mission goes on for the authority
+    static void ProcessLocalFall();
     static void ProcessEnd();
     static void ReplyToInvite(bool bAccept);
     static void SendEnd();
+    // the local participant drops out of the running mission (holding "2" or falling): the server releases him
+    static void LeaveMission();
 
     static inline uint8_t ms_ePhase = PHASE_FREE;
     static inline playerid_t ms_ownerId{};
