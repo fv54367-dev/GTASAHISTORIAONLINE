@@ -52,6 +52,13 @@ PACKET_HANDLER(ePacketType::ADD_EXPLOSION, Packets::World::AddExplosion* pAddExp
 	GetPacketFactory().SendToAll(*pAddExplosion, pNetworkPlayer);
 }
 
+PACKET_HANDLER(
+    ePacketType::DETONATE_PROJECTILES, Packets::World::DetonateProjectiles* pDetonateProjectiles,
+    CNetworkPlayer* pNetworkPlayer)
+{
+	GetPacketFactory().SendToAll(*pDetonateProjectiles, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::TAG_UPDATE, Packets::World::TagUpdate* pTagUpdate, CNetworkPlayer* pNetworkPlayer)
 {
 	GetPacketFactory().SendToAll(*pTagUpdate, pNetworkPlayer);

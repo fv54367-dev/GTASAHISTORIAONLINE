@@ -342,6 +342,24 @@ private:
     }
 };
 
+// the owner used his detonator: every client must blow up the copies of his satchel charges (see CWorld::UseDetonator
+// in WorldHooks.cpp and DetonateSatchelsOf in PacketHandlers/world.cpp)
+class DetonateProjectiles : public Packet
+{
+    DEFINE_PACKET_TYPE(DetonateProjectiles, ePacketType::DETONATE_PROJECTILES, ePacketChannel::EVENT);
+
+public:
+    CNetworkEntitySerializer creator{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, creator);
+        return true;
+    }
+};
+
 // a world cheat toggled by a player: index into CCheat::m_aCheatsActive (see CCheatSync)
 class CheatSync : public Packet
 {

@@ -8,6 +8,8 @@
 #include <CFireSync.h>
 #include <CObjectSync.h>
 #include <CCheatSync.h>
+#include <CProjectileInfo.h>
+#include <CProjectile.h>
 
 PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync)
 {
@@ -53,6 +55,53 @@ PACKET_HANDLER(ePacketType::ADD_EXPLOSION, Packets::World::AddExplosion* pAddExp
 {
 	//unused for now
 	//CExplosion::AddExplosion(nullptr, nullptr, pAddExplosion->type, pAddExplosion->pos, pAddExplosion->time, pAddExplosion->usesSound, pAddExplosion->cameraShake, pAddExplosion->isVisible);
+}
+
+// the owner's client detonated his satchels: blow up our copies the same way the owner's game did
+// (CProjectileInfo::RemoveDetonatorProjectiles, 0x738860), but only the charges of that creator.
+// Also used by the CWorld::UseDetonator hook (WorldHooks.cpp) so a local detonation does not blow up the
+// charges of the other players.
+void DetonateSatchelsOf(CEntity* creator)
+{
+	if (creator == nullptr || !creator->IsVTableValid())
+	{
+		return;
+	}
+
+	for (unsigned int i = 0; i < MAX_PROJECTILE_INFOS; i++)
+	{
+		CProjectileInfo& info = gaProjectileInfo[i];
+
+		if (!info.m_bActive || info.m_pCreator != creator || info.m_nWeaponType != WEAPON_SATCHEL_CHARGE)
+		{
+			continue;
+		}
+
+		CProjectile* projectile = CProjectileInfo::ms_apProjectile[i];
+		if (projectile == nullptr)
+		{
+			continue;
+		}
+
+		CVector pos = projectile->GetPosition();
+		plugin::CallAndReturn<bool, 0x736A50, CEntity*, CEntity*, eExplosionType, CVector, unsigned int, unsigned char,
+			float, unsigned char>(nullptr, creator, EXPLOSION_GRENADE, pos, 0, true, -1.0f, false);
+
+		info.m_bActive = false;
+		if (info.m_pFxSystem)
+		{
+			info.m_pFxSystem->Kill();
+			info.m_pFxSystem = nullptr;
+		}
+
+		// the charge is spent, let the game take the copy out of the world before it detonates again
+		projectile->m_bRemoveFromWorld = true;
+	}
+}
+
+PACKET_HANDLER(ePacketType::DETONATE_PROJECTILES, Packets::World::DetonateProjectiles* pDetonateProjectiles)
+{
+	DetonateSatchelsOf(pDetonateProjectiles->creator.GetEntity());
 }
 
 PACKET_HANDLER(ePacketType::TAG_UPDATE, Packets::World::TagUpdate* pTagUpdate)

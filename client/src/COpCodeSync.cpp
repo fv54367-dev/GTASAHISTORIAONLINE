@@ -187,6 +187,15 @@ const SSyncedOpCode syncedOpcodes[] = {
 
     // Explosions
     {0x070C, true, {eSyncedParamType::VEHICLE}},  // explode_car_in_cutscene [Car]
+    // the host's script only runs on the host: forward the "boom" so guests see the same explosion, particles,
+    // shake and damage (the projectile/car explosions of the simulation are simulated by every client already)
+    {COMMAND_ADD_EXPLOSION},  // add_explosion {type} {x} {y} {z}
+    {COMMAND_ADD_EXPLOSION_NO_SOUND},  // add_explosion_no_sound {type} {x} {y} {z}
+    {COMMAND_ADD_EXPLOSION_VARIABLE_SHAKE},  // add_explosion_variable_shake {x} {y} {z} {type} {shake}
+    {COMMAND_EXPLODE_CHAR_HEAD, true, {eSyncedParamType::PED}},  // explode_char_head [Char]
+    // COMMAND_EXPLODE_CAR (0x020B) is NOT synced on purpose: the vehicle health is synced (PacketHandlers/
+    // vehicles.cpp writes m_fHealth from the network) and the game blows the car up on every client when it
+    // reaches 0, so replaying the opcode would explode the same car twice (two booms, double damage).
 
     // Audio
     {0x097A},  // report_mission_audio_event_at_position {x} [float] {y} [float] {z} [float] {soundId} [int]

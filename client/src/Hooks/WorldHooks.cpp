@@ -54,25 +54,41 @@ static void __fastcall CRadar__ClearBlip_Hook_Waypoint(int blipIndex, SKIP_EDX)
     CRadar::ClearBlip(blipIndex);
 }
 
-static void __cdecl CExplosion__AddExplosion(CEntity* newVictim, CPed* newCreator, eExplosionType type, CVector2D pos,
-    float z, int time, char usesSound, float cameraShake, char isVisible)
+// The real ABI of 0x736A50 is AddExplosion(CEntity* victim, CEntity* creator, eExplosionType type, CVector pos,
+// uint time, uchar makeSound, float camShake, uchar visibility): the position goes by value (12 bytes).
+// plugin-sdk's CExplosion::AddExplosion declares `CVector const&` (4 bytes), so it cannot be used here.
+// Explosions of the simulation (vehicles destroyed by damage, grenades, rockets) are NOT sent from this hook:
+// every client already simulates them on its own and a packet would duplicate the particles, the sound and the
+// damage. Script explosions travel as synced opcodes instead (see COpCodeSync::syncedOpcodes).
+static bool __cdecl CExplosion__AddExplosion(CEntity* newVictim, CEntity* newCreator, eExplosionType type, CVector pos,
+    unsigned int time, unsigned char usesSound, float cameraShake, unsigned char isVisible)
 {
-    plugin::Call<0x736A50, CEntity*, CPed*, int, CVector2D, float, int, char, float, char>(
-        newVictim, newCreator, type, pos, z, time, usesSound, cameraShake, isVisible);
+    return plugin::CallAndReturn<bool, 0x736A50, CEntity*, CEntity*, eExplosionType, CVector, unsigned int,
+        unsigned char, float, unsigned char>(newVictim, newCreator, type, pos, time, usesSound, cameraShake, isVisible);
+}
 
-    // needs to be completely reworked
-    /* CPackets::AddExplosion addExplosionPacket{};
+// the owner pressed the detonator (CWeapon::Fire / script use_detonator): tell the other clients, they only have
+// their own copies of his satchel charges and would keep them stuck forever otherwise
+static void __cdecl CWorld__UseDetonator_Hook(CEntity* creator)
+{
+    if (creator && creator == FindPlayerPed(0))
+    {
+        Packets::World::DetonateProjectiles packet{};
+        packet.creator.SetEntity(creator);
+        GetPacketFactory().Send(packet);
+    }
 
-     addExplosionPacket.type = (unsigned char)type;
-     addExplosionPacket.pos = CVector(pos.x, pos.y, z);
-     addExplosionPacket.time = time;
-     addExplosionPacket.usesSound = usesSound;
-     addExplosionPacket.cameraShake = cameraShake;
-     addExplosionPacket.isVisible = isVisible;
-     CNetwork::SendPacket(CPacketsID::ADD_EXPLOSION, &addExplosionPacket, sizeof addExplosionPacket,
-     ENET_PACKET_FLAG_RELIABLE);*/
+    CWorld::UseDetonator(creator);
+}
 
-    return;
+// PacketHandlers/world.cpp
+extern void DetonateSatchelsOf(CEntity* creator);
+
+// the game detonates every satchel in the world (single player only has the local player's ones); in coop this
+// would blow up the charges of the other players too, so only the local player's charges detonate here
+static void __cdecl CProjectileInfo__RemoveDetonatorProjectiles_Hook()
+{
+    DetonateSatchelsOf(FindPlayerPed(0));
 }
 
 static void __cdecl CWorld__Add_Hook(CEntity* entity)
@@ -287,6 +303,12 @@ void WorldHooks::InjectHooks()
     patch::RedirectCall(0x7388B7, CExplosion__AddExplosion);
     patch::RedirectCall(0x738952, CExplosion__AddExplosion);
     patch::RedirectCall(0x738AAE, CExplosion__AddExplosion);
+
+    // satchel charges: the owner's detonation is mirrored on the other clients (CWeapon::Fire and the
+    // use_detonator opcode are the only callers of CWorld::UseDetonator)
+    patch::RedirectCall(0x742770, CWorld__UseDetonator_Hook);
+    patch::RedirectCall(0x47AC56, CWorld__UseDetonator_Hook);
+    patch::RedirectJump(0x738860, CProjectileInfo__RemoveDetonatorProjectiles_Hook);
 
     const int CWorld__Add_Addresses[] = {0x404BE4, 0x42BBC3, 0x42C5FC, 0x42CA98, 0x431BE6, 0x4320B1, 0x432239, 0x43A416,
         0x43A631, 0x44231F, 0x444E2C, 0x4456B4, 0x45733A, 0x4575C0, 0x45881B, 0x458E70, 0x45ACBE, 0x45BF05, 0x45CCBB,
