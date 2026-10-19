@@ -48,8 +48,33 @@ static void __declspec(naked) CAnimManager__BlendAnimation_Hook()
     }
 }
 
+// 0x4D1680 (vehicle audio, eax = list of nearby entities, one stack argument cleaned by the caller): its second loop
+// reads the first node without checking it, so an empty list crashed the game (2026-10-19, seen with hosted/streamed
+// entities coming and going). Empty list: nothing to do.
+static void __declspec(naked) VehicleAudioEntityList_Hook()
+{
+    __asm
+    {
+        cmp dword ptr [eax], 0
+        jne cont
+        cmp dword ptr [eax + 4], 0
+        jne cont
+        retn
+
+        cont:
+        // code cave
+        sub esp, 0x68
+        push ebp
+        push esi
+
+        push 0x4D1685
+        ret
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
+    patch::RedirectJump(0x4D1680, VehicleAudioEntityList_Hook);
 }
