@@ -110,6 +110,45 @@ bool CStreamingSync::IsOtherPlayerGeneratingNearby()
     return false;
 }
 
+bool CStreamingSync::IsPointMine(const CVector& p)
+{
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+
+    // interiors are handled by CInteriorOwnership: their peds/vehicles are not split by distance
+    if (localPlayer == nullptr || localPlayer->m_nAreaCode != 0)
+        return true;
+
+    if (!CNetwork::m_bAuthenticated)
+        return true;
+
+    CVector2D localPos = localPlayer->GetPosition();
+    float localDistance = DistanceBetweenPoints(CVector2D(p), localPos);
+    uint32_t localId = CNetworkPlayerManager::m_localPlayerId.value();
+
+    for (CNetworkPlayer* networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPlayerPed* ped = networkPlayer->m_pPed;
+        if (ped == nullptr || ped == localPlayer || !ped->IsVTableValid() || ped->m_matrix == nullptr)
+            continue;
+
+        // only the players on the main map (our area, since we are outside) generate the same entities
+        if (ped->m_nAreaCode != localPlayer->m_nAreaCode)
+            continue;
+
+        float distance = DistanceBetweenPoints(CVector2D(p), CVector2D(ped->GetPosition()));
+
+        // strictly farther than us: his. Within the tie margin the player with the lowest id owns the point
+        bool otherWins = networkPlayer->m_playerId.value() < localId
+            ? distance < localDistance + POINT_OWN_TIE_MARGIN
+            : distance < localDistance - POINT_OWN_TIE_MARGIN;
+
+        if (otherWins)
+            return false;
+    }
+
+    return true;
+}
+
 bool CStreamingSync::ShouldCreateVehicleAt(int modelId, unsigned char createdBy, const CVector& pos)
 {
     if (!IsAmbientVehicle(createdBy))

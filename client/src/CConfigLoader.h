@@ -27,7 +27,10 @@ private:
 		{"precise-timers", "true"},
 		{"camera-mirror", "true"},
 		{"npc-task-sync", "true"},
-		{"handover", "true"}
+		{"handover", "true"},
+		{"zone-population", "true"},
+		{"zone-ped-budget", "25"},
+		{"police-per-player", "true"}
 	};
 	
 public:
@@ -53,6 +56,14 @@ public:
 	// ambient peds/vehicles the game removes are handed over to another client (B2) instead of being deleted for
 	// everyone; with it off the game removal keeps sending PED_REMOVE/VEHICLE_REMOVE as before
 	static inline bool ms_bHandover = true;
+	// C1: the ambient peds and traffic of the main map are split between the players by distance instead of
+	// letting only the player with the lowest id generate (see CStreamingSync::IsPointMine)
+	static inline bool ms_bZonePopulation = true;
+	// C1: non-player peds allowed within 80 m of the local player before CPopulation::Update stops generating
+	static inline int ms_nZonePedBudget = 25;
+	// C2: a player with a wanted level always generates his own pursuit cars, even where another player generates
+	// the ambient traffic (and his NumLawEnforcerCars cap counts only the police cars he syncs)
+	static inline bool ms_bPolicePerPlayer = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

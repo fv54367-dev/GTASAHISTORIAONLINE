@@ -162,8 +162,10 @@ static void __cdecl CWorld__Remove_Hook(CEntity* entity)
         CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
         if (networkVehicle && networkVehicle->m_bSyncing)
         {
+            // C2: a police car is chasing its owner, freeing it would leave a cop with no target
             if (handover && CStreamingSync::IsAmbientVehicle(vehicle->m_nCreatedBy) &&
-                vehicle->m_nStatus != STATUS_WRECKED && vehicle->m_fHealth > 0.0f && !VehicleHasPlayerInside(vehicle))
+                vehicle->m_nStatus != STATUS_WRECKED && vehicle->m_fHealth > 0.0f && !VehicleHasPlayerInside(vehicle) &&
+                !vehicle->IsLawEnforcementVehicle())
             {
                 networkVehicle->Release();
             }
@@ -182,8 +184,9 @@ static void __cdecl CWorld__Remove_Hook(CEntity* entity)
             CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
             if (networkPed && networkPed->m_bSyncing)
             {
+                // C2: the cops (SWAT / FBI / army are PED_TYPE_COP too) chase their owner: never hand them over
                 if (handover && CStreamingSync::IsAmbientPed(ped->m_nCreatedBy) && ped->m_fHealth > 0.0f &&
-                    !ped->IsPlayer())
+                    !ped->IsPlayer() && ped->m_nPedType != PED_TYPE_COP)
                 {
                     networkPed->Release();
                 }

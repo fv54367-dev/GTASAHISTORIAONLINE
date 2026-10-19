@@ -9,6 +9,7 @@
 #include <CPopCycle.h>
 #include <CServerTime.h>
 #include <CCarAI.h>
+#include <CWanted.h>
 
 // The game only runs CAutomobile::HydraulicControl for the local player's car: send the pad direction and the
 // hydraulic phase to the other clients, they replay it with the same function (see CVehicle__ProcessControl_Hook).
@@ -377,41 +378,79 @@ bool __fastcall CCarGenerator__CheckForBlockage_Hook(CCarGenerator* This, SKIP_E
     return false;
 }
 
-// the simplest method to allow other players
-// to create traffic vehicles without conflicts
-void CCarCtrl__GenerateOneRandomCar_Hook()
+// police-per-player: the police cars this client traces around the local player (NumLawEnforcerCars)
+static constexpr float ZONE_POLICE_CARS_RADIUS = 200.0f;
+
+// police-per-player: the generation is running for the police branch only, the civilian cars are aborted
+static bool s_bPoliceOnly = false;
+
+// set by the zone filter of 0x430455 when it discarded the creation point of this call
+static bool s_bPointFilterBlocked = false;
+
+// police-per-player: the police cars THIS client hosts within ZONE_POLICE_CARS_RADIUS, used as NumLawEnforcerCars so
+// every player keeps his own pursuit cap instead of sharing the game's global counter
+static int CountNearbyPoliceCars(const CVector& pos)
 {
-    // a nearby player with a lower id already generates the traffic for both
-    if (CStreamingSync::IsOtherPlayerGeneratingNearby())
-        return;
+    int count = 0;
 
-    int numCarsInRadius = 0;
-
-    // no local ped (loading / respawn): nothing to generate traffic around, and FindPlayerCoors would crash
-    CPlayerPed* player = FindPlayerPed(0);
-    if (player == nullptr)
-        return;
-
-    CVector pos = player->GetPosition();
-
-    for (auto vehicle : CPools::ms_pVehiclePool)
+    for (CNetworkVehicle* networkVehicle : CNetworkVehicleManager::m_pVehicles)
     {
-        if (vehicle == nullptr)
+        if (networkVehicle == nullptr || !networkVehicle->m_bSyncing || networkVehicle->m_pVehicle == nullptr)
             continue;
 
-        if ((vehicle->GetPosition() - pos).Magnitude() <= 100.0f)
-        {
-            numCarsInRadius++;
-        }
+        if (!networkVehicle->m_pVehicle->IsLawEnforcementVehicle())
+            continue;
+
+        if (DistanceBetweenPoints(networkVehicle->m_pVehicle->GetPosition(), pos) <= ZONE_POLICE_CARS_RADIUS)
+            count++;
     }
 
+    return count;
+}
+
+// CCarCtrl::GenerateCarCreationCoors2 (0x424210) called from CCarCtrl::GenerateOneRandomCar (0x430455): it chooses
+// the creation point of the traffic cars. Signature from plugin-sdk (CCarCtrl.h:44, same address). zone-population:
+// the point belongs to the closest player only (the caller aborts on false, 0x431AAD)
+static bool __cdecl CCarCtrl__GenerateCarCreationCoors2_Hook(CVector posn, float radius, float arg3, float arg4,
+    bool arg5, float arg6, float arg7, CVector* pOrigin, CNodeAddress* pNodeAddress1, CNodeAddress* pNodeAddress2,
+    float* arg11, bool arg12, bool arg13)
+{
+    bool bFound = CCarCtrl::GenerateCarCreationCoors2(posn, radius, arg3, arg4, arg5, arg6, arg7, pOrigin,
+        pNodeAddress1, pNodeAddress2, arg11, arg12, arg13);
+
+    // the chase cops of police-per-player are created even on a point owned by another player (s_bPoliceOnly)
+    if (CConfigLoader::ms_bZonePopulation && !s_bPoliceOnly && bFound && pOrigin != nullptr &&
+        !CStreamingSync::IsPointMine(*pOrigin))
+    {
+        s_bPointFilterBlocked = true;
+        return false;
+    }
+
+    return bFound;
+}
+
+// CCarCtrl::ChooseModel (0x424CE0) called from CCarCtrl::GenerateOneRandomCar (0x43022A): -1 aborts the generation
+// (0x430239), so with s_bPoliceOnly only the police branch of the original creates a car
+static int __cdecl CCarCtrl__ChooseModel_Hook(int* pModelIndex)
+{
+    if (s_bPoliceOnly)
+        return -1;
+
+    return CCarCtrl::ChooseModel(pModelIndex);
+}
+
+// the game reads the counters of on-duty vehicles around the generation call: override NumRandomCars with the cars
+// around the local player and (police-per-player) NumLawEnforcerCars with the police cars this client syncs
+static void GenerateTrafficAroundLocalPlayer(CPlayerPed* player, int numCarsInRadius)
+{
     int savedNumRandomCars = patch::GetInt(0x969094, false);
-    int savedNumLawEnforcerCars = patch::GetInt(0x969098, false);  // TODO: calc cops and others too, sync CCarCtrl::Num...OnDuty and the vehicle flags IS_..._ON_DUTY
+    int savedNumLawEnforcerCars = patch::GetInt(0x969098, false);
     int savedNumMissionCars = patch::GetInt(0x96909C, false);
     int savedNumAmbulancesOnDuty = patch::GetInt(0x9690A8, false);
     int savedNumFireTrucksOnDuty = patch::GetInt(0x9690AC, false);
     patch::SetInt(0x969094, numCarsInRadius, false);
-    patch::SetInt(0x969098, 0, false);
+    patch::SetInt(0x969098,
+        CConfigLoader::ms_bPolicePerPlayer ? CountNearbyPoliceCars(player->GetPosition()) : 0, false);
     patch::SetInt(0x96909C, 0, false);
     patch::SetInt(0x9690A8, 0, false);
     patch::SetInt(0x9690AC, 0, false);
@@ -439,6 +478,53 @@ void CCarCtrl__GenerateOneRandomCar_Hook()
     patch::SetInt(0x96909C, savedNumMissionCars, false);
     patch::SetInt(0x9690A8, savedNumAmbulancesOnDuty, false);
     patch::SetInt(0x9690AC, savedNumFireTrucksOnDuty, false);
+}
+
+// the simplest method to allow other players
+// to create traffic vehicles without conflicts
+void CCarCtrl__GenerateOneRandomCar_Hook()
+{
+    // no local ped (loading / respawn): nothing to generate traffic around, and FindPlayerCoors would crash
+    CPlayerPed* player = FindPlayerPed(0);
+    if (player == nullptr)
+        return;
+
+    CVector pos = player->GetPosition();
+    int numCarsInRadius = 0;
+
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (vehicle == nullptr)
+            continue;
+
+        if ((vehicle->GetPosition() - pos).Magnitude() <= 100.0f)
+        {
+            numCarsInRadius++;
+        }
+    }
+
+    // zone-population off (the 300 m rule of today): a nearby player with a lower id already generates the traffic
+    // for both. On: every player generates, split by creation point inside the original (0x430455)
+    bool bBlocked = !CConfigLoader::ms_bZonePopulation && CStreamingSync::IsOtherPlayerGeneratingNearby();
+
+    s_bPointFilterBlocked = false;
+
+    if (!bBlocked)
+        GenerateTrafficAroundLocalPlayer(player, numCarsInRadius);
+
+    // police-per-player: a player with stars always generates his own chase cops (they chase him: they are hosted by
+    // him), even when the 300 m / zone filter would have blocked the generation. The original is called again with
+    // only its police branch enabled
+    if (CConfigLoader::ms_bPolicePerPlayer && (bBlocked || s_bPointFilterBlocked))
+    {
+        CWanted* wanted = FindPlayerWanted(0);
+        if (wanted != nullptr && wanted->m_nWantedLevel > 0)
+        {
+            s_bPoliceOnly = true;
+            GenerateTrafficAroundLocalPlayer(player, numCarsInRadius);
+            s_bPoliceOnly = false;
+        }
+    }
 }
 
 void CCarCtrl__UpdateCarAI_Hook(CVehicle* vehicle)
@@ -635,8 +721,14 @@ void VehicleHooks::InjectHooks()
     patch::RedirectCall(0x6F35D6, CCarGenerator__CheckForBlockage_Hook);
     patch::RedirectCall(0x6F35FF, CCarGenerator__CheckForBlockage_Hook);
 
+    patch::RedirectCall(0x434251, CCarCtrl__GenerateOneRandomCar_Hook);
     patch::RedirectCall(0x434263, CCarCtrl__GenerateOneRandomCar_Hook);
     patch::RedirectCall(0x434268, CCarCtrl__GenerateOneRandomCar_Hook);
+
+    // zone-population: the creation point of the traffic cars is split between the players
+    patch::RedirectCall(0x430455, CCarCtrl__GenerateCarCreationCoors2_Hook);
+    // police-per-player: the retry of the police branch aborts the civilian model choice (0x424CE0)
+    patch::RedirectCall(0x43022A, CCarCtrl__ChooseModel_Hook);
 
     patch::RedirectCall(0x6B51CD, CCarCtrl__UpdateCarAI_Hook);
     patch::RedirectCall(0x6B52A2, CCarCtrl__UpdateCarAI_Hook);

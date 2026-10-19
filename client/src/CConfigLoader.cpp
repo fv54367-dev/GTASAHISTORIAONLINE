@@ -105,6 +105,11 @@ void CConfigLoader::Load()
     ms_bCameraMirror = readBool("camera-mirror");
     ms_bNpcTaskSync = readBool("npc-task-sync");
     ms_bHandover = readBool("handover");
+    ms_bZonePopulation = readBool("zone-population");
+    ms_bPolicePerPlayer = readBool("police-per-player");
+    ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
+    if (ms_nZonePedBudget < 0)
+        ms_nZonePedBudget = 0;
 
     char szSmooth[6];
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
@@ -170,6 +175,12 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "npc-task-sync", ms_bNpcTaskSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "handover", ms_bHandover ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "zone-population", ms_bZonePopulation ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "zone-ped-budget", std::to_string(ms_nZonePedBudget).c_str(), ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "police-per-player", ms_bPolicePerPlayer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
         ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());
