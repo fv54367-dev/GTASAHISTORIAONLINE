@@ -50,6 +50,9 @@ public:
 	void DestroyGameVehicle();
 	void StreamOut();
 	bool StreamIn();
+	// B2 handover: let the game destroy the vehicle but keep the record as a remote streamed out copy, and tell the
+	// server to give it to another player (see CConfigLoader::ms_bHandover / WorldHooks)
+	void Release();
 
 	~CNetworkVehicle();
 	CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy, bool createNow = true);

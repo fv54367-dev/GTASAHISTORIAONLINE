@@ -13,12 +13,12 @@ static bool IsAircraftModel(int modelId)
     return type == VEHICLE_PLANE || type == VEHICLE_HELI;
 }
 
-static bool IsAmbientVehicle(unsigned char createdBy)
+bool CStreamingSync::IsAmbientVehicle(unsigned char createdBy)
 {
     return createdBy == RANDOM_VEHICLE || createdBy == PARKED_VEHICLE;
 }
 
-static bool IsAmbientPed(unsigned char createdBy)
+bool CStreamingSync::IsAmbientPed(unsigned char createdBy)
 {
     return createdBy != MISSION_CHAR;
 }

@@ -319,6 +319,46 @@ bool CNetworkPed::StreamIn()
     return CreateGamePed(m_vecLastPos);
 }
 
+// B2 handover: the game called CWorld::Remove on a ped we host. Keep the record as a remote streamed out copy of
+// another player (the game finishes deleting the game ped right after the hook) and offer it to the server.
+void CNetworkPed::Release()
+{
+    if (!m_pPed || !m_pPed->IsVTableValid())
+        return;
+
+    m_vecLastPos = m_pPed->GetPosition();
+    m_fHealth = m_pPed->m_fHealth;
+    if (m_pPed->m_nAreaCode != 0)
+        m_nAreaCode = m_pPed->m_nAreaCode;
+
+    Packets::Peds::PedRelease packet{};
+    packet.pedid = m_pedId;
+    packet.pos = m_vecLastPos;
+    packet.heading = m_pPed->GetHeading();
+    packet.health = m_fHealth;
+    packet.areaCode = m_pPed->m_nAreaCode;
+    packet.reason = 0;
+    GetPacketFactory().Send(packet);
+
+    // same clean up as DestroyGamePed but without removing / deleting the game ped: the game is about to do it
+    ReleaseSyncedAnimBlock();
+    m_pSyncedAnim = nullptr;
+    m_nSkipPosSyncUntil = 0;
+
+    if (m_nBlipHandle != -1)
+    {
+        CRadar::ClearBlipForEntity(eBlipType::BLIP_CHAR, CPools::GetPedRef(m_pPed));
+        m_nBlipHandle = -1;
+    }
+
+    m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
+
+    m_pPed = nullptr;
+    m_bSyncing = false;
+    m_bStreamedOut = true;
+    m_bHasPosError = false;
+}
+
 // destroy the game ped but keep the record: another player's copy of an interior ped we already have locally
 void CNetworkPed::SuppressDuplicate(unsigned char areaCode)
 {

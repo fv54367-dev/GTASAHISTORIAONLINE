@@ -68,6 +68,9 @@ public:
 	void DestroyGamePed();
 	void StreamOut();
 	bool StreamIn();
+	// B2 handover: let the game destroy the ped but keep the record as a remote streamed out copy, and tell the
+	// server to give it to another player (see CConfigLoader::ms_bHandover / WorldHooks)
+	void Release();
 	void SuppressDuplicate(unsigned char areaCode = 0);
 
 	void UpdateTaskSync();

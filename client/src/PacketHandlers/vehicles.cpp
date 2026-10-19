@@ -669,12 +669,49 @@ PACKET_HANDLER(ePacketType::ASSIGN_VEHICLE, Packets::Vehicles::AssignVehicleSync
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("SYNCING VEHICLE %s", to_string(pAssignVehicleSyncer->vehicleid).c_str());
 #endif
+
+        // B2 handover: the previous owner let the vehicle go, create it where it left it
+        bool takeover = pAssignVehicleSyncer->takeover && CConfigLoader::ms_bHandover;
+        if (takeover)
+        {
+            pNetworkVehicle->m_vecLastPos = pAssignVehicleSyncer->pos;
+            pNetworkVehicle->m_fLastHeading = pAssignVehicleSyncer->heading;
+        }
+
         pNetworkVehicle->StreamIn();
+
+        // the game pool is full or the vehicle is out of streaming range: give it back, another player may take it
+        if (takeover && pNetworkVehicle->m_pVehicle == nullptr)
+        {
+            Packets::Vehicles::VehicleRelease packet{};
+            packet.vehicleid = pNetworkVehicle->m_vehicleId;
+            packet.pos = pAssignVehicleSyncer->pos;
+            packet.areaCode = 0;  // the current interior is unknown for a vehicle record
+            packet.reason = 1;
+            GetPacketFactory().Send(packet);
+
+            pNetworkVehicle->m_bSyncing = false;
+            return;
+        }
+
         pNetworkVehicle->m_bSyncing = true;
 
         if (auto pVehicle = pNetworkVehicle->m_pVehicle)
         {
             pVehicle->SetVehicleCreatedBy(pNetworkVehicle->m_nCreatedBy);
+
+            if (takeover)
+            {
+                // keep-alive so the game doesn't cull it right away (same trick as CreateHosted)
+                pVehicle->m_nTimeTillWeNeedThisCar = CTimer::m_snTimeInMilliseconds + 10000;
+
+                // an NPC driver of an ambient car must drive it around like the traffic would
+                if (pVehicle->m_pDriver != nullptr && CStreamingSync::IsAmbientVehicle(pNetworkVehicle->m_nCreatedBy))
+                {
+                    plugin::Command<Commands::TASK_CAR_DRIVE_WANDER>(CPools::GetPedRef(pVehicle->m_pDriver),
+                        CPools::GetVehicleRef(pVehicle), 10.0f, 0 /* DRIVINGMODE_STOPFORCARS */);
+                }
+            }
         }
     }
 }

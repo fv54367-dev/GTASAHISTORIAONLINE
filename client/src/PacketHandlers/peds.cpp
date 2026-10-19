@@ -99,8 +99,34 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("SYNCING PED %s", to_string(pAssignPedSyncer->pedid).c_str());
 #endif
+
+        // B2 handover: the previous owner let the ped go, create it where it left it
+        bool takeover = pAssignPedSyncer->takeover && CConfigLoader::ms_bHandover;
+        if (takeover)
+        {
+            pNetworkPed->m_vecLastPos = pAssignPedSyncer->pos;
+            pNetworkPed->m_fCurrentRotation = pAssignPedSyncer->heading;
+        }
+
         pNetworkPed->m_bSuppressedDuplicate = false;
         pNetworkPed->StreamIn();
+
+        // the game pool is full or the ped is out of streaming range: give it back, another player may take it
+        if (takeover && pNetworkPed->m_pPed == nullptr)
+        {
+            Packets::Peds::PedRelease packet{};
+            packet.pedid = pNetworkPed->m_pedId;
+            packet.pos = pAssignPedSyncer->pos;
+            packet.heading = pAssignPedSyncer->heading;
+            packet.health = pNetworkPed->m_fHealth;
+            packet.areaCode = pNetworkPed->m_nAreaCode;
+            packet.reason = 1;
+            GetPacketFactory().Send(packet);
+
+            pNetworkPed->m_bSyncing = false;
+            return;
+        }
+
         pNetworkPed->m_bSyncing = true;
         pNetworkPed->m_bClaimOnRelease = false;
         pNetworkPed->m_bHasSentTaskState = false;  // send the current task right away
@@ -108,6 +134,24 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
         if (auto pPed = pNetworkPed->m_pPed)
         {
             pPed->SetCharCreatedBy(pNetworkPed->m_nCreatedBy);
+
+            if (takeover)
+            {
+                // create it facing where its previous owner left it
+                pPed->SetOrientation(0.0f, 0.0f, pAssignPedSyncer->heading);
+
+                // undo the AI that CreateGamePed neutralizes for the copies: now it is ours
+                pPed->SetPedDefaultDecisionMaker();
+
+                // keep-alive so the game doesn't cull it right away (same trick as CreateHosted)
+                pPed->field_54C = CTimer::m_snTimeInMilliseconds + 10000;
+
+                // an ambient ped on foot must wander like the population would
+                if (!pPed->m_nPedFlags.bInVehicle && CStreamingSync::IsAmbientPed(pNetworkPed->m_nCreatedBy))
+                {
+                    plugin::Command<Commands::TASK_WANDER_STANDARD>(CPools::GetPedRef(pPed));
+                }
+            }
         }
     }
 }

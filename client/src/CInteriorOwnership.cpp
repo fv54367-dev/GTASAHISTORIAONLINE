@@ -125,6 +125,11 @@ void CInteriorOwnership::HideLocalInteriorPeds()
 
 void CInteriorOwnership::BecomeOwner(bool unconfirmed)
 {
+    // TODO handover interiores: with the `handover` switch on, when the owner leaves an interior his peds are
+    // released by CWorld__Remove_Hook (Release() instead of PED_REMOVE) instead of being deleted for everyone,
+    // but the guest that stays still un-hides its own local peds right away (and hosts them again) instead of
+    // keeping them hidden ~3 s to avoid a duplicate flash. Doing that needs a timer in this state machine and the
+    // old owner's records to be gone first; it is not changed here to keep this task (B2) safe.
     RestoreHiddenPeds(s_nAreaCode != 0);
 
     s_role = Role::Owner;

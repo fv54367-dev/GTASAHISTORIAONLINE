@@ -104,6 +104,7 @@ void CConfigLoader::Load()
     ms_bPreciseTimers = readBool("precise-timers");
     ms_bCameraMirror = readBool("camera-mirror");
     ms_bNpcTaskSync = readBool("npc-task-sync");
+    ms_bHandover = readBool("handover");
 
     char szSmooth[6];
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
@@ -167,6 +168,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "camera-mirror", ms_bCameraMirror ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "npc-task-sync", ms_bNpcTaskSync ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "handover", ms_bHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
         ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());

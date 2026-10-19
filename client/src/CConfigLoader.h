@@ -26,7 +26,8 @@ private:
 		{"npc-distance-rate", "true"},
 		{"precise-timers", "true"},
 		{"camera-mirror", "true"},
-		{"npc-task-sync", "true"}
+		{"npc-task-sync", "true"},
+		{"handover", "true"}
 	};
 	
 public:
@@ -49,6 +50,9 @@ public:
 	static inline bool ms_bCameraMirror = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;
+	// ambient peds/vehicles the game removes are handed over to another client (B2) instead of being deleted for
+	// everyone; with it off the game removal keeps sending PED_REMOVE/VEHICLE_REMOVE as before
+	static inline bool ms_bHandover = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

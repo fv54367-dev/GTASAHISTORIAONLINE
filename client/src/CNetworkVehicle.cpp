@@ -218,6 +218,49 @@ bool CNetworkVehicle::StreamIn()
     return true;
 }
 
+// B2 handover: the game called CWorld::Remove on a vehicle we host. Keep the record as a remote streamed out copy
+// of another player (the game finishes deleting the game vehicle right after the hook) and offer it to the server.
+void CNetworkVehicle::Release()
+{
+    if (!m_pVehicle || !m_pVehicle->IsVTableValid() || !m_pVehicle->m_matrix)
+        return;
+
+    m_vecLastPos = m_pVehicle->m_matrix->pos;
+    m_fLastHeading = m_pVehicle->GetHeading();
+    m_nLastColor1 = m_pVehicle->m_nPrimaryColor;
+    m_nLastColor2 = m_pVehicle->m_nSecondaryColor;
+    m_fLastHealth = m_pVehicle->m_fHealth;
+    m_nPaintJob = (char)m_pVehicle->GetRemapIndex();
+
+    if (m_pVehicle->m_nVehicleType == VEHICLE_AUTOMOBILE)
+    {
+        m_oldDamageState = ((CAutomobile*)m_pVehicle)->m_damageManager;
+        m_bHasDamageState = true;
+    }
+
+    Packets::Vehicles::VehicleRelease packet{};
+    packet.vehicleid = m_vehicleId;
+    packet.pos = m_vecLastPos;
+    packet.areaCode = m_pVehicle->m_nAreaCode;
+    packet.reason = 0;
+    GetPacketFactory().Send(packet);
+
+    if (m_nBlipHandle != -1)
+    {
+        CRadar::ClearBlipForEntity(eBlipType::BLIP_CAR, CPools::GetVehicleRef(m_pVehicle));
+        m_nBlipHandle = -1;
+    }
+
+    // same clean up as DestroyGameVehicle but without removing / deleting the game vehicle: the game is about to
+    m_pVehicle->CleanUpOldReference((CEntity**)&m_pVehicle);
+
+    m_pVehicle = nullptr;
+    m_bSyncing = false;
+    m_bStreamedOut = true;
+    m_bHasPosError = false;
+    m_bHasRotError = false;
+}
+
 bool CNetworkVehicle::HasDriver()
 {
     if (m_pVehicle == nullptr)

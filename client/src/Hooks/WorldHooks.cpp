@@ -129,10 +129,32 @@ static void __cdecl CWorld__Add_Hook(CEntity* entity)
     if (entity->IsVTableValid())
         CWorld::Add(entity);
 }
+
+// B2 handover: a vehicle with a player inside (local or remote) must never be handed over
+static bool VehicleHasPlayerInside(CVehicle* vehicle)
+{
+    auto isPlayer = [](CPed* ped) { return ped != nullptr && (ped->IsPlayer() || CNetworkPlayerManager::GetPlayer(ped)); };
+
+    if (isPlayer(vehicle->m_pDriver))
+        return true;
+
+    for (int i = 0; i < vehicle->m_nMaxPassengers && i < 8; i++)
+    {
+        if (isPlayer(vehicle->m_apPassengers[i]))
+            return true;
+    }
+
+    return false;
+}
+
 static void __cdecl CWorld__Remove_Hook(CEntity* entity)
 {
     if (entity == nullptr)
         return;
+
+    // B2 handover: an ambient entity the game removes while it is still alive is not deleted for everyone; its
+    // owner keeps the record as a remote streamed out copy and the server decides who hosts it next
+    bool handover = CConfigLoader::ms_bHandover;
 
     if (entity->m_nType == eEntityType::ENTITY_TYPE_VEHICLE)
     {
@@ -140,8 +162,16 @@ static void __cdecl CWorld__Remove_Hook(CEntity* entity)
         CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
         if (networkVehicle && networkVehicle->m_bSyncing)
         {
-            CNetworkVehicleManager::Remove(networkVehicle);
-            delete networkVehicle;
+            if (handover && CStreamingSync::IsAmbientVehicle(vehicle->m_nCreatedBy) &&
+                vehicle->m_nStatus != STATUS_WRECKED && vehicle->m_fHealth > 0.0f && !VehicleHasPlayerInside(vehicle))
+            {
+                networkVehicle->Release();
+            }
+            else
+            {
+                CNetworkVehicleManager::Remove(networkVehicle);
+                delete networkVehicle;
+            }
         }
     }
     else if (entity->m_nType == eEntityType::ENTITY_TYPE_PED)
@@ -152,8 +182,16 @@ static void __cdecl CWorld__Remove_Hook(CEntity* entity)
             CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
             if (networkPed && networkPed->m_bSyncing)
             {
-                CNetworkPedManager::Remove(networkPed);
-                delete networkPed;
+                if (handover && CStreamingSync::IsAmbientPed(ped->m_nCreatedBy) && ped->m_fHealth > 0.0f &&
+                    !ped->IsPlayer())
+                {
+                    networkPed->Release();
+                }
+                else
+                {
+                    CNetworkPedManager::Remove(networkPed);
+                    delete networkPed;
+                }
             }
         }
     }
