@@ -235,6 +235,22 @@ static IDirect3D9* WINAPI Direct3DCreate9_Hook(UINT sdkVersion)
 
 // ---------------------------------------------------------------------------------------------------------------
 
+// psSelectDevice (0x746190) stores the chosen video mode in GcurSelVM (0x8D6220) at 0x7462C5. Video mode 0 of the
+// RenderWare D3D9 driver is the windowed one: forcing it makes the engine create a windowed device by itself (the
+// engine and the device agree, unlike when the D3D9 present parameters are edited behind its back).
+static constexpr uintptr_t ADDR_PSSELECTDEVICE_USE_VM = 0x7462C5;  // mov edx, [GcurSelVM] (6 bytes), next instruction 0x7462CB
+
+static void __declspec(naked) ForceWindowedVideoMode_Stub()
+{
+    __asm
+    {
+        mov dword ptr ds:[0x8D6220], 0  // GcurSelVM (literal: inline asm would read a constant name as a variable)
+        xor edx, edx
+        mov eax, 0x7462CB
+        jmp eax
+    }
+}
+
 void CTestMode::EarlyInit()
 {
     std::string gameDir = GetGameDir();
@@ -313,8 +329,15 @@ void CTestMode::EarlyInit()
 
     if (ms_bWindowed)
     {
-        patch::SetPointer(ADDR_D3D9_DELAYLOAD_IAT, (void*)Direct3DCreate9_Hook);
-        Events::initRwEvent += [] { ApplyWindowStyle(); };
+        patch::RedirectJump(ADDR_PSSELECTDEVICE_USE_VM, ForceWindowedVideoMode_Stub);
+        Events::initRwEvent += []
+        {
+            if (RsGlobal.ps)
+                ms_hGameWindow = RsGlobal.ps->window;
+            ms_nWindowWidth = RsGlobal.maximumWidth;
+            ms_nWindowHeight = RsGlobal.maximumHeight;
+            ApplyWindowStyle();
+        };
     }
 }
 

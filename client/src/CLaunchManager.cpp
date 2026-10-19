@@ -70,6 +70,12 @@ void CLaunchManager::CollectCommandLineArgs()
     }
     int argc = (int)args.size();
 
+    // the game must not see our arguments (it quits on them): cut the real command line down to the exe path,
+    // as the original in-place strtok did. CTestMode::EarlyInit already read the full line.
+    for (char* token = strtok(GetCommandLineA(), " "); token != NULL; token = strtok(NULL, " "))
+    {
+    }
+
     char serial[11] = "";
     char id[9] = "";
 
