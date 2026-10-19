@@ -1,0 +1,55 @@
+#pragma once
+#include <list>
+
+// The first player that enters an interior owns its population: every player inside sees the peds the owner creates
+// (shop clerks, barmen, ambient peds...). The rest are guests: their own interior peds stay local but hidden, and are
+// not synced.
+class CInteriorOwnership
+{
+public:
+    // interior coordinates are far away from the main map; two entities this close share the interior when the area
+    // code of one of them is still unknown
+    static constexpr float SAME_INTERIOR_RADIUS = 150.0f;
+
+    // called every 500 ms by CStreamingSync::Process
+    static void Process();
+
+    // disconnection / session end: show the peds hidden as a guest again
+    static void Reset();
+
+    static bool IsInside() { return s_role != Role::None; }
+    static bool IsOwner() { return s_role == Role::Owner; }
+    static bool IsGuest() { return s_role == Role::Guest; }
+    static unsigned char GetLocalArea() { return s_nAreaCode; }
+
+    // a ped our game is adding to the world: as a guest, hide it instead of syncing it
+    static bool ShouldHideLocalPed(CPed* ped);
+    static void HideLocalPed(CPed* ped);
+
+    // owner side (tie backup): a remote ped spawned inside our interior by a guest must not be created
+    static bool ShouldSuppressRemotePed(const CNetworkPed* networkPed);
+
+private:
+    enum class Role
+    {
+        None,
+        Owner,
+        Guest
+    };
+
+    static void RestoreHiddenPeds(bool alsoSync);
+    static void HideLocalInteriorPeds();
+    static void BecomeOwner(bool unconfirmed);
+    static void BecomeGuest(playerid_t ownerId);
+    static void LeaveInterior();
+
+    static Role s_role;
+    static playerid_t s_ownerId;
+    static unsigned char s_nAreaCode;
+    // the owner was chosen in this interval because nobody was inside: a lower player id wins the tie
+    static bool s_bOwnerUnconfirmed;
+    // consecutive ticks the owner has not been seen: avoids giving the interior away on a single missing packet
+    static unsigned int s_nOwnerMissingTicks;
+    // local peds hidden while we are a guest (RegisterReference nulls the pointer when the game deletes them)
+    static std::list<CPed*> s_hiddenPeds;
+};

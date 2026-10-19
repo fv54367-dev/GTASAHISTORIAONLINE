@@ -123,6 +123,7 @@ public:
     int8_t iFightingStyle{};
     SKeySnapshot keySnapshot{};
     uint8_t breathPercent = 100;  // air left under water, shown on the name tag
+    uint8_t areaCode = 0;         // interior area of the player ped (0 = main map), used for the interior ownership
 
 private:
     template <typename Stream>
@@ -145,6 +146,8 @@ private:
         serialize_bits(stream, iFightingStyle, 8);  // TODO
 
         serialize_object(stream, keySnapshot);
+
+        serialize_uint8(stream, areaCode);
 
         bool hasBreath = breathPercent < 100;
         serialize_bool(stream, hasBreath);

@@ -15,9 +15,9 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
     CNetworkPlayer* pCreator = CNetworkPlayerManager::GetPlayer(pPedSpawn->pedid.creator());
     unsigned char creatorArea = pCreator && pCreator->m_pPed ? pCreator->m_pPed->m_nAreaCode : 0;
 
-    // the sender is in our interior: every client keeps only its own population/scripted peds
-    bool suppress = CStreamingSync::ShouldSuppressPedSpawn(pPedSpawn->createdBy, pPedSpawn->pos, pPedSpawn->modelId,
-        creatorArea);
+    // the sender is in our interior: only its owner hosts the population
+    bool suppress =
+        CStreamingSync::ShouldSuppressPedSpawn(pPedSpawn->createdBy, pPedSpawn->pos, creatorArea);
 
     bool createNow =
         !suppress && CStreamingSync::ShouldCreatePedAt(pPedSpawn->createdBy, pPedSpawn->pos);

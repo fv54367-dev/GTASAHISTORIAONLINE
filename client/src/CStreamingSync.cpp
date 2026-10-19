@@ -29,49 +29,7 @@ static bool IsSyncedMissionPed(unsigned char createdBy)
     return createdBy == MISSION_CHAR && COpCodeSync::IsSyncedMissionRunning();
 }
 
-// a ped of ours: a game ped without network record, or one this client syncs itself
-static bool IsLocalPed(CPed* ped)
-{
-    CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
-    return !networkPed || networkPed->m_bSyncing;
-}
-
-// our own copy of a scripted interior ped (shop clerk, barman...): same model on the same spot
-static bool HasLocalPedOfModelNear(int modelId, const CVector& pos)
-{
-    for (CPed* ped : CPools::ms_pPedPool)
-    {
-        if (!ped || !ped->IsVTableValid() || !ped->m_matrix || ped->IsPlayer() || ped->m_nModelIndex != modelId)
-            continue;
-
-        if (!IsLocalPed(ped))
-            continue;
-
-        if (DistanceBetweenPoints(ped->GetPosition(), pos) < CStreamingSync::INTERIOR_DUPLICATE_PED_RADIUS)
-            return true;
-    }
-
-    return false;
-}
-
-// the local player is inside an interior and the remote ped is in that same interior
-static bool IsInLocalInterior(const CPlayerPed* localPlayer, const CVector& pos, unsigned char areaCode,
-    unsigned char recordArea)
-{
-    if (!localPlayer || localPlayer->m_nAreaCode == 0)
-        return false;
-
-    // the remote ped has a loaded area: it must be our interior
-    if (areaCode != 0)
-        return areaCode == localPlayer->m_nAreaCode;
-
-    // the remote copy was created while we were outside (no area): accept it close enough and only when the record
-    // already places it in our interior
-    return DistanceBetweenPoints(localPlayer->GetPosition(), pos) < CStreamingSync::INTERIOR_SAME_AREA_RADIUS &&
-           recordArea == localPlayer->m_nAreaCode;
-}
-
-// keep the area of the record updated: the game doesn't tag a ped we created while we were outside the interior
+// keep the area of the record updated: the game doesn't tag a ped created while we were outside the interior
 static void LearnRemotePedArea(CNetworkPed* networkPed, CPed* ped, const CPlayerPed* localPlayer)
 {
     if (ped->m_nAreaCode != 0)
@@ -85,49 +43,13 @@ static void LearnRemotePedArea(CNetworkPed* networkPed, CPed* ped, const CPlayer
         networkPed->m_nAreaCode = localPlayer->m_nAreaCode;
 }
 
-// every player sees the population of his own interior: a remote ped inside our interior is a duplicate
-static bool IsInteriorDuplicate(CPed* ped, CNetworkPed* networkPed)
-{
-    if (!ped || !ped->IsVTableValid() || ped->IsPlayer() || ped->m_nPedFlags.bInVehicle)
-        return false;
-
-    if (IsSyncedMissionPed(networkPed->m_nCreatedBy))
-        return false;
-
-    if (!IsInLocalInterior(FindPlayerPed(0), ped->GetPosition(), ped->m_nAreaCode, networkPed->m_nAreaCode))
-        return false;
-
-    // ambient peds: hide the remote copy, we already generate our own population
-    if (IsAmbientPed(networkPed->m_nCreatedBy))
-        return true;
-
-    // scripted peds (shop clerk...): only hide it if our own copy of the same ped is already there
-    return HasLocalPedOfModelNear(ped->m_nModelIndex, ped->GetPosition());
-}
-
-// same check for a record whose game ped is not created (streamed out or just spawned suppressed)
-static bool IsInteriorDuplicateRecord(CNetworkPed* networkPed)
-{
-    if (IsSyncedMissionPed(networkPed->m_nCreatedBy))
-        return false;
-
-    if (!IsInLocalInterior(FindPlayerPed(0), networkPed->m_vecLastPos, 0, networkPed->m_nAreaCode))
-        return false;
-
-    if (IsAmbientPed(networkPed->m_nCreatedBy))
-        return true;
-
-    return HasLocalPedOfModelNear(networkPed->m_nModelId, networkPed->m_vecLastPos);
-}
-
 unsigned char CStreamingSync::GetLocalInteriorArea()
 {
     CPlayerPed* localPlayer = FindPlayerPed(0);
     return localPlayer ? localPlayer->m_nAreaCode : 0;
 }
 
-bool CStreamingSync::ShouldSuppressPedSpawn(unsigned char createdBy, const CVector& pos, int modelId,
-    unsigned char creatorArea)
+bool CStreamingSync::ShouldSuppressPedSpawn(unsigned char createdBy, const CVector& pos, unsigned char creatorArea)
 {
     CPlayerPed* localPlayer = FindPlayerPed(0);
     if (!localPlayer || localPlayer->m_nAreaCode == 0)
@@ -137,18 +59,14 @@ bool CStreamingSync::ShouldSuppressPedSpawn(unsigned char createdBy, const CVect
     if (IsSyncedMissionPed(createdBy))
         return false;
 
-    // PED_SPAWN carries no area: trust the sender's area, or fall back to distance (interiors are far from the map)
-    bool sameInterior = creatorArea != 0
-        ? creatorArea == localPlayer->m_nAreaCode
-        : DistanceBetweenPoints(localPlayer->GetPosition(), pos) < INTERIOR_SAME_AREA_RADIUS;
-
-    if (!sameInterior)
+    // only the owner of the interior hosts its peds: a spawn from a guest is the tie backup
+    if (!CInteriorOwnership::IsOwner())
         return false;
 
-    if (IsAmbientPed(createdBy))
-        return true;
-
-    return HasLocalPedOfModelNear(modelId, pos);
+    // PED_SPAWN carries no area: trust the sender's area, or fall back to distance (interiors are far from the map)
+    return creatorArea != 0 ? creatorArea == localPlayer->m_nAreaCode
+                            : DistanceBetweenPoints(localPlayer->GetPosition(), pos) <
+                                  CInteriorOwnership::SAME_INTERIOR_RADIUS;
 }
 
 // creating a vehicle on top of another one makes them explode
@@ -251,6 +169,9 @@ void CStreamingSync::Process()
     if (!localPlayer)
         return;
 
+    // first player inside an interior owns its peds; every other one is his guest
+    CInteriorOwnership::Process();
+
     for (CNetworkVehicle* networkVehicle : CNetworkVehicleManager::m_pVehicles)
     {
         bool aircraft = IsAircraftModel(networkVehicle->m_nModelId);
@@ -300,24 +221,17 @@ void CStreamingSync::Process()
         if (ped && ped->IsVTableValid() && ped->IsPlayer())
             continue;
 
-        if (ped && ped->IsVTableValid() && ped->m_matrix)
-        {
-            if (!ped->m_nPedFlags.bInVehicle)
-                LearnRemotePedArea(networkPed, ped, localPlayer);
+        if (ped && ped->IsVTableValid() && ped->m_matrix && !ped->m_nPedFlags.bInVehicle)
+            LearnRemotePedArea(networkPed, ped, localPlayer);
 
-            if (IsInteriorDuplicate(ped, networkPed))
-            {
-                networkPed->SuppressDuplicate();
-                continue;
-            }
-        }
-        else if (IsInteriorDuplicateRecord(networkPed))
+        // owner: the population of this interior is ours, a guest must not add another one (tie backup)
+        if (CInteriorOwnership::ShouldSuppressRemotePed(networkPed))
         {
-            networkPed->SuppressDuplicate();
+            networkPed->SuppressDuplicate(CInteriorOwnership::GetLocalArea());
             continue;
         }
 
-        // the condition went away (we left the interior): normal streaming decides again
+        // we are a guest (or outside): the owner peds are shown normally
         networkPed->m_bSuppressedDuplicate = false;
 
         if (networkPed->m_bStreamedOut)

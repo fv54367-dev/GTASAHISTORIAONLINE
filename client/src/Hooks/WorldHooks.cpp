@@ -9,6 +9,7 @@
 #include <CShotInfo.h>
 #include <game_sa/CTagManager.h>
 #include <COpCodeSync.h>
+#include <CInteriorOwnership.h>
 
 // static void __cdecl CWeather__ForceWeather_Hook(short id)
 // {
@@ -96,8 +97,13 @@ static void __cdecl CWorld__Add_Hook(CEntity* entity)
         {
             CPed* ped = (CPed*)entity;
 
+            // guests of an interior don't sync (nor show) their own population: the owner's peds are shown instead
+            if (CInteriorOwnership::ShouldHideLocalPed(ped))
+            {
+                CInteriorOwnership::HideLocalPed(ped);
+            }
             // local actors of an individual mission stay local: the other players run their own copy
-            if (ped->m_nPedType > 1 && !(ped->m_nCreatedBy == 2 && COpCodeSync::IsLocalOnlyMissionRunning()))
+            else if (ped->m_nPedType > 1 && !(ped->m_nCreatedBy == 2 && COpCodeSync::IsLocalOnlyMissionRunning()))
             {
                 CNetworkPed* networkPed = CNetworkPed::CreateHosted(ped);
             }

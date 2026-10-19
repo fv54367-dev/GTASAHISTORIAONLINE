@@ -42,6 +42,8 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
 
     pNetworkPlayer->m_pPed->m_fCurrentRotation = pOnFootUpdate->currentRotation.m_angle;
     pNetworkPlayer->m_pPed->m_fAimingRotation = pOnFootUpdate->aimingRotation.m_angle;
+    // the interior ownership needs to know what players are already inside (the enex packet also carries it)
+    pNetworkPlayer->m_pPed->m_nAreaCode = pOnFootUpdate->areaCode;
 
     CUtil::SetPlayerJetpack(pNetworkPlayer, pOnFootUpdate->bHasJetpack);
 

@@ -84,6 +84,7 @@ public:
             else if (bBeenConnected && !CNetwork::m_bConnected)
             {
                 bBeenConnected = false;
+                CInteriorOwnership::Reset();
                 CChat::AddMessage("{d6dce8}[Network] Disconnected from the server.");
             }
         };
@@ -194,6 +195,7 @@ public:
                         onFootUpdate.bHasJetpack = CUtil::IsPedHasJetpack(localPlayer);
 
                         onFootUpdate.iFightingStyle = localPlayer->m_nFightingStyle;
+                        onFootUpdate.areaCode = localPlayer->m_nAreaCode;
                         CKeySync::CollectState(onFootUpdate.keySnapshot);
 
                         if (localPlayer->m_pPlayerData)

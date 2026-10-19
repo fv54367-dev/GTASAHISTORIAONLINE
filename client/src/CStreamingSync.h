@@ -18,10 +18,8 @@ public:
     static constexpr float SHARED_GENERATION_RADIUS = 300.0f;
 
     // interior duplicates: a remote ped whose area is unknown is taken as inside our interior when it is this close
-    // (interior coordinates are far away from the main map), and a scripted ped is a duplicate when our own copy of
-    // the same model is this close
+    // (interior coordinates are far away from the main map)
     static constexpr float INTERIOR_SAME_AREA_RADIUS = 60.0f;
-    static constexpr float INTERIOR_DUPLICATE_PED_RADIUS = 2.5f;
 
     static void Process();
 
@@ -33,10 +31,9 @@ public:
     static bool ShouldCreateVehicleAt(int modelId, unsigned char createdBy, const CVector& pos);
     static bool ShouldCreatePedAt(unsigned char createdBy, const CVector& pos);
 
-    // should a PED_SPAWN arriving from another player be created only as a suppressed record? (the sender is in the
-    // same interior as us: we already have our own population/scripted peds there)
-    static bool ShouldSuppressPedSpawn(unsigned char createdBy, const CVector& pos, int modelId,
-        unsigned char creatorArea);
+    // should a PED_SPAWN arriving from another player be created only as a suppressed record? (we own the interior the
+    // sender is in: only its owner hosts the population)
+    static bool ShouldSuppressPedSpawn(unsigned char createdBy, const CVector& pos, unsigned char creatorArea);
 
     // area of the interior the local player is in (0 = main map)
     static unsigned char GetLocalInteriorArea();
