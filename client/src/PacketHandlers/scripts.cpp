@@ -92,7 +92,7 @@ PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pA
 	int kind = pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT_BIG    ? 1
 	           : pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT_HELP ? 2
 	                                                                                                           : 0;
-	if (!COpCodeSync::ShouldShowNetworkText(gxt, kind))
+	if (!COpCodeSync::ShouldShowNetworkText(gxt, kind, COpCodeSync::NETWORK_TEXT_FROM_PACKET))
 		return;
 
 	if (pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT)
@@ -207,6 +207,10 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
 	Command<Commands::SET_CAR_HEADING>(vehicleHandle, pPutInVehicleScripted->heading);
 	Command<Commands::CHANGE_CAR_COLOUR>(vehicleHandle, pPutInVehicleScripted->color1, pPutInVehicleScripted->color2);
 	Command<Commands::WARP_CHAR_INTO_CAR>(CPools::GetPedRef(pPlayerPed), vehicleHandle);
+	// safe to release right away: it becomes a RANDOM_VEHICLE, but CVehicle::CanBeDeleted() is false while the
+	// driver/passenger can't be deleted (CPed::CanBeDeletedEvenInVehicle: the player is PED_MISSION) and
+	// CCarCtrl::RemoveDistantCars skips FindPlayerVehicle(); once the player leaves it, the population code removes it
+	// like any other random car when it is far away / off screen
 	Command<Commands::MARK_CAR_AS_NO_LONGER_NEEDED>(vehicleHandle);
 }
 

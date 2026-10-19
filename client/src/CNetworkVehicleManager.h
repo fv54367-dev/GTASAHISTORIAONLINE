@@ -13,6 +13,8 @@ public:
     static void UpdateDriver(CVehicle* pVehicle);
     static void UpdateIdle();
     static void UpdateDoors();
+    // applies m_anRecvDoorRatios to a remote vehicle; false (still pending) while a ped uses its doors here
+    static bool ApplyRemoteDoors(CNetworkVehicle* pNetworkVehicle);
     static void UpdatePassenger(CVehicle* pVehicle, CPlayerPed* pPlayerPed);
     static vehicleid_t AllocateVehicleId();
     static void ResetIdAllocator();

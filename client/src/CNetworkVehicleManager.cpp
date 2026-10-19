@@ -2,6 +2,7 @@
 #include "CNetworkVehicle.h"
 #include <CAutomobile.h>
 #include <CKeySync.h>
+#include <COpCodeSync.h>
 #include "CNetworkVehicleManager.h"
 
 // a mission vehicle owned by this client (created by its own SCM), not a remote copy
@@ -136,25 +137,46 @@ void CNetworkVehicleManager::UpdateIdle()
 {
 	CNetworkVehicleManager::RemoveHostedUnused();
 
-	// a ghosted remote mission vehicle gets its collision back once it is far from our own mission vehicles
+	// each player runs his own copy of an individual mission: a remote mission vehicle that overlaps (<4 m) one of our
+	// own mission vehicles is ghosted (no collision) until it is more than 6 m away (hysteresis)
+	bool localOnlyMission = COpCodeSync::IsLocalOnlyMissionRunning();
+	CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+	CVehicle* pLocalVehicle = (pLocalPlayer && pLocalPlayer->m_nPedFlags.bInVehicle) ? pLocalPlayer->m_pVehicle : nullptr;
+
 	for (auto pNetworkVehicle : m_pVehicles)
 	{
-		if (!pNetworkVehicle->m_bGhost)
-			continue;
-
 		CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
-		if (pVehicle == nullptr)
+		if (pNetworkVehicle->m_bSyncing || pVehicle == nullptr || !pVehicle->IsVTableValid())
 			continue;
 
-		if (IsLocalMissionVehicleNear(pVehicle->GetPosition(), 6.0f))
+		bool candidate = localOnlyMission && pNetworkVehicle->m_nCreatedBy == MISSION_VEHICLE && pVehicle != pLocalVehicle;
+
+		if (!pNetworkVehicle->m_bGhost)
 		{
-			pVehicle->m_bUsesCollision = false;
+			if (candidate && IsLocalMissionVehicleNear(pVehicle->GetPosition(), 4.0f))
+			{
+				pNetworkVehicle->m_bGhost = true;
+				pVehicle->m_bUsesCollision = false;
+			}
+			continue;
+		}
+
+		if (candidate && IsLocalMissionVehicleNear(pVehicle->GetPosition(), 6.0f))
+		{
+			pVehicle->m_bUsesCollision = false;  // keep it off (a stream in recreates the game vehicle)
 		}
 		else
 		{
 			pVehicle->m_bUsesCollision = true;
 			pNetworkVehicle->m_bGhost = false;
 		}
+	}
+
+	// VEHICLE_DOORS that could not be applied yet (a ped was entering / leaving the car here)
+	for (auto pNetworkVehicle : m_pVehicles)
+	{
+		if (pNetworkVehicle->m_bDoorsPending && ApplyRemoteDoors(pNetworkVehicle))
+			pNetworkVehicle->m_bDoorsPending = false;
 	}
 
 	for (auto pNetworkVehicle : m_pVehicles)
@@ -236,6 +258,106 @@ void CNetworkVehicleManager::UpdateDoors()
 
 		memcpy(pNetworkVehicle->m_anSentDoorRatios, ratios, sizeof(ratios));
 	}
+}
+
+// the ped is opening / closing a car door with its own animation (entering, leaving, jacking or being dragged out)
+static bool IsPedUsingCarDoor(CPed* ped)
+{
+	if (ped == nullptr || ped->m_pIntelligence == nullptr)
+		return false;
+
+	CTaskManager& taskManager = ped->m_pIntelligence->m_TaskMgr;
+
+	if (CTask* simplest = taskManager.GetSimplestActiveTask())
+	{
+		// the private car tasks (align, open / close door, get in / out, drag out...), see eTaskType
+		int type = simplest->GetTaskType();
+		if (type > TASK_COMPLEX_GO_TO_CAR_DOOR_AND_STAND_STILL && type <= TASK_SIMPLE_WAIT_UNTIL_PED_OUT_CAR)
+			return true;
+	}
+
+	static const int complexTasks[] = {
+		TASK_COMPLEX_ENTER_CAR_AS_PASSENGER, TASK_COMPLEX_ENTER_CAR_AS_DRIVER, TASK_COMPLEX_STEAL_CAR,
+		TASK_COMPLEX_DRAG_PED_FROM_CAR, TASK_COMPLEX_LEAVE_CAR, TASK_COMPLEX_LEAVE_CAR_AND_DIE,
+		TASK_COMPLEX_LEAVE_CAR_AND_FLEE, TASK_COMPLEX_LEAVE_CAR_AND_WANDER, TASK_COMPLEX_ENTER_CAR_AS_PASSENGER_TIMED,
+		TASK_COMPLEX_ENTER_CAR_AS_DRIVER_TIMED, TASK_COMPLEX_LEAVE_ANY_CAR, TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT,
+		TASK_COMPLEX_CAR_QUICK_BE_DRAGGED_OUT,
+	};
+
+	for (int type : complexTasks)
+	{
+		if (taskManager.FindActiveTaskByType(type))
+			return true;
+	}
+
+	return false;
+}
+
+static bool IsAnyPedUsingDoorsOf(CVehicle* vehicle)
+{
+	if (IsPedUsingCarDoor(vehicle->m_pDriver))
+		return true;
+
+	for (int i = 0; i < 8; i++)
+	{
+		if (IsPedUsingCarDoor(vehicle->m_apPassengers[i]))
+			return true;
+	}
+
+	const CVector& vehiclePos = vehicle->GetPosition();
+	for (auto ped : CPools::ms_pPedPool)
+	{
+		if (!ped || DistanceBetweenPoints(ped->GetPosition(), vehiclePos) >= 4.0f)
+			continue;
+
+		if (IsPedUsingCarDoor(ped))
+			return true;
+	}
+
+	return false;
+}
+
+bool CNetworkVehicleManager::ApplyRemoteDoors(CNetworkVehicle* pNetworkVehicle)
+{
+	CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
+	if (pNetworkVehicle->m_bSyncing)
+		return true;  // ours now: nothing to apply
+
+	if (pVehicle == nullptr || !pVehicle->IsVTableValid())
+		return false;  // streamed out: apply once it is back
+
+	if (pVehicle->m_nVehicleType != VEHICLE_AUTOMOBILE)
+		return true;
+
+	// the local player drives it: his own doors win
+	CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+	if (pLocalPlayer && pVehicle->m_pDriver == pLocalPlayer)
+		return true;
+
+	// a ped is animating a door on this client: don't fight it, retry later
+	if (IsAnyPedUsingDoorsOf(pVehicle))
+		return false;
+
+	CAutomobile* pAutomobile = (CAutomobile*)pVehicle;
+
+	static const eCarNodes doorsNodes[6] = {CAR_BONNET, CAR_BOOT, CAR_DOOR_LF, CAR_DOOR_RF, CAR_DOOR_LR, CAR_DOOR_RR};
+
+	for (int i = 0; i < 6; i++)
+	{
+		eDoors door = (eDoors)i;
+
+		// the door was torn off or this model has no such component
+		if (pAutomobile->m_aCarNodes[doorsNodes[i]] == nullptr || pAutomobile->IsDoorMissing(door))
+			continue;
+
+		float targetRatio = pNetworkVehicle->m_anRecvDoorRatios[i] / 255.0f;
+		if (fabsf(pAutomobile->GetDooorAngleOpenRatio(door) - targetRatio) <= 0.05f)
+			continue;
+
+		pAutomobile->OpenDoor(nullptr, doorsNodes[i], door, targetRatio, false);
+	}
+
+	return true;
 }
 
 void CNetworkVehicleManager::UpdatePassenger(CVehicle* pVehicle, CPlayerPed* pPlayerPed)

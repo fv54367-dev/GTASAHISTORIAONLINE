@@ -615,28 +615,9 @@ PACKET_HANDLER(ePacketType::VEHICLE_DOORS, Packets::Vehicles::VehicleDoors* pVeh
     if (pNetworkVehicle == nullptr || pNetworkVehicle->m_bSyncing)
         return;
 
-    CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
-    if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_nVehicleType != VEHICLE_AUTOMOBILE)
-        return;
-
-    CAutomobile* pAutomobile = (CAutomobile*)pVehicle;
-
-    static const eCarNodes doorsNodes[6] = {CAR_BONNET, CAR_BOOT, CAR_DOOR_LF, CAR_DOOR_RF, CAR_DOOR_LR, CAR_DOOR_RR};
-
-    for (int i = 0; i < 6; i++)
-    {
-        eDoors door = (eDoors)i;
-
-        // the door was torn off or this model has no such component
-        if (pAutomobile->m_aCarNodes[doorsNodes[i]] == nullptr || pAutomobile->IsDoorMissing(door))
-            continue;
-
-        float targetRatio = pVehicleDoors->ratio[i] / 255.0f;
-        if (fabsf(pAutomobile->GetDooorAngleOpenRatio(door) - targetRatio) <= 0.05f)
-            continue;
-
-        pAutomobile->OpenDoor(nullptr, doorsNodes[i], door, targetRatio, false);
-    }
+    // keep the last state: when a ped is entering / leaving the car on this client it is applied later (UpdateIdle)
+    memcpy(pNetworkVehicle->m_anRecvDoorRatios, pVehicleDoors->ratio, sizeof(pNetworkVehicle->m_anRecvDoorRatios));
+    pNetworkVehicle->m_bDoorsPending = !CNetworkVehicleManager::ApplyRemoteDoors(pNetworkVehicle);
 }
 
 PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC, Packets::Vehicles::VehicleHydraulicSync* pVehicleHydraulicSync)

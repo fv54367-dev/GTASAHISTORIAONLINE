@@ -20,6 +20,10 @@ public:
 	// last door ratios sent for this vehicle (VEHICLE_DOORS), 255 = fully open
 	uint8_t m_anSentDoorRatios[6]{};
 	bool m_bHasSentDoorRatios = false;
+	// last VEHICLE_DOORS received for a remote vehicle: kept pending while a ped enters / leaves it on this client
+	// (its own door animation must not be fought), re-applied from UpdateIdle
+	uint8_t m_anRecvDoorRatios[6]{};
+	bool m_bDoorsPending = false;
 	unsigned char m_nCreatedBy;
 	int m_nBlipHandle = -1;
 	Packets::Vehicles::VehicleDriverUpdate m_playerDriverSnapshot{};

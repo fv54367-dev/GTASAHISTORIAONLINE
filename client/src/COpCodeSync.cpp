@@ -204,6 +204,101 @@ const SSyncedOpCode syncedOpcodes[] = {
     {COMMAND_ADD_SCORE, true, {eSyncedParamType::PLAYER}},
     {COMMAND_CLEAR_WANTED_LEVEL, true, {eSyncedParamType::PLAYER}},
 
+    // Scene extras (visual/audio only, collected from the coop mission scenes)
+    {COMMAND_LOAD_SCENE},  // {x} {y} {z}
+    {COMMAND_REQUEST_COLLISION},  // {x} {y}
+    {COMMAND_SET_NEAR_CLIP},  // {distance}
+    {COMMAND_SET_CAMERA_ZOOM},  // {mode}
+    {COMMAND_SET_CAMERA_IN_FRONT_OF_CHAR, true, {eSyncedParamType::PED}},  // [Char]
+    {COMMAND_ATTACH_CAMERA_TO_CHAR, true, {eSyncedParamType::PED}},  // [Char] {offsets} {rotation} {tilt} {switchStyle}
+    {COMMAND_DO_CAMERA_BUMP},  // {xOffset} {yOffset}
+    {COMMAND_SET_CAMERA_POSITION_UNFIXED},  // {xOffset} {yOffset}
+    {COMMAND_ALLOW_FIXED_CAMERA_COLLISION},  // {state}
+    {COMMAND_DISPLAY_RADAR},  // {state}
+    {COMMAND_DISPLAY_HUD},  // {state}
+    {COMMAND_DISPLAY_ZONE_NAMES},  // {state}
+    {COMMAND_DISPLAY_CAR_NAMES},  // {state}
+    {COMMAND_SET_HEATHAZE_EFFECT},  // {state}
+    {COMMAND_SET_EXTRA_COLOURS},  // {color} {fade}
+    {COMMAND_CLEAR_EXTRA_COLOURS},  // {withFade}
+    {COMMAND_DRAW_SUBTITLES_BEFORE_FADE},  // {state}
+    {COMMAND_DRAW_ODDJOB_TITLE_BEFORE_FADE},  // {state}
+    {COMMAND_CLEAR_THIS_PRINT},  // {key} [gxt_key]
+    {COMMAND_CLEAR_THIS_BIG_PRINT},  // {key} [gxt_key]
+    {COMMAND_PRINT_HELP_FOREVER},  // {key} [gxt_key]
+    {COMMAND_CLEAR_HELP},
+    {COMMAND_PRINT_WITH_2_NUMBERS_NOW},  // {key} {num1} {num2} {duration} {style}
+    {COMMAND_PRINT_WITH_2_NUMBERS_BIG},  // {key} {num1} {num2} {duration} {style}
+    {COMMAND_PLAY_MISSION_PASSED_TUNE},  // {soundId}
+    {COMMAND_SET_MUSIC_DOES_FADE},  // {state}
+    {COMMAND_ADD_ONE_OFF_SOUND},  // {x} {y} {z} {soundId}
+    {COMMAND_REPORT_MISSION_AUDIO_EVENT_AT_CHAR, true, {eSyncedParamType::PED}},  // [Char] {soundId}
+    {COMMAND_REPORT_MISSION_AUDIO_EVENT_AT_CAR, true, {eSyncedParamType::VEHICLE}},  // [Car] {soundId}
+    {COMMAND_SHUT_ALL_CHARS_UP},  // {state}
+    {COMMAND_SHUT_CHAR_UP, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_SHUT_CHAR_UP_FOR_SCRIPTED_SPEECH, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_ENABLE_CHAR_SPEECH, true, {eSyncedParamType::PED}},  // [Char]
+    {COMMAND_DISABLE_CHAR_SPEECH, true, {eSyncedParamType::PED}},  // [Char] {stopNow}
+    {COMMAND_TASK_SAY, true, {eSyncedParamType::PED}},  // [Char] {phrase}
+
+    // Scene actors
+    {COMMAND_TASK_STAY_IN_SAME_PLACE, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_TASK_PAUSE, true, {eSyncedParamType::PED}},  // [Char] {time}
+    {COMMAND_TASK_TOGGLE_DUCK, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_TASK_TURN_CHAR_TO_FACE_COORD, true, {eSyncedParamType::PED}},  // [Char] {x} {y} {z}
+    {COMMAND_TASK_HANDS_UP, true, {eSyncedParamType::PED}},  // [Char] {time}
+    {COMMAND_TASK_DUCK, true, {eSyncedParamType::PED}},  // [Char] {time}
+    {COMMAND_TASK_SCRATCH_HEAD, true, {eSyncedParamType::PED}},  // [Char]
+    {COMMAND_TASK_SHAKE_FIST, true, {eSyncedParamType::PED}},  // [Char]
+    {COMMAND_TASK_COWER, true, {eSyncedParamType::PED}},  // [Char]
+    {COMMAND_TASK_SIT_DOWN, true, {eSyncedParamType::PED}},  // [Char] {time}
+    {COMMAND_TASK_FALL_AND_GET_UP, true, {eSyncedParamType::PED}},  // [Char] {fallDown} {timeOnGround}
+    {COMMAND_TASK_USE_MOBILE_PHONE, true, {eSyncedParamType::PED}},  // [Char] {start}
+    {COMMAND_TASK_FOLLOW_PATH_NODES_TO_COORD, true, {eSyncedParamType::PED}},  // [Char] {x} {y} {z} {speed} {time}
+    {COMMAND_TASK_GOTO_CHAR, true, {eSyncedParamType::PED, eSyncedParamType::PED}},  // [Char] [Char] {time} {radius}
+    {COMMAND_TASK_GREET_PARTNER, true, {eSyncedParamType::PED, eSyncedParamType::PED}},  // [Char] [Char] {ratio} {style}
+    {COMMAND_TASK_CHAR_SLIDE_TO_COORD, true, {eSyncedParamType::PED}},  // [Char] {x} {y} {z} {angle} {radius}
+    {COMMAND_TASK_AIM_GUN_AT_COORD, true, {eSyncedParamType::PED}},  // [Char] {x} {y} {z} {time}
+    {COMMAND_TASK_AIM_GUN_AT_CHAR, true, {eSyncedParamType::PED, eSyncedParamType::PED}},  // [Char] [Char] {time}
+    {COMMAND_TASK_SHUFFLE_TO_NEXT_CAR_SEAT, true, {eSyncedParamType::PED, eSyncedParamType::VEHICLE}},  // [Char] [Car]
+    {COMMAND_TASK_LEAVE_CAR_IMMEDIATELY, true, {eSyncedParamType::PED, eSyncedParamType::VEHICLE}},  // [Char] [Car]
+    {COMMAND_TASK_EVERYONE_LEAVE_CAR, true, {eSyncedParamType::VEHICLE}},  // [Car]
+    {COMMAND_SET_CHAR_ANIM_SPEED, true, {eSyncedParamType::PED}},  // [Char] {animName} [string] {speed}
+    {COMMAND_SET_CHAR_ANIM_CURRENT_TIME, true, {eSyncedParamType::PED}},  // [Char] {animName} [string] {time}
+    {COMMAND_SET_CHAR_VISIBLE, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_SET_CHAR_BLEEDING, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_SET_CHAR_COORDINATES_NO_OFFSET, true, {eSyncedParamType::PED}},  // [Char] {x} {y} {z}
+    {COMMAND_SET_CHAR_COORDINATES_DONT_WARP_GANG, true, {eSyncedParamType::PED}},  // [Char] {x} {y} {z}
+    {COMMAND_FREEZE_CHAR_POSITION, true, {eSyncedParamType::PED}},  // [Char] {state}
+    {COMMAND_ATTACH_CHAR_TO_CAR, true, {eSyncedParamType::PED, eSyncedParamType::VEHICLE}},  // [Char] [Car] {offsets} {heading} {range} {weapon}
+    {COMMAND_DETACH_CHAR_FROM_CAR, true, {eSyncedParamType::PED}},  // [Char]
+
+    // Scene vehicles
+    {COMMAND_OPEN_CAR_DOOR, true, {eSyncedParamType::VEHICLE}},  // [Car] {door}
+    {COMMAND_OPEN_CAR_DOOR_A_BIT, true, {eSyncedParamType::VEHICLE}},  // [Car] {door} {value}
+    {COMMAND_CONTROL_CAR_DOOR, true, {eSyncedParamType::VEHICLE}},  // [Car] {door} {state} {angle}
+    {COMMAND_CLOSE_ALL_CAR_DOORS, true, {eSyncedParamType::VEHICLE}},  // [Car]
+    {COMMAND_POP_CAR_DOOR, true, {eSyncedParamType::VEHICLE}},  // [Car] {door} {visibility}
+    {COMMAND_FIX_CAR_DOOR, true, {eSyncedParamType::VEHICLE}},  // [Car] {door}
+    {COMMAND_POP_CAR_BOOT, true, {eSyncedParamType::VEHICLE}},  // [Car]
+    {COMMAND_DAMAGE_CAR_DOOR, true, {eSyncedParamType::VEHICLE}},  // [Car] {door}
+    {COMMAND_DAMAGE_CAR_PANEL, true, {eSyncedParamType::VEHICLE}},  // [Car] {panelId}
+    {COMMAND_POP_CAR_PANEL, true, {eSyncedParamType::VEHICLE}},  // [Car] {panelId} {visibility}
+    {COMMAND_BURST_CAR_TYRE, true, {eSyncedParamType::VEHICLE}},  // [Car] {tireId}
+    {COMMAND_FIX_CAR_TYRE, true, {eSyncedParamType::VEHICLE}},  // [Car] {tireId}
+    {COMMAND_FORCE_CAR_LIGHTS, true, {eSyncedParamType::VEHICLE}},  // [Car] {lightMode}
+    {COMMAND_SET_CAR_LIGHTS_ON, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
+    {COMMAND_SET_CAR_ENGINE_ON, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
+    {COMMAND_SWITCH_CAR_SIREN, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
+    {COMMAND_SET_CAR_VISIBLE, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
+    {COMMAND_CHANGE_CAR_COLOUR, true, {eSyncedParamType::VEHICLE}},  // [Car] {color1} {color2}
+    {COMMAND_GIVE_VEHICLE_PAINTJOB, true, {eSyncedParamType::VEHICLE}},  // [Car] {paintjobId}
+    {COMMAND_FREEZE_CAR_POSITION, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
+    {COMMAND_SET_VEHICLE_AREA_VISIBLE, true, {eSyncedParamType::VEHICLE}},  // [Car] {interiorId}
+    {COMMAND_SET_HELI_BLADES_FULL_SPEED, true, {eSyncedParamType::VEHICLE}},  // [Heli]
+    {COMMAND_SET_PLANE_UNDERCARRIAGE_UP, true, {eSyncedParamType::VEHICLE}},  // [Plane] {state}
+    {COMMAND_EXPLODE_CAR_IN_CUTSCENE_SHAKE_AND_BITS, true, {eSyncedParamType::VEHICLE}},  // [Car] {shake} {effect} {sound}
+
     {COMMAND_REQUEST_MODEL}};
 
 static uint8_t textLengthBuffer[NUM_SYNCED_PARAMS];
@@ -307,21 +402,27 @@ bool COpCodeSync::IsLocalMissionRunning()
     return false;
 }
 
-bool COpCodeSync::ShouldShowNetworkText(const char* key, int kind)
+bool COpCodeSync::ShouldShowNetworkText(const char* key, int kind, int source)
 {
-    static std::unordered_map<std::string, DWORD> lastShown;
+    struct SShownText
+    {
+        DWORD tick;
+        int source;
+    };
+    static std::unordered_map<std::string, SShownText> lastShown;
 
     std::string id = std::to_string(kind) + ":" + std::string(key, strnlen(key, 8));
     DWORD now = GetTickCount();
 
+    // the duplicate of a text already shown by the other path: drop it (and keep the original entry)
     auto it = lastShown.find(id);
-    if (it != lastShown.end() && now - it->second < 2000)
+    if (it != lastShown.end() && it->second.source != source && now - it->second.tick < 2000)
         return false;
 
     if (lastShown.size() > 256)
         lastShown.clear();
 
-    lastShown[id] = now;
+    lastShown[id] = SShownText{now, source};
     return true;
 }
 
@@ -1111,7 +1212,7 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
                 kind = 2;
                 break;
         }
-        if (kind != -1 && !COpCodeSync::ShouldShowNetworkText(textParamBuffer[0], kind))
+        if (kind != -1 && !COpCodeSync::ShouldShowNetworkText(textParamBuffer[0], kind, NETWORK_TEXT_FROM_OPCODE))
             return;
     }
 

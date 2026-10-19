@@ -98,6 +98,10 @@ public:
 	static bool IsLocalPlayerOnPhone();
 	static bool IsScriptSynced(CRunningScript* script);
 	static void ProcessOnscreenTimerSync();
-	// a text that reaches a client twice (synced opcode + Coop.Print*ForNetworkPlayer of the same mission) is shown once
-	static bool ShouldShowNetworkText(const char* key, int kind);
+	// a text that reaches a client twice (synced opcode + Coop.Print*ForNetworkPlayer of the same mission) is shown once:
+	// the same key is dropped only when it arrives again within 2 s through the OTHER path; repeats through the same
+	// path are always shown (the senders already throttle them)
+	static constexpr int NETWORK_TEXT_FROM_OPCODE = 0;
+	static constexpr int NETWORK_TEXT_FROM_PACKET = 1;
+	static bool ShouldShowNetworkText(const char* key, int kind, int source);
 };

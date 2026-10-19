@@ -25,8 +25,15 @@ static bool IsScriptControlledCamMode(eCamMode mode)
 
 bool CCameraMirror::IsScriptCameraActive()
 {
+    // widescreen bars = the SCM is running a scene
     if (TheCamera.m_bWideScreenOn)
         return true;
+
+    // a script camera alone is not enough (missions also use fixed cameras / camera vectors during playable moments):
+    // the host must also have lost control of his player (SET_PLAYER_CONTROL off, or any other DisablePlayerControls)
+    CPad* pPad = CPad::GetPad(0);
+    if (pPad == nullptr || pPad->DisablePlayerControls == 0)
+        return false;
 
     if (IsScriptControlledCamMode(TheCamera.m_aCams[TheCamera.m_nActiveCam].m_nMode))
         return true;
@@ -60,6 +67,7 @@ void CCameraMirror::Process()
 
 void CCameraMirror::SendHost()
 {
+    // a scene = synced mission + (widescreen, or no player control + script camera); see IsScriptCameraActive
     bool active = COpCodeSync::IsSyncedMissionRunning() && !CCutsceneMgr::ms_running && IsScriptCameraActive();
 
     if (!active)
