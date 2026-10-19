@@ -1,5 +1,6 @@
 #include "CEntryExitMarkerSync.h"
 #include "CNetworkStaticBlip.h"
+#include "COpCodeSync.h"
 #include "network/packet_types.h"
 #include "network/packets/system.h"
 #include "stdafx.h"
@@ -34,6 +35,15 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
         CMoonSync::SyncCurrentState();
         CCheatSync::SyncCurrentState();
         CGangSync::SyncCurrentState();
+
+        // the newcomer must know if the host is already on a mission
+        if (CTheScripts::OnAMissionFlag != 0)
+        {
+            Packets::Scripts::OnMissionFlagSync packet{};
+            packet.bOnMission = CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] &&
+                                COpCodeSync::IsSyncedMissionRunning();
+            GetPacketFactory().Send(packet);
+        }
     }
 }
 

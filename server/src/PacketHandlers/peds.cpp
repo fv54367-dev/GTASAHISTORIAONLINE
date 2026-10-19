@@ -186,6 +186,22 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
     GetPacketFactory().SendToAll(*pPedPassengerSync, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::PED_JACKED, Packets::Peds::PedJacked* pPedJacked, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedJacked->pedid);
+    if (pNetworkPed == nullptr)
+    {
+        return;
+    }
+
+    if (CNetworkVehicleManager::GetVehicle(pPedJacked->vehicleid) == nullptr)
+    {
+        return;
+    }
+
+    GetPacketFactory().SendToAll(*pPedJacked, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotSync, CNetworkPlayer* pNetworkPlayer)
 {
     CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedShotSync->pedid);

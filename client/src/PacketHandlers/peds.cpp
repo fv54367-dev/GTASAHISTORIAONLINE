@@ -1,6 +1,7 @@
 #include "network/packets/peds.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CJackSync.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CBulletTraces.h>
@@ -273,7 +274,8 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
 
     // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
-    if (!bTaskSync && (pPed->m_pVehicle != pVehicle || !pPed->m_nPedFlags.bInVehicle))
+    if (!bTaskSync && !CJackSync::IsPedWarpSuppressed(pNetworkPed->m_pedId) &&
+        (pPed->m_pVehicle != pVehicle || !pPed->m_nPedFlags.bInVehicle))
     {
         pNetworkPed->WarpIntoVehicleDriver(pVehicle);
     }
@@ -366,7 +368,7 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
 
     // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
-    if (!bTaskSync && !inRightSeat)
+    if (!bTaskSync && !CJackSync::IsPedWarpSuppressed(pNetworkPed->m_pedId) && !inRightSeat)
     {
         pNetworkPed->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pPedPassengerSync->seatid);
     }
@@ -375,6 +377,13 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
 
     pNetworkPed->m_fHealth = pNetworkPed->m_pPed->m_fHealth = pPedPassengerSync->healthSnapshot.iHealth;
     pNetworkPed->m_pPed->m_fArmour = pPedPassengerSync->healthSnapshot.iArmour;
+}
+
+PACKET_HANDLER(ePacketType::PED_JACKED, Packets::Peds::PedJacked* pPedJacked)
+{
+    // its syncer keeps sending driver/passenger updates until it reacts: never warp it back meanwhile
+    CJackSync::SuppressPedWarp(pPedJacked->pedid);
+    CJackSync::ApplyPedJacked(pPedJacked->pedid, pPedJacked->vehicleid, pPedJacked->door);
 }
 
 PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotSync)

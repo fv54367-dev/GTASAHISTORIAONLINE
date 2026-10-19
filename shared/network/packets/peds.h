@@ -459,4 +459,25 @@ private:
     }
 };
 
+// a player pulled an NPC out of a car: its syncer must release it instead of warping it back in
+class PedJacked : public Packet
+{
+    DEFINE_PACKET_TYPE(PedJacked, ePacketType::PED_JACKED, ePacketChannel::EVENT);
+
+public:
+    pedid_t pedid{};
+    vehicleid_t vehicleid{};
+    int8_t door = 0;  // target door (0, 8, 9, 11)
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_vehicleid(stream, vehicleid);
+        serialize_int(stream, door, 0, 11);
+        return true;
+    }
+};
+
 }  // namespace Packets::Peds

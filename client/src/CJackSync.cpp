@@ -24,8 +24,16 @@ struct SLocalJack
     int door = 0;
 };
 
+struct SPedJack
+{
+    uint32_t leaveAt = 0;
+    vehicleid_t vehicleid{};
+};
+
 SLocalJack ms_localJack;
 std::unordered_map<playerid_t, uint32_t> ms_warpSuppressedUntil;
+std::unordered_map<pedid_t, uint32_t> ms_pedWarpSuppressedUntil;
+std::unordered_map<pedid_t, SPedJack> ms_pendingPedJacks;
 
 // last seat the local player was in (the dragged out task can start after the game cleared the vehicle pointer)
 vehicleid_t ms_lastVehicleId{};
@@ -78,12 +86,11 @@ bool IsLeftDoor(int seatid, int door)
 {
     // the driver is always pulled out through the left door
     if (seatid < 0)
-        return true;
+        return door == TARGET_DOOR_FRONT_LEFT || door == TARGET_DOOR_REAR_LEFT;
 
     return door == TARGET_DOOR_FRONT_LEFT || door == TARGET_DOOR_REAR_LEFT;
 }
-
-void PlayJackedTask(CPlayerPed* ped, CVehicle* vehicle, int seatid, int door)
+void PlayJackedTask(CPed* ped, CVehicle* vehicle, int seatid, int door)
 {
     if (ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr)
         return;
@@ -122,6 +129,29 @@ bool CJackSync::IsWarpSuppressed(playerid_t playerid)
     return true;
 }
 
+void CJackSync::SuppressPedWarp(pedid_t pedid, uint32_t durationMs)
+{
+    if (!pedid.valid())
+        return;
+
+    ms_pedWarpSuppressedUntil[pedid] = GetTickCount() + durationMs;
+}
+
+bool CJackSync::IsPedWarpSuppressed(pedid_t pedid)
+{
+    auto it = ms_pedWarpSuppressedUntil.find(pedid);
+    if (it == ms_pedWarpSuppressedUntil.end())
+        return false;
+
+    if (static_cast<int32_t>(GetTickCount() - it->second) >= 0)
+    {
+        ms_pedWarpSuppressedUntil.erase(it);
+        return false;
+    }
+
+    return true;
+}
+
 void CJackSync::NotifyRemoteJacked(CNetworkPlayer* victim, vehicleid_t vehicleid, int seatid, int door)
 {
     if (!CNetwork::m_bAuthenticated || victim == nullptr || !vehicleid.valid())
@@ -136,6 +166,51 @@ void CJackSync::NotifyRemoteJacked(CNetworkPlayer* victim, vehicleid_t vehicleid
     packet.seatid = static_cast<int8_t>(std::clamp(seatid, -1, 7));
     packet.door = static_cast<int8_t>(SanitizeDoor(door));
     GetPacketFactory().Send(packet);
+}
+
+void CJackSync::NotifyPedJacked(CNetworkPed* ped, vehicleid_t vehicleid, int door)
+{
+    if (!CNetwork::m_bAuthenticated || ped == nullptr || !ped->m_pedId.valid() || !vehicleid.valid())
+        return;
+
+    // the copy locally dragged out must not be warped back while its syncer reacts
+    SuppressPedWarp(ped->m_pedId);
+
+    Packets::Peds::PedJacked packet{};
+    packet.pedid = ped->m_pedId;
+    packet.vehicleid = vehicleid;
+    packet.door = static_cast<int8_t>(SanitizeDoor(door));
+    GetPacketFactory().Send(packet);
+}
+
+void CJackSync::ApplyPedJacked(pedid_t pedid, vehicleid_t vehicleid, int door)
+{
+    CNetworkPed* networkPed = CNetworkPedManager::GetPed(pedid);
+    if (networkPed == nullptr || networkPed->m_pPed == nullptr)
+        return;
+
+    CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(vehicleid);
+    CVehicle* vehicle = networkVehicle != nullptr ? networkVehicle->m_pVehicle : nullptr;
+
+    CPed* ped = networkPed->m_pPed;
+    if (vehicle == nullptr || !vehicle->IsVTableValid() || !ped->m_nPedFlags.bInVehicle || ped->m_pVehicle != vehicle)
+        return;
+
+    // repeated packets must not restart the animation or postpone the exit
+    auto it = ms_pendingPedJacks.find(pedid);
+    if (it != ms_pendingPedJacks.end())
+        return;
+
+    PlayJackedTask(ped, vehicle, -1, door);
+
+    // only its syncer simulates it: the copy leaves when the PED_ONFOOT of the exit arrives
+    if (networkPed->m_bSyncing)
+    {
+        SPedJack pending{};
+        pending.leaveAt = GetTickCount() + LOCAL_JACK_ANIM_MS;
+        pending.vehicleid = vehicleid;
+        ms_pendingPedJacks[pedid] = pending;
+    }
 }
 
 void CJackSync::ApplyLocalJacked(vehicleid_t vehicleid, int seatid, int door)
@@ -190,6 +265,36 @@ void CJackSync::Process()
             it = ms_warpSuppressedUntil.erase(it);
         else
             ++it;
+    }
+
+    for (auto it = ms_pedWarpSuppressedUntil.begin(); it != ms_pedWarpSuppressedUntil.end();)
+    {
+        if (static_cast<int32_t>(now - it->second) >= 0)
+            it = ms_pedWarpSuppressedUntil.erase(it);
+        else
+            ++it;
+    }
+
+    // the animation of an NPC being pulled out is over: its syncer takes it out (its PED_ONFOOT follows)
+    for (auto it = ms_pendingPedJacks.begin(); it != ms_pendingPedJacks.end();)
+    {
+        if (static_cast<int32_t>(now - it->second.leaveAt) < 0)
+        {
+            ++it;
+            continue;
+        }
+
+        CNetworkPed* networkPed = CNetworkPedManager::GetPed(it->first);
+        CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(it->second.vehicleid);
+
+        if (networkPed != nullptr && networkPed->m_pPed != nullptr && networkVehicle != nullptr &&
+            networkVehicle->m_pVehicle != nullptr && networkPed->m_pPed->m_nPedFlags.bInVehicle &&
+            networkPed->m_pPed->m_pVehicle == networkVehicle->m_pVehicle)
+        {
+            networkPed->RemoveFromVehicle(networkVehicle->m_pVehicle);
+        }
+
+        it = ms_pendingPedJacks.erase(it);
     }
 
     CPlayerPed* localPlayer = FindPlayerPed(0);
@@ -280,12 +385,19 @@ void CJackSync::Process()
 
                 if (seatid >= 0 && seatid < 8)
                 {
-                    CNetworkPlayer* victim = CNetworkPlayerManager::GetPlayer(vehicle->m_apPassengers[seatid]);
+                    CPed* occupant = vehicle->m_apPassengers[seatid];
+                    CNetworkPlayer* victim = CNetworkPlayerManager::GetPlayer(occupant);
                     CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
 
                     if (victim != nullptr && networkVehicle != nullptr)
                         CJackSync::NotifyRemoteJacked(
                             victim, networkVehicle->m_vehicleId, seatid, enterTask->m_nTargetDoor);
+                    else if (CNetworkPed* victimPed = CNetworkPedManager::GetPed(occupant))
+                    {
+                        if (networkVehicle != nullptr)
+                            CJackSync::NotifyPedJacked(
+                                victimPed, networkVehicle->m_vehicleId, enterTask->m_nTargetDoor);
+                    }
                 }
             }
         }

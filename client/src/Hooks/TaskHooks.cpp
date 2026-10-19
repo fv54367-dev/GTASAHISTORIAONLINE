@@ -28,6 +28,12 @@ static void __fastcall CTaskComplexEnterCarAsDriver__Ctor_Hook(
         int door = CCarEnterExit::ComputeTargetDoorToExit(vehicle, occupant);
         CJackSync::NotifyRemoteJacked(victim, networkVehicle->m_vehicleId, -1, door);
     }
+    else if (CNetworkPed* victimPed = CNetworkPedManager::GetPed(occupant))
+    {
+        // an NPC driver: its syncer has to take it out instead of warping it back
+        int door = CCarEnterExit::ComputeTargetDoorToExit(vehicle, occupant);
+        CJackSync::NotifyPedJacked(victimPed, networkVehicle->m_vehicleId, door);
+    }
 
     Packets::Vehicles::VehicleEnter packet{};
     packet.seatid = 0;
