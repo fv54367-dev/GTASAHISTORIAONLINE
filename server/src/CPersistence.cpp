@@ -35,6 +35,12 @@ static void RotateBackups(const std::filesystem::path& path)
         return;
 
     std::error_code ec;
+    // the state is written every few seconds: only keep a new backup when the newest one is 10+ minutes old, so
+    // the copies span a useful amount of time instead of the last minute
+    auto newest = std::filesystem::last_write_time(GetBackupFile(path, 1), ec);
+    if (!ec && std::filesystem::file_time_type::clock::now() - newest < std::chrono::minutes(10))
+        return;
+    ec.clear();
     std::filesystem::remove(GetBackupFile(path, count), ec);
     for (uint32_t i = count; i > 1; i--)
     {
