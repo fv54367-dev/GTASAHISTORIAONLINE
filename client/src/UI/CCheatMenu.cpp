@@ -123,7 +123,13 @@ void CCheatMenu::SetOpen(bool open)
     if (open)
         CPad::GetPad(0)->DisablePlayerControls |= 0x400;
     else
+    {
         CPad::GetPad(0)->DisablePlayerControls &= ~0x400;
+        // CImGui sets 0x200 while the mouse hovers one of its windows and only clears it while it draws: after closing
+        // the menu nothing draws any more, so the bit stayed set and the player could not move or turn the camera
+        if (!CImGui::ms_bActive)
+            CPad::GetPad(0)->DisablePlayerControls &= ~0x200;
+    }
 
     static_cast<IDirect3DDevice9*>(RwD3D9GetCurrentD3DDevice())->ShowCursor(open || CImGui::ms_bActive);
     ImGui::GetIO().MouseDrawCursor = open || CImGui::ms_bActive;
