@@ -596,7 +596,7 @@ void CTestMode::Process()
     // stop 2.5 m short of the leader
     toLeader.Normalise();
     CVector destination = leaderPos - toLeader * (WALK_STOP_DISTANCE - 0.5f);
-    int moveState = distance > WALK_RUN_DISTANCE ? 6 : 4;  // run / walk
+    int moveState = 6;  // always run (was: walk when closer than WALK_RUN_DISTANCE): tests go faster
     plugin::Command<Commands::TASK_GO_STRAIGHT_TO_COORD>(
         CPools::GetPedRef(ped), destination.x, destination.y, destination.z, moveState, 20000);
 }
