@@ -8,6 +8,7 @@
 #include <winuser.h>
 #include <CLaunchManager.h>
 #include <Debug/CImGui.h>
+#include <CGangSync.h>
 
 semver_t CCore::Version;
 
@@ -68,6 +69,7 @@ void CCore::Init()
 #endif
     CImGui::Init();
     CCheatMenu::Init();
+    CGangSync::Init();
     CLaunchManager::CollectCommandLineArgs();
     WinMain_AfterWindowInit_ptr = injector::GetBranchDestination(0x748995).as_int();
     patch::RedirectCall(0x748995, WinMain_AfterWindowInit);

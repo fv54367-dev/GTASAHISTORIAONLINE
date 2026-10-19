@@ -7,6 +7,7 @@
 #include <CMoonSync.h>
 #include <CObjectSync.h>
 #include <CCheatSync.h>
+#include <CGangSync.h>
 #include <game_sa/CTagManager.h>
 
 PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* pPlayerConnected)
@@ -32,6 +33,7 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
         CTagSync::SyncCurrentState();
         CMoonSync::SyncCurrentState();
         CCheatSync::SyncCurrentState();
+        CGangSync::SyncCurrentState();
     }
 }
 
