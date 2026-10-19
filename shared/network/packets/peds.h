@@ -57,6 +57,10 @@ class AssignPedSyncer : public Packet
 public:
     pedid_t pedid{};
     bool syncing = true;  // the receiver syncs the ped from now on (false: it stops)
+    // B1 handover: the previous owner let the ped go, create it at pos if you don't have it
+    bool takeover = false;
+    WorldPositionCompressed pos{};
+    float heading = 0.0f;
 
 private:
     template <typename Stream>
@@ -64,6 +68,9 @@ private:
     {
         serialize_pedid(stream, pedid);
         serialize_bool(stream, syncing);
+        serialize_bool(stream, takeover);
+        serialize_object(stream, pos);
+        serialize_float(stream, heading);
         return true;
     }
 };
@@ -476,6 +483,34 @@ private:
         serialize_pedid(stream, pedid);
         serialize_vehicleid(stream, vehicleid);
         serialize_int(stream, door, 0, 11);
+        return true;
+    }
+};
+
+// B1: the syncer took the ped out of its world (streamed out) and offers it to someone else; the server
+// decides who hosts it (or removes it). `reason`: 0 = culled (far from the sender), 1 = the assignee rejected it.
+class PedRelease : public Packet
+{
+    DEFINE_PACKET_TYPE(PedRelease, ePacketType::PED_RELEASE, ePacketChannel::EVENT);
+
+public:
+    pedid_t pedid{};
+    WorldPositionCompressed pos{};
+    float heading = 0.0f;
+    float health = 0.0f;
+    uint8_t areaCode = 0;
+    uint8_t reason = 0;  // 0 = culled, 1 = rejected
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_object(stream, pos);
+        serialize_float(stream, heading);
+        serialize_float(stream, health);
+        serialize_uint8(stream, areaCode);
+        serialize_uint8(stream, reason);
         return true;
     }
 };

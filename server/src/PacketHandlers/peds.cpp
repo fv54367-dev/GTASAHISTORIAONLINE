@@ -1,6 +1,7 @@
 #include "network/packets/peds.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CHandover.h"
 
 PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn, CNetworkPlayer* pNetworkPlayer)
 {
@@ -54,6 +55,7 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn, CNetw
         pPedSpawn->pedid, pNetworkPlayer, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos, pPedSpawn->createdBy);
     snprintf(pNetworkPed->m_szSpecialModelName, sizeof(pNetworkPed->m_szSpecialModelName), "%s",
         pPedSpawn->specialModelName);
+    pNetworkPed->m_nAreaCode = pNetworkPlayer->m_nAreaCode;
 
     CNetworkPedManager::Add(pNetworkPed);
 }
@@ -124,6 +126,25 @@ PACKET_HANDLER(ePacketType::PED_REMOVE, Packets::Peds::PedRemove* pPedRemove, CN
     delete pNetworkPed;
 }
 
+// B1: the syncer streamed the ped out and offers it to another player; only the owner may release it
+PACKET_HANDLER(ePacketType::PED_RELEASE, Packets::Peds::PedRelease* pPedRelease, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedRelease->pedid);
+    if (pNetworkPed == nullptr)
+    {
+        return;
+    }
+
+    if (pNetworkPed->m_pSyncer != pNetworkPlayer)
+    {
+        // the sender is not the owner: a stale release from a player that already lost it is ignored
+        return;
+    }
+
+    CHandover::ReleasePed(pNetworkPed, pNetworkPlayer, pPedRelease->pos, pPedRelease->heading, pPedRelease->areaCode,
+        pPedRelease->reason);
+}
+
 PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot, CNetworkPlayer* pNetworkPlayer)
 {
     CNetworkPed* pPed = CNetworkPedManager::GetPed(pPedOnFoot->pedid);
@@ -164,6 +185,7 @@ PACKET_HANDLER(
     pNetworkVehicle->m_bUsedByPed = true;
     pNetworkVehicle->m_vecPosition = pPedDriverUpdate->pos;
     pNetworkVehicle->m_vecRotation = pPedDriverUpdate->rot;
+    pNetworkPed->m_vecPos = pPedDriverUpdate->pos;  // B1: the ped is in the car, keep its position fresh
 
     GetPacketFactory().SendToAll(*pPedDriverUpdate, pNetworkPlayer);
 }
@@ -181,6 +203,12 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
     {
         logger::warn("%s tries to update (passenger) someone else's ped", pNetworkPlayer->GetName().c_str());
         return;
+    }
+
+    // B1: a passenger ped's position is the one of the vehicle it rides
+    if (CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pPedPassengerSync->vehicleid))
+    {
+        pNetworkPed->m_vecPos = pNetworkVehicle->m_vecPosition;
     }
 
     GetPacketFactory().SendToAll(*pPedPassengerSync, pNetworkPlayer);

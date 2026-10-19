@@ -494,6 +494,10 @@ class AssignVehicleSyncer : public Packet
 public:
     vehicleid_t vehicleid{};
     bool syncing = true;  // the receiver syncs the vehicle from now on (false: it stops)
+    // B1 handover: the previous owner let the vehicle go, create it at pos if you don't have it
+    bool takeover = false;
+    WorldPositionCompressed pos{};
+    float heading = 0.0f;
 
 private:
     template <typename Stream>
@@ -501,6 +505,9 @@ private:
     {
         serialize_vehicleid(stream, vehicleid);
         serialize_bool(stream, syncing);
+        serialize_bool(stream, takeover);
+        serialize_object(stream, pos);
+        serialize_float(stream, heading);
 
         return true;
     }
@@ -566,6 +573,30 @@ private:
         {
             serialize_uint8(stream, value);
         }
+        return true;
+    }
+};
+
+// B1: the syncer took the vehicle out of its world (streamed out) and offers it to someone else; the server
+// decides who hosts it (or removes it). `reason`: 0 = culled (far from the sender), 1 = the assignee rejected it.
+class VehicleRelease : public Packet
+{
+    DEFINE_PACKET_TYPE(VehicleRelease, ePacketType::VEHICLE_RELEASE, ePacketChannel::EVENT);
+
+public:
+    vehicleid_t vehicleid{};
+    WorldPositionCompressed pos{};
+    uint8_t areaCode = 0;
+    uint8_t reason = 0;  // 0 = culled, 1 = rejected
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_vehicleid(stream, vehicleid);
+        serialize_object(stream, pos);
+        serialize_uint8(stream, areaCode);
+        serialize_uint8(stream, reason);
         return true;
     }
 };

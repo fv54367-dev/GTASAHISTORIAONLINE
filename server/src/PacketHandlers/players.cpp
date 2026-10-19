@@ -9,6 +9,12 @@ PACKET_HANDLER(
     ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate, CNetworkPlayer* pNetworkPlayer)
 {
     pOnFootUpdate->senderPlayerid = pNetworkPlayer->m_playerId;
+
+    // B1: remember where the player is so a released ped/vehicle can be handed to the nearest one
+    pNetworkPlayer->m_vecPos = pOnFootUpdate->vecPos;
+    pNetworkPlayer->m_nAreaCode = pOnFootUpdate->areaCode;
+    pNetworkPlayer->m_nPosTime = g_serverTime;
+
     GetPacketFactory().SendToAll(*pOnFootUpdate, pNetworkPlayer);
 }
 

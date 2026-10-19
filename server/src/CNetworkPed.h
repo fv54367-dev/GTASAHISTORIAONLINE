@@ -6,6 +6,8 @@
 #include <eModelID.h>
 #include <ePedType.h>
 
+#include <vector>
+
 class CNetworkPlayer;
 
 class CNetworkPed
@@ -21,4 +23,9 @@ public:
     CVector m_vecPos;
     eCharCreatedBy m_nCreatedBy;
     char m_szSpecialModelName[8];
+
+    // B1 handover
+    uint8_t m_nAreaCode = 0;                  // interior area of the syncer when the ped was created
+    uint32_t m_nLastHandoverTime = 0;         // g_serverTime of the last handover (anti ping-pong)
+    std::vector<CNetworkPlayer*> m_vTried;    // players that already refused/let go of this ped
 };

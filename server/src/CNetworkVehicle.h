@@ -30,6 +30,11 @@ public:
     // back from the jacker while the drag animation plays
     playerid_t m_jackedVictimId{};
 
+    // B1 handover
+    uint8_t m_nAreaCode = 0;                // interior area of the syncer when the vehicle was created
+    uint32_t m_nLastHandoverTime = 0;       // g_serverTime of the last handover (anti ping-pong)
+    std::vector<CNetworkPlayer*> m_vTried;  // players that already refused/let go of this vehicle
+
     void ReassignSyncer(CNetworkPlayer* newSyncer);
     void SetOccupant(int8_t seatid, CNetworkPlayer* player);
     // true when the seat (0 = driver, 1..7 = passenger) is held by a player other than the given one

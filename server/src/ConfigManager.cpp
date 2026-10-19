@@ -35,6 +35,9 @@ void CConfigManager::CreateConfig()
 	file << "sim-latency-ms = 0\n";
 	file << "sim-jitter-ms = 0\n";
 	file << "sim-loss-percent = 0\n";
+	file << "handover = 1\n";
+	file << "handover-ped-radius = 100\n";
+	file << "handover-vehicle-radius = 200\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
@@ -75,4 +78,19 @@ uint32_t CConfigManager::GetConfigSimJitterMs()
 uint32_t CConfigManager::GetConfigSimLossPercent()
 {
 	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "sim-loss-percent", 0), 100);
+}
+
+bool CConfigManager::GetConfigHandover()
+{
+	return ms_pReader->GetBoolean("", "handover", ms_umDefaultConfig.at("handover") != 0);
+}
+
+uint32_t CConfigManager::GetConfigHandoverPedRadius()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "handover-ped-radius", 100), 1000);
+}
+
+uint32_t CConfigManager::GetConfigHandoverVehicleRadius()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "handover-vehicle-radius", 200), 2000);
 }

@@ -11,6 +11,7 @@
 #include <network/packets/scripts.h>
 #include "CPersistence.h"
 #include "CStorySave.h"
+#include "CHandover.h"
 #include <chrono>
 #include <list>
 #include <random>
@@ -218,8 +219,12 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
         Packets::Scripts::g_pLastEnExPlayerOwner = nullptr;
     }
 
-    CNetworkPedManager::RemoveAllHostedAndNotify(pNetworkPlayer);
-    CNetworkVehicleManager::RemoveAllHostedAndNotify(pNetworkPlayer);
+    // B1: give the peds/vehicles the leaving player hosted to a nearby player; the rest is removed as before
+    CHandover::HandoverPedsFrom(pNetworkPlayer);
+    CHandover::HandoverVehiclesFrom(pNetworkPlayer);
+
+    // no ped/vehicle may keep pointing at the player while it is deleted below
+    CHandover::ForgetPlayer(pNetworkPlayer);
 
     CNetworkPlayerManager::Remove(pNetworkPlayer);
 

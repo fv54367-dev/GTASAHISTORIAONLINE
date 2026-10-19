@@ -27,6 +27,11 @@ public:
     Packets::Players::PlayerPlaceWaypoint m_waypointState{};
     CPedClothesDesc m_pPedClothesDesc{};
 
+    // B1: where the server last saw the player (updated by his on-foot / driver / passenger updates)
+    CVector m_vecPos{};
+    uint8_t m_nAreaCode = 0;
+    uint32_t m_nPosTime = 0;  // g_serverTime (ms) of the last position update
+
     struct
     {
         uint8_t bStatsModified : 1;

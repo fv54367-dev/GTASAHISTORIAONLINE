@@ -12,7 +12,8 @@ public:
     inline static std::string ms_sConfigPath = "server-config.ini";
 
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
-        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1}};
+        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
+        {"handover", 1}};
 
     static void Init();
     static bool HasConfigExists();
@@ -29,4 +30,8 @@ public:
     static uint32_t GetConfigSimLatencyMs();
     static uint32_t GetConfigSimJitterMs();
     static uint32_t GetConfigSimLossPercent();
+    // B1: when a player culls an ambient ped/vehicle, try to hand it to a nearby player instead of deleting it
+    static bool GetConfigHandover();
+    static uint32_t GetConfigHandoverPedRadius();
+    static uint32_t GetConfigHandoverVehicleRadius();
 };

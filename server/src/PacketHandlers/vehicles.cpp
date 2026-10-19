@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "network/packet_handler.h"
 #include "network/packets/vehicles.h"
+#include "CHandover.h"
 
 // the seat is held by another player: tell the loser to get out instead of stealing it back on every update
 static void SendSeatDenied(CNetworkVehicle* pNetworkVehicle, int8_t seatid, CNetworkPlayer* pNetworkPlayer)
@@ -39,6 +40,7 @@ PACKET_HANDLER(
     vehicle->m_nPrimaryColor = pVehicleSpawn->color1;
     vehicle->m_nSecondaryColor = pVehicleSpawn->color2;
     vehicle->m_nCreatedBy = pVehicleSpawn->createdBy;
+    vehicle->m_nAreaCode = pNetworkPlayer->m_nAreaCode;
 
     CNetworkVehicleManager::Add(vehicle);
 }
@@ -60,6 +62,26 @@ PACKET_HANDLER(
             logger::warn("%s tried to delete someone else's vehicle", pNetworkPlayer->GetName().c_str());
         }
     }
+}
+
+// B1: the syncer streamed the vehicle out and offers it to another player; only the owner may release it
+PACKET_HANDLER(ePacketType::VEHICLE_RELEASE, Packets::Vehicles::VehicleRelease* pVehicleRelease,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleRelease->vehicleid);
+    if (pNetworkVehicle == nullptr)
+    {
+        return;
+    }
+
+    if (pNetworkVehicle->m_pSyncer != pNetworkPlayer)
+    {
+        // the sender is not the owner: a stale release from a player that already lost it is ignored
+        return;
+    }
+
+    CHandover::ReleaseVehicle(
+        pNetworkVehicle, pNetworkPlayer, pVehicleRelease->pos, pVehicleRelease->areaCode, pVehicleRelease->reason);
 }
 
 PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleUpdate* pVehicleIdleUpdate,
@@ -121,6 +143,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
         pNetworkVehicle->m_vecRotation = pVehicleDriverUpdate->rot;
         pNetworkVehicle->m_bUsedByPed = false;
         pNetworkVehicle->ReassignSyncer(pNetworkPlayer);
+
+        // B1: the server tracks where each player is (the car's position while driving)
+        pNetworkPlayer->m_vecPos = pVehicleDriverUpdate->pos;
+        pNetworkPlayer->m_nPosTime = g_serverTime;
 
         pVehicleDriverUpdate->senderPlayerid = pNetworkPlayer->m_playerId;
         GetPacketFactory().SendToAll(*pVehicleDriverUpdate, pNetworkPlayer);
@@ -277,6 +303,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_PASSENGER_UPDATE,
 
         if (pNetworkVehicle->m_jackedVictimId == pNetworkPlayer->m_playerId)
             pNetworkVehicle->m_jackedVictimId = playerid_t();  // the victim sits somewhere else now
+
+        // B1: the server tracks where each player is (the car's position while riding along)
+        pNetworkPlayer->m_vecPos = pNetworkVehicle->m_vecPosition;
+        pNetworkPlayer->m_nPosTime = g_serverTime;
 
         pVehiclePassengerUpdate->senderPlayerid = pNetworkPlayer->m_playerId;
         GetPacketFactory().SendToAll(*pVehiclePassengerUpdate, pNetworkPlayer);
