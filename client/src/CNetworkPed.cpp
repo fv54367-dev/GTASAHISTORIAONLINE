@@ -18,6 +18,21 @@ static CAnimBlendAssocGroup* GetAnimAssocGroups()
     return *(CAnimBlendAssocGroup**)0xB4EA34;
 }
 
+// the game requests the animation block `index` as the streaming model 25575 + index (see CParachuteSync)
+static const int ANIM_BLOCK_MODEL_BASE = 25575;
+
+// index of the block the group plays from (-1 if the group has no block); block 0 is `ped`, always loaded
+static int GetAnimBlockIndex(CAnimBlendAssocGroup& assocGroup)
+{
+    if (assocGroup.m_pAnimBlock == nullptr)
+        return -1;
+
+    const int index = (int)(assocGroup.m_pAnimBlock - CAnimManager::ms_aAnimBlocks);
+    if (index < 0 || index >= CAnimManager::ms_numAnimBlocks)
+        return -1;
+    return index;
+}
+
 // the animation groups worth replicating (the rest follow from the position and the move state):
 // falls / knock downs / getting up, cower, hands up, phone, sitting, cashier, idle chat, melee, swimming
 static bool IsRelevantDefaultAnimation(int animId)
@@ -249,7 +264,8 @@ bool CNetworkPed::CreateGamePed(CVector pos)
 
 void CNetworkPed::DestroyGamePed()
 {
-    // the association belongs to the clump that is going away
+    // the association belongs to the clump that is going away, and the block it played from must be free again
+    ReleaseSyncedAnimBlock();
     m_pSyncedAnim = nullptr;
     m_nSkipPosSyncUntil = 0;
 
@@ -328,6 +344,9 @@ void CNetworkPed::SuppressDuplicate(unsigned char areaCode)
 
 CNetworkPed::~CNetworkPed()
 {
+    // the record goes away (as a copy or because it was taken over by us): the block reference must go too
+    ReleaseSyncedAnimBlock();
+
     if (m_bSyncing)
     {
         if (m_pPed)
@@ -507,6 +526,16 @@ static bool IsAssociationAlive(CPed* ped, CAnimBlendAssociation* target)
     return false;
 }
 
+void CNetworkPed::ReleaseSyncedAnimBlock()
+{
+    if (m_nSyncedAnimBlock < 0)
+        return;
+
+    // never twice: the index is the only owner of the reference (a block without our ref is freed by the streaming)
+    CAnimManager::RemoveAnimBlockRef(m_nSyncedAnimBlock);
+    m_nSyncedAnimBlock = -1;
+}
+
 void CNetworkPed::StopSyncedAnimation()
 {
     // only stop the association we blended ourselves, and only while it is still the one we put there
@@ -521,6 +550,7 @@ void CNetworkPed::StopSyncedAnimation()
     }
 
     m_pSyncedAnim = nullptr;
+    ReleaseSyncedAnimBlock();
 }
 
 bool CNetworkPed::IsPosSyncSkipped()
@@ -609,23 +639,62 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
     }
 
     int group = packet.animGroup;
+    CAnimBlendAssocGroup* groups = GetAnimAssocGroups();
+    if (groups == nullptr || group < 0 || group >= CAnimManager::ms_numAnimAssocDefinitions || ped->m_pRwClump == nullptr)
+    {
+        // the animation can't be played here (unknown group): don't keep the previous one playing
+        StopSyncedAnimation();
+        return;
+    }
+
+    const int blockIndex = GetAnimBlockIndex(groups[group]);
+    if (blockIndex < 0)
+    {
+        StopSyncedAnimation();
+        return;
+    }
+
+    // the association points into the block, so the streaming must not free it while it plays: while it is still
+    // loading, ask for it and let this state go (the syncer resends it every second)
+    if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
+        CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+
     int animId = NormalizeAnimId(group, packet.animId);
-    if (animId < 0 || ped->m_pRwClump == nullptr)
+    if (animId < 0)
     {
         // the animation can't be played here (block not streamed): don't keep the previous one playing
         StopSyncedAnimation();
         return;
     }
 
-    // the game may have deleted it already (then it is not ours to stop anymore)
+    // the game may have deleted it already (then it is not ours to stop anymore, and its ref is not needed either)
     if (m_pSyncedAnim && !IsAssociationAlive(ped, m_pSyncedAnim))
+    {
+        ReleaseSyncedAnimBlock();
         m_pSyncedAnim = nullptr;
+    }
 
     if (m_pSyncedAnim && (m_nSyncedAnimGroup != group || m_nSyncedAnimId != animId))
         StopSyncedAnimation();
 
     if (m_pSyncedAnim == nullptr)
     {
+        // stopping the previous animation may have dropped the last reference on this very block (two groups can
+        // share one): never blend into a block that is gone, ask for it and let the next state play it
+        if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
+        {
+            CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+            return;
+        }
+
+        // keep the block in memory until we let this animation go (block 0, `ped`, is always loaded)
+        if (blockIndex != 0 && m_nSyncedAnimBlock != blockIndex)
+        {
+            ReleaseSyncedAnimBlock();
+            CAnimManager::AddAnimBlockRef(blockIndex);
+            m_nSyncedAnimBlock = blockIndex;
+        }
+
         m_pSyncedAnim = CAnimManager::BlendAnimation(ped->m_pRwClump, group, animId, 4.0f);
         m_nSyncedAnimGroup = (uint16_t)group;
         m_nSyncedAnimId = (uint16_t)animId;
@@ -636,6 +705,9 @@ void CNetworkPed::UpdateTaskSync()
 {
     if (!CConfigLoader::ms_bNpcTaskSync || !m_bSyncing)
         return;
+
+    // hosted ped: if the record was a copy before, the block of the animation the copy played is not ours anymore
+    ReleaseSyncedAnimBlock();
 
     CPed* ped = m_pPed;
     if (m_bStreamedOut || ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr)

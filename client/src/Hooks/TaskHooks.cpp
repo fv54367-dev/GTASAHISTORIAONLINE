@@ -3,6 +3,8 @@
 #include "CNetworkVehicle.h"
 #include "CNetworkPed.h"
 #include "CAimSync.h"
+#include "CJackSync.h"
+#include <CCarEnterExit.h>
 #include <CKeySync.h>
 
 // when local player enters any vehicle
@@ -16,6 +18,15 @@ static void __fastcall CTaskComplexEnterCarAsDriver__Ctor_Hook(
         //CChat::AddMessage("ERROR: this vehicle is not synced");
         plugin::CallMethod<0x6402F0, CTaskComplexEnterCarAsDriver*, CVehicle*>(This, vehicle);
         return;
+    }
+
+    // the destination seat (driver) is occupied by a network player: this is a jack, not a normal enter
+    CPed* occupant = vehicle->m_pDriver;
+    CNetworkPlayer* victim = CNetworkPlayerManager::GetPlayer(occupant);
+    if (victim != nullptr)
+    {
+        int door = CCarEnterExit::ComputeTargetDoorToExit(vehicle, occupant);
+        CJackSync::NotifyRemoteJacked(victim, networkVehicle->m_vehicleId, -1, door);
     }
 
     Packets::Vehicles::VehicleEnter packet{};

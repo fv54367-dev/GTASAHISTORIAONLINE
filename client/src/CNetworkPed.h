@@ -58,6 +58,8 @@ public:
 	CAnimBlendAssociation* m_pSyncedAnim = nullptr;
 	uint16_t m_nSyncedAnimGroup = 0;
 	uint16_t m_nSyncedAnimId = 0;
+	// remote copy: anim block we keep referenced while the association plays (-1 if we hold no reference)
+	int m_nSyncedAnimBlock = -1;
 	// remote copy: while the enter / leave car task runs, the position sync must not move it (max 5 s)
 	uint32_t m_nSkipPosSyncUntil = 0;
 	bool m_bTaskSyncExpectInside = false;
@@ -72,6 +74,7 @@ public:
 	void ApplyTaskState(Packets::Peds::PedTaskState& packet);
 	bool IsPosSyncSkipped();
 	void StopSyncedAnimation();
+	void ReleaseSyncedAnimBlock();
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);

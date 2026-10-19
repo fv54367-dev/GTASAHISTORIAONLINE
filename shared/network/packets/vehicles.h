@@ -315,6 +315,54 @@ private:
     }
 };
 
+// a local player started pulling a remote player out of a vehicle (the victim is the occupant of the seat)
+class PlayerJacked : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerJacked, ePacketType::PLAYER_JACKED, ePacketChannel::EVENT);
+
+public:
+    SenderPlayerId senderPlayerid{};
+    playerid_t victimPlayerId{};
+    vehicleid_t vehicleid{};
+    int8_t seatid = -1;  // -1 = driver, 0..7 = passenger
+    int8_t door = 0;     // target door (0, 8, 9 or 11)
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_playerid(stream, victimPlayerId);
+        serialize_vehicleid(stream, vehicleid);
+        serialize_int(stream, seatid, -1, 7);
+        serialize_int(stream, door, 0, 11);
+        return true;
+    }
+};
+
+// the sender is being pulled out of a vehicle by any ped (for example an NPC); the others replay the animation
+class PlayerBeingJacked : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerBeingJacked, ePacketType::PLAYER_BEING_JACKED, ePacketChannel::EVENT);
+
+public:
+    SenderPlayerId senderPlayerid{};
+    vehicleid_t vehicleid{};
+    int8_t seatid = -1;  // -1 = driver, 0..7 = passenger
+    int8_t door = 0;     // target door (0, 8, 9 or 11)
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_vehicleid(stream, vehicleid);
+        serialize_int(stream, seatid, -1, 7);
+        serialize_int(stream, door, 0, 11);
+        return true;
+    }
+};
+
 class VehicleDamage : public Packet
 {
     DEFINE_PACKET_TYPE(VehicleDamage, ePacketType::VEHICLE_DAMAGE, ePacketChannel::EVENT);

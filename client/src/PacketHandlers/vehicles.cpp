@@ -1,6 +1,7 @@
 #include "network/packets/vehicles.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CJackSync.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
 #include <COpCodeSync.h>
@@ -254,7 +255,9 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
 
     LeavePassengerSeatIfVehicleWarps(pVehicle, pVehicleDriverUpdate->pos);
 
-    if (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle)
+    // a victim that is being jacked must not be put back in the seat by its own driver sync
+    if (!CJackSync::IsWarpSuppressed(pVehicleDriverUpdate->senderPlayerid.value) &&
+        (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle))
     {
         pNetworkPlayer->WarpIntoVehicleDriver(pVehicle);
     }
@@ -519,8 +522,9 @@ PACKET_HANDLER(
     if (pVehiclePassengerUpdate->seatid < 0 || pVehiclePassengerUpdate->seatid >= 8)
         return;
 
-    if (!pPlayerPed->m_nPedFlags.bInVehicle || pPlayerPed->m_pVehicle != pVehicle ||
-        pNetworkVehicle->m_pVehicle->m_apPassengers[pVehiclePassengerUpdate->seatid] != pNetworkPlayer->m_pPed)
+    if (!CJackSync::IsWarpSuppressed(pVehiclePassengerUpdate->senderPlayerid.value) &&
+        (!pPlayerPed->m_nPedFlags.bInVehicle || pPlayerPed->m_pVehicle != pVehicle ||
+            pNetworkVehicle->m_pVehicle->m_apPassengers[pVehiclePassengerUpdate->seatid] != pNetworkPlayer->m_pPed))
     {
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("forcing enter passenger %s", to_string(pNetworkPlayer->m_playerId).c_str());
@@ -638,4 +642,46 @@ PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC, Packets::Vehicles::VehicleHy
     {
         ((CAutomobile*)pNetworkVehicle->m_pVehicle)->m_wMiscComponentAngle = pVehicleHydraulicSync->angle;
     }
+}
+
+PACKET_HANDLER(ePacketType::PLAYER_JACKED, Packets::Vehicles::PlayerJacked* pPlayerJacked)
+{
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pPlayerJacked->vehicleid);
+    if (pNetworkVehicle == nullptr || pNetworkVehicle->m_pVehicle == nullptr)
+        return;
+
+    // the local player is the victim: leave the seat here, its own sync takes it out on the other clients
+    if (pPlayerJacked->victimPlayerId == CNetworkPlayerManager::m_localPlayerId)
+    {
+        CJackSync::ApplyLocalJacked(pPlayerJacked->vehicleid, pPlayerJacked->seatid, pPlayerJacked->door);
+        return;
+    }
+
+    CNetworkPlayer* pVictim = CNetworkPlayerManager::GetPlayer(pPlayerJacked->victimPlayerId);
+    if (pVictim == nullptr)
+        return;
+
+    CJackSync::SuppressWarp(pPlayerJacked->victimPlayerId);
+
+    // the jacker already has the drag locally: it only needed the warp suppression
+    if (pPlayerJacked->senderPlayerid.value == CNetworkPlayerManager::m_localPlayerId)
+        return;
+
+    CJackSync::PlayRemoteJacked(
+        pVictim->m_pPed, pNetworkVehicle->m_pVehicle, pPlayerJacked->seatid, pPlayerJacked->door);
+}
+
+PACKET_HANDLER(ePacketType::PLAYER_BEING_JACKED, Packets::Vehicles::PlayerBeingJacked* pPlayerBeingJacked)
+{
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pPlayerBeingJacked->vehicleid);
+    if (pNetworkVehicle == nullptr || pNetworkVehicle->m_pVehicle == nullptr)
+        return;
+
+    CNetworkPlayer* pVictim = CNetworkPlayerManager::GetPlayer(pPlayerBeingJacked->senderPlayerid);
+    if (pVictim == nullptr)
+        return;
+
+    CJackSync::SuppressWarp(pPlayerBeingJacked->senderPlayerid.value);
+    CJackSync::PlayRemoteJacked(
+        pVictim->m_pPed, pNetworkVehicle->m_pVehicle, pPlayerBeingJacked->seatid, pPlayerBeingJacked->door);
 }

@@ -266,3 +266,34 @@ PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC,
         logger::warn("%s tried to sync a vehicle (hydraulics) that didn't exist", pNetworkPlayer->GetName().c_str());
     }
 }
+
+PACKET_HANDLER(
+    ePacketType::PLAYER_JACKED, Packets::Vehicles::PlayerJacked* pPlayerJacked, CNetworkPlayer* pNetworkPlayer)
+{
+    if (CNetworkVehicleManager::GetVehicle(pPlayerJacked->vehicleid) == nullptr)
+    {
+        logger::warn("%s tried to jack a player from a vehicle that didn't exist", pNetworkPlayer->GetName().c_str());
+        return;
+    }
+
+    if (pPlayerJacked->victimPlayerId == pNetworkPlayer->m_playerId ||
+        CNetworkPlayerManager::GetPlayer(pPlayerJacked->victimPlayerId) == nullptr)
+    {
+        return;
+    }
+
+    pPlayerJacked->senderPlayerid = pNetworkPlayer->m_playerId;
+
+    // the jacker also receives it: it keeps its local drag and only skips the victim warps
+    GetPacketFactory().SendToAll(*pPlayerJacked);
+}
+
+PACKET_HANDLER(ePacketType::PLAYER_BEING_JACKED, Packets::Vehicles::PlayerBeingJacked* pPlayerBeingJacked,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    if (CNetworkVehicleManager::GetVehicle(pPlayerBeingJacked->vehicleid) == nullptr)
+        return;
+
+    pPlayerBeingJacked->senderPlayerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pPlayerBeingJacked, pNetworkPlayer);
+}

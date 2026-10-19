@@ -39,6 +39,7 @@
 #include <CCheatSync.h>
 #include <CParachuteSync.h>
 #include <CSniperLaser.h>
+#include <CJackSync.h>
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -149,6 +150,7 @@ public:
                 unsigned int tickCount = CConfigLoader::GetSyncTime();
 
                 CPassengerEnter::Process();
+                CJackSync::Process();
 
                 CPlayerPed* localPlayer = FindPlayerPed(0);
 
