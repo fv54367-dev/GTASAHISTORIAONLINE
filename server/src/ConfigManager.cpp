@@ -41,6 +41,7 @@ void CConfigManager::CreateConfig()
 	file << "host-leave-abort = 1\n";
 	file << "autosave-minutes = 10\n";
 	file << "save-backups = 5\n";
+	file << "coop-side-missions = 1\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
@@ -111,4 +112,9 @@ uint32_t CConfigManager::GetConfigAutosaveMinutes()
 uint32_t CConfigManager::GetConfigSaveBackups()
 {
 	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "save-backups", 5), 5);
+}
+
+bool CConfigManager::GetConfigCoopSideMissions()
+{
+	return ms_pReader->GetBoolean("", "coop-side-missions", ms_umDefaultConfig.at("coop-side-missions") != 0);
 }

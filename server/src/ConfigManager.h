@@ -13,7 +13,8 @@ public:
 
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
         {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
-        {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5}};
+        {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5},
+        {"coop-side-missions", 1}};
 
     static void Init();
     static bool HasConfigExists();
@@ -40,4 +41,7 @@ public:
     static uint32_t GetConfigAutosaveMinutes();
     // E: how many backups (.1 ... .5) to keep of each save file before overwriting it (0 = none). Default 5
     static uint32_t GetConfigSaveBackups();
+    // F: side missions can be played cooperatively. Off = today's behaviour: the blips a mission script creates are
+    // treated as static world blips (the host sends them and a snapshot clears them). Default 1
+    static bool GetConfigCoopSideMissions();
 };

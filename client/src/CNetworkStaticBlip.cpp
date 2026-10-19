@@ -9,6 +9,16 @@ void CNetworkStaticBlip::Create(const Packets::Blips::StaticBlipsSnapshot& packe
     {
         auto& trace = CRadar::ms_RadarTrace[i];
 
+        if (!trace.m_bInUse)
+        {
+            MarkMissionBlip(i, false);
+            continue;
+        }
+
+        // a blip of the local player's own mission is not part of the world snapshot: keep it
+        if (CConfigLoader::ms_bCoopSideMissions && IsMissionBlip(i))
+            continue;
+
         if ((trace.m_nBlipType == BLIP_CONTACTPOINT || trace.m_nBlipType == BLIP_COORD) &&
             IsAllowedSyncingRadarSprite(static_cast<eRadarSprite>(trace.m_nRadarSprite)))
         {
@@ -33,6 +43,9 @@ void CNetworkStaticBlip::Create(const Packets::Blips::StaticBlipsSnapshot& packe
 
         if (const auto index = CRadar::GetActualBlipArrayIndex(blip); index != -1)
         {
+            // this blip comes from the world snapshot, so the slot is not a mission one anymore
+            MarkMissionBlip(index, false);
+
             CRadar::ms_RadarTrace[index].m_bShortRange = blipState.shortRange;
             CRadar::ms_RadarTrace[index].m_bFriendly = blipState.friendly;
             CRadar::ms_RadarTrace[index].m_nCoordBlipAppearance = blipState.coordBlipAppearance;
@@ -49,6 +62,16 @@ void CNetworkStaticBlip::Send()
     for (int i = 0; i < MAX_RADAR_TRACES; i++)
     {
         auto& trace = CRadar::ms_RadarTrace[i];
+
+        if (!trace.m_bInUse)
+        {
+            MarkMissionBlip(i, false);
+            continue;
+        }
+
+        // blips of a mission script belong to one player's mission, not to the world: they never travel in the snapshot
+        if (CConfigLoader::ms_bCoopSideMissions && IsMissionBlip(i))
+            continue;
 
         if ((trace.m_nBlipType != eBlipType::BLIP_CONTACTPOINT && trace.m_nBlipType != eBlipType::BLIP_COORD) ||
             !IsAllowedSyncingRadarSprite(static_cast<eRadarSprite>(trace.m_nRadarSprite)))

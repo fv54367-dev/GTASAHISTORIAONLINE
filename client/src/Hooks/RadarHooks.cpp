@@ -1,19 +1,49 @@
 #include "stdafx.h"
 #include "RadarHooks.h"
 #include "CNetworkStaticBlip.h"
+#include <COpCodeSync.h>
 #include <CEntryExit.h>
+#include "Commands/CommandHooks.h"
 
-void CheckAndMarkRadarSync(int blipHandle)
+// The blip hooks only receive the blip, not the script that created it. `GetCurrentScript` is the script running the
+// opcode being processed, so it is the one that created the blip (see `CommandHooks`).
+static bool IsLocalMissionScriptRunning()
 {
-	if (!CLocalPlayer::m_bIsHost)
+	// the opcodes a client receives from the host run in the fake `coopand` script: their blips are not ours
+	if (COpCodeSync::bProcessingNetworkOpcode)
+		return false;
+
+	CRunningScript* current = CommandHooks::GetCurrentScript();
+
+	if (!current)
+		return false;
+
+	// the pointer is kept after the script ends, so only trust it while it is still in the active list
+	for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+	{
+		if (script == current)
+			return current->m_bIsMission;
+	}
+
+	return false;
+}
+
+/// <param name="created">the hook created the blip (as opposed to changing or clearing it)</param>
+void CheckAndMarkRadarSync(int blipHandle, bool created = false)
+{
+	const auto index = CRadar::GetActualBlipArrayIndex(blipHandle);
+
+	if (index == -1)
 		return;
 
-	if (const auto index = CRadar::GetActualBlipArrayIndex(blipHandle); index != -1)
+	// the blip belongs to the local player's own mission: it is kept out of the world snapshot (see CNetworkStaticBlip)
+	if (created && CConfigLoader::ms_bCoopSideMissions)
+		CNetworkStaticBlip::MarkMissionBlip(index, IsLocalMissionScriptRunning());
+
+	if (CLocalPlayer::m_bIsHost &&
+		CNetworkStaticBlip::IsAllowedSyncingRadarSprite(static_cast<eRadarSprite>(CRadar::ms_RadarTrace[index].m_nRadarSprite)))
 	{
-		if (CNetworkStaticBlip::IsAllowedSyncingRadarSprite(static_cast<eRadarSprite>(CRadar::ms_RadarTrace[index].m_nRadarSprite)))
-		{
-			CNetworkStaticBlip::ms_bNeedToSendAfterThisFrame = true;
-		}
+		CNetworkStaticBlip::ms_bNeedToSendAfterThisFrame = true;
 	}
 }
 
@@ -26,13 +56,16 @@ void CRadar__SetBlipSprite_Hook(int blipHandle, char spriteId)
 int CRadar__SetCoordBlip_Hook(eBlipType type, CVector posn, int a5, eBlipDisplay display)
 {
 	int result = CRadar::SetCoordBlip(type, posn, a5, display, nullptr);
-	CheckAndMarkRadarSync(result);
+	CheckAndMarkRadarSync(result, true);
 	return result;
 }
 
 void CRadar__ClearBlip_Hook(int blipHandle)
 {
+	// the slot can be reused by another blip (a world one): it is no longer a mission blip
 	CheckAndMarkRadarSync(blipHandle);
+	CNetworkStaticBlip::MarkMissionBlip(CRadar::GetActualBlipArrayIndex(blipHandle), false);
+
 	CRadar::ClearBlip(blipHandle);
 }
 

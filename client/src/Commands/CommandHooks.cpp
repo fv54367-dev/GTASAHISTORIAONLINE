@@ -95,3 +95,8 @@ void CommandHooks::InjectHooks()
 	patch::RedirectJump(0x469FBA, CRunningScript__Process_Hook);
 	///patch::RedirectJump(0x469EBA, CRunningScript__ProcessOneCommand_Hook);
 }
+
+CRunningScript* CommandHooks::GetCurrentScript()
+{
+	return pScript;
+}

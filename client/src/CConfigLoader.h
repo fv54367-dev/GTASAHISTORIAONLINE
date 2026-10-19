@@ -32,7 +32,8 @@ private:
 		{"handover", "true"},
 		{"zone-population", "true"},
 		{"zone-ped-budget", "25"},
-		{"police-per-player", "true"}
+		{"police-per-player", "true"},
+		{"coop-side-missions", "true"}
 	};
 	
 public:
@@ -72,6 +73,9 @@ public:
 	// C2: a player with a wanted level always generates his own pursuit cars, even where another player generates
 	// the ambient traffic (and his NumLawEnforcerCars cap counts only the police cars he syncs)
 	static inline bool ms_bPolicePerPlayer = true;
+	// F: side missions can be played cooperatively. Off = today's behaviour: the blips a mission script creates
+	// are treated as static world blips (the host sends them and a snapshot clears them)
+	static inline bool ms_bCoopSideMissions = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();
