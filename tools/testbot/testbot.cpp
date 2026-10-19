@@ -1,0 +1,719 @@
+// tools/testbot/testbot.cpp
+//
+// B3: testbot — ejecutable de consola que se conecta a un server local como 1 o 2 jugadores falsos y
+// verifica automaticamente el traspaso de NPCs del server (handlers de PED_RELEASE en
+// server/src/PacketHandlers/peds.cpp + CHandover, y la desconexion del dueno en server/src/CNetwork.cpp).
+//
+// Uso: testbot.exe [host] [puerto] [escenario]
+//   escenario: all (por defecto: a, b, c) | a | b | c | d
+//   (a), (b) y (c) necesitan un server con handover = 1; (d) uno con handover = 0.
+// Imprime [PASS]/[FAIL] por chequeo y ">>> escenario (x): PASS/FAIL". Sale con 0 si todo pasa.
+
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "stdafx.h"
+#include "TestbotPackets.h"
+
+#include "enet/enet.h"
+#include "config.h"
+#include "semver.h"
+
+namespace
+{
+constexpr size_t MAX_PACKET_BYTES = 10 * 1024;
+constexpr uint32_t CONNECT_TIMEOUT_MS = 5000;
+constexpr uint32_t HANDSHAKE_TIMEOUT_MS = 5000;
+
+// ambos jugadores en el mapa principal (area 0); el ped se crea a 5 m del jugador B
+constexpr uint8_t MAIN_MAP_AREA = 0;
+constexpr float PED_X = 5.0f;
+constexpr float GROUND_Z = 3.0f;
+
+int g_nChecks = 0;
+int g_nFailures = 0;
+
+bool Expect(bool condition, const char* what)
+{
+    ++g_nChecks;
+    if (condition)
+    {
+        printf("[PASS] %s\n", what);
+    }
+    else
+    {
+        ++g_nFailures;
+        printf("[FAIL] %s\n", what);
+    }
+    return condition;
+}
+
+// para los fallos que no son un chequeo (conexion, serializacion): cuentan igual en el resumen
+bool Fail(const char* format, ...)
+{
+    char buffer[512];
+    va_list args;
+    va_start(args, format);
+    vsnprintf(buffer, sizeof(buffer), format, args);
+    va_end(args);
+    return Expect(false, buffer);
+}
+
+const char* TypeName(ePacketType type)
+{
+    uint16_t raw = static_cast<uint16_t>(type);
+    return raw < static_cast<uint16_t>(ePacketType::PACKET_ID_MAX) ? ePacketType_ToString(type) : "?";
+}
+
+// lo unico que el bot necesita recordar de lo que le llega
+struct RecvEvent
+{
+    ePacketType type = ePacketType::PED_REMOVE;
+    pedid_t pedid{};
+    bool syncing = false;
+    bool takeover = false;
+};
+
+class Bot
+{
+public:
+    ~Bot() { Disconnect(false); }
+
+    bool Connect(const char* hostName, uint16_t port, const std::string& name);
+    void Disconnect(bool graceful);
+    bool Handshake();
+    void Pump(uint32_t ms);
+    void Send(Packet& packet);
+    void SendOnFoot(float x, float y, float z);
+
+    void ClearEvents() { m_events.clear(); }
+    bool Received(ePacketType type, pedid_t pedid) const { return First(type, pedid) != nullptr; }
+    const RecvEvent* First(ePacketType type, pedid_t pedid) const;
+    std::string EventLog() const;
+
+    playerid_t Id() const { return m_id; }
+    const std::string& Name() const { return m_name; }
+
+private:
+    void HandleEvent(ENetEvent& event);
+    void HandlePacket(const uint8_t* data, int size);
+
+    std::string m_name;
+    ENetHost* m_host = nullptr;
+    ENetPeer* m_peer = nullptr;
+    playerid_t m_id{};
+    bool m_handshaken = false;
+    bool m_peerDropped = false;
+    uint8_t m_rejectReason = 0;  // 0 = el server no nos rechazo
+    std::vector<RecvEvent> m_events;
+};
+
+bool Bot::Connect(const char* hostName, uint16_t port, const std::string& name)
+{
+    m_name = name;
+
+    m_host = enet_host_create(nullptr, 1, (int)ePacketChannel::COUNT, 0, 0);
+    if (m_host == nullptr)
+    {
+        return Fail("%s: enet_host_create fallo", m_name.c_str());
+    }
+
+    ENetAddress address{};
+    enet_address_set_host(&address, hostName);
+    address.port = port;
+
+    uint32_t packedVersion = semver_parse(COOPANDREAS_VERSION, nullptr);
+    m_peer = enet_host_connect(m_host, &address, (int)ePacketChannel::COUNT, packedVersion);
+    if (m_peer == nullptr)
+    {
+        return Fail("%s: enet_host_connect fallo", m_name.c_str());
+    }
+
+    bool connected = false;
+    ENetEvent event;
+    uint32_t deadline = enet_time_get() + CONNECT_TIMEOUT_MS;
+    while (!connected && enet_time_get() < deadline)
+    {
+        while (enet_host_service(m_host, &event, 20) > 0)
+        {
+            if (event.type == ENET_EVENT_TYPE_CONNECT)
+            {
+                connected = true;
+                break;
+            }
+            HandleEvent(event);
+        }
+    }
+
+    if (!connected)
+    {
+        return Fail("%s: el server no respondio en %s:%u (%u ms)", m_name.c_str(), hostName, port, CONNECT_TIMEOUT_MS);
+    }
+
+    return true;
+}
+
+bool Bot::Handshake()
+{
+    // lo mismo que el cliente real: PLAYER_CONNECTED con la version y el nick (client/src/CNetwork.cpp)
+    Packets::System::PlayerConnected packet{};
+    packet.payload.isAlreadyConnected = false;
+    packet.payload.playerid = -1;
+    packet.payload.version = semver_parse(COOPANDREAS_VERSION, nullptr);
+    snprintf(packet.payload.name, Config::MAX_NICKNAME_LENGTH + 1, "%s", m_name.c_str());
+    Send(packet);
+
+    uint32_t deadline = enet_time_get() + HANDSHAKE_TIMEOUT_MS;
+    while (!m_handshaken && m_rejectReason == 0 && !m_peerDropped && enet_time_get() < deadline)
+    {
+        Pump(50);
+    }
+
+    if (m_rejectReason != 0)
+    {
+        return Fail("%s: el server rechazo la conexion (reason %u: %s)", m_name.c_str(), m_rejectReason,
+            m_rejectReason == 1 ? "version distinta" : "nick ya en uso");
+    }
+    if (!m_handshaken)
+    {
+        return Fail("%s: no llego PLAYER_HANDSHAKE (%s)", m_name.c_str(),
+            m_peerDropped ? "peer desconectado" : "timeout");
+    }
+
+    printf("[INFO] %s conectado, playerid %u, version %s\n", m_name.c_str(), m_id.value(), COOPANDREAS_VERSION);
+    return true;
+}
+
+void Bot::Disconnect(bool graceful)
+{
+    if (m_peer != nullptr && m_host != nullptr)
+    {
+        if (graceful)
+        {
+            enet_peer_disconnect(m_peer, 0);
+
+            ENetEvent event;
+            uint32_t deadline = enet_time_get() + 2000;
+            while (enet_time_get() < deadline)
+            {
+                bool dropped = false;
+                while (enet_host_service(m_host, &event, 10) > 0)
+                {
+                    if (event.type == ENET_EVENT_TYPE_DISCONNECT)
+                    {
+                        dropped = true;
+                        break;
+                    }
+                    HandleEvent(event);
+                }
+                if (dropped)
+                {
+                    break;
+                }
+            }
+        }
+        else if (m_peer->state != ENET_PEER_STATE_DISCONNECTED)
+        {
+            enet_peer_disconnect_now(m_peer, 0);
+        }
+
+        m_peer = nullptr;
+    }
+
+    if (m_host != nullptr)
+    {
+        enet_host_destroy(m_host);
+        m_host = nullptr;
+    }
+}
+
+void Bot::Pump(uint32_t ms)
+{
+    ENetEvent event;
+    uint32_t deadline = enet_time_get() + ms;
+    while (enet_time_get() < deadline)
+    {
+        while (enet_host_service(m_host, &event, 5) > 0)
+        {
+            HandleEvent(event);
+        }
+    }
+
+    // lo que ya quedo encolado
+    while (enet_host_service(m_host, &event, 0) > 0)
+    {
+        HandleEvent(event);
+    }
+}
+
+void Bot::Send(Packet& packet)
+{
+    static uint8_t buffer[MAX_PACKET_BYTES];
+    memset(buffer, 0, sizeof(buffer));
+
+    // mismo formato que server/src/CPacketFactory.cpp (BuildPacketStream): tipo de 16 bits y, si el canal
+    // no es SYSTEM, el reloj del server (el cliente manda 0, el server lo pisa al reenviar)
+    serialize::WriteStream stream(buffer, sizeof(buffer));
+    uint16_t packetType = static_cast<uint16_t>(packet.GetType());
+    stream.SerializeBits(packetType, 16);
+    if (packet.GetChannel() != ePacketChannel::SYSTEM)
+    {
+        stream.SerializeBits(packet.serverTime, 32);
+    }
+
+    if (!packet.SerializeWrite(stream))
+    {
+        Fail("%s: no se pudo serializar el paquete %s", m_name.c_str(), TypeName(packet.GetType()));
+        return;
+    }
+    stream.Flush();
+
+    ePacketReliability reliability = GetChannelReliability(packet.GetChannel());
+    ENetPacket* enetPacket = enet_packet_create(stream.GetData(), stream.GetBytesProcessed(),
+        reliability == ePacketReliability::RELIABLE ? ENET_PACKET_FLAG_RELIABLE : 0);
+    enet_peer_send(m_peer, static_cast<enet_uint8>(packet.GetChannel()), enetPacket);
+    enet_host_flush(m_host);
+}
+
+void Bot::SendOnFoot(float x, float y, float z)
+{
+    Packets::Players::OnFootUpdate packet{};
+    packet.vecPos = CVector(x, y, z);
+    packet.areaCode = MAIN_MAP_AREA;
+
+    // PLAYER_ONFOOT_UPDATE es el unico paquete con el que el server aprende donde esta un jugador
+    // (server/src/PacketHandlers/players.cpp) y elige candidatos con eso; va por el canal SYNC
+    // (unreliable), asi que lo mandamos dos veces
+    Send(packet);
+    Send(packet);
+}
+
+const RecvEvent* Bot::First(ePacketType type, pedid_t pedid) const
+{
+    for (const RecvEvent& event : m_events)
+    {
+        if (event.type == type && event.pedid == pedid)
+        {
+            return &event;
+        }
+    }
+    return nullptr;
+}
+
+std::string Bot::EventLog() const
+{
+    if (m_events.empty())
+    {
+        return "(ninguno)";
+    }
+
+    std::string log;
+    for (const RecvEvent& event : m_events)
+    {
+        if (!log.empty())
+        {
+            log += ", ";
+        }
+        log += TypeName(event.type);
+        if (event.pedid.valid())
+        {
+            log += " " + to_string(event.pedid);
+        }
+        if (event.type == ePacketType::ASSIGN_PED)
+        {
+            log += event.syncing ? " syncing" : " !syncing";
+            log += event.takeover ? " takeover" : " !takeover";
+        }
+    }
+    return log;
+}
+
+void Bot::HandleEvent(ENetEvent& event)
+{
+    switch (event.type)
+    {
+        case ENET_EVENT_TYPE_RECEIVE:
+            HandlePacket(event.packet->data, static_cast<int>(event.packet->dataLength));
+            enet_packet_destroy(event.packet);
+            break;
+        case ENET_EVENT_TYPE_DISCONNECT:
+            m_peerDropped = true;
+            break;
+        default:
+            break;
+    }
+}
+
+void Bot::HandlePacket(const uint8_t* data, int size)
+{
+    serialize::ReadStream stream(data, size);
+
+    uint32_t rawType = 0;
+    if (!stream.SerializeBits(rawType, 16))
+    {
+        return;
+    }
+
+    ePacketType type = static_cast<ePacketType>(rawType);
+    Packet* packet = GetPacketFactory().Get(type);
+    if (packet == nullptr)
+    {
+        // un tipo que el bot no usa (vehiculos, scripts, blips...): se ignora
+        return;
+    }
+
+    if (packet->GetChannel() != ePacketChannel::SYSTEM)
+    {
+        uint32_t serverTime = 0;
+        if (!stream.SerializeBits(serverTime, 32))
+        {
+            return;
+        }
+        packet->serverTime = serverTime;
+    }
+
+    if (!packet->SerializeRead(stream))
+    {
+        return;
+    }
+
+    switch (type)
+    {
+        case ePacketType::PLAYER_HANDSHAKE:
+        {
+            auto* pHandshake = static_cast<Packets::System::PlayerHandshake*>(packet);
+            m_id = pHandshake->yourid;
+            m_handshaken = true;
+            break;
+        }
+        case ePacketType::PLAYER_DISCONNECTED:
+        {
+            auto* pDisconnected = static_cast<Packets::System::PlayerDisconnected*>(packet);
+            if (pDisconnected->payload.playerid == -1)
+            {
+                m_rejectReason = pDisconnected->payload.reason;
+            }
+            break;
+        }
+        case ePacketType::PED_SPAWN:
+        {
+            auto* pSpawn = static_cast<Packets::Peds::PedSpawn*>(packet);
+            RecvEvent event;
+            event.type = type;
+            event.pedid = pSpawn->pedid;
+            m_events.push_back(event);
+            break;
+        }
+        case ePacketType::PED_REMOVE:
+        {
+            auto* pRemove = static_cast<Packets::Peds::PedRemove*>(packet);
+            RecvEvent event;
+            event.type = type;
+            event.pedid = pRemove->pedid;
+            m_events.push_back(event);
+            break;
+        }
+        case ePacketType::ASSIGN_PED:
+        {
+            auto* pAssign = static_cast<Packets::Peds::AssignPedSyncer*>(packet);
+            RecvEvent event;
+            event.type = type;
+            event.pedid = pAssign->pedid;
+            event.syncing = pAssign->syncing;
+            event.takeover = pAssign->takeover;
+            m_events.push_back(event);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+void SendPedSpawn(Bot& bot, pedid_t pedid, eCharCreatedBy createdBy)
+{
+    Packets::Peds::PedSpawn packet{};
+    packet.pedid = pedid;
+    packet.modelId = MODEL_MALE01;  // ped civil valido (7)
+    packet.pedType = PED_TYPE_CIVMALE;
+    packet.pos = CVector(PED_X, 0.0f, GROUND_Z);
+    packet.createdBy = createdBy;
+    bot.Send(packet);
+}
+
+void SendPedRelease(Bot& bot, pedid_t pedid, uint8_t reason)
+{
+    Packets::Peds::PedRelease packet{};
+    packet.pedid = pedid;
+    packet.pos = CVector(PED_X, 0.0f, GROUND_Z);
+    packet.heading = 0.0f;
+    packet.health = 100.0f;
+    packet.areaCode = MAIN_MAP_AREA;
+    packet.reason = reason;
+    bot.Send(packet);
+}
+
+bool OpenPair(Bot& a, Bot& b, const char* host, uint16_t port, const char* nameA, const char* nameB)
+{
+    if (!a.Connect(host, port, nameA) || !b.Connect(host, port, nameB))
+    {
+        return false;
+    }
+
+    if (!a.Handshake() || !b.Handshake())
+    {
+        return false;
+    }
+
+    a.Pump(100);
+    b.Pump(100);
+    return true;
+}
+
+// (a) A y B cerca: PED_RELEASE con handover = 1 debe traspasar el ped a B (ASSIGN_PED takeover)
+bool ScenarioA(const char* host, uint16_t port)
+{
+    printf("\n=== (a) B a 5 m, handover = 1: A libera el ped y B debe recibir ASSIGN_PED takeover ===\n");
+
+    Bot a;
+    Bot b;
+    if (!OpenPair(a, b, host, port, "TBA1", "TBB1"))
+    {
+        return false;
+    }
+
+    a.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    b.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    a.Pump(300);
+    b.Pump(300);
+    a.ClearEvents();
+    b.ClearEvents();
+
+    pedid_t pedid(a.Id(), 1);
+    SendPedSpawn(a, pedid, RANDOM_CHAR);
+    b.Pump(1000);
+
+    bool ok = Expect(b.Received(ePacketType::PED_SPAWN, pedid), "(a) B recibio PED_SPAWN del ped ambiente de A");
+
+    SendPedRelease(a, pedid, 0);
+    b.Pump(1500);
+    a.Pump(200);
+
+    const RecvEvent* assign = b.First(ePacketType::ASSIGN_PED, pedid);
+    ok &= Expect(assign != nullptr, "(a) B recibio ASSIGN_PED");
+    if (assign != nullptr)
+    {
+        ok &= Expect(assign->syncing && assign->takeover, "(a) ASSIGN_PED con syncing = true y takeover = true");
+    }
+    ok &= Expect(!b.Received(ePacketType::PED_REMOVE, pedid), "(a) B NO recibio PED_REMOVE");
+
+    if (!ok)
+    {
+        printf("[INFO] (a) paquetes de B: %s\n", b.EventLog().c_str());
+    }
+
+    a.Disconnect(false);
+    b.Disconnect(false);
+    return ok;
+}
+
+// (b) B a 1000 m: el ped no tiene candidato y se borra para todos
+bool ScenarioB(const char* host, uint16_t port)
+{
+    printf("\n=== (b) B a 1000 m, handover = 1: A libera el ped y todos deben recibir PED_REMOVE ===\n");
+
+    Bot a;
+    Bot b;
+    if (!OpenPair(a, b, host, port, "TBA2", "TBB2"))
+    {
+        return false;
+    }
+
+    a.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    b.SendOnFoot(1000.0f, 0.0f, GROUND_Z);
+    a.Pump(300);
+    b.Pump(300);
+    a.ClearEvents();
+    b.ClearEvents();
+
+    pedid_t pedid(a.Id(), 1);
+    SendPedSpawn(a, pedid, RANDOM_CHAR);
+    b.Pump(1000);
+
+    bool ok = Expect(b.Received(ePacketType::PED_SPAWN, pedid), "(b) B recibio PED_SPAWN del ped ambiente de A");
+
+    SendPedRelease(a, pedid, 0);
+    b.Pump(1500);
+    a.Pump(200);
+
+    ok &= Expect(b.Received(ePacketType::PED_REMOVE, pedid), "(b) B recibio PED_REMOVE");
+    ok &= Expect(!b.Received(ePacketType::ASSIGN_PED, pedid), "(b) B NO recibio ASSIGN_PED");
+    ok &= Expect(a.Received(ePacketType::PED_REMOVE, pedid), "(b) A tambien recibio PED_REMOVE (handover = 1)");
+
+    if (!ok)
+    {
+        printf("[INFO] (b) paquetes de B: %s\n", b.EventLog().c_str());
+    }
+
+    a.Disconnect(false);
+    b.Disconnect(false);
+    return ok;
+}
+
+// (c) A se desconecta con el ped en la mano y B cerca: el ped pasa a B, no se borra
+bool ScenarioC(const char* host, uint16_t port)
+{
+    printf("\n=== (c) A se desconecta con B a 5 m: B debe recibir ASSIGN_PED (y no PED_REMOVE) ===\n");
+
+    Bot a;
+    Bot b;
+    if (!OpenPair(a, b, host, port, "TBA3", "TBB3"))
+    {
+        return false;
+    }
+
+    a.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    b.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    a.Pump(300);
+    b.Pump(300);
+    a.ClearEvents();
+    b.ClearEvents();
+
+    pedid_t pedid(a.Id(), 1);
+    SendPedSpawn(a, pedid, RANDOM_CHAR);
+    b.Pump(1000);
+
+    bool ok = Expect(b.Received(ePacketType::PED_SPAWN, pedid), "(c) B recibio PED_SPAWN del ped ambiente de A");
+    b.ClearEvents();
+
+    a.Disconnect(true);  // el server lo ve como ENET_EVENT_TYPE_DISCONNECT -> HandlePlayerDisconnected
+    b.Pump(2000);
+
+    ok &= Expect(b.Received(ePacketType::ASSIGN_PED, pedid), "(c) B recibio ASSIGN_PED al desconectarse A");
+    ok &= Expect(!b.Received(ePacketType::PED_REMOVE, pedid), "(c) B NO recibio PED_REMOVE");
+
+    if (!ok)
+    {
+        printf("[INFO] (c) paquetes de B: %s\n", b.EventLog().c_str());
+    }
+
+    b.Disconnect(false);
+    return ok;
+}
+
+// (d) con handover = 0 el PED_RELEASE se comporta como PED_REMOVE
+bool ScenarioD(const char* host, uint16_t port)
+{
+    printf("\n=== (d) handover = 0: A libera el ped y todos deben recibir PED_REMOVE ===\n");
+
+    Bot a;
+    Bot b;
+    if (!OpenPair(a, b, host, port, "TBA4", "TBB4"))
+    {
+        return false;
+    }
+
+    a.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    b.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    a.Pump(300);
+    b.Pump(300);
+    a.ClearEvents();
+    b.ClearEvents();
+
+    pedid_t pedid(a.Id(), 1);
+    SendPedSpawn(a, pedid, RANDOM_CHAR);
+    b.Pump(1000);
+
+    bool ok = Expect(b.Received(ePacketType::PED_SPAWN, pedid), "(d) B recibio PED_SPAWN del ped ambiente de A");
+
+    SendPedRelease(a, pedid, 0);
+    b.Pump(1500);
+    a.Pump(200);
+
+    ok &= Expect(b.Received(ePacketType::PED_REMOVE, pedid), "(d) B recibio PED_REMOVE");
+    ok &= Expect(!b.Received(ePacketType::ASSIGN_PED, pedid), "(d) B NO recibio ASSIGN_PED");
+
+    // sin handover el server borra el ped ignorando al que lo solto (RemovePed(ped, pSender)): A ya lo tenia
+    // descartado en el cliente, asi que no se le vuelve a avisar
+    printf("[INFO] (d) A %s PED_REMOVE (el emisor queda excluido del borrado, es lo esperado)\n",
+        a.Received(ePacketType::PED_REMOVE, pedid) ? "recibio" : "no recibio");
+
+    if (!ok)
+    {
+        printf("[INFO] (d) paquetes de B: %s\n", b.EventLog().c_str());
+    }
+
+    a.Disconnect(false);
+    b.Disconnect(false);
+    return ok;
+}
+
+void PrintUsage()
+{
+    printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
+    printf("  escenario: all (a, b, c) | a | b | c | d   (a/b/c piden handover = 1, d pide handover = 0)\n");
+}
+}  // namespace
+
+int main(int argc, char* argv[])
+{
+    const char* host = argc > 1 ? argv[1] : "127.0.0.1";
+    uint16_t port = argc > 2 ? static_cast<uint16_t>(atoi(argv[2])) : Config::DEFAULT_PORT;
+    std::string scenario = argc > 3 ? argv[3] : "all";
+
+    if (enet_initialize() != 0)
+    {
+        printf("[FAIL] enet_initialize fallo\n");
+        return 2;
+    }
+
+    printf("testbot B3 - server %s:%u - escenario(s): %s\n", host, port, scenario.c_str());
+
+    int nRun = 0;
+    bool ok = true;
+
+    if (scenario == "all" || scenario == "a")
+    {
+        bool pass = ScenarioA(host, port);
+        printf(">>> escenario (a): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass;
+        ++nRun;
+    }
+    if (scenario == "all" || scenario == "b")
+    {
+        bool pass = ScenarioB(host, port);
+        printf(">>> escenario (b): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass;
+        ++nRun;
+    }
+    if (scenario == "all" || scenario == "c")
+    {
+        bool pass = ScenarioC(host, port);
+        printf(">>> escenario (c): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass;
+        ++nRun;
+    }
+    if (scenario == "d")
+    {
+        bool pass = ScenarioD(host, port);
+        printf(">>> escenario (d): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass;
+        ++nRun;
+    }
+
+    enet_deinitialize();
+
+    if (nRun == 0)
+    {
+        printf("[FAIL] escenario desconocido: %s\n", scenario.c_str());
+        PrintUsage();
+        return 2;
+    }
+
+    printf("\nRESULTADO: %d escenarios, %d chequeos, %d fallas: %s\n", nRun, g_nChecks, g_nFailures,
+        ok ? "TODO PASS" : "HAY FALLAS");
+    return ok ? 0 : 1;
+}

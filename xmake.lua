@@ -155,6 +155,53 @@ target("server", function ()
     end
 end)
 
+-- B3: bot de prueba del server (tools/testbot). Habla el mismo protocolo que el cliente real
+-- (ENet + shared/network/packets), asi que copia las dependencias del target `server`.
+target("testbot", function ()
+    set_kind("binary")
+
+    set_arch("x86")
+    set_languages("c++17")
+
+    add_files("tools/testbot/*.cpp")
+    add_headerfiles("tools/testbot/*.h")
+    add_headerfiles("shared/**.h")
+    add_headerfiles("third_party/enet/*.h")
+
+    add_includedirs(
+        "tools/testbot",
+        "third_party/plugin-sdk/shared",
+        "third_party/plugin-sdk/shared/game",
+        "third_party/plugin-sdk/plugin_sa",
+        "third_party/plugin-sdk/plugin_sa/game_sa"
+    )
+
+    add_includedirs("shared", "third_party")
+
+    add_defines(
+        "COOP_CLIENT",
+        "NOMINMAX",
+        "GTASA"
+    )
+
+    if is_mode("debug") then
+        add_defines("_DEBUG")
+        set_optimize("none")
+        set_symbols("debug")
+    else
+        add_defines("NDEBUG")
+        set_optimize("fastest")
+        set_strip("all")
+    end
+
+    add_deps("enet")
+
+    if is_os("windows") then
+        add_defines("_CRT_SECURE_NO_WARNINGS", "WIN32", "_CONSOLE")
+        add_syslinks("ws2_32", "winmm")
+    end
+end)
+
 target("proxy", function ()
     set_kind("shared")
 
