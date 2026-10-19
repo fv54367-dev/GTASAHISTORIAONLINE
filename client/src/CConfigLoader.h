@@ -25,7 +25,8 @@ private:
 		{"adaptive-jitter-buffer", "true"},
 		{"npc-distance-rate", "true"},
 		{"precise-timers", "true"},
-		{"camera-mirror", "true"}
+		{"camera-mirror", "true"},
+		{"npc-task-sync", "true"}
 	};
 	
 public:
@@ -46,6 +47,8 @@ public:
 	static inline bool ms_bPreciseTimers = true;
 	// clients mirror the host's script camera during the scenes of a synced mission
 	static inline bool ms_bCameraMirror = true;
+	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
+	static inline bool ms_bNpcTaskSync = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

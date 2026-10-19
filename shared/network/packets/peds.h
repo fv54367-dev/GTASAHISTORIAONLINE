@@ -111,6 +111,47 @@ private:
     }
 };
 
+// root task of a hosted ped plus the animation we want replicated on the copies (npc-task-sync)
+class PedTaskState : public Packet
+{
+    DEFINE_PACKET_TYPE(PedTaskState, ePacketType::PED_ADD_TASK, ePacketChannel::EVENT);
+
+public:
+    pedid_t pedid{};
+    uint16_t taskType = 0;  // eTaskType of the root primary task (TASK_NONE when it has none)
+    bool hasVehicle = false;  // enter / leave car tasks
+    vehicleid_t vehicleid{};
+    int8_t seat = -1;  // passenger seat (0..7), -1 = driver or not used
+    int8_t door = 0;   // target door (0, 8, 9, 11)
+    bool hasAnim = false;
+    uint16_t animGroup = 0;  // eAnimGroup of the association, see IsRelevantAnimation
+    uint16_t animId = 0;     // global eAnimations id, as CAnimManager::BlendAnimation expects
+    uint8_t serial = 0;      // last state wins, an older packet is dropped by the receiver
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_uint16(stream, taskType);
+        serialize_bool(stream, hasVehicle);
+        if (hasVehicle)
+        {
+            serialize_vehicleid(stream, vehicleid);
+            serialize_int(stream, seat, -1, 7);
+            serialize_int(stream, door, 0, 11);
+        }
+        serialize_bool(stream, hasAnim);
+        if (hasAnim)
+        {
+            serialize_uint16(stream, animGroup);
+            serialize_uint16(stream, animId);
+        }
+        serialize_uint8(stream, serial);
+        return true;
+    }
+};
+
 class PedDriverUpdate : public Packet
 {
     DEFINE_PACKET_TYPE(PedDriverUpdate, ePacketType::PED_DRIVER_UPDATE, ePacketChannel::SYNC);

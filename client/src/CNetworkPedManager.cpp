@@ -86,6 +86,9 @@ void CNetworkPedManager::Update()
         if (!pPed)
             continue;
 
+        // task / animation state is not affected by the distance rate (it changes on its own events)
+        pNetworkPed->UpdateTaskSync();
+
         if (!ShouldSendPedThisUpdate(pPed, updateCount, index))
             continue;
 
@@ -221,6 +224,18 @@ void CNetworkPedManager::Update()
     }
 }
 
+// the enter / leave car task is still moving the copy (npc-task-sync)
+static bool IsEnterLeaveCarTaskRunning(CPed* ped)
+{
+    if (ped == nullptr || ped->m_pIntelligence == nullptr)
+        return false;
+
+    CTaskManager& taskManager = ped->m_pIntelligence->m_TaskMgr;
+    return taskManager.FindActiveTaskByType(TASK_COMPLEX_ENTER_CAR_AS_DRIVER) ||
+           taskManager.FindActiveTaskByType(TASK_COMPLEX_ENTER_CAR_AS_PASSENGER) ||
+           taskManager.FindActiveTaskByType(TASK_COMPLEX_LEAVE_CAR);
+}
+
 void CNetworkPedManager::Process()
 {
     for (auto networkPed : m_pPeds)
@@ -233,15 +248,24 @@ void CNetworkPedManager::Process()
         if (ped == nullptr)
             continue;
 
+        // the enter / leave car task moves the copy itself: skip the position until it is done (or it got in)
+        bool bTaskSync = networkPed->IsPosSyncSkipped();
+        if (bTaskSync && (!IsEnterLeaveCarTaskRunning(ped) ||
+                          (networkPed->m_bTaskSyncExpectInside && ped->m_nPedFlags.bInVehicle != 0)))
+        {
+            networkPed->m_nSkipPosSyncUntil = 0;
+            bTaskSync = false;
+        }
+
         if (networkPed->m_bHasPosError)
         {
-            if (CConfigLoader::ms_bSmoothOnFoot && !ped->m_nPedFlags.bInVehicle)
+            if (CConfigLoader::ms_bSmoothOnFoot && !ped->m_nPedFlags.bInVehicle && !bTaskSync)
                 ped->SetPosn(ped->GetPosition() + NetworkSmoothing::Step(networkPed->m_vecPosError, networkPed->m_bHasPosError));
             else
                 networkPed->m_bHasPosError = false;
         }
 
-        if (!ped->m_nPedFlags.bInVehicle)
+        if (!ped->m_nPedFlags.bInVehicle && !bTaskSync)
         {
             ped->m_fAimingRotation = networkPed->m_fAimingRotation;
             ped->m_fCurrentRotation = networkPed->m_fCurrentRotation;

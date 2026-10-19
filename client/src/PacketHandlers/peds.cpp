@@ -83,6 +83,11 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
 #endif
         pNetworkPed->m_bSyncing = false;
 
+        // we are a copy now: accept the task state of the new syncer and forget ours
+        pNetworkPed->m_bHasTaskSerial = false;
+        pNetworkPed->m_nSkipPosSyncUntil = 0;
+        pNetworkPed->m_pSyncedAnim = nullptr;
+
         if (auto pPed = pNetworkPed->m_pPed)
         {
             pPed->SetCharCreatedBy(MISSION_CHAR);
@@ -97,6 +102,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
         pNetworkPed->StreamIn();
         pNetworkPed->m_bSyncing = true;
         pNetworkPed->m_bClaimOnRelease = false;
+        pNetworkPed->m_bHasSentTaskState = false;  // send the current task right away
 
         if (auto pPed = pNetworkPed->m_pPed)
         {
@@ -127,18 +133,28 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
         return;
     }
 
-    CVehicle* pVehicle = pPed->m_pVehicle;
-    if (pVehicle && pPed->m_nPedFlags.bInVehicle && pVehicle->IsVTableValid())
+    // the enter / leave car task is moving this copy itself (npc-task-sync): don't teleport it
+    bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
+
+    if (!bTaskSync)
     {
-        // plugin::Command<Commands::TASK_LEAVE_CAR>(CPools::GetPedRef(ped->m_pPed),
-        // CPools::GetVehicleRef(ped->m_pPed->m_pVehicle));
-        // plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(CPools::GetPedRef(ped->m_pPed), packet->pos.x,
-        // packet->pos.y, packet->pos.z);
-        pNetworkPed->RemoveFromVehicle(pVehicle);
+        CVehicle* pVehicle = pPed->m_pVehicle;
+        if (pVehicle && pPed->m_nPedFlags.bInVehicle && pVehicle->IsVTableValid())
+        {
+            // plugin::Command<Commands::TASK_LEAVE_CAR>(CPools::GetPedRef(ped->m_pPed),
+            // CPools::GetVehicleRef(ped->m_pPed->m_pVehicle));
+            // plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(CPools::GetPedRef(ped->m_pPed), packet->pos.x,
+            // packet->pos.y, packet->pos.z);
+            pNetworkPed->RemoveFromVehicle(pVehicle);
+        }
     }
 
     pNetworkPed->ApplyWeaponSnapshot(pPedOnFoot->weaponSnapshot);
-    if (CConfigLoader::ms_bSmoothOnFoot)
+    if (bTaskSync)
+    {
+        pNetworkPed->m_bHasPosError = false;
+    }
+    else if (CConfigLoader::ms_bSmoothOnFoot)
     {
         pPed->SetPosn(NetworkSmoothing::ApplyTarget(pPed->GetPosition(), pPedOnFoot->pos, pNetworkPed->m_vecPosError,
             pNetworkPed->m_bHasPosError, 3.0f));
@@ -149,9 +165,12 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
         pNetworkPed->m_bHasPosError = false;
     }
 
-    pNetworkPed->m_fCurrentRotation = pPed->m_fCurrentRotation = pPedOnFoot->currentRotation.m_angle;
-    pNetworkPed->m_fAimingRotation = pPed->m_fAimingRotation = pPedOnFoot->aimingRotation.m_angle;
-    pNetworkPed->m_fLookDirection = pPed->m_fLookDirection = pPedOnFoot->lookDirection.m_angle;
+    if (!bTaskSync)
+    {
+        pNetworkPed->m_fCurrentRotation = pPed->m_fCurrentRotation = pPedOnFoot->currentRotation.m_angle;
+        pNetworkPed->m_fAimingRotation = pPed->m_fAimingRotation = pPedOnFoot->aimingRotation.m_angle;
+        pNetworkPed->m_fLookDirection = pPed->m_fLookDirection = pPedOnFoot->lookDirection.m_angle;
+    }
 
     pNetworkPed->m_fHealth = pPed->m_fHealth = pPedOnFoot->healthSnapshot.iHealth;
     pPed->m_fArmour = pPedOnFoot->healthSnapshot.iArmour;
@@ -191,6 +210,21 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
     }
 
     pPed->m_nFightingStyle = pPedOnFoot->fightingStyle;
+}
+
+PACKET_HANDLER(ePacketType::PED_ADD_TASK, Packets::Peds::PedTaskState* pPedTaskState)
+{
+    if (!CConfigLoader::ms_bNpcTaskSync)
+    {
+        return;
+    }
+
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedTaskState->pedid);
+
+    if (pNetworkPed && !pNetworkPed->m_bSyncing)
+    {
+        pNetworkPed->ApplyTaskState(*pPedTaskState);
+    }
 }
 
 PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* pPedDriverUpdate)
@@ -237,7 +271,9 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
         return;
     }
 
-    if (pPed->m_pVehicle != pVehicle || !pPed->m_nPedFlags.bInVehicle)
+    // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
+    bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
+    if (!bTaskSync && (pPed->m_pVehicle != pVehicle || !pPed->m_nPedFlags.bInVehicle))
     {
         pNetworkPed->WarpIntoVehicleDriver(pVehicle);
     }
@@ -328,7 +364,9 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
     bool inRightSeat = pPed->m_nPedFlags.bInVehicle && pPed->m_pVehicle == pVehicle && seatid >= 0 &&
                        seatid < pVehicle->m_nMaxPassengers && seatid < 8 && pVehicle->m_apPassengers[seatid] == pPed;
 
-    if (!inRightSeat)
+    // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
+    bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
+    if (!bTaskSync && !inRightSeat)
     {
         pNetworkPed->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pPedPassengerSync->seatid);
     }

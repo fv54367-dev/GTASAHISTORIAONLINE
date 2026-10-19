@@ -26,7 +26,8 @@ static void __declspec(naked) CPed__SetMoveState_Hook()
     if (CNetwork::m_bAuthenticated && !pPed->IsPlayer())
     {
         _pNetworkPed = CNetworkPedManager::GetPed(pPed);
-        if (_pNetworkPed && !_pNetworkPed->m_bSyncing)
+        // the enter / leave car task drives the move state itself (npc-task-sync)
+        if (_pNetworkPed && !_pNetworkPed->m_bSyncing && !_pNetworkPed->IsPosSyncSkipped())
         {
 
             pPed->m_nMoveState = _pNetworkPed->m_nMoveState;

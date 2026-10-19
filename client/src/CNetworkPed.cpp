@@ -3,7 +3,141 @@
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
+#include <CTaskComplexEnterCarAsPassenger.h>
+#include <eAnimations.h>
 #include <Hooks/PedHooks.h>
+
+// npc-task-sync: games are 50 ms long
+static const uint32_t TASK_SYNC_DURATION = 5000;
+// npc-task-sync: animations are sent at most once per second
+static const uint32_t TASK_SYNC_SEND_INTERVAL = 1000;
+
+// plugin-sdk declares CAnimManager::ms_aAnimAssocGroups as an array, but 0xB4EA34 holds a pointer to it
+static CAnimBlendAssocGroup* GetAnimAssocGroups()
+{
+    return *(CAnimBlendAssocGroup**)0xB4EA34;
+}
+
+// the animation groups worth replicating (the rest follow from the position and the move state):
+// falls / knock downs / getting up, cower, hands up, phone, sitting, cashier, idle chat, melee, swimming
+static bool IsRelevantDefaultAnimation(int animId)
+{
+    // falls, knock downs and getting up
+    if (animId >= ANIM_DEFAULT_KO_SHOT_FRONT_0 && animId <= ANIM_DEFAULT_KO_SPIN_L)
+        return true;
+    if (animId == ANIM_DEFAULT_FLOOR_HIT || animId == ANIM_DEFAULT_FLOOR_HIT_F)
+        return true;
+    if (animId >= ANIM_DEFAULT_GETUP_0 && animId <= ANIM_DEFAULT_GETUP_FRONT)
+        return true;
+
+    // cower and hands up
+    if (animId >= ANIM_DEFAULT_DUCK_COWER && animId <= ANIM_DEFAULT_HANDSCOWER)
+        return true;
+
+    // phone
+    if (animId >= ANIM_DEFAULT_PHONE_IN && animId <= ANIM_DEFAULT_PHONE_TALK)
+        return true;
+
+    // sitting and the ATM (the cashier itself is in the int_shop group)
+    if (animId >= ANIM_DEFAULT_SEAT_DOWN && animId <= ANIM_DEFAULT_SEAT_IDLE)
+        return true;
+    if (animId == ANIM_DEFAULT_ATM)
+        return true;
+
+    // idle chat
+    if (animId == ANIM_DEFAULT_IDLE_CHAT)
+        return true;
+
+    return false;
+}
+
+static bool IsRelevantAnimation(unsigned short group, short animId)
+{
+    switch (group)
+    {
+    case ANIM_GROUP_DEFAULT:
+        return IsRelevantDefaultAnimation(animId);
+    case ANIM_GROUP_MELEE_1:
+    case ANIM_GROUP_MELEE_2:
+    case ANIM_GROUP_MELEE_3:
+    case ANIM_GROUP_MELEE_4:
+    case ANIM_GROUP_BBBAT_1:
+    case ANIM_GROUP_GCLUB_1:
+    case ANIM_GROUP_KNIFE_1:
+    case ANIM_GROUP_SWORD_1:
+    case ANIM_GROUP_DILDO_1:
+    case ANIM_GROUP_FLOWERS_1:
+    case ANIM_GROUP_CSAW_1:
+    case ANIM_GROUP_KICK_STD:
+    case ANIM_GROUP_PISTLWHP:
+    case ANIM_GROUP_STEALTH_KN:
+    case ANIM_GROUP_BEACH:
+    case ANIM_GROUP_SUNBATHE:
+    case ANIM_GROUP_PLAYIDLES:
+    case ANIM_GROUP_RIOT:
+    case ANIM_GROUP_GANGS:
+    case ANIM_GROUP_ATTRACTORS:
+    case ANIM_GROUP_SWIM:
+    case ANIM_GROUP_INT_HOUSE:
+    case ANIM_GROUP_INT_OFFICE:
+    case ANIM_GROUP_INT_SHOP:
+        return true;
+    default:
+        return false;
+    }
+}
+
+// the association with the biggest blend among the whitelisted groups
+static CAnimBlendAssociation* FindRelevantAssociation(CPed* ped)
+{
+    if (ped == nullptr || ped->m_pRwClump == nullptr)
+        return nullptr;
+
+    CAnimBlendAssociation* best = nullptr;
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        if (!assoc->m_bPlaying || assoc->m_fBlendAmount <= 0.0f)
+            continue;
+        if (!IsRelevantAnimation(assoc->m_nAnimGroup, assoc->m_nAnimId))
+            continue;
+        if (best == nullptr || assoc->m_fBlendAmount > best->m_fBlendAmount)
+            best = assoc;
+    }
+    return best;
+}
+
+// CAnimManager::BlendAnimation wants the global id (the one in eAnimations.h); in a loaded group the id can be
+// read either way, so accept both and return the global one (-1 when the animation can't be played)
+static int NormalizeAnimId(int group, int animId)
+{
+    CAnimBlendAssocGroup* groups = GetAnimAssocGroups();
+    if (groups == nullptr || group < 0 || group >= CAnimManager::ms_numAnimAssocDefinitions)
+        return -1;
+
+    CAnimBlendAssocGroup& assocGroup = groups[group];
+    if (assocGroup.m_pAnimBlock == nullptr || !assocGroup.m_pAnimBlock->bLoaded || assocGroup.m_nNumAnimations == 0)
+        return -1;
+
+    const int offset = assocGroup.m_nIdOffset;
+    const int count = (int)assocGroup.m_nNumAnimations;
+    if (animId >= offset && animId < offset + count)
+        return animId;
+    if (animId >= 0 && animId < count)
+        return animId + offset;
+    return -1;
+}
+
+static bool IsCarTask(int taskType)
+{
+    return taskType == TASK_COMPLEX_ENTER_CAR_AS_DRIVER || taskType == TASK_COMPLEX_ENTER_CAR_AS_PASSENGER ||
+           taskType == TASK_COMPLEX_LEAVE_CAR;
+}
+
+static int8_t SanitizeDoor(int door)
+{
+    return (door == 8 || door == 9 || door == 11) ? (int8_t)door : (int8_t)0;
+}
 
 CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector pos, unsigned char createdBy, char specialModelName[], bool createNow)
 {
@@ -115,6 +249,10 @@ bool CNetworkPed::CreateGamePed(CVector pos)
 
 void CNetworkPed::DestroyGamePed()
 {
+    // the association belongs to the clump that is going away
+    m_pSyncedAnim = nullptr;
+    m_nSkipPosSyncUntil = 0;
+
     if (m_pPed)
     {
         m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
@@ -352,4 +490,261 @@ void CNetworkPed::ApplyWeaponSnapshot(Packets::Players::SWeaponSnapshot& weaponS
     // TODO refactor CUtil
     CUtil::GiveWeaponByPacket(this, weaponSnapshot.iWeaponType, weaponSnapshot.nAmmo);
     m_pPed->m_aWeapons[m_pPed->m_nActiveWeaponSlot].m_nState = static_cast<eWeaponState>(weaponSnapshot.iWeaponState);
+}
+
+// the association can be destroyed by the game (damage, task changes) at any time
+static bool IsAssociationAlive(CPed* ped, CAnimBlendAssociation* target)
+{
+    if (ped == nullptr || ped->m_pRwClump == nullptr || target == nullptr)
+        return false;
+
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        if (assoc == target)
+            return true;
+    }
+    return false;
+}
+
+void CNetworkPed::StopSyncedAnimation()
+{
+    // only stop the association we blended ourselves, and only while it is still the one we put there
+    if (m_pSyncedAnim && IsAssociationAlive(m_pPed, m_pSyncedAnim) &&
+        m_pSyncedAnim->m_nAnimGroup == m_nSyncedAnimGroup &&
+        NormalizeAnimId(m_pSyncedAnim->m_nAnimGroup, m_pSyncedAnim->m_nAnimId) == (int)m_nSyncedAnimId)
+    {
+        // fade it out (delta -4) and let the clump delete the association once the blend reaches zero; plugin-sdk
+        // names 0x4 "freeze last frame", but in the game it is the auto remove flag (UpdateBlend)
+        m_pSyncedAnim->m_nFlags |= (unsigned short)ANIMATION_FREEZE_LAST_FRAME;
+        m_pSyncedAnim->m_fBlendDelta = -4.0f;
+    }
+
+    m_pSyncedAnim = nullptr;
+}
+
+bool CNetworkPed::IsPosSyncSkipped()
+{
+    if (m_nSkipPosSyncUntil == 0)
+        return false;
+
+    uint32_t now = CConfigLoader::GetSyncTime();
+    if ((int32_t)(m_nSkipPosSyncUntil - now) > 0)
+        return true;
+
+    // the task took too long (the ped got stuck): let the normal position sync put it in / take it out
+    m_nSkipPosSyncUntil = 0;
+    return false;
+}
+
+void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
+{
+    if (!CConfigLoader::ms_bNpcTaskSync)
+        return;
+
+    CPed* ped = m_pPed;
+    if (m_bSyncing || m_bStreamedOut || ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr)
+        return;
+
+    // ignore a repeated or older state (uint8 arithmetic: works across the wrap); a jump far back is a new
+    // syncer that started counting from its own value, so it has to be accepted
+    int8_t serialDelta = (int8_t)(uint8_t)(packet.serial - m_nTaskSerial);
+    if (m_bHasTaskSerial && serialDelta <= 0 && serialDelta > -32)
+        return;
+
+    m_nTaskSerial = packet.serial;
+    m_bHasTaskSerial = true;
+
+    uint32_t now = CConfigLoader::GetSyncTime();
+
+    if (packet.hasVehicle)
+    {
+        CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(packet.vehicleid);
+        CVehicle* pVehicle = pNetworkVehicle != nullptr && !pNetworkVehicle->m_bStreamedOut
+                                 ? pNetworkVehicle->m_pVehicle
+                                 : nullptr;
+
+        if (pVehicle != nullptr && pVehicle->IsVTableValid())
+        {
+            bool bInVehicle = ped->m_nPedFlags.bInVehicle != 0;
+
+            if (packet.taskType == TASK_COMPLEX_ENTER_CAR_AS_DRIVER)
+            {
+                if (!bInVehicle && DistanceBetweenPoints(ped->GetPosition(), pVehicle->GetPosition()) < 4.0f)
+                {
+                    ped->m_pIntelligence->m_TaskMgr.SetTask(
+                        new CTaskComplexEnterCarAsDriver(pVehicle), TASK_PRIMARY_PRIMARY, false);
+                    m_nSkipPosSyncUntil = now + TASK_SYNC_DURATION;
+                    m_bTaskSyncExpectInside = true;
+                }
+            }
+            else if (packet.taskType == TASK_COMPLEX_ENTER_CAR_AS_PASSENGER)
+            {
+                if (!bInVehicle && DistanceBetweenPoints(ped->GetPosition(), pVehicle->GetPosition()) < 4.0f)
+                {
+                    int seat = packet.seat < 0 ? 0 : std::clamp((int)packet.seat, 0, 7);
+                    ped->m_pIntelligence->m_TaskMgr.SetTask(
+                        new CTaskComplexEnterCarAsPassenger(pVehicle, seat, false), TASK_PRIMARY_PRIMARY, false);
+                    m_nSkipPosSyncUntil = now + TASK_SYNC_DURATION;
+                    m_bTaskSyncExpectInside = true;
+                }
+            }
+            else if (packet.taskType == TASK_COMPLEX_LEAVE_CAR)
+            {
+                if (bInVehicle && ped->m_pVehicle == pVehicle)
+                {
+                    ped->m_pIntelligence->m_TaskMgr.SetTask(
+                        new CTaskComplexLeaveCar(pVehicle, 0, 0, true, false), TASK_PRIMARY_PRIMARY, false);
+                    m_nSkipPosSyncUntil = now + TASK_SYNC_DURATION;
+                    m_bTaskSyncExpectInside = false;
+                }
+            }
+        }
+    }
+
+    if (!packet.hasAnim)
+    {
+        StopSyncedAnimation();
+        return;
+    }
+
+    int group = packet.animGroup;
+    int animId = NormalizeAnimId(group, packet.animId);
+    if (animId < 0 || ped->m_pRwClump == nullptr)
+    {
+        // the animation can't be played here (block not streamed): don't keep the previous one playing
+        StopSyncedAnimation();
+        return;
+    }
+
+    // the game may have deleted it already (then it is not ours to stop anymore)
+    if (m_pSyncedAnim && !IsAssociationAlive(ped, m_pSyncedAnim))
+        m_pSyncedAnim = nullptr;
+
+    if (m_pSyncedAnim && (m_nSyncedAnimGroup != group || m_nSyncedAnimId != animId))
+        StopSyncedAnimation();
+
+    if (m_pSyncedAnim == nullptr)
+    {
+        m_pSyncedAnim = CAnimManager::BlendAnimation(ped->m_pRwClump, group, animId, 4.0f);
+        m_nSyncedAnimGroup = (uint16_t)group;
+        m_nSyncedAnimId = (uint16_t)animId;
+    }
+}
+
+void CNetworkPed::UpdateTaskSync()
+{
+    if (!CConfigLoader::ms_bNpcTaskSync || !m_bSyncing)
+        return;
+
+    CPed* ped = m_pPed;
+    if (m_bStreamedOut || ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr)
+        return;
+
+    CTaskManager& taskManager = ped->m_pIntelligence->m_TaskMgr;
+
+    uint16_t taskType = (uint16_t)TASK_NONE;
+    CTask* rootTask = taskManager.m_aPrimaryTasks[TASK_PRIMARY_PRIMARY];
+    if (rootTask != nullptr)
+    {
+        int type = rootTask->GetTaskType();
+        if (type >= 0 && type <= 0xFFFF)
+            taskType = (uint16_t)type;
+    }
+
+    bool hasVehicle = false;
+    vehicleid_t vehicleId{};
+    int8_t seat = -1;
+    int8_t door = 0;
+
+    if (taskType == TASK_COMPLEX_ENTER_CAR_AS_DRIVER || taskType == TASK_COMPLEX_ENTER_CAR_AS_PASSENGER)
+    {
+        CTaskComplexEnterCar* enterTask = (CTaskComplexEnterCar*)rootTask;
+        CVehicle* target = enterTask->m_pTargetVehicle;
+
+        if (target != nullptr && target->IsVTableValid())
+        {
+            CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(target);
+            if (pNetworkVehicle != nullptr)
+            {
+                hasVehicle = true;
+                vehicleId = pNetworkVehicle->m_vehicleId;
+                door = SanitizeDoor(enterTask->m_nTargetDoor);
+                seat = enterTask->m_bAsDriver ? -1 : (int8_t)std::clamp(enterTask->m_nTargetSeat, 0, 7);
+            }
+        }
+    }
+    else if (taskType == TASK_COMPLEX_LEAVE_CAR)
+    {
+        CTaskComplexLeaveCar* leaveTask = (CTaskComplexLeaveCar*)rootTask;
+        CVehicle* target = leaveTask->m_pTargetVehicle;
+
+        if (target != nullptr && target->IsVTableValid())
+        {
+            CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(target);
+            if (pNetworkVehicle != nullptr)
+            {
+                hasVehicle = true;
+                vehicleId = pNetworkVehicle->m_vehicleId;
+                door = SanitizeDoor(leaveTask->m_nTargetDoor);
+            }
+        }
+    }
+
+    bool hasAnim = false;
+    uint16_t animGroup = 0;
+    uint16_t animId = 0;
+
+    // seated animations belong to the car, the position sync covers the ped from the driver / passenger packet
+    if (!ped->m_nPedFlags.bInVehicle)
+    {
+        if (CAnimBlendAssociation* assoc = FindRelevantAssociation(ped))
+        {
+            int id = NormalizeAnimId(assoc->m_nAnimGroup, assoc->m_nAnimId);
+            if (id >= 0)
+            {
+                hasAnim = true;
+                animGroup = assoc->m_nAnimGroup;
+                animId = (uint16_t)id;
+            }
+        }
+    }
+
+    bool changed = !m_bHasSentTaskState || taskType != m_nLastSentTaskType || hasVehicle != m_bLastSentHasVehicle ||
+                   vehicleId != m_nLastSentVehicleId || seat != m_nLastSentSeat || door != m_nLastSentDoor ||
+                   hasAnim != m_bLastSentHasAnim || animGroup != m_nLastSentAnimGroup || animId != m_nLastSentAnimId;
+    if (!changed)
+        return;
+
+    uint32_t now = CConfigLoader::GetSyncTime();
+
+    // entering / leaving starts (and ends) at once: the rest of the state is limited to one packet per second
+    bool importantTask = IsCarTask(taskType) || IsCarTask(m_nLastSentTaskType);
+    if (!importantTask && m_bHasSentTaskState && (uint32_t)(now - m_nLastTaskStateSentAt) < TASK_SYNC_SEND_INTERVAL)
+        return;
+
+    Packets::Peds::PedTaskState packet{};
+    packet.pedid = m_pedId;
+    packet.taskType = taskType;
+    packet.hasVehicle = hasVehicle;
+    packet.vehicleid = vehicleId;
+    packet.seat = seat;
+    packet.door = door;
+    packet.hasAnim = hasAnim;
+    packet.animGroup = animGroup;
+    packet.animId = animId;
+    packet.serial = ++m_nTaskSerial;
+
+    GetPacketFactory().Send(packet);
+
+    m_bHasSentTaskState = true;
+    m_nLastSentTaskType = taskType;
+    m_bLastSentHasVehicle = hasVehicle;
+    m_nLastSentVehicleId = vehicleId;
+    m_nLastSentSeat = seat;
+    m_nLastSentDoor = door;
+    m_bLastSentHasAnim = hasAnim;
+    m_nLastSentAnimGroup = animGroup;
+    m_nLastSentAnimId = animId;
+    m_nLastTaskStateSentAt = now;
 }

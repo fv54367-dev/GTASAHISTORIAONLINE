@@ -203,6 +203,23 @@ PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotS
     GetPacketFactory().SendToAll(*pPedShotSync, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::PED_ADD_TASK, Packets::Peds::PedTaskState* pPedTaskState, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedTaskState->pedid);
+    if (pNetworkPed == nullptr)
+    {
+        return;
+    }
+
+    if (pNetworkPed->m_pSyncer != pNetworkPlayer)
+    {
+        logger::warn("%s tries to update (task) someone else's ped", pNetworkPlayer->GetName().c_str());
+        return;
+    }
+
+    GetPacketFactory().SendToAll(*pPedTaskState, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::PED_SAY, Packets::Peds::PedSay* pPedSay, CNetworkPlayer* pNetworkPlayer)
 {
     if (pPedSay->entity.entityType == NETWORK_ENTITY_TYPE_PLAYER)

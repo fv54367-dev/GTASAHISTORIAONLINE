@@ -1,4 +1,6 @@
 #pragma once
+class CAnimBlendAssociation;
+
 class CNetworkPed
 {
 private:
@@ -38,11 +40,38 @@ public:
 	bool m_bSuppressedDuplicate = false;
 	unsigned char m_nAreaCode = 0;  // last known interior area (0 = outside or unknown)
 
+	// task / animation sync (npc-task-sync)
+	uint8_t m_nTaskSerial = 0;  // last serial sent (hosted) or received (remote copy)
+	bool m_bHasTaskSerial = false;
+	// hosted: last state sent, to only send changes
+	bool m_bHasSentTaskState = false;
+	uint16_t m_nLastSentTaskType = 0;
+	bool m_bLastSentHasVehicle = false;
+	vehicleid_t m_nLastSentVehicleId{};
+	int8_t m_nLastSentSeat = -1;
+	int8_t m_nLastSentDoor = 0;
+	bool m_bLastSentHasAnim = false;
+	uint16_t m_nLastSentAnimGroup = 0;
+	uint16_t m_nLastSentAnimId = 0;
+	uint32_t m_nLastTaskStateSentAt = 0;
+	// remote copy: the association we blended ourselves (validated against the clump before touching it)
+	CAnimBlendAssociation* m_pSyncedAnim = nullptr;
+	uint16_t m_nSyncedAnimGroup = 0;
+	uint16_t m_nSyncedAnimId = 0;
+	// remote copy: while the enter / leave car task runs, the position sync must not move it (max 5 s)
+	uint32_t m_nSkipPosSyncUntil = 0;
+	bool m_bTaskSyncExpectInside = false;
+
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed();
 	void StreamOut();
 	bool StreamIn();
 	void SuppressDuplicate(unsigned char areaCode = 0);
+
+	void UpdateTaskSync();
+	void ApplyTaskState(Packets::Peds::PedTaskState& packet);
+	bool IsPosSyncSkipped();
+	void StopSyncedAnimation();
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);
