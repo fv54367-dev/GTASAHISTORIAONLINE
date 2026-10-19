@@ -908,6 +908,121 @@ bool IsOpcodeRequiresStrictCheck(uint16_t opcode)
     return true;
 }
 
+// a cutscene start can reach a client whose scene data is still loading: instead of dropping the request, keep
+// it (name included) and retry it every frame until the scene can run, or the timeout/clear_cutscene drops it
+static constexpr uint32_t CUTSCENE_REQUEST_TIMEOUT_MS = 15000;
+static constexpr uint32_t CUTSCENE_START_RETRY_MS = 200;
+
+struct SPendingCutsceneRequest
+{
+    bool bPending = false;
+    bool bLoadRequested = false;
+    char szName[8] = {};
+    uint32_t nRequestTime = 0;
+    uint32_t nLastStartAttempt = 0;
+};
+
+static SPendingCutsceneRequest ms_pendingCutscene;
+
+// the widescreen asked for by a pending scene is applied only once the scene runs; if it never does, the bars go
+static bool ms_bWidescreenPending = false;
+
+// last name received through load_cutscene, in case the scene data did not set ms_cutsceneName yet
+static char ms_szLastLoadedCutscene[8] = {};
+
+static void ForgetPendingCutscene(bool bWidescreenOff)
+{
+    ms_pendingCutscene = SPendingCutsceneRequest();
+    COpCodeSync::ms_bLoadingCutscene = false;
+
+    if (ms_bWidescreenPending)
+    {
+        ms_bWidescreenPending = false;
+
+        if (bWidescreenOff)
+            TheCamera.SetWideScreenOff();
+    }
+}
+
+static void KeepPendingCutscene()
+{
+    ms_pendingCutscene.bPending = true;
+    ms_pendingCutscene.bLoadRequested = false;
+    ms_pendingCutscene.nRequestTime = GetTickCount();
+    ms_pendingCutscene.nLastStartAttempt = 0;
+
+    // the scene name usually comes with load_cutscene, use whatever this request or the local scene data has
+    const char* name = textParamBuffer[0][0] ? textParamBuffer[0]
+        : (CCutsceneMgr::ms_cutsceneName[0] ? CCutsceneMgr::ms_cutsceneName : ms_szLastLoadedCutscene);
+    strncpy_s(ms_pendingCutscene.szName, name, 8);
+
+    COpCodeSync::ms_bLoadingCutscene = true;
+
+    // the bars are already on screen for this scene
+    if (TheCamera.m_bWideScreenOn)
+        ms_bWidescreenPending = true;
+}
+
+// replaces the retry that lived in Main.cpp, it no longer depends on ms_cutsceneName being set
+static void ProcessPendingCutscene()
+{
+    if (!ms_pendingCutscene.bPending)
+        return;
+
+    if (!CNetwork::m_bAuthenticated)
+    {
+        ForgetPendingCutscene(true);
+        return;
+    }
+
+    // the mission that asked for the scene is over: drop the state it left behind
+    if (!COpCodeSync::IsSyncedMissionRunning() && !COpCodeSync::IsLocalMissionRunning())
+    {
+        ForgetPendingCutscene(true);
+        return;
+    }
+
+    if (CCutsceneMgr::ms_running)
+    {
+        if (ms_bWidescreenPending)
+        {
+            TheCamera.SetWideScreenOn();
+            ms_bWidescreenPending = false;
+        }
+
+        ms_pendingCutscene.bPending = false;
+        COpCodeSync::ms_bLoadingCutscene = false;
+        return;
+    }
+
+    if (GetTickCount() - ms_pendingCutscene.nRequestTime > CUTSCENE_REQUEST_TIMEOUT_MS)
+    {
+        ForgetPendingCutscene(true);
+        return;
+    }
+
+    if (CCutsceneMgr::ms_cutsceneLoadStatus != 2)
+    {
+        // load_cutscene never reached us: load the scene with the name we kept (give the script a moment first)
+        if (!ms_pendingCutscene.bLoadRequested && CCutsceneMgr::ms_cutsceneLoadStatus == 0 &&
+            GetTickCount() - ms_pendingCutscene.nRequestTime > 500 && ms_pendingCutscene.szName[0])
+        {
+            ms_pendingCutscene.bLoadRequested = true;
+            CCutsceneMgr::LoadCutsceneData(ms_pendingCutscene.szName);
+        }
+
+        return;
+    }
+
+    // loaded: start the scene (throttled, in case the first try did not take)
+    const uint32_t now = GetTickCount();
+    if (now - ms_pendingCutscene.nLastStartAttempt < CUTSCENE_START_RETRY_MS)
+        return;
+
+    ms_pendingCutscene.nLastStartAttempt = now;
+    Command<Commands::START_CUTSCENE>();
+}
+
 void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 {
     if (!buffer || bufferSize < sizeof(OpcodeSyncHeader))
@@ -1246,21 +1361,51 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     {
         CHud::m_BigMessage[1][0] = 0;
     }
+    else if (lastOpCodeProcessed == 0x02A3)  // switch_widescreen
+    {
+        if (scriptParamCount >= 1 && scriptParamsBuffer[0].value != 0)
+        {
+            // the bars are switched on with a cutscene that has not run yet: apply them when it really starts
+            if (ms_pendingCutscene.bPending && !CCutsceneMgr::ms_running)
+            {
+                ms_bWidescreenPending = true;
+                return;  // dont process opcode
+            }
+        }
+        else
+        {
+            ms_bWidescreenPending = false;
+        }
+    }
     else if (lastOpCodeProcessed == 0x02E7)  // start_cutscene
     {
         if (CCutsceneMgr::ms_cutsceneLoadStatus != 2)
         {
-            COpCodeSync::ms_bLoadingCutscene = true;
+            // the scene data is still loading here: keep the request and retry it every frame
+            KeepPendingCutscene();
             return;  // dont process opcode
         }
     }
     else if (lastOpCodeProcessed == 0x02E4)  // load_cutscene
     {
         CCutsceneSkipVote::ms_bNetworkCutscene = true;
+
+        if (textParamBuffer[0][0])
+        {
+            strncpy_s(ms_szLastLoadedCutscene, textParamBuffer[0], 8);
+
+            // a start that arrived before this load can use the name now
+            if (ms_pendingCutscene.bPending && !ms_pendingCutscene.szName[0])
+                strncpy_s(ms_pendingCutscene.szName, textParamBuffer[0], 8);
+        }
     }
     else if (lastOpCodeProcessed == 0x02EA)  // clear_cutscene
     {
         CCutsceneSkipVote::ms_bNetworkCutscene = false;
+
+        // the scene was cleared before it could run: forget the request and the bars it asked for
+        if (ms_pendingCutscene.bPending && !CCutsceneMgr::ms_running)
+            ForgetPendingCutscene(true);
     }
     else if (lastOpCodeProcessed == COMMAND_CLEAR_MISSION_AUDIO && scriptParamCount >= 1)
     {
@@ -1455,4 +1600,10 @@ void COpCodeSync::Init()
 
     FinishedProcessingScripts_ptr = injector::GetBranchDestination(0x46A22E).as_int();
     patch::RedirectCall(0x46A22E, FinishedProcessingScripts);
+
+    // a cutscene request that arrived while its scene was loading is retried here (see ProcessPendingCutscene)
+    Events::gameProcessEvent += []
+    {
+        ProcessPendingCutscene();
+    };
 }

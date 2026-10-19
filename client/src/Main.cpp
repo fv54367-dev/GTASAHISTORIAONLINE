@@ -120,13 +120,7 @@ public:
 
             if (/*CNetwork::m_bConnected*/ CNetwork::m_bAuthenticated)
             {
-                // TODO: refactor
-                if (COpCodeSync::ms_bLoadingCutscene && !CCoopMission::IsScriptAuthority() && CCutsceneMgr::ms_cutsceneName[0] &&
-                    CCutsceneMgr::ms_cutsceneLoadStatus == 2)
-                {
-                    COpCodeSync::ms_bLoadingCutscene = false;
-                    Command<Commands::START_CUTSCENE>();
-                }
+                // a cutscene request that arrives while its scene is loading is retried in COpCodeSync
 
                 CCutsceneSkipVote::Process();
 
