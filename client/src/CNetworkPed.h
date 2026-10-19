@@ -112,7 +112,8 @@ public:
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);
 	void WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid);
-	void RemoveFromVehicle(CVehicle* vehicle);
+	// bWarpOut false: use the game's own exit animation (a player pulled it out) instead of the raw warp
+	void RemoveFromVehicle(CVehicle* vehicle, bool bWarpOut = true);
 	void ClaimOnRelease();
 	void CancelClaim();
 

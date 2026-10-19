@@ -21,17 +21,21 @@ bool IsWarpSuppressed(playerid_t playerid);
 void SuppressPedWarp(pedid_t pedid, uint32_t durationMs = WARP_SUPPRESS_MS);
 bool IsPedWarpSuppressed(pedid_t pedid);
 
+// C1: a ped is being pulled out of a car right now (the animation window, or its syncer has it pending):
+// PED_ONFOOT must not warp it out / teleport it until the window is over
+bool IsPedJackInProgress(pedid_t pedid);
+
 // the local player started pulling a remote player out: tell everyone (the victim leaves its own car)
 void NotifyRemoteJacked(CNetworkPlayer* victim, vehicleid_t vehicleid, int seatid, int door);
 
 // the local player started pulling an NPC out: its syncer must release it instead of warping it back
-void NotifyPedJacked(CNetworkPed* ped, vehicleid_t vehicleid, int door);
+void NotifyPedJacked(CNetworkPed* ped, vehicleid_t vehicleid, int seatid, int door);
 
 // the local player is the victim of a remote jacker: play the animation and leave the seat
 void ApplyLocalJacked(vehicleid_t vehicleid, int seatid, int door);
 
 // an NPC was pulled out of a car: play the animation here and, on its syncer, leave the seat
-void ApplyPedJacked(pedid_t pedid, vehicleid_t vehicleid, int door);
+void ApplyPedJacked(pedid_t pedid, vehicleid_t vehicleid, int seatid, int door, playerid_t thiefPlayerId);
 
 // another player is being pulled out here: replay the animation, the position keeps coming from its sync
 void PlayRemoteJacked(CPlayerPed* ped, CVehicle* vehicle, int seatid, int door);

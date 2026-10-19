@@ -32,7 +32,7 @@ static void __fastcall CTaskComplexEnterCarAsDriver__Ctor_Hook(
     {
         // an NPC driver: its syncer has to take it out instead of warping it back
         int door = CCarEnterExit::ComputeTargetDoorToExit(vehicle, occupant);
-        CJackSync::NotifyPedJacked(victimPed, networkVehicle->m_vehicleId, door);
+        CJackSync::NotifyPedJacked(victimPed, networkVehicle->m_vehicleId, -1, door);
     }
 
     Packets::Vehicles::VehicleEnter packet{};

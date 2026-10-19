@@ -212,7 +212,11 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
     // the enter / leave car task is moving this copy itself (npc-task-sync): don't teleport it
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
 
-    if (!bTaskSync)
+    // C1: an NPC is being pulled out right now: let the jack animation play and keep it seated. The exit is
+    // applied once the window is over (the next PED_ONFOOT of its syncer then places it where it really got out).
+    bool bJackInProgress = CJackSync::IsPedJackInProgress(pNetworkPed->m_pedId);
+
+    if (!bTaskSync && !bJackInProgress)
     {
         CVehicle* pVehicle = pPed->m_pVehicle;
         if (pVehicle && pPed->m_nPedFlags.bInVehicle && pVehicle->IsVTableValid())
@@ -226,7 +230,7 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
     }
 
     pNetworkPed->ApplyWeaponSnapshot(pPedOnFoot->weaponSnapshot);
-    if (bTaskSync)
+    if (bTaskSync || bJackInProgress)
     {
         pNetworkPed->m_bHasPosError = false;
     }
@@ -241,7 +245,7 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
         pNetworkPed->m_bHasPosError = false;
     }
 
-    if (!bTaskSync)
+    if (!bTaskSync && !bJackInProgress)
     {
         pNetworkPed->m_fCurrentRotation = pPed->m_fCurrentRotation = pPedOnFoot->currentRotation.m_angle;
         pNetworkPed->m_fAimingRotation = pPed->m_fAimingRotation = pPedOnFoot->aimingRotation.m_angle;
@@ -458,7 +462,8 @@ PACKET_HANDLER(ePacketType::PED_JACKED, Packets::Peds::PedJacked* pPedJacked)
 {
     // its syncer keeps sending driver/passenger updates until it reacts: never warp it back meanwhile
     CJackSync::SuppressPedWarp(pPedJacked->pedid);
-    CJackSync::ApplyPedJacked(pPedJacked->pedid, pPedJacked->vehicleid, pPedJacked->door);
+    CJackSync::ApplyPedJacked(pPedJacked->pedid, pPedJacked->vehicleid, pPedJacked->seatid, pPedJacked->door,
+        pPedJacked->thiefPlayerId);
 }
 
 PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotSync)

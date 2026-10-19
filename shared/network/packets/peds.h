@@ -493,7 +493,9 @@ class PedJacked : public Packet
 public:
     pedid_t pedid{};
     vehicleid_t vehicleid{};
-    int8_t door = 0;  // target door (0, 8, 9, 11)
+    int8_t seatid = -1;         // -1 = driver, 0..7 = passenger
+    int8_t door = 0;            // target door (0, 8, 9, 11)
+    playerid_t thiefPlayerId{};  // the player that pulled it out (the ped must react to it)
 
 private:
     template <typename Stream>
@@ -501,7 +503,9 @@ private:
     {
         serialize_pedid(stream, pedid);
         serialize_vehicleid(stream, vehicleid);
+        serialize_int(stream, seatid, -1, 7);
         serialize_int(stream, door, 0, 11);
+        serialize_playerid(stream, thiefPlayerId);
         return true;
     }
 };
