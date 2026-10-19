@@ -3,6 +3,7 @@
 #include "network/packet_handler.h"
 #include "network/packets/vehicles.h"
 #include "CHandover.h"
+#include "CCoopMission.h"
 
 // the seat is held by another player: tell the loser to get out instead of stealing it back on every update
 static void SendSeatDenied(CNetworkVehicle* pNetworkVehicle, int8_t seatid, CNetworkPlayer* pNetworkPlayer)
@@ -330,12 +331,12 @@ PACKET_HANDLER(ePacketType::VEHICLE_PASSENGER_UPDATE,
 PACKET_HANDLER(ePacketType::SET_VEHICLE_CREATED_BY, Packets::Vehicles::SetVehicleCreatedBy* pSetVehicleCreatedBy,
     CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
     {
         if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pSetVehicleCreatedBy->vehicleid))
         {
             pNetworkVehicle->m_nCreatedBy = pSetVehicleCreatedBy->createdBy;
-            GetPacketFactory().SendToAll(*pSetVehicleCreatedBy, pNetworkPlayer);
+            CCoopMission::Relay(*pSetVehicleCreatedBy, pNetworkPlayer, pNetworkPlayer);
         }
     }
 }

@@ -461,4 +461,147 @@ private:
     }
 };
 
+// F: cooperative side mission. The player that starts the side mission is its "owner": his game runs the script and
+// the server keeps who owns it and who joined. One mission at a time; while it is active the owner, not the host, is
+// the script authority. The client offers it, the server reserves the slot and invites everyone else.
+class CoopMissionOffer : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopMissionOffer, ePacketType::COOP_MISSION_OFFER, ePacketChannel::SCRIPT);
+
+public:
+    char scriptName[8]{};  // e.g. "COPCAR"
+    char title[24]{};      // e.g. "Vigilante"
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_string(stream, scriptName, 8);
+        scriptName[ARRAY_SIZE(scriptName) - 1] = '\0';
+        serialize_string(stream, title, 24);
+        title[ARRAY_SIZE(title) - 1] = '\0';
+        return true;
+    }
+};
+
+class CoopMissionInvite : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopMissionInvite, ePacketType::COOP_MISSION_INVITE, ePacketChannel::SCRIPT);
+
+public:
+    playerid_t owner{};
+    char scriptName[8]{};
+    char title[24]{};
+    uint16_t timeoutMs = 12000;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, owner);
+        serialize_string(stream, scriptName, 8);
+        scriptName[ARRAY_SIZE(scriptName) - 1] = '\0';
+        serialize_string(stream, title, 24);
+        title[ARRAY_SIZE(title) - 1] = '\0';
+        serialize_uint16(stream, timeoutMs);
+        return true;
+    }
+};
+
+class CoopMissionReply : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopMissionReply, ePacketType::COOP_MISSION_REPLY, ePacketChannel::SCRIPT);
+
+public:
+    bool accept = false;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bool(stream, accept);
+        return true;
+    }
+};
+
+class CoopMissionState : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopMissionState, ePacketType::COOP_MISSION_STATE, ePacketChannel::SCRIPT);
+
+public:
+    static constexpr int MAX_PARTICIPANTS = 4;
+
+    enum ePhase : uint8_t
+    {
+        FREE = 0,
+        OFFER = 1,
+        RUNNING = 2,
+    };
+
+    enum eReason : uint8_t
+    {
+        OK = 0,
+        BUSY = 1,
+        NOBODY_ACCEPTED = 2,
+        OWNER_LEFT = 3,
+        DISCONNECT = 4,
+        FINISHED = 5,
+    };
+
+    uint8_t phase = FREE;
+    playerid_t owner{};
+    char scriptName[8]{};
+    char title[24]{};
+    uint8_t count = 0;
+    playerid_t participants[MAX_PARTICIPANTS]{};
+    uint8_t reason = OK;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, phase, FREE, RUNNING);
+        serialize_playerid(stream, owner);
+        serialize_string(stream, scriptName, 8);
+        scriptName[ARRAY_SIZE(scriptName) - 1] = '\0';
+        serialize_string(stream, title, 24);
+        title[ARRAY_SIZE(title) - 1] = '\0';
+        serialize_int(stream, count, 0, MAX_PARTICIPANTS);
+        for (int i = 0; i < count; i++)
+        {
+            serialize_playerid(stream, participants[i]);
+        }
+        serialize_int(stream, reason, OK, FINISHED);
+        return true;
+    }
+};
+
+class CoopMissionLeave : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopMissionLeave, ePacketType::COOP_MISSION_LEAVE, ePacketChannel::SCRIPT);
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        return true;
+    }
+};
+
+class CoopMissionEnd : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopMissionEnd, ePacketType::COOP_MISSION_END, ePacketChannel::SCRIPT);
+
+public:
+    bool passed = false;  // informative only: the mission ended (passed or failed) on the owner's game
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bool(stream, passed);
+        return true;
+    }
+};
+
 }  // namespace Packets::Scripts

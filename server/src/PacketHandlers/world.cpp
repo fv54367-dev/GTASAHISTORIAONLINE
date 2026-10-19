@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "network/packet_handler.h"
 #include "network/packets/world.h"
+#include "CCoopMission.h"
 
 PACKET_HANDLER(ePacketType::FIRE_START, Packets::World::FireStart* pFireStart, CNetworkPlayer* pNetworkPlayer)
 {
@@ -13,17 +14,17 @@ PACKET_HANDLER(ePacketType::FIRE_REMOVE, Packets::World::FireRemove* pFireRemove
     GetPacketFactory().SendToAll(*pFireRemove, pNetworkPlayer);
 }
 
-// mission objects only come from the host
+// mission objects only come from the script authority (the coop mission owner while it runs)
 PACKET_HANDLER(ePacketType::OBJECT_SYNC, Packets::World::ObjectSync* pObjectSync, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
-        GetPacketFactory().SendToAll(*pObjectSync, pNetworkPlayer);
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
+        CCoopMission::Relay(*pObjectSync, pNetworkPlayer, pNetworkPlayer);
 }
 
 PACKET_HANDLER(ePacketType::OBJECT_REMOVE, Packets::World::ObjectRemove* pObjectRemove, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
-        GetPacketFactory().SendToAll(*pObjectRemove, pNetworkPlayer);
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
+        CCoopMission::Relay(*pObjectRemove, pNetworkPlayer, pNetworkPlayer);
 }
 
 PACKET_HANDLER(ePacketType::PICKUP_SPAWN, Packets::World::PickupSpawn* pPickupSpawn, CNetworkPlayer* pNetworkPlayer)

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CServerConsole.h"
 #include "CSaveManager.h"
+#include "CCoopMission.h"
 #include "CStringUtil.h"
 #include "network/packets/system.h"
 #include <chrono>
@@ -136,12 +137,27 @@ void CServerConsole::PrintStatus()
     std::string hostName = pNetworkPlayer != nullptr ? pNetworkPlayer->GetName() : "-";
     bool bOnMission = pNetworkPlayer != nullptr && pNetworkPlayer->m_bOnMission;
 
+    // F: a coop side mission with an owner, if one is active
+    char missionText[96];
+    if (CCoopMission::IsActive())
+    {
+        CNetworkPlayer* pOwner = CNetworkPlayerManager::GetPlayer(CCoopMission::GetOwnerId());
+        snprintf(missionText, sizeof(missionText), "%s %s (%s) by %s",
+            CCoopMission::IsRunning() ? "coop" : "coop offer", CCoopMission::GetTitle(),
+            CCoopMission::GetPhase() == CCoopMission::PHASE_RUNNING ? "running" : "deciding",
+            pOwner != nullptr ? pOwner->GetName().c_str() : "-");
+    }
+    else
+    {
+        snprintf(missionText, sizeof(missionText), "%s", bOnMission ? "active (host)" : "none");
+    }
+
     uint32_t uptime = (ConsoleNowMs() - ms_nStartTime) / 1000;
 
     printf("[Console] : status\n");
     printf("  players     %u\n", (unsigned)CNetworkPlayerManager::m_pPlayers.size());
     printf("  host        %s\n", hostName.c_str());
-    printf("  mission     %s\n", bOnMission ? "active (host)" : "none");
+    printf("  mission     %s\n", missionText);
     printf("  entities    %u peds, %u vehicles\n", (unsigned)CNetworkPedManager::m_pPeds.size(),
         (unsigned)CNetworkVehicleManager::m_pVehicles.size());
     printf("  uptime      %02u:%02u:%02u\n", uptime / 3600, (uptime / 60) % 60, uptime % 60);

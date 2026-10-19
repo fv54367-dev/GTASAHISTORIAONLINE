@@ -1,64 +1,83 @@
 #include "network/packets/blips.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CCoopMission.h"
 
+// F: the blips/checkpoints of a mission follow the script authority (the coop mission owner while it runs) and, with
+// a coop mission running, they only reach its participants
 PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip* pUpdateEntityBlip, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
     {
         if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pUpdateEntityBlip->forWhoPlayerId))
         {
-            GetPacketFactory().Send(*pUpdateEntityBlip, pTargetPlayer);
+            if (CCoopMission::CanReceiveMissionPacket(pTargetPlayer))
+            {
+                GetPacketFactory().Send(*pUpdateEntityBlip, pTargetPlayer);
+            }
         }
     }
 }
 
 PACKET_HANDLER(ePacketType::REMOVE_ENTITY_BLIP, Packets::Blips::RemoveEntityBlip* pRemoveEntityBlip, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
     {
         if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pRemoveEntityBlip->forWhoPlayerId))
         {
-            GetPacketFactory().Send(*pRemoveEntityBlip, pTargetPlayer);
+            if (CCoopMission::CanReceiveMissionPacket(pTargetPlayer))
+            {
+                GetPacketFactory().Send(*pRemoveEntityBlip, pTargetPlayer);
+            }
         }
     }
 }
 
 PACKET_HANDLER(ePacketType::CLEAR_ENTITY_BLIPS, Packets::Blips::ClearEntityBlips* pClearEntityBlips, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
     {
         if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pClearEntityBlips->forWhoPlayerId))
         {
-            GetPacketFactory().Send(*pClearEntityBlips, pTargetPlayer);
+            if (CCoopMission::CanReceiveMissionPacket(pTargetPlayer))
+            {
+                GetPacketFactory().Send(*pClearEntityBlips, pTargetPlayer);
+            }
         }
     }
 }
 
 PACKET_HANDLER(ePacketType::UPDATE_CHECKPOINT, Packets::Blips::UpdateCheckpoint* pUpdateCheckpoint, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
     {
         if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pUpdateCheckpoint->forWhoPlayerId))
         {
-            GetPacketFactory().Send(*pUpdateCheckpoint, pTargetPlayer);
+            if (CCoopMission::CanReceiveMissionPacket(pTargetPlayer))
+            {
+                GetPacketFactory().Send(*pUpdateCheckpoint, pTargetPlayer);
+            }
         }
     }
 }
 
 PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint* pRemoveCheckpoint, CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer->m_bIsHost)
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
     {
         if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pRemoveCheckpoint->forWhoPlayerId))
         {
-            GetPacketFactory().Send(*pRemoveCheckpoint, pTargetPlayer);
+            if (CCoopMission::CanReceiveMissionPacket(pTargetPlayer))
+            {
+                GetPacketFactory().Send(*pRemoveCheckpoint, pTargetPlayer);
+            }
         }
     }
 }
 
 PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnapshot* pCreateStaticBlip, CNetworkPlayer* pNetworkPlayer)
 {
+    // the world blips stay with the host
     if (pNetworkPlayer->m_bIsHost)
     {
         GetPacketFactory().SendToAll(*pCreateStaticBlip, pNetworkPlayer);

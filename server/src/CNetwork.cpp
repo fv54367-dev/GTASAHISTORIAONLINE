@@ -12,6 +12,7 @@
 #include "CPersistence.h"
 #include "CStorySave.h"
 #include "CHandover.h"
+#include "CCoopMission.h"
 #include "CSaveManager.h"
 #include "CServerConsole.h"
 #include "CStringUtil.h"
@@ -146,6 +147,7 @@ bool CNetwork::Init(unsigned short port)
         CRTTBroadcastManager::Update();
         CServerConsole::Process();
         CSaveManager::Process();
+        CCoopMission::Process();
         SimFlush();
 
         while (enet_host_service(pENetHost, &eNetEvent, 1) > 0)
@@ -212,6 +214,11 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
     // E: captured before the player is deleted (the mission abort depends on it)
     const bool bHostLeftOnMission = pNetworkPlayer->m_bIsHost && pNetworkPlayer->m_bOnMission;
 
+    // F: while a coop side mission is active its owner, not the host, runs the script; a player that belongs to it
+    // (owner or participant) is handled by COOP_MISSION_STATE below, not by E's host abort
+    const bool bInCoopMission =
+        CCoopMission::IsOwner(pNetworkPlayer) || CCoopMission::IsParticipant(pNetworkPlayer);
+
     // nothing may keep pointing at the player, it is deleted below
     for (auto pVehicle : CNetworkVehicleManager::m_pVehicles)
     {
@@ -243,10 +250,17 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
 
     printf("[Game] : %s Disconnected.\n", to_string(pNetworkPlayer->m_playerId).c_str());
 
+    // F: a coop side mission owns the script while it is active: the owner leaving closes it for its participants
+    // (reason 4), and the host leaving is just one participant less
+    CCoopMission::OnPlayerLeft(pNetworkPlayer);
+
     delete pNetworkPlayer;
 
-    // E: a host that was in a coop mission aborts it for the others before anyone else takes over
-    const bool bAbortMission = bHostLeftOnMission && CConfigManager::GetConfigHostLeaveAbort();
+    // E: a host that was in a coop mission aborts it for the others before anyone else takes over. F: if the leaving
+    // host belonged to the coop side mission, that mission owns the script and COOP_MISSION_STATE (reason 4) already
+    // told everyone what happened, so there is nothing to abort here
+    const bool bAbortMission =
+        bHostLeftOnMission && CConfigManager::GetConfigHostLeaveAbort() && !bInCoopMission;
     if (bAbortMission)
     {
         Packets::Scripts::MissionAborted missionAborted{};
@@ -421,6 +435,9 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
         logger::info("restored the saved state of %s", pNewNetworkPlayer->m_Name);
     }
     GetPacketFactory().Send(persistState, pNewNetworkPlayer);
+
+    // F: a late joiner learns the coop side mission that is active (he is not a participant of it)
+    CCoopMission::SendCurrentStateTo(pNewNetworkPlayer);
 
      if (Packets::Scripts::g_pLastEnExPlayerOwner)
      {
