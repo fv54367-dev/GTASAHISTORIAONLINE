@@ -24,6 +24,12 @@ static bool ms_bResendAll = false;
 static std::unordered_map<uint32_t, CObject*> ms_copies;  // the others: objectid -> local copy
 static std::unordered_set<uint32_t> ms_brokenCopies;  // the others: objectids whose copy was already broken
 
+// the open parachute and its collision object are owned by CParachuteSync (one per skydiving player), never by this sync
+static bool IsParachuteModel(int modelId)
+{
+    return modelId == 3131 || modelId == 3060;
+}
+
 static void DestroyCopy(CObject*& pObject)
 {
     if (pObject && pObject->IsVTableValid())
@@ -86,6 +92,9 @@ void CObjectSync::Process()
         {
             CObject* pObject = CPools::ms_pObjectPool->GetAt(i);
             if (!pObject || pObject->m_nObjectType != OBJECT_MISSION || !pObject->m_matrix)
+                continue;
+
+            if (IsParachuteModel(pObject->m_nModelIndex))
                 continue;
 
             int handle = CPools::GetObjectRef(pObject);
@@ -159,6 +168,10 @@ static bool LoadModel(int modelId)
 void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
 {
     if (CLocalPlayer::m_bIsHost)
+        return;
+
+    // CParachuteSync creates these on its own; never spawn a copy of another player's parachute as a mission object
+    if (IsParachuteModel(pPacket->modelId))
         return;
 
     CObject*& pObject = ms_copies[pPacket->objectid];

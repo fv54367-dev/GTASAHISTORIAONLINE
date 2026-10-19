@@ -135,7 +135,6 @@ Game.SetScriptLimitToGangSize(0)
 152@ = 0
 153@ = 0
 154@ = 0
-155@ = 0
 156@ = 0
 157@ = 0
 158@ = 0
@@ -157,7 +156,6 @@ Game.SetScriptLimitToGangSize(0)
 174@ = 0
 175@ = 0
 176@ = 0
-177@ = 0
 178@ = 0
 179@ = 0
 180@ = 0
@@ -176,7 +174,6 @@ Game.SetScriptLimitToGangSize(0)
 303@ = 0
 304@ = 0
 305@ = 0
-306@ = 0
 307@ = 0
 308@ = 0
 309@ = 0
@@ -230,7 +227,6 @@ Task.EnterCarAsPassenger($sweet, $sweet_car, 1, 5000)
 Char.SetCantBeDraggedOut($sweet, True)
 Char.SetStayInCarWhenJacked($sweet, True)
 Char.SetDecisionMaker($sweet, 55@)
-Char.SetNeverTargeted($sweet, True)
 Char.SetSuffersCriticalHits($sweet, False)
 Char.SetGetOutUpsideDownCar($sweet, False)
 $big_smoke = Char.Create(23, 291, 2505.318, -1674.747, 12.376)
@@ -241,7 +237,6 @@ Task.EnterCarAsPassenger($big_smoke, $sweet_car, 0, 5000)
 Char.SetCantBeDraggedOut($big_smoke, True)
 Char.SetStayInCarWhenJacked($big_smoke, True)
 Char.SetDecisionMaker($big_smoke, 55@)
-Char.SetNeverTargeted($big_smoke, True)
 Char.SetSuffersCriticalHits($big_smoke, False)
 Char.SetGetOutUpsideDownCar($big_smoke, False)
 $ryder = Char.Create(23, 292, 2506.57, -1667.753, 12.376)
@@ -252,7 +247,6 @@ Task.EnterCarAsPassenger($ryder, $sweet_car, 2, 5000)
 Char.SetCantBeDraggedOut($ryder, True)
 Char.SetStayInCarWhenJacked($ryder, True)
 Char.SetDecisionMaker($ryder, 55@)
-Char.SetNeverTargeted($ryder, True)
 Char.SetSuffersCriticalHits($ryder, False)
 Char.SetGetOutUpsideDownCar($ryder, False)
 Text.PrintNow('LAF1_1', 10000, 1)
@@ -266,10 +260,6 @@ Camera.DoFade(1, 500)
 
 :DRUGS4_1708
 wait 0
-if 
-is_ps2_keyboard_key_pressed 83
-goto_if_false @DRUGS4_1734
-goto @DRUGS4_67765
 
 :DRUGS4_1734
 if 
@@ -1881,7 +1871,6 @@ Car.SwitchSiren(43@, True)
 40@ = Car.Create(497, 2276.22, -1140.87, 60.0)
 44@ = Char.CreateInsideCar(PedType.Mission4, 285, 40@)
 Char.SetCanBeShotInVehicle(44@, False)
-Char.SetCanBeShotInVehicle(44@, False)
 Car.LockDoors(40@, CarLock.Locked)
 Char.SetCantBeDraggedOut(44@, True)
 Heli.SetBladesFullSpeed(40@)
@@ -1947,13 +1936,9 @@ Char.GiveWeapon(37@, WeaponType.Pistol, 9999)
 Char.SetAccuracy(37@, 40)
 Char.SetNeverTargeted(37@, True)
 Char.SetRelationship(34@, RelationshipType.Hate, PedType.Mission4)
-Char.SetDecisionMaker(34@, 57@)
 Char.SetRelationship(35@, RelationshipType.Hate, PedType.Mission4)
-Char.SetDecisionMaker(35@, 57@)
 Char.SetRelationship(36@, RelationshipType.Hate, PedType.Mission4)
-Char.SetDecisionMaker(36@, 57@)
 Char.SetRelationship(37@, RelationshipType.Hate, PedType.Mission4)
-Char.SetDecisionMaker(37@, 57@)
 Char.SetRelationship(45@, RelationshipType.Hate, PedType.Mission3)
 Char.SetRelationship(45@, RelationshipType.Hate, PedType.Player1)
 Char.SetDecisionMaker(45@, 57@)
@@ -2089,7 +2074,6 @@ Streaming.MarkModelAsNoLongerNeeded(427)
 133@ = 0
 135@ = 0
 136@ = 0
-138@ = 0
 138@ = 0
 Player.SetControl($player1, False)
 Coop.RemoveCheckpointForAllNetworkPlayers()
@@ -5684,7 +5668,6 @@ Char.SetProofs($scplayer, False, False, False, False, False)
 Car.Explode($sweet_car)
 Text.PrintNow('LAF1_4', 5000, 1)
 goto @DRUGS4_67705
-goto @DRUGS4_39789
 
 :DRUGS4_39782
 $carhealth_f1 /= 50
@@ -8013,7 +7996,6 @@ gosub @DRUGS4_66967
 235@ = Car.Create(596, 2129.865, -1386.89, 22.65)
 Car.SetHeading(235@, 7.63)
 Car.SetIdle(235@)
-Car.SetIdle(235@)
 TIMERB = 0
 if 
   311@ == 0
@@ -8346,8 +8328,6 @@ Object.Delete(249@)
 Object.Delete(262@)
 Object.Delete(263@)
 Object.Delete(261@)
-Object.Delete(262@)
-Object.Delete(263@)
 325@ = 4
 
 :DRUGS4_57194
@@ -9185,8 +9165,6 @@ Object.Delete(249@)
 Object.Delete(262@)
 Object.Delete(263@)
 Object.Delete(261@)
-Object.Delete(262@)
-Object.Delete(263@)
 Car.Delete(40@)
 Particle.Kill(237@)
 Particle.Kill(240@)
@@ -9751,7 +9729,6 @@ Camera.SetInFrontOfPlayer
 Hud.SwitchWidescreen(False)
 Camera.DoFade(1, 2000)
 goto @DRUGS4_67765
-325@ = 20
 
 :DRUGS4_66505
 goto @DRUGS4_1708
@@ -9985,7 +9962,6 @@ Streaming.MarkModelAsNoLongerNeeded(284)
 Streaming.MarkModelAsNoLongerNeeded(523)
 Streaming.MarkModelAsNoLongerNeeded(355)
 Streaming.MarkModelAsNoLongerNeeded(538)
-Streaming.RemoveAnimation("GANGS")
 Streaming.MarkModelAsNoLongerNeeded(#DYN_SCAFFOLD_3B)
 Streaming.MarkModelAsNoLongerNeeded(#DYN_SCAFFOLD_4B)
 Streaming.RemoveAnimation("MD_CHASE")

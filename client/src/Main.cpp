@@ -37,6 +37,8 @@
 #include <CObjectSync.h>
 #include <CMinigameVs.h>
 #include <CCheatSync.h>
+#include <CParachuteSync.h>
+#include <CSniperLaser.h>
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -98,6 +100,10 @@ public:
             CDebugVehicleSpawner::Process();
 
             CCameraMirror::Process();
+
+            // these two check CNetwork::m_bAuthenticated themselves: they also clean up their remote-player state
+            CParachuteSync::Process();
+            CSniperLaser::Process();
 
             if (/*CNetwork::m_bConnected*/ CNetwork::m_bAuthenticated)
             {
