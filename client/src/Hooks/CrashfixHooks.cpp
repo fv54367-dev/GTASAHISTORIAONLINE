@@ -72,9 +72,38 @@ static void __declspec(naked) VehicleAudioEntityList_Hook()
     }
 }
 
+// 0x4D2B90 (per atomic audio callback, [esp + 8] = the same kind of list): same unchecked first node, same empty
+// list crash (2026-10-19). Empty or missing list: nothing to do.
+static void __declspec(naked) AtomicAudioEntityList_Hook()
+{
+    __asm
+    {
+        mov eax, [esp + 8]
+        test eax, eax
+        jz skip
+        cmp dword ptr [eax], 0
+        jne cont
+        cmp dword ptr [eax + 4], 0
+        jne cont
+
+        skip:
+        retn
+
+        cont:
+        // code cave
+        sub esp, 0x3C
+        push ebp
+        mov ebp, [esp + 0x44]
+
+        push 0x4D2B98
+        ret
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
     patch::RedirectJump(0x4D1680, VehicleAudioEntityList_Hook);
+    patch::RedirectJump(0x4D2B90, AtomicAudioEntityList_Hook);
 }
