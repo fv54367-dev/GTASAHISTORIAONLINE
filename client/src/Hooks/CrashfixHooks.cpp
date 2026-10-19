@@ -48,10 +48,10 @@ static void __declspec(naked) CAnimManager__BlendAnimation_Hook()
     }
 }
 
-// 0x4D1680 (vehicle audio, eax = list of nearby entities, one stack argument cleaned by the caller): its second loop
-// reads the first node without checking it, so an empty list crashed the game (2026-10-19, seen with hosted/streamed
-// entities coming and going). Empty list: nothing to do.
-static void __declspec(naked) VehicleAudioEntityList_Hook()
+// 0x4D1680 = FrameUpdateCallBackSkinnedWithVelocityExtraction (RpAnimBlend, gta-reversed; eax = BlendNodeArrays, one stack
+// argument cleaned by the caller): its second loop reads the first node without checking it, so a clump with no active
+// animation node crashed the game (2026-10-19, ped copies whose animations were gone). Empty list: nothing to update.
+static void __declspec(naked) AnimFrameUpdateVelocity_Hook()
 {
     __asm
     {
@@ -72,9 +72,9 @@ static void __declspec(naked) VehicleAudioEntityList_Hook()
     }
 }
 
-// 0x4D2B90 (per atomic audio callback, [esp + 8] = the same kind of list): same unchecked first node, same empty
-// list crash (2026-10-19). Empty or missing list: nothing to do.
-static void __declspec(naked) AtomicAudioEntityList_Hook()
+// 0x4D2B90 = FrameUpdateCallBackSkinned (RpAnimBlend, [esp + 8] = the same kind of list): same unchecked first node, same
+// empty list crash (2026-10-19). Empty or missing list: nothing to update.
+static void __declspec(naked) AnimFrameUpdateSkinned_Hook()
 {
     __asm
     {
@@ -104,6 +104,6 @@ void CrashfixHooks::InjectHooks()
 {
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
-    patch::RedirectJump(0x4D1680, VehicleAudioEntityList_Hook);
-    patch::RedirectJump(0x4D2B90, AtomicAudioEntityList_Hook);
+    patch::RedirectJump(0x4D1680, AnimFrameUpdateVelocity_Hook);
+    patch::RedirectJump(0x4D2B90, AnimFrameUpdateSkinned_Hook);
 }

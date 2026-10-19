@@ -463,10 +463,10 @@ void __fastcall CRunningScript__DoDeatharrestCheck_Hook(CRunningScript* This, SK
         wastedOrBusted = true;
     }
 
-    // N_busted: in a coop mission (the script the owner renamed and started syncing) the authority only fails for his
+    // N_busted: in a synced mission (story or coop side mission: the script runs EnableSyncingThisScript) the authority only fails for his
     // own state. A fallen guest drops out of the mission from his own machine (CCoopMission), the mission goes on here;
     // if everyone falls the authority is the last one standing and his own state ends it anyway.
-    const bool bCoopMission = CCoopMission::IsRunning() && COpCodeSync::IsScriptSynced(This);
+    const bool bCoopMission = COpCodeSync::IsScriptSynced(This);
 
     if (!wastedOrBusted && !bCoopMission)
     {
