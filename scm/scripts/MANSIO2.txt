@@ -102,7 +102,6 @@ goto_if_false @MANSIO2_238
 if 
   34@ == -99
 goto_if_false @MANSIO2_1399
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 139@ = Car.Create(421, 0.0, 0.0, 0.0)
 140@ = Car.Create(446, 0.0, 0.0, 0.0)
 145@ = Car.Create(520, 0.0, 0.0, 0.0)
@@ -223,7 +222,6 @@ goto @MANSIO2_1884
 if 
   34@ == 0
 goto_if_false @MANSIO2_1637
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :MANSIO2_1637
 switch_start 34@ total_jumps 8 default_jump 0 @MANSIO2_1877 jumps 1 @MANSIO2_1765 2 @MANSIO2_1779 3 @MANSIO2_1793 4 @MANSIO2_1807 5 @MANSIO2_1821 6 @MANSIO2_1835 7 @MANSIO2_1849
@@ -295,7 +293,6 @@ goto @MANSIO2_1986
 return 
 
 :MANSIO2_1986
-write_debug "SHOULD_NEVER_BE_HERE_IN_END_OF_MAIN_LOOP"
 return 
 
 :MANSIO2_2032
@@ -3834,7 +3831,6 @@ goto @MANSIO2_23548
 goto @MANSIO2_23548
 
 :MANSIO2_23521
-write_debug "UNKNOWN_GUARD_AI_ACTION"
 
 :MANSIO2_23548
 52@ += 1
@@ -4412,7 +4408,6 @@ goto @MANSIO2_27536
 goto @MANSIO2_27536
 
 :MANSIO2_27504
-write_debug "UNKNOWN_GUARD_FOR_ACTIVATION"
 
 :MANSIO2_27536
 if 
@@ -4459,7 +4454,6 @@ Task.GoStraightToCoord(131@(52@,6i), -1445.235, 501.5114, 17.2266, MoveState.Wal
 goto @MANSIO2_27939
 
 :MANSIO2_27908
-write_debug "UNKNOWN_GUARD_FOR_WALK_HOME"
 
 :MANSIO2_27939
 return 
@@ -4502,7 +4496,6 @@ goto_if_false @MANSIO2_28243
 goto @MANSIO2_28284
 
 :MANSIO2_28250
-write_debug "UNKNOWN_GUARD_FOR_WALKING_HOME"
 
 :MANSIO2_28284
 return 
@@ -4529,7 +4522,6 @@ set_lvar_int_to_lvar_int 198@(52@,6i) = 46@
 goto @MANSIO2_28476
 
 :MANSIO2_28450
-write_debug "UNKNOWN_GUARD_FOR_CHAT"
 
 :MANSIO2_28476
 183@(52@,6i) = 9
@@ -4554,7 +4546,6 @@ goto_if_false @MANSIO2_28608
 goto @MANSIO2_28641
 
 :MANSIO2_28615
-write_debug "UNKNOWN_GUARD_FOR_CHAT"
 
 :MANSIO2_28641
 return 
@@ -4581,7 +4572,6 @@ Sequence.Clear(56@)
 goto @MANSIO2_28862
 
 :MANSIO2_28837
-write_debug "UNKNOWN_GUARD_FOR_SIT"
 
 :MANSIO2_28862
 return 
@@ -4621,7 +4611,6 @@ gosub @MANSIO2_35931
 goto @MANSIO2_29102
 
 :MANSIO2_29074
-write_debug "UNKNOWN_GUARD_FOR_WANDER"
 
 :MANSIO2_29102
 return 
@@ -4716,7 +4705,6 @@ add_int_lvar_to_int_lvar 198@(52@,6i) += 50@
 goto @MANSIO2_29725
 
 :MANSIO2_29694
-write_debug "UNKNOWN_GUARD_FOR_WANDERING"
 
 :MANSIO2_29725
 return 
@@ -4777,7 +4765,6 @@ goto @MANSIO2_30038
 goto @MANSIO2_30038
 
 :MANSIO2_30003
-write_debug "UNKNOWN_GUARD_FOR_EXITING_PLANE"
 
 :MANSIO2_30038
 return 
@@ -4838,7 +4825,6 @@ set_lvar_int_to_lvar_int 198@(52@,6i) = 46@
 goto @MANSIO2_30469
 
 :MANSIO2_30435
-write_debug "UNKNOWN_GUARD_FOR_WATCH_PLANES"
 
 :MANSIO2_30469
 return 
@@ -4862,7 +4848,6 @@ goto_if_false @MANSIO2_30590
 goto @MANSIO2_30633
 
 :MANSIO2_30597
-write_debug "UNKNOWN_GUARD_FOR_WATCHING_PLANE"
 
 :MANSIO2_30633
 return 
@@ -4893,7 +4878,6 @@ Blip.SetAlwaysDisplayOnZoomedRadar(173@(52@,6i), True)
 goto @MANSIO2_30863
 
 :MANSIO2_30833
-write_debug "UNKNOWN_GUARD_FOR_TELEPORT"
 
 :MANSIO2_30863
 return 
@@ -4938,7 +4922,6 @@ Task.FollowPathNodesToCoord(131@(52@,6i), -1409.154, 506.4637, 10.1953, 6, -2)
 goto @MANSIO2_31258
 
 :MANSIO2_31226
-write_debug "UNKNOWN_GUARD_FOR_GOTO_ALERT"
 
 :MANSIO2_31258
 return 
@@ -5019,7 +5002,6 @@ Task.AchieveHeading(131@(52@,6i), 270.2725)
 goto @MANSIO2_31951
 
 :MANSIO2_31915
-write_debug "UNKNOWN_GUARD_FOR_GOING_TO_ALERT"
 
 :MANSIO2_31951
 gosub @MANSIO2_24305
@@ -5097,7 +5079,6 @@ Task.GoStraightToCoord(131@(52@,6i), -1431.944, 500.2454, 2.0391, MoveState.Run,
 goto @MANSIO2_32421
 
 :MANSIO2_32389
-write_debug "UNKNOWN_GUARD_FOR_RUN_ATTACK"
 
 :MANSIO2_32421
 Char.SetDecisionMaker(131@(52@,6i), 182@)
@@ -5139,7 +5120,6 @@ goto_if_false @MANSIO2_32697
 goto @MANSIO2_32740
 
 :MANSIO2_32704
-write_debug "UNKNOWN_GUARD_FOR_RUNNING_ATTACK"
 
 :MANSIO2_32740
 gosub @MANSIO2_24305
@@ -5702,7 +5682,6 @@ goto @MANSIO2_37192
 goto @MANSIO2_37192
 
 :MANSIO2_37170
-write_debug "UNKNOWN_MECHANICAI"
 
 :MANSIO2_37192
 52@ += 1
@@ -6171,7 +6150,6 @@ Char.SetHeading(137@(52@,2i), 270.0)
 goto @MANSIO2_40160
 
 :MANSIO2_40140
-write_debug "UNKNOWN_MECHANIC"
 
 :MANSIO2_40160
 Char.SetDecisionMaker(137@(52@,2i), 180@)
@@ -6192,7 +6170,6 @@ set_lvar_int_to_lvar_int 204@(52@,2i) = 46@
 goto @MANSIO2_40319
 
 :MANSIO2_40290
-write_debug "UNKNOWN_MECHANIC_FOR_CHAT"
 
 :MANSIO2_40319
 189@(52@,2i) = 7
@@ -6217,7 +6194,6 @@ goto_if_false @MANSIO2_40451
 goto @MANSIO2_40491
 
 :MANSIO2_40458
-write_debug "UNKNOWN_MECHANIC_FOR_CHATTING"
 
 :MANSIO2_40491
 return 
@@ -6252,7 +6228,6 @@ Task.EnterCarAsDriver(137@(52@,2i), 155@, -2)
 goto @MANSIO2_40690
 
 :MANSIO2_40660
-write_debug "UNKNOWN_MECHANIC_FOR_ENTER"
 
 :MANSIO2_40690
 189@(52@,2i) = 2
@@ -6300,7 +6275,6 @@ goto_if_false @MANSIO2_40931
 goto @MANSIO2_40971
 
 :MANSIO2_40938
-write_debug "UNKNOWN_MECHANIC_FOR_ENTERING"
 
 :MANSIO2_40971
 return 
@@ -6325,7 +6299,6 @@ gosub @MANSIO2_45356
 goto @MANSIO2_41139
 
 :MANSIO2_41108
-write_debug "UNKNOWN_MECHANIC_FOR_WANDER"
 
 :MANSIO2_41139
 return 
@@ -6372,7 +6345,6 @@ add_int_lvar_to_int_lvar 204@(52@,2i) += 50@
 goto @MANSIO2_41462
 
 :MANSIO2_41428
-write_debug "UNKNOWN_MECHANIC_FOR_WANDERING"
 
 :MANSIO2_41462
 return 
@@ -6438,7 +6410,6 @@ Sequence.Clear(56@)
 goto @MANSIO2_41903
 
 :MANSIO2_41868
-write_debug "UNKNOWN_MECHANIC_FOR_GOTO_COWER"
 
 :MANSIO2_41903
 return 
@@ -6497,7 +6468,6 @@ goto_if_false @MANSIO2_42348
 goto @MANSIO2_42410
 
 :MANSIO2_42371
-write_debug "UNKNOWN_MECHANIC_FOR_GOING_TO_COWER"
 
 :MANSIO2_42410
 gosub @MANSIO2_38279
@@ -6580,7 +6550,6 @@ set_lvar_int_to_lvar_int 204@(52@,2i) = 46@
 goto @MANSIO2_43050
 
 :MANSIO2_43013
-write_debug "UNKNOWN_MECHANIC_FOR_CHANGE_COWER"
 
 :MANSIO2_43050
 return 
@@ -6629,7 +6598,6 @@ Sequence.Clear(56@)
 goto @MANSIO2_43411
 
 :MANSIO2_43376
-write_debug "UNKNOWN_MECHANIC_FOR_GOTO_ALARM"
 
 :MANSIO2_43411
 return 
@@ -6688,7 +6656,6 @@ goto_if_false @MANSIO2_43810
 goto @MANSIO2_43856
 
 :MANSIO2_43817
-write_debug "UNKNOWN_MECHANIC_FOR_GOING_TO_ALARM"
 
 :MANSIO2_43856
 gosub @MANSIO2_38279
@@ -6727,7 +6694,6 @@ set_lvar_int_to_lvar_int 204@(52@,2i) = 46@
 goto @MANSIO2_44341
 
 :MANSIO2_44303
-write_debug "UNKNOWN_MECHANIC_FOR_TRIGGER_ALARM"
 
 :MANSIO2_44341
 return 
@@ -6770,7 +6736,6 @@ goto_if_false @MANSIO2_44567
 goto @MANSIO2_44615
 
 :MANSIO2_44574
-write_debug "UNKNOWN_MECHANIC_FOR_TRIGGERING_ALARM"
 
 :MANSIO2_44615
 gosub @MANSIO2_38279
@@ -7148,7 +7113,6 @@ gosub @MANSIO2_47461
 goto @MANSIO2_47321
 
 :MANSIO2_47285
-write_debug "UNKNOWN_CONVERSATION_STATUS_ID"
 return 
 
 :MANSIO2_47321
@@ -7231,7 +7195,6 @@ gosub @MANSIO2_47782
 goto @MANSIO2_47727
 
 :MANSIO2_47696
-write_debug "UNKNOWN_AUDIO_SLOT_STATUS"
 return 
 
 :MANSIO2_47727
@@ -7395,7 +7358,6 @@ gosub @MANSIO2_49810
 goto @MANSIO2_48516
 
 :MANSIO2_48490
-write_debug "UNKNOWN_CONVERSATION"
 return 
 
 :MANSIO2_48516
@@ -7450,7 +7412,6 @@ set_lvar_text_label 104@(50@,13s) = 'MAN2_AD'
 if 
   50@ > 13
 goto_if_false @MANSIO2_48993
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :MANSIO2_48993
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -7500,7 +7461,6 @@ set_lvar_text_label 104@(50@,13s) = 'MAN2_BN'
 if 
   50@ > 13
 goto_if_false @MANSIO2_49540
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :MANSIO2_49540
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -7530,7 +7490,6 @@ set_lvar_text_label 104@(50@,13s) = 'MAN2_DD'
 if 
   50@ > 13
 goto_if_false @MANSIO2_49800
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :MANSIO2_49800
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -7568,7 +7527,6 @@ set_lvar_text_label 104@(50@,13s) = 'MAN2_FL'
 if 
   50@ > 13
 goto_if_false @MANSIO2_50199
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :MANSIO2_50199
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -7611,7 +7569,6 @@ set_lvar_text_label 104@(50@,13s) = 'MAN2_EJ'
 if 
   50@ > 13
 goto_if_false @MANSIO2_50579
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :MANSIO2_50579
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -7642,9 +7599,6 @@ $7947 = 0
 $7948 = 0
 $7949 = 0
 $7950 = 0
-view_integer_variable $Mansion2_view_debug "M_STAGE"
-view_integer_variable $7944 "M_GOALS"
-view_integer_variable $7945 "M_MISSION_TIMER"
 
 :MANSIO2_50765
 if 
@@ -7665,12 +7619,10 @@ if
   39@ == 0
 goto_if_false @MANSIO2_50868
 39@ = 1
-write_debug "LEVEL_PAUSED"
 goto @MANSIO2_50893
 
 :MANSIO2_50868
 39@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :MANSIO2_50893
 return 

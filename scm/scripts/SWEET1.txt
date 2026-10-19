@@ -1889,7 +1889,7 @@ then
                 Camera.SetFixedPosition(2400.384, -1472.208, 23.9349, 0.0, 0.0, 0.0)
                 Camera.PointAtPoint(2399.49, -1471.763, 23.988, SwitchType.JumpCut)
                 Text.PrintHelp('SWE1_H')
-                Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+                Coop.TeleportAllNetworkPlayersToHost()
                 wait 500
                 skip_cutscene_start_internal @SWEET1_9521
                 wait 6500
@@ -2328,13 +2328,7 @@ Blip.Remove(56@)
 Blip.SetAsFriendly(56@, True)
 
 :SWEET1_11695
-for $temp_int = 0 to 2
-    if 
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Player.SetControl($player1, False)
 Text.ClearHelp
 World.ClearArea(1, 2378.323, -1526.153, 23.869, 50.0)

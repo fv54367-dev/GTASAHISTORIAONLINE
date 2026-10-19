@@ -270,10 +270,6 @@ goto_if_false @POOL2_1368
 
 :POOL2_1368
 return 
-Debugger.Line(98@, 100@, $z, 99@, 100@, $z)
-Debugger.Line(98@, 100@, $z, 98@, 101@, $z)
-Debugger.Line(99@, 101@, $z, 99@, 100@, $z)
-Debugger.Line(99@, 101@, $z, 98@, 101@, $z)
 if 
 is_ps2_keyboard_key_just_pressed 129
 goto_if_false @POOL2_1476
@@ -325,18 +321,6 @@ goto_if_false @POOL2_1658
 if 
 is_ps2_keyboard_key_just_pressed 137
 goto_if_false @POOL2_2222
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("EDIT_X1 = 8AT_1_MS2INTSHOWNONSEDDEDOSS OUT")
-save_float_to_debug_file 208@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("EDIT_Y1 = 8AT_1_MS2INTSHOWNONSEDDEDOSS OUT")
-save_float_to_debug_file 210@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("EDIT_X2 = 8AT_1_MS2INTSHOWNONSEDDEDOSS OUT")
-save_float_to_debug_file 209@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("EDIT_Y2 = 8AT_1_MS2INTSHOWNONSEDDEDOSS OUT")
-save_float_to_debug_file 211@
 
 :POOL2_2222
 if 
@@ -373,14 +357,6 @@ set_var_int_to_lvar_int $6447 = 125@
 set_var_int_to_lvar_int $6448 = 129@
 set_var_int_to_lvar_int $6449 = 217@
 set_var_int_to_lvar_int $6450 = 218@
-view_integer_variable $pool_view_debug "M_STAGE"
-view_integer_variable $6444 "M_GOALS"
-view_integer_variable $6445 "FLAG3"
-view_integer_variable $6446 "QUIT"
-view_integer_variable $6447 "PL_CIRCLE_PRESSED"
-view_integer_variable $6448 "OUTPUT_TEXT"
-view_integer_variable $6449 "PLAYER1_COLOUR"
-view_integer_variable $6450 "PLAYER2_COLOUR"
 
 :POOL2_2556
 if 
@@ -394,14 +370,6 @@ set_var_int_to_lvar_int $6447 = 70@
 set_var_int_to_lvar_int $6448 = 71@
 set_var_int_to_lvar_int $6449 = 72@
 set_var_int_to_lvar_int $6450 = 73@
-view_integer_variable $pool_view_debug "BALL_POTTED[0]"
-view_integer_variable $6444 "BALL_POTTED[1]"
-view_integer_variable $6445 "BALL_POTTED[2]"
-view_integer_variable $6446 "BALL_POTTED[3]"
-view_integer_variable $6447 "BALL_POTTED[4]"
-view_integer_variable $6448 "BALL_POTTED[5]"
-view_integer_variable $6449 "BALL_POTTED[6]"
-view_integer_variable $6450 "BALL_POTTED[7]"
 
 :POOL2_2806
 if 
@@ -415,14 +383,6 @@ set_var_int_to_lvar_int $6447 = 78@
 set_var_int_to_lvar_int $6448 = 79@
 set_var_int_to_lvar_int $6449 = 80@
 set_var_int_to_lvar_int $6450 = 81@
-view_integer_variable $pool_view_debug "BALL_POTTED[8]"
-view_integer_variable $6444 "BALL_POTTED[9]"
-view_integer_variable $6445 "BALL_POTTED[10]"
-view_integer_variable $6446 "BALL_POTTED[11]"
-view_integer_variable $6447 "BALL_POTTED[12]"
-view_integer_variable $6448 "BALL_POTTED[13]"
-view_integer_variable $6449 "BALL_POTTED[14]"
-view_integer_variable $6450 "BALL_POTTED[15]"
 
 :POOL2_3062
 if 
@@ -436,14 +396,6 @@ set_var_int_to_lvar_int $6447 = 231@
 set_var_int_to_lvar_int $6448 = 232@
 set_var_int_to_lvar_int $6449 = 251@
 set_var_int_to_lvar_int $6450 = 250@
-view_integer_variable $pool_view_debug "PLAYER1_IS_HUMAN"
-view_integer_variable $6444 "PLAYER2_IS_HUMAN"
-view_integer_variable $6445 "TURN_PLAYER"
-view_integer_variable $6446 "CURRENT_CHAR_IS_HUMAN"
-view_integer_variable $6447 "TURN_COLOUR"
-view_integer_variable $6448 "TURN_IS_SCRATCH"
-view_integer_variable $6449 "THIS_CHAR_GOT_TASK"
-view_integer_variable $6450 "SHOT_PLAYED"
 
 :POOL2_3319
 if 
@@ -456,13 +408,6 @@ set_var_int_to_lvar_int $6447 = 273@
 set_var_int_to_lvar_int $6448 = 274@
 set_var_int_to_lvar_int $6449 = 278@
 set_var_int_to_lvar_int $6450 = 236@
-view_integer_variable $6444 "SKIP_CHALK_CUE"
-view_integer_variable $6445 "NO_OF_BALLS_POTTED_THIS_TURN"
-view_integer_variable $6446 "SPOTS_POTTED"
-view_integer_variable $6447 "STRIPES_POTTED"
-view_integer_variable $6448 "FOUL_TYPE"
-view_integer_variable $6449 "FIRST_MOVING_BALL"
-view_integer_variable $6450 "CAMERA_MODE"
 
 :POOL2_3547
 if 
@@ -476,14 +421,6 @@ set_var_int_to_lvar_int $6447 = 259@
 set_var_int_to_lvar_int $6448 = 260@
 set_var_int_to_lvar_int $6449 = 261@
 set_var_int_to_lvar_int $6450 = 262@
-view_integer_variable $pool_view_debug "BALLS_POTTED_THIS_TURN[0]"
-view_integer_variable $6444 "BALLS_POTTED_THIS_TURN[1]"
-view_integer_variable $6445 "BALLS_POTTED_THIS_TURN[2]"
-view_integer_variable $6446 "BALLS_POTTED_THIS_TURN[3]"
-view_integer_variable $6447 "BALLS_POTTED_THIS_TURN[4]"
-view_integer_variable $6448 "BALLS_POTTED_THIS_TURN[5]"
-view_integer_variable $6449 "BALLS_POTTED_THIS_TURN[6]"
-view_integer_variable $6450 "BALLS_POTTED_THIS_TURN[7]"
 
 :POOL2_3885
 if 
@@ -497,14 +434,6 @@ set_var_int_to_lvar_int $6447 = 267@
 set_var_int_to_lvar_int $6448 = 268@
 set_var_int_to_lvar_int $6449 = 269@
 set_var_int_to_lvar_int $6450 = 270@
-view_integer_variable $pool_view_debug "BALLS_POTTED_THIS_TURN[8]"
-view_integer_variable $6444 "BALLS_POTTED_THIS_TURN[9]"
-view_integer_variable $6445 "BALLS_POTTED_THIS_TURN[10]"
-view_integer_variable $6446 "BALLS_POTTED_THIS_TURN[11]"
-view_integer_variable $6447 "BALLS_POTTED_THIS_TURN[12]"
-view_integer_variable $6448 "BALLS_POTTED_THIS_TURN[13]"
-view_integer_variable $6449 "BALLS_POTTED_THIS_TURN[14]"
-view_integer_variable $6450 "BALLS_POTTED_THIS_TURN[15]"
 
 :POOL2_4229
 if 
@@ -518,14 +447,6 @@ set_var_int_to_lvar_int $6447 = 113@
 set_var_int_to_lvar_int $6448 = 114@
 set_var_int_to_lvar_int $6449 = 115@
 set_var_int_to_lvar_int $6450 = 116@
-view_integer_variable $pool_view_debug "BALL_IS_STATIONARY[0]"
-view_integer_variable $6444 "BALL_IS_STATIONARY[1]"
-view_integer_variable $6445 "BALL_IS_STATIONARY[2]"
-view_integer_variable $6446 "BALL_IS_STATIONARY[3]"
-view_integer_variable $6447 "BALL_IS_STATIONARY[4]"
-view_integer_variable $6448 "BALL_IS_STATIONARY[5]"
-view_integer_variable $6449 "BALL_IS_STATIONARY[6]"
-view_integer_variable $6450 "BALL_IS_STATIONARY[7]"
 
 :POOL2_4535
 if 
@@ -539,14 +460,6 @@ set_var_int_to_lvar_int $6447 = 121@
 set_var_int_to_lvar_int $6448 = 122@
 set_var_int_to_lvar_int $6449 = 123@
 set_var_int_to_lvar_int $6450 = 124@
-view_integer_variable $pool_view_debug "BALL_IS_STATIONARY[8]"
-view_integer_variable $6444 "BALL_IS_STATIONARY[9]"
-view_integer_variable $6445 "BALL_IS_STATIONARY[10]"
-view_integer_variable $6446 "BALL_IS_STATIONARY[11]"
-view_integer_variable $6447 "BALL_IS_STATIONARY[12]"
-view_integer_variable $6448 "BALL_IS_STATIONARY[13]"
-view_integer_variable $6449 "BALL_IS_STATIONARY[14]"
-view_integer_variable $6450 "BALL_IS_STATIONARY[15]"
 
 :POOL2_4847
 if 
@@ -560,14 +473,6 @@ set_var_float_to_lvar_float $6455 = 98@
 set_var_float_to_lvar_float $6456 = 99@
 set_var_float_to_lvar_float $6457 = 100@
 set_var_float_to_lvar_float $6458 = 101@
-view_float_variable $pool_view_debug2 "CUE_BALL_SPEED"
-view_float_variable $6452 "CUE_BALL_ROT_X"
-view_float_variable $6453 "CUE_BALL_ROT_Y"
-view_float_variable $6454 "CUE_BALL_ROT_Z"
-view_float_variable $6455 "POOL_TABLE_MIN_X"
-view_float_variable $6456 "POOL_TABLE_MAX_X"
-view_float_variable $6457 "POOL_TABLE_MIN_Y"
-view_float_variable $6458 "POOL_TABLE_MAX_Y"
 
 :POOL2_5105
 if 
@@ -579,12 +484,6 @@ set_var_float_to_lvar_float $6453 = 650@
 set_var_float_to_lvar_float $6454 = 203@
 set_var_float_to_lvar_float $6455 = 204@
 set_var_int_to_lvar_int $6448 = 277@
-view_integer_variable $pool_view_debug "TIMERA"
-view_integer_variable $6444 "TIMERB"
-view_float_variable $6453 "BALL_TURN_MASS"
-view_float_variable $6454 "POOL_STOP_VELOCITY"
-view_float_variable $6455 "POOL_STOP_ROTATION_VELOCITY"
-view_integer_variable $6448 "BALL_STRIKES_CUSHION"
 
 :POOL2_5304
 if 
@@ -594,12 +493,10 @@ if
   219@ == 1
 goto_if_false @POOL2_5378
 219@ = 0
-write_debug "CHEAT_PLAYER1_NOT_HUMAN"
 goto @POOL2_5408
 
 :POOL2_5378
 219@ = 1
-write_debug "CHEAT_PLAYER1_HUMAN"
 
 :POOL2_5408
 return 
@@ -2059,15 +1956,6 @@ goto_if_false @POOL2_14575
 if 
 is_ps2_keyboard_key_just_pressed 137
 goto_if_false @POOL2_15002
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BUTT_ANGLE = _1V_FILERENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 242@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("RAISE_CUE =  _1V_FILERENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 243@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CUE_X_CORRECTION = LERENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 244@
 
 :POOL2_15002
 if 
@@ -2956,12 +2844,6 @@ goto @POOL2_20554
 if 
   129@ == 1
 goto_if_false @POOL2_20744
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CUE BALL DATA =  = LERENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 249@
-save_float_to_debug_file $x
-save_float_to_debug_file $y
-save_float_to_debug_file $z
 
 :POOL2_20744
 Object.SetCollision(82@, True)
@@ -4218,12 +4100,10 @@ if
   129@ == 1
 goto_if_false @POOL2_27579
 129@ = 0
-write_debug "OUTPUT_TEXT_OFF"
 goto @POOL2_27604
 
 :POOL2_27579
 129@ = 1
-write_debug "OUTPUT_TEXT_ON"
 
 :POOL2_27604
 if 
@@ -5098,10 +4978,6 @@ goto @POOL2_37197
 if 
   129@ == 1
 goto_if_false @POOL2_34392
-save_newline_to_debug_file 
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL _34392AT_1  = LERENCENONSEDDEDOSS OUT")
-save_int_to_debug_file 366@
 
 :POOL2_34392
 367@ = 0
@@ -5113,9 +4989,6 @@ goto_if_false @POOL2_37197
 if 
   129@ == 1
 goto_if_false @POOL2_34572
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("POCKET 4572AT_1  = LERENCENONSEDDEDOSS OUT")
-save_int_to_debug_file 367@
 
 :POOL2_34572
 set_lvar_int_to_lvar_int 516@ = 82@(366@,16i)
@@ -5124,9 +4997,6 @@ gosub @POOL2_48775
 if 
   129@ == 1
 goto_if_false @POOL2_34754
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" REQUIRED ANGLE =  LERENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 519@
 
 :POOL2_34754
 if 
@@ -5157,9 +5027,6 @@ goto @POOL2_34903
 if 
   129@ == 1
 goto_if_false @POOL2_35058
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" POCKET_PATH_SCORE = RENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 473@
 
 :POOL2_35058
 $x, $y, $z = Object.GetCoordinates(82@(366@,16i))
@@ -5170,9 +5037,6 @@ sub_float_lvar_from_float_lvar 475@ -= 42@
 if 
   129@ == 1
 goto_if_false @POOL2_35284
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" POCKET_DIST_SCORE = RENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 475@
 
 :POOL2_35284
 476@ = 90.0
@@ -5181,9 +5045,6 @@ sub_float_lvar_from_float_lvar 476@ -= 519@
 if 
   129@ == 1
 goto_if_false @POOL2_35467
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" POCKET_ANGLE_SCORE = ENCENONSEDDEDOSS OUT")
-save_float_to_debug_file 476@
 
 :POOL2_35467
 set_lvar_int_to_lvar_int 481@ = 82@
@@ -5201,8 +5062,6 @@ goto @POOL2_35776
 if 
   129@ == 1
 goto_if_false @POOL2_35695
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" (PATH NOT CLEAR FROM CUE BALL TO THIS BALL) ")
 
 :POOL2_35695
 if 
@@ -5225,9 +5084,6 @@ goto @POOL2_35776
 if 
   129@ == 1
 goto_if_false @POOL2_35931
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" CUE_PATH_SCORE = ROM CUE BALL TO THIS BALL) ")
-save_float_to_debug_file 474@
 
 :POOL2_35931
 $x, $y, $z = Object.GetCoordinates(82@)
@@ -5249,9 +5105,6 @@ set_lvar_float_to_lvar_float 472@ = 43@
 if 
   129@ == 1
 goto_if_false @POOL2_36220
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" CUE_DIST_SCORE = ROM CUE BALL TO THIS BALL) ")
-save_float_to_debug_file 472@
 
 :POOL2_36220
 473@ *= 1.0
@@ -5646,8 +5499,6 @@ goto @POOL2_34028
 if 
   129@ == 1
 goto_if_false @POOL2_38480
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("POOL AI POTENTIAL SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_38480
 if 
@@ -5656,12 +5507,6 @@ goto_if_false @POOL2_41804
 if 
   129@ == 1
 goto_if_false @POOL2_38794
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("POCKET38794ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_int_to_debug_file 366@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 01 = 4ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 382@(366@,6f)
 
 :POOL2_38794
 if 
@@ -5675,9 +5520,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_39003
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 02 = 3ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 388@(366@,6f)
 
 :POOL2_39003
 if 
@@ -5691,9 +5533,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_39212
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 03 = 2ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 394@(366@,6f)
 
 :POOL2_39212
 if 
@@ -5707,9 +5546,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_39421
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 04 = 1ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 400@(366@,6f)
 
 :POOL2_39421
 if 
@@ -5723,9 +5559,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_39630
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 05 = 0ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 406@(366@,6f)
 
 :POOL2_39630
 if 
@@ -5739,9 +5572,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_39839
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 06 = 9ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 412@(366@,6f)
 
 :POOL2_39839
 if 
@@ -5755,9 +5585,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_40048
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 07 = 8ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 418@(366@,6f)
 
 :POOL2_40048
 if 
@@ -5771,9 +5598,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_40257
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 08 = 7ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 424@(366@,6f)
 
 :POOL2_40257
 if 
@@ -5787,9 +5611,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_40466
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 09 = 6ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 430@(366@,6f)
 
 :POOL2_40466
 if 
@@ -5803,9 +5624,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_40675
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 10 = 5ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 436@(366@,6f)
 
 :POOL2_40675
 if 
@@ -5819,9 +5637,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_40884
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 11 = 4ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 442@(366@,6f)
 
 :POOL2_40884
 if 
@@ -5835,9 +5650,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_41093
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 12 = 3ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 448@(366@,6f)
 
 :POOL2_41093
 if 
@@ -5851,9 +5663,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_41302
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 13 = 2ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 454@(366@,6f)
 
 :POOL2_41302
 if 
@@ -5867,9 +5676,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_41511
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 14 = 1ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 460@(366@,6f)
 
 :POOL2_41511
 if 
@@ -5883,9 +5689,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_41720
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL 15 = 0ENTIAL SHOT SCORESL TO THIS BALL) ")
-save_float_to_debug_file 466@(366@,6f)
 
 :POOL2_41720
 if 
@@ -5899,7 +5702,6 @@ set_lvar_int_to_lvar_int 480@ = 366@
 if 
   129@ == 1
 goto_if_false @POOL2_41790
-save_newline_to_debug_file 
 
 :POOL2_41790
 366@ += 1
@@ -5954,8 +5756,6 @@ goto @POOL2_46712
 if 
   129@ == 1
 goto_if_false @POOL2_42375
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("HIT AND HOPET_2AL SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_42375
 366@ = 1
@@ -6067,8 +5867,6 @@ goto_if_false @POOL2_45009
 if 
   129@ == 1
 goto_if_false @POOL2_43162
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BOUNCE OFF CUSHIONSHOT SCORESL TO THIS BALL) ")
 
 :POOL2_43162
 366@ = 1
@@ -6124,8 +5922,6 @@ goto @POOL2_44995
 if 
   129@ == 1
 goto_if_false @POOL2_43576
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" CUSHION 1 DATA = SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_43576
 set_lvar_float_to_lvar_float 378@ = 372@
@@ -6164,8 +5960,6 @@ goto_if_false @POOL2_44195
 if 
   129@ == 1
 goto_if_false @POOL2_43989
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" CUSHION 2 DATA = SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_43989
 set_lvar_float_to_lvar_float 379@ = 101@
@@ -6201,8 +5995,6 @@ goto_if_false @POOL2_44608
 if 
   129@ == 1
 goto_if_false @POOL2_44376
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" CUSHION 3 DATA = SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_44376
 set_lvar_float_to_lvar_float 379@ = 373@
@@ -6241,8 +6033,6 @@ goto_if_false @POOL2_44995
 if 
   129@ == 1
 goto_if_false @POOL2_44789
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" CUSHION 4 DATA = SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_44789
 set_lvar_float_to_lvar_float 378@ = 99@
@@ -6282,8 +6072,6 @@ goto_if_false @POOL2_46481
 if 
   129@ == 1
 goto_if_false @POOL2_45190
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("SNOOKER - BOUNCE 2SHOT SCORESL TO THIS BALL) ")
 
 :POOL2_45190
 366@ = 1
@@ -6473,8 +6261,6 @@ goto_if_false @POOL2_46712
 if 
   129@ == 1
 goto_if_false @POOL2_46662
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("SNOOKER - LAST RESORTT SCORESL TO THIS BALL) ")
 
 :POOL2_46662
 363@ = Math.RandomFloatInRange(0.0, 360.0)
@@ -6640,9 +6426,6 @@ goto @POOL2_47626
 if 
   129@ == 1
 goto_if_false @POOL2_47781
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" BALL OBSTRUCTING PATH (TOO CLOSE TO TARGET DESTINATION) = ")
-save_int_to_debug_file 501@
 
 :POOL2_47781
 set_lvar_int_to_lvar_int 504@ = 501@
@@ -6691,9 +6474,6 @@ goto @POOL2_48003
 if 
   129@ == 1
 goto_if_false @POOL2_48158
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" BALL OBSTRUCTING PATH (OVERLAPPING PATH) = DESTINATION) = ")
-save_int_to_debug_file 501@
 
 :POOL2_48158
 set_lvar_int_to_lvar_int 504@ = 501@
@@ -6949,8 +6729,6 @@ goto_if_false @POOL2_49952
 if 
   is_float_lvar_greater_than_float_lvar 547@ > 546@
 goto_if_false @POOL2_49938
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" POINT LIES ON POCKETH (OVERLAPPING PATH) = DESTINATION) = ")
 545@ = 1
 548@ = 6
 
@@ -6963,8 +6741,6 @@ return
 
 :POOL2_49954
 553@ = 0
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile(" BOUNCE_SHOT_PATH_CLEAR DATA = PING PATH) = DESTINATION) = ")
 set_lvar_int_to_lvar_int 481@ = 549@
 482@ = 0
 set_lvar_float_to_lvar_float 483@ = 551@
@@ -6973,7 +6749,6 @@ gosub @POOL2_46939
 if 
   485@ == 1
 goto_if_false @POOL2_50472
-Debugger.SaveStringToDebugFile("1ST PATH CLEAR TH_CLEAR DATA = PING PATH) = DESTINATION) = ")
 set_lvar_int_to_lvar_int 481@ = 550@
 482@ = 0
 set_lvar_float_to_lvar_float 483@ = 551@
@@ -6982,7 +6757,6 @@ gosub @POOL2_46939
 if 
   485@ == 1
 goto_if_false @POOL2_50472
-Debugger.SaveStringToDebugFile("2ND PATH CLEAR TH_CLEAR DATA = PING PATH) = DESTINATION) = ")
 553@ = 1
 
 :POOL2_50472
@@ -7792,18 +7566,6 @@ goto_if_false @POOL2_56468
 if 
 is_ps2_keyboard_key_just_pressed 137
 goto_if_false @POOL2_57032
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL_SPRITE_HEIGHT = AR DATA = PING PATH) = DESTINATION) = ")
-save_float_to_debug_file 621@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BALL_SPRITE_WIDTH =  AR DATA = PING PATH) = DESTINATION) = ")
-save_float_to_debug_file 620@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("NIB_SPRITE_HEIGHT =  AR DATA = PING PATH) = DESTINATION) = ")
-save_float_to_debug_file 624@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("NIB_SPRITE_WIDTH =   AR DATA = PING PATH) = DESTINATION) = ")
-save_float_to_debug_file 625@
 
 :POOL2_57032
 return 
@@ -8032,7 +7794,6 @@ goto_if_false @POOL2_58508
 648@ = 0
 
 :POOL2_58508
-write_debug_with_int "SCREEN_EDIT" 648@
 
 :POOL2_58526
 if 
@@ -8062,25 +7823,12 @@ goto_if_false @POOL2_58646
 if 
 is_ps2_keyboard_key_just_pressed 137
 goto_if_false @POOL2_59387
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("POOL - SCREEN_COORDS AR DATA = PING PATH) = DESTINATION) = ")
-save_newline_to_debug_file 
 39@ = 0
 
 :POOL2_58803
 if 
   6 > 39@
 goto_if_false @POOL2_59387
-Debugger.SaveStringToDebugFile("SCREEN_COORD_X[OORDS AR DATA = PING PATH) = DESTINATION) = ")
-save_int_to_debug_file 39@
-Debugger.SaveStringToDebugFile("] = EN_COORD_X[OORDS AR DATA = PING PATH) = DESTINATION) = ")
-save_float_to_debug_file 636@(39@,6f)
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("SCREEN_COORD_Y[OORDS AR DATA = PING PATH) = DESTINATION) = ")
-save_int_to_debug_file 39@
-Debugger.SaveStringToDebugFile("] = EN_COORD_Y[OORDS AR DATA = PING PATH) = DESTINATION) = ")
-save_float_to_debug_file 642@(39@,6f)
-save_newline_to_debug_file 
 39@ += 1
 goto @POOL2_58803
 
@@ -8490,11 +8238,6 @@ mult_float_lvar_by_float_lvar 173@ *= 43@
 set_lvar_float_to_lvar_float 44@ = 170@
 mult_float_lvar_by_float_lvar 44@ *= 42@
 add_float_lvar_to_float_lvar 173@ += 44@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("FIXED_CAMERA_POSITION - OFFSET FROM TABLE = DESTINATION) = ")
-save_float_to_debug_file 172@
-save_float_to_debug_file 173@
-save_float_to_debug_file 171@
 $x, $y, $z = Camera.GetDebugPointAt()
 set_lvar_float_to_var_float 169@ = $x
 sub_float_lvar_from_float_lvar 169@ -= 165@
@@ -8512,11 +8255,6 @@ mult_float_lvar_by_float_lvar 173@ *= 43@
 set_lvar_float_to_lvar_float 44@ = 170@
 mult_float_lvar_by_float_lvar 44@ *= 42@
 add_float_lvar_to_float_lvar 173@ += 44@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CAMERA_POINT_AT - OFFSET FROM TABLE = BLE = DESTINATION) = ")
-save_float_to_debug_file 172@
-save_float_to_debug_file 173@
-save_float_to_debug_file 171@
 return 
 $x, $y, $z = Camera.GetDebugCoordinates()
 if 
@@ -8548,11 +8286,6 @@ mult_float_lvar_by_float_lvar 173@ *= 43@
 set_lvar_float_to_lvar_float 44@ = 170@
 mult_float_lvar_by_float_lvar 44@ *= 42@
 add_float_lvar_to_float_lvar 173@ += 44@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("FIXED_CAMERA_POSITION - OFFSET FROM CHAR =  DESTINATION) = ")
-save_float_to_debug_file 172@
-save_float_to_debug_file 173@
-save_float_to_debug_file 171@
 $x, $y, $z = Camera.GetDebugPointAt()
 set_lvar_float_to_var_float 169@ = $x
 sub_float_lvar_from_float_lvar 169@ -= 165@
@@ -8570,10 +8303,5 @@ mult_float_lvar_by_float_lvar 173@ *= 43@
 set_lvar_float_to_lvar_float 44@ = 170@
 mult_float_lvar_by_float_lvar 44@ *= 42@
 add_float_lvar_to_float_lvar 173@ += 44@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CAMERA_POINT_AT - OFFSET FROM CHAR = HAR =  DESTINATION) = ")
-save_float_to_debug_file 172@
-save_float_to_debug_file 173@
-save_float_to_debug_file 171@
 return 
 

@@ -137,7 +137,6 @@ TIMERB = 0
 if 
   38@ == -99
 goto_if_false @TAXIODD_721
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 89@ = Car.Create(420, 0.0, 0.0, 0.0)
 88@ = Char.Create(4, 147, 0.0, 0.0, 0.0)
 49@ = 0
@@ -191,7 +190,6 @@ goto @TAXIODD_1465
 if 
   38@ == 0
 goto_if_false @TAXIODD_930
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :TAXIODD_930
 83@ = 0
@@ -346,7 +344,6 @@ goto @TAXIODD_1611
 return 
 
 :TAXIODD_1611
-write_debug "SHOULD_NEVER_BE_HERE_IN_END_OF_MAIN_LOOP"
 return 
 
 :TAXIODD_1657
@@ -1771,7 +1768,6 @@ goto_if_false @TAXIODD_10569
 110@ = 0
 
 :TAXIODD_10569
-write_debug "UNKNOWN_LOS_SANTOS_TAXI_DESTINATION"
 Text.PrintNow('TX_LS1', 5000, 1)
 121@ = 2468.146
 122@ = -1736.184
@@ -2122,7 +2118,6 @@ goto_if_false @TAXIODD_13510
 110@ = 0
 
 :TAXIODD_13510
-write_debug "UNKNOWN_LAS_VENTURAS_TAXI_DESTINATION"
 Text.PrintNow('TX_VE1', 5000, 1)
 121@ = 2491.378
 122@ = 2773.608
@@ -2345,7 +2340,6 @@ goto_if_false @TAXIODD_15369
 110@ = 0
 
 :TAXIODD_15369
-write_debug "UNKNOWN_SAN_FIERRO_TAXI_DESTINATION"
 Text.PrintNow('TX_SF1', 5000, 1)
 121@ = -1974.876
 122@ = 486.737
@@ -2356,7 +2350,6 @@ goto @TAXIODD_15461
 return 
 
 :TAXIODD_15463
-write_debug "NO_RED_COUNTY_DESTINATIONS_YET"
 if 
   34@ == 1
 goto_if_false @TAXIODD_15529
@@ -2364,14 +2357,12 @@ goto_if_false @TAXIODD_15529
 goto @TAXIODD_15559
 
 :TAXIODD_15529
-write_debug "CHOOSING_LOS_SANTOS"
 gosub @TAXIODD_8407
 
 :TAXIODD_15559
 return 
 
 :TAXIODD_15561
-write_debug "NO_FLINT_COUNTY_DESTINATIONS_YET"
 if 
   34@ == 1
 goto_if_false @TAXIODD_15629
@@ -2379,14 +2370,12 @@ goto_if_false @TAXIODD_15629
 goto @TAXIODD_15659
 
 :TAXIODD_15629
-write_debug "CHOOSING_SAN_FIERRO"
 gosub @TAXIODD_13606
 
 :TAXIODD_15659
 return 
 
 :TAXIODD_15661
-write_debug "NO_WHETSTONE_DESTINATIONS_YET"
 if 
   34@ == 1
 goto_if_false @TAXIODD_15726
@@ -2394,7 +2383,6 @@ goto_if_false @TAXIODD_15726
 goto @TAXIODD_15756
 
 :TAXIODD_15726
-write_debug "CHOOSING_SAN_FIERRO"
 gosub @TAXIODD_13606
 
 :TAXIODD_15756
@@ -2435,7 +2423,6 @@ goto_if_false @TAXIODD_16001
 110@ = 0
 
 :TAXIODD_16001
-write_debug "UNKNOWN_TIERRA_ROBADA_TAXI_DESTINATION"
 Text.PrintNow('TX_TR1', 5000, 1)
 121@ = -1934.078
 122@ = 2382.762
@@ -2501,7 +2488,6 @@ goto_if_false @TAXIODD_16500
 110@ = 0
 
 :TAXIODD_16500
-write_debug "UNKNOWN_BONE_COUNTY_TAXI_DESTINATION"
 Text.PrintNow('TX_BC1', 5000, 1)
 121@ = 689.646
 122@ = 1943.252
@@ -2536,11 +2522,6 @@ set_var_int_to_lvar_int $8206 = 146@
 $8207 = 0
 $8208 = 0
 $8209 = 0
-view_integer_variable $Taxiodd_view_debug "M_STAGE"
-view_integer_variable $8203 "M_GOALS"
-view_integer_variable $8206 "CLEANUP_TESTING"
-view_integer_variable $8204 "M_MISSION_TIMER"
-view_integer_variable $8205 "TOTAL_TAXI_PASSED"
 
 :TAXIODD_16819
 if 
@@ -2561,12 +2542,10 @@ if
   41@ == 0
 goto_if_false @TAXIODD_16922
 41@ = 1
-write_debug "LEVEL_PAUSED"
 goto @TAXIODD_16947
 
 :TAXIODD_16922
 41@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :TAXIODD_16947
 return 
@@ -2603,7 +2582,6 @@ gosub @TAXIODD_8407
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17213
-write_debug "LOS_SANTOS"
 
 :TAXIODD_17213
 goto @TAXIODD_17556
@@ -2613,7 +2591,6 @@ gosub @TAXIODD_10663
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17261
-write_debug "LAS_VENTURAS"
 
 :TAXIODD_17261
 goto @TAXIODD_17556
@@ -2623,7 +2600,6 @@ gosub @TAXIODD_13606
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17307
-write_debug "SAN_FIERRO"
 
 :TAXIODD_17307
 goto @TAXIODD_17556
@@ -2633,7 +2609,6 @@ gosub @TAXIODD_15463
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17353
-write_debug "RED_COUNTY"
 
 :TAXIODD_17353
 goto @TAXIODD_17556
@@ -2643,7 +2618,6 @@ gosub @TAXIODD_15561
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17401
-write_debug "FLINT_COUNTY"
 
 :TAXIODD_17401
 goto @TAXIODD_17556
@@ -2653,7 +2627,6 @@ gosub @TAXIODD_15661
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17446
-write_debug "WHETSTONE"
 
 :TAXIODD_17446
 goto @TAXIODD_17556
@@ -2663,7 +2636,6 @@ gosub @TAXIODD_15758
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17495
-write_debug "TIERRA_ROBADA"
 
 :TAXIODD_17495
 goto @TAXIODD_17556
@@ -2673,7 +2645,6 @@ gosub @TAXIODD_16098
 if 
   110@ <> 0
 goto_if_false @TAXIODD_17542
-write_debug "BONE_COUNTY"
 
 :TAXIODD_17542
 goto @TAXIODD_17556
@@ -2691,7 +2662,6 @@ wait 0
 goto @TAXIODD_17039
 
 :TAXIODD_17599
-write_debug_with_int "J_A_D___ID" 110@
 
 :TAXIODD_17616
 if 
@@ -2725,7 +2695,6 @@ Coop.TeleportAllNetworkPlayersToHost()
 
 :TAXIODD_17744
 148@ += 1
-write_debug "PRESS_N_FOR_NEXT_FARE"
 
 :TAXIODD_17776
 if 

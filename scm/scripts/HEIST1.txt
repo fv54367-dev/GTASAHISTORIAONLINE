@@ -3608,7 +3608,6 @@ if
   TIMERA > 10000
 goto_if_false @HEIST1_22929
 216@ = 35
-write_debug "TEST"
 TIMERA = 0
 
 :HEIST1_22929

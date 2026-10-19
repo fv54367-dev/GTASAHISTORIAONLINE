@@ -238,7 +238,7 @@ Blip.SetAsFriendly(39@, True)
 Blip.Remove(39@)
 Char.SetCoordinates($scplayer, 2516.95, -1675.23, 13.05)
 Char.SetHeading($scplayer, 56.0)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.LoadScene(2509.81, -1670.89, 12.39)
 $Players_Group = Player.GetGroup($player1)
 Group.SetMember($ryder, $Players_Group)
@@ -1672,13 +1672,7 @@ Task.PickUpObject(62@, 82@, 0.0, 0.0, 0.0, 5, 16, "NULL", "NULL", -1)
 88@ = Blip.AddForChar(62@)
 Blip.SetEntryExit(88@, 2167.835, -1672.923, 2.0)
 
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 62@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(62@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 Char.SetAreaVisible(64@, 5)
 Char.SetHeading(64@, 90.0)
@@ -1688,13 +1682,7 @@ Char.SetRelationship(64@, RelationshipType.Dislike, PedType.Player1)
 89@ = Blip.AddForChar(64@)
 Blip.SetEntryExit(89@, 2167.835, -1672.923, 2.0)
 
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 64@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(64@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 Char.SetAreaVisible(65@, 5)
 Char.SetHeading(65@, 270.0)
@@ -1718,13 +1706,7 @@ Char.SetRelationship(37@, RelationshipType.Dislike, PedType.Player1)
 45@ = Blip.AddForChar(37@)
 Blip.SetEntryExit(45@, 2167.835, -1672.923, 2.0)
 
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(37@, false, BlipDisplay.Both, BlipColor.Red, 3)
 
 TIMERA = 0
 Audio.LoadMissionAudio(37487, 1)
@@ -2364,13 +2346,7 @@ goto_if_false @SWEET1B_13920
 gosub @SWEET1B_sweet1b_chat_switch
 
 205@ = 0
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2513.33, -1672.12, 12.52, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2513.33, -1672.12, 12.52, 4.0, 4.0, 4.0)
 
 :SWEET1B_13962
 
@@ -2468,7 +2444,7 @@ for $temp_int = 0 to 2
         Char.SetAreaVisible($NETWORK_PLAYER[$temp_int], 0)
     end
 end
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 ///
 
 :SWEET1B_14363
@@ -2586,14 +2562,8 @@ goto @SWEET1B_13962
 
 :SWEET1B_15007
 
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
+Coop.RemoveCheckpointForAllNetworkPlayers()
 
 58@ = 0
 101@ = 0

@@ -127,7 +127,6 @@ if
 goto_if_false @INTRO_2043
 149@ = Char.Create(4, 7, 0.0, 0.0, 0.0)
 148@ = Car.Create(596, 0.0, 0.0, 0.0)
-write_debug "AA"
 
 :INTRO_2043
 start_new_script @A_CONT 

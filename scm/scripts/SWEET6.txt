@@ -130,12 +130,10 @@ if
   68@ == 0
 goto_if_false @SWEET6_632
 68@ = 1
-write_debug "LEVEL_DEBUG_ON"
 goto @SWEET6_658
 
 :SWEET6_632
 68@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :SWEET6_658
 if 
@@ -165,14 +163,6 @@ set_var_int_to_lvar_int $6686 = 63@
 set_var_int_to_lvar_int $6687 = 65@
 set_var_int_to_lvar_int $6688 = TIMERA
 set_var_int_to_lvar_int $6689 = TIMERB
-view_integer_variable $SWEET6_view_debug "M_STAGE"
-view_integer_variable $6683 "M_GOALS"
-view_integer_variable $6684 "DIALOGUE_FLAG"
-view_integer_variable $6685 "DIALOGUE_TIMER"
-view_integer_variable $6686 "HELP_FLAG"
-view_integer_variable $6687 "HELP_TIMER"
-view_integer_variable $6688 "TIMERA"
-view_integer_variable $6689 "TIMERB"
 
 :SWEET6_935
 if 
@@ -181,9 +171,6 @@ goto_if_false @SWEET6_1054
 set_var_int_to_lvar_int $SWEET6_view_debug = 107@
 set_var_int_to_var_int $6683 = $sw6_mission_attempts
 set_var_int_to_lvar_int $6689 = 130@
-view_integer_variable $SWEET6_view_debug "CAR_HYD_FLAG"
-view_integer_variable $6683 "SW6_MISSION_ATTEMPTS"
-view_integer_variable $6689 "PLAYER_HAS_ATTACKED_MEET"
 
 :SWEET6_1054
 if 
@@ -191,8 +178,6 @@ if
 goto_if_false @SWEET6_1132
 set_var_int_to_lvar_int $SWEET6_view_debug = 131@
 set_var_int_to_lvar_int $6683 = 276@
-view_integer_variable $SWEET6_view_debug "MEETING_IS_LOADED"
-view_integer_variable $6683 "CURRENT_WAGER"
 
 :SWEET6_1132
 if 
@@ -208,12 +193,10 @@ if
   70@ == 0
 goto_if_false @SWEET6_1217
 70@ = 1
-write_debug "LEVEL_PAUSED"
 goto @SWEET6_1242
 
 :SWEET6_1217
 70@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :SWEET6_1242
 if 
@@ -3679,11 +3662,6 @@ mult_float_lvar_by_float_lvar 54@ *= 47@
 set_lvar_float_to_lvar_float 48@ = 51@
 mult_float_lvar_by_float_lvar 48@ *= 46@
 add_float_lvar_to_float_lvar 54@ += 48@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("FIXED_CAMERA_POSITION - OFFSET FROM CAR =   DESTINATION) = ")
-save_float_to_debug_file 53@
-save_float_to_debug_file 54@
-save_float_to_debug_file 52@
 $x, $y, $z = Camera.GetActivePointAt()
 set_lvar_float_to_var_float 50@ = $x
 sub_float_lvar_from_float_lvar 50@ -= 56@
@@ -3701,11 +3679,6 @@ mult_float_lvar_by_float_lvar 54@ *= 47@
 set_lvar_float_to_lvar_float 48@ = 51@
 mult_float_lvar_by_float_lvar 48@ *= 46@
 add_float_lvar_to_float_lvar 54@ += 48@
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CAMERA_POINT_AT - OFFSET FROM CAR = CAR =   DESTINATION) = ")
-save_float_to_debug_file 53@
-save_float_to_debug_file 54@
-save_float_to_debug_file 52@
 
 :SWEET6_24543
 goto @SWEET6_24557

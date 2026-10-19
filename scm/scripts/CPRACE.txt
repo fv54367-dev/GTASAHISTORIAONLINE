@@ -403,7 +403,6 @@ is_ps2_keyboard_key_pressed 82
 goto_if_false @CPRACE_2627
 $race_debug = 0
 $coords = 0
-view_integer_variable $coords "COORDS"
 Player.SetControl($player1, True)
 set_lvar_int_to_constant 49@ = 0
 228@ = 1
@@ -448,30 +447,19 @@ if
 is_ps2_keyboard_key_pressed 151
 goto_if_false @CPRACE_4401
 224@ = 1
-save_newline_to_debug_file 
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("TOTAL_LAPS = 1HECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
 256@ = 6
-save_newline_to_debug_file 
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("TOTAL_RACERS = 6CKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
 set_lvar_int_to_constant 700@ = 7
 set_lvar_int_to_constant 701@ = 7
 set_lvar_int_to_constant 702@ = 7
 set_lvar_int_to_constant 703@ = 7
 set_lvar_int_to_constant 704@ = 7
 set_lvar_int_to_constant 705@ = 7
-save_newline_to_debug_file 
 252@ = 0
 
 :CPRACE_3258
 if 
   is_int_lvar_greater_than_int_lvar 256@ > 252@
 goto_if_false @CPRACE_3558
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("RACER_MODEL[ = 6CKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file 252@
-Debugger.SaveStringToDebugFile("] = MALE01L[ = 6CKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
 252@ += 1
 goto @CPRACE_3258
 
@@ -482,18 +470,12 @@ set_lvar_int_to_lvar_int 718@ = 230@
 set_lvar_int_to_lvar_int 719@ = 230@
 set_lvar_int_to_lvar_int 720@ = 230@
 set_lvar_int_to_lvar_int 721@ = 230@
-save_newline_to_debug_file 
 252@ = 0
 
 :CPRACE_3615
 if 
   is_int_lvar_greater_than_int_lvar 256@ > 252@
 goto_if_false @CPRACE_3920
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("RACERS_CAR_MODEL[KPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file 252@
-Debugger.SaveStringToDebugFile("] = RS_CAR_MODEL[KPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file 230@
 252@ += 1
 goto @CPRACE_3615
 
@@ -501,16 +483,6 @@ goto @CPRACE_3615
 set_var_float_to_lvar_float $x = 454@
 set_var_float_to_lvar_float $y = 536@
 set_var_float_to_lvar_float $z = 618@
-save_newline_to_debug_file 
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CHECKPOINTS_X[0] = OINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_float_to_debug_file $x
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CHECKPOINTS_Y[0] = OINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_float_to_debug_file $y
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CHECKPOINTS_Z[0] = OINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_float_to_debug_file $z
 Text.PrintNow('LABEL', 1000, 1)
 49@ = 3
 $coords = 0
@@ -591,20 +563,6 @@ if
 goto_if_false @CPRACE_5815
 Text.PrintNow('TEXXYZ4', 800, 1)
 $coords -= 1
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CHECKPOINTS_X[HECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file $coords
-Debugger.SaveStringToDebugFile("] = CE_DEBUG_CHECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_float_to_debug_file $x
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CHECKPOINTS_Y[1ECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file $coords
-Debugger.SaveStringToDebugFile("] = CE_DEBUG_CHECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_float_to_debug_file $y
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("CHECKPOINTS_Z[2ECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file $coords
-Debugger.SaveStringToDebugFile("] = CE_DEBUG_CHECKPOINT_INDEXSN_LOOPION =   DESTINATION) = ")
 if 
   Streaming.IsThisModelABoat(230@)
 goto_if_false @CPRACE_5659
@@ -626,8 +584,6 @@ goto @CPRACE_5719
 $z = World.GetGroundZFor3DCoord($x, $y, $z)
 
 :CPRACE_5719
-save_float_to_debug_file $z
-save_newline_to_debug_file 
 set_lvar_float_to_var_float 454@($coords,82f) = $x
 set_lvar_float_to_var_float 536@($coords,82f) = $y
 set_lvar_float_to_var_float 618@($coords,82f) = $z

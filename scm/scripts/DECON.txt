@@ -132,12 +132,10 @@ if
   67@ == 0
 goto_if_false @DECON_627
 67@ = 1
-write_debug "LEVEL_DEBUG_ON"
 goto @DECON_653
 
 :DECON_627
 67@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :DECON_653
 if 
@@ -175,12 +173,6 @@ $DECON_view_debug(43@,8i) = Object.GetHealth($init_portakabin(43@,6i))
 goto @DECON_745
 
 :DECON_813
-view_integer_variable $DECON_view_debug[0] "CABIN_0_HEALTH"
-view_integer_variable $DECON_view_debug[1] "CABIN_1_HEALTH"
-view_integer_variable $DECON_view_debug[2] "CABIN_2_HEALTH"
-view_integer_variable $DECON_view_debug[3] "CABIN_3_HEALTH"
-view_integer_variable $DECON_view_debug[4] "CABIN_4_HEALTH"
-view_integer_variable $DECON_view_debug[5] "CABIN_5_HEALTH"
 
 :DECON_939
 if 
@@ -194,14 +186,6 @@ set_var_int_to_lvar_int $DECON_view_debug[4] = 64@
 set_var_int_to_lvar_int $DECON_view_debug[5] = 66@
 set_var_int_to_lvar_int $DECON_view_debug[6] = TIMERA
 set_var_int_to_lvar_int $DECON_view_debug[7] = TIMERB
-view_integer_variable $DECON_view_debug[0] "M_STAGE"
-view_integer_variable $DECON_view_debug[1] "M_GOALS"
-view_integer_variable $DECON_view_debug[2] "DIALOGUE_FLAG"
-view_integer_variable $DECON_view_debug[3] "DIALOGUE_TIMER"
-view_integer_variable $DECON_view_debug[4] "HELP_FLAG"
-view_integer_variable $DECON_view_debug[5] "HELP_TIMER"
-view_integer_variable $DECON_view_debug[6] "TIMERA"
-view_integer_variable $DECON_view_debug[7] "TIMERB"
 
 :DECON_1149
 if 
@@ -215,21 +199,12 @@ set_var_int_to_lvar_int $DECON_view_debug[4] = 161@
 set_var_int_to_lvar_int $DECON_view_debug[5] = 155@
 set_var_int_to_lvar_int $DECON_view_debug[6] = 162@
 set_var_int_to_lvar_int $DECON_view_debug[7] = 156@
-view_integer_variable $DECON_view_debug[0] "CABIN_THIS_HEALTH[0]"
-view_integer_variable $DECON_view_debug[1] "CABIN_LAST_HEALTH[0]"
-view_integer_variable $DECON_view_debug[2] "CABIN_THIS_HEALTH[1]"
-view_integer_variable $DECON_view_debug[3] "CABIN_LAST_HEALTH[1]"
-view_integer_variable $DECON_view_debug[4] "CABIN_THIS_HEALTH[2]"
-view_integer_variable $DECON_view_debug[5] "CABIN_LAST_HEALTH[2]"
-view_integer_variable $DECON_view_debug[6] "CABIN_THIS_HEALTH[3]"
-view_integer_variable $DECON_view_debug[7] "CABIN_LAST_HEALTH[3]"
 
 :DECON_1447
 if 
   68@ == 4
 goto_if_false @DECON_1498
 set_var_int_to_var_int $DECON_view_debug[0] = $player_is_in_crane
-view_integer_variable $DECON_view_debug[0] "PLAYER_IS_IN_CRANE"
 
 :DECON_1498
 if 
@@ -245,12 +220,10 @@ if
   69@ == 0
 goto_if_false @DECON_1583
 69@ = 1
-write_debug "LEVEL_PAUSED"
 goto @DECON_1608
 
 :DECON_1583
 69@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :DECON_1608
 return 
@@ -2757,13 +2730,11 @@ if or
   Object.HasBeenDamagedByWeapon($init_portakabin(43@,6i), WeaponType.RocketHs)
   Object.HasBeenDamagedByWeapon($init_portakabin(43@,6i), WeaponType.Satchel)
 goto_if_false @DECON_17107
-write_debug "DAMAGED_BY_EXPLOSION"
 
 :DECON_17107
 if 
   Object.HasBeenDamagedByWeapon($init_portakabin(43@,6i), WeaponType.AnyWeapon)
 goto_if_false @DECON_17147
-write_debug "DAMAGED_BY_ANY"
 
 :DECON_17147
 if 
@@ -3240,28 +3211,16 @@ goto @DECON_20038
 
 :DECON_20097
 return 
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("AVAILABLE PEDS1CRANEERENCENS_PLAYEDPION =   DESTINATION) = ")
-save_newline_to_debug_file 
 188@ = 0
 
 :DECON_20240
 if 
   10 > 188@
 goto_if_false @DECON_20548
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("MISSION PED DS1CRANEERENCENS_PLAYEDPION =   DESTINATION) = ")
-save_int_to_debug_file 188@
-Debugger.SaveStringToDebugFile(" = SION PED DS1CRANEERENCENS_PLAYEDPION =   DESTINATION) = ")
-save_int_to_debug_file 104@(188@,10i)
 188@ += 1
 goto @DECON_20240
 
 :DECON_20548
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("AVAILABLE_MISSION_PEDS = ENS_PLAYEDPION =   DESTINATION) = ")
-save_int_to_debug_file 152@
-save_newline_to_debug_file 
 return 
 
 :DECON_20689

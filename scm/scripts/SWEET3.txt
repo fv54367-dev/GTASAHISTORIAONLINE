@@ -364,7 +364,7 @@ Car.SetHeading(200@, 90.0)
 Car.SetHealth(200@, 1000)
 Streaming.MarkModelAsNoLongerNeeded(466)
 
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 
 for $temp_int = 0 to 2
     if
@@ -893,14 +893,8 @@ goto @SWEET3_3244
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Text.ClearPrints
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 
 // the cutscene loading takes the players out of their cars, remember the car, its position and the seat
 for $temp_int = 0 to 2
@@ -1551,13 +1545,7 @@ Blip.Remove(81@)
 if 
     213@ == 0
 then
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 89@)
-        end
-    end
+    Coop.RemoveCharBlipForAllNetworkPlayers(89@)
     213@ = 1
 end
 
@@ -1569,13 +1557,7 @@ Blip.Remove(82@)
 if 
     214@ == 0
 then
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 90@)
-        end
-    end
+    Coop.RemoveCharBlipForAllNetworkPlayers(90@)
     214@ = 1
 end
 
@@ -2309,13 +2291,7 @@ goto @SWEET3_9669
 :SWEET3_10709
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Camera.SetFixedPosition(2502.764, -1670.778, 18.432, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2503.673, -1670.851, 18.0218, SwitchType.JumpCut)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
@@ -2734,14 +2710,8 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 79@ = 6
 gosub @SWEET3_47
 43@ = 0
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Hud.SwitchWidescreen(True)
 Player.SetControl($player1, False)
 Camera.ResetNewScriptables
@@ -2880,14 +2850,8 @@ then
 end
 Streaming.MarkModelAsNoLongerNeeded(466)
 Streaming.MarkModelAsNoLongerNeeded(352)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Streaming.UnloadSpecialCharacter(1)
 Streaming.UnloadSpecialCharacter(2)
 Streaming.UnloadSpecialCharacter(3)

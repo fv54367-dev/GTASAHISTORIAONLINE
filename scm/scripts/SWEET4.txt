@@ -1045,7 +1045,7 @@ if
 goto_if_false @SWEET4_7540
 Char.SetCoordinates($scplayer, 2516.92, -1679.45, 13.42)
 Char.SetHeading($scplayer, 27.25)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 
 :SWEET4_7540
 gosub @SWEET4_597
@@ -1411,14 +1411,8 @@ goto_if_false @SWEET4_9351
 $sw4_cut = 0
 World.SetPedDensityMultiplier(0.0)
 57@ = Blip.AddForCoord(54@, 55@, 56@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 554@)
-        Coop.UpdateCheckpointForNetworkPlayer(54@, 55@, 56@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(554@)
+Coop.UpdateCheckpointForAllNetworkPlayers(54@, 55@, 56@, 4.0, 4.0, 4.0)
 61@ = Clock.GetGameTimer()
 $sw4_stage = 3
 
@@ -1480,13 +1474,7 @@ goto_if_false @SWEET4_10149
 Player.SetControl($player1, False)
 $sw4_text_timer_flag = 9
 Blip.Remove(57@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Player.SetControl($player1, False)
 Hud.SwitchWidescreen(True)
 Camera.DoFade(0, 300)
@@ -2988,13 +2976,7 @@ goto_if_false @SWEET4_18183
 Game.SetFreeResprays(False)
 Text.PrintHelp('WANT_L')
 58@ = Blip.AddForCoord(545@, 546@, 547@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(545@, 546@, 547@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(545@, 546@, 547@, 4.0, 4.0, 4.0)
 Blip.Remove($spray_shop1)
 $spray_shop1 = Blip.AddShortRangeSpriteForCoord(63, 2067.4, -1831.2, 13.5)
 59@ = Clock.GetGameTimer()
@@ -3316,13 +3298,7 @@ if
   $sw4_stage == 3
 goto_if_false @SWEET4_20182
 Blip.Remove(57@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 
 :SWEET4_20182
 if 
@@ -3447,13 +3423,7 @@ if
   $sw4_stage == 7
 goto_if_false @SWEET4_20691
 Blip.Remove(58@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 
 :SWEET4_20691
 Car.LockDoors(543@, CarLock.Unlocked)
@@ -3575,14 +3545,8 @@ if
   $sw4_stage == 3
 goto_if_false @SWEET4_21381
 57@ = Blip.AddForCoord(54@, 55@, 56@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 554@)
-        Coop.UpdateCheckpointForNetworkPlayer(54@, 55@, 56@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(554@)
+Coop.UpdateCheckpointForAllNetworkPlayers(54@, 55@, 56@, 4.0, 4.0, 4.0)
 
 :SWEET4_21381
 if 
@@ -3728,21 +3692,9 @@ if
   $sw4_stage == 7
 goto_if_false @SWEET4_22002
 Blip.Remove(58@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 58@ = Blip.AddForCoord(89@, 90@, 91@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(89@, 90@, 91@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(89@, 90@, 91@, 4.0, 4.0, 4.0)
 
 :SWEET4_22002
 Text.ClearPrints
@@ -4116,14 +4068,8 @@ if
 then
     Car.MarkAsNoLongerNeeded(554@)
 end
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Blip.Remove(433@)
 Blip.Remove(434@)
 Blip.Remove(435@)

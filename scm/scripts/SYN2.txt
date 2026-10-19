@@ -112,12 +112,10 @@ if
   56@ == 0
 goto_if_false @SYN2_611
 56@ = 1
-write_debug "LEVEL_DEBUG_ON"
 goto @SYN2_637
 
 :SYN2_611
 56@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :SYN2_637
 if 
@@ -145,14 +143,6 @@ set_var_int_to_lvar_int $7295 = 280@
 set_var_int_to_var_int $7296 = $audio_line_is_active
 set_var_int_to_lvar_int $7297 = 54@
 set_var_int_to_lvar_int $7298 = 247@
-view_integer_variable $syn2_view_debug "M_STAGE"
-view_integer_variable $7292 "M_GOALS"
-view_integer_variable $7293 "CONVOY_PROGRESS"
-view_integer_variable $7294 "TIMERA"
-view_integer_variable $7295 "ON_CUTSCENE_DUTY"
-view_integer_variable $7296 "AUDIO_LINE_IS_ACTIVE"
-view_integer_variable $7297 "DIALOGUE_TIMER"
-view_integer_variable $7298 "DIALOGUE_FLAG"
 
 :SYN2_940
 if 
@@ -164,12 +154,6 @@ set_var_int_to_lvar_int $7293 = 253@
 set_var_int_to_lvar_int $7294 = 250@
 set_var_int_to_var_int $7295 = $syn2_time_until_backup
 set_var_int_to_lvar_int $7296 = TIMERB
-view_integer_variable $syn2_view_debug "SYN2_MISSION_ATTEMPTS"
-view_integer_variable $7292 "THIS_CAR_HEALTH"
-view_integer_variable $7293 "LAST_CAR_HEALTH"
-view_integer_variable $7294 "PLAYER_HAS_ATTACKED_CONVOY"
-view_integer_variable $7295 "SYN2_TIME_UNTIL_BACKUP"
-view_integer_variable $7296 "TIMERB"
 
 :SYN2_1153
 if 
@@ -177,8 +161,6 @@ if
 goto_if_false @SYN2_1237
 set_var_int_to_lvar_int $syn2_view_debug = 81@
 set_var_float_to_lvar_float $7288 = 266@
-view_integer_variable $syn2_view_debug "RICH_BACKUP_TIMER"
-view_float_variable $7288 "LIMO_PLAYBACK_SPEED"
 
 :SYN2_1237
 return 
@@ -3157,12 +3139,6 @@ if
 goto_if_false @SYN2_21336
 $x = Char.GetOffsetInWorldCoords($y, $z, 67@, -1.0, 0.0, 0.0)
 $heading = Char.GetHeading(67@)
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("PREACHER POINT = FILERENCESIONSMAIN_LOOP=   DESTINATION) = ")
-save_float_to_debug_file $x
-save_float_to_debug_file $y
-save_float_to_debug_file $z
-save_float_to_debug_file $heading
 
 :SYN2_21336
 if 
@@ -3183,12 +3159,6 @@ goto_if_false @SYN2_21601
 stop_recording_car 244@
 $x, $y, $z = Car.GetCoordinates(244@)
 $heading = Car.GetHeading(244@)
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("RICH CAR STOPPED AT ERENCESIONSMAIN_LOOP=   DESTINATION) = ")
-save_float_to_debug_file $x
-save_float_to_debug_file $y
-save_float_to_debug_file $z
-save_float_to_debug_file $heading
 
 :SYN2_21601
 if 
@@ -3203,12 +3173,6 @@ goto_if_false @SYN2_21828
 stop_recording_car 255@
 $x, $y, $z = Car.GetCoordinates(255@)
 $heading = Car.GetHeading(255@)
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("MIB_CAR STOPPED AT  ERENCESIONSMAIN_LOOP=   DESTINATION) = ")
-save_float_to_debug_file $x
-save_float_to_debug_file $y
-save_float_to_debug_file $z
-save_float_to_debug_file $heading
 
 :SYN2_21828
 if 

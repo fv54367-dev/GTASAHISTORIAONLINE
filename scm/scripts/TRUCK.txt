@@ -90,7 +90,6 @@ TIMERB = 0
 if 
   36@ == -99
 goto_if_false @TRUCK_324
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 74@ = Car.Create(514, 0.0, 0.0, 0.0)
 75@ = Car.Create(584, 0.0, 0.0, 0.0)
 78@ = Blip.AddForCar(74@)
@@ -177,7 +176,6 @@ goto @TRUCK_896
 if 
   36@ == 0
 goto_if_false @TRUCK_771
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :TRUCK_771
 if 
@@ -250,7 +248,6 @@ goto @TRUCK_1051
 return 
 
 :TRUCK_1051
-write_debug "SHOULD_NEVER_BE_HERE_IN_END_OF_MAIN_LOOP"
 return 
 
 :TRUCK_1097
@@ -353,7 +350,6 @@ Text.PrintNow('TRK_H10', 15000, 1)
 goto @TRUCK_1672
 
 :TRUCK_1648
-write_debug "UNKNOWN_MISSION_TYPE"
 
 :TRUCK_1672
 37@ += 1
@@ -661,7 +657,6 @@ set_lvar_text_label 98@s = 'TRK_MHI'
 goto @TRUCK_3634
 
 :TRUCK_3607
-write_debug "UNKNOWN_MISSION_TYPE_ID"
 
 :TRUCK_3634
 return 
@@ -1433,7 +1428,6 @@ goto @TRUCK_8079
 goto @TRUCK_8079
 
 :TRUCK_8064
-write_debug "UNKNOWN_CAB"
 
 :TRUCK_8079
 Car.SetHeading(74@, 62@)
@@ -1460,7 +1454,6 @@ goto @TRUCK_8313
 goto @TRUCK_8313
 
 :TRUCK_8294
-write_debug "UNKNOWN_TRAILER"
 
 :TRUCK_8313
 Trailer.AttachToCab(75@, 74@)
@@ -1549,7 +1542,6 @@ gosub @TRUCK_8964
 goto @TRUCK_8896
 
 :TRUCK_8868
-write_debug "UNKNOWN_DESTINATION_AREA"
 
 :TRUCK_8896
 return 
@@ -1677,7 +1669,6 @@ goto @TRUCK_9643
 goto @TRUCK_9643
 
 :TRUCK_9604
-write_debug "INITIALISE_CASH_UNKNOWN_DESTINATION"
 
 :TRUCK_9643
 switch_start 88@ total_jumps 6 default_jump 1 @TRUCK_9773 jumps 1 @TRUCK_9713 2 @TRUCK_9706 3 @TRUCK_9728 4 @TRUCK_9728 5 @TRUCK_9743 6 @TRUCK_9758 -1 @TRUCK_9813
@@ -1702,7 +1693,6 @@ goto @TRUCK_9813
 goto @TRUCK_9813
 
 :TRUCK_9773
-write_debug "INITIALISE_CASH_UNKNOWN_MISSION_TYPE"
 
 :TRUCK_9813
 if 
@@ -1750,7 +1740,6 @@ gosub @TRUCK_11666
 goto @TRUCK_10109
 
 :TRUCK_10081
-write_debug "UNKNOWN_DESTINATION_AREA"
 
 :TRUCK_10109
 return 
@@ -1783,7 +1772,6 @@ goto @TRUCK_10358
 goto @TRUCK_10358
 
 :TRUCK_10322
-write_debug "UNKNOWN_COUNTRYEASTNEAR_LOCATION"
 
 :TRUCK_10358
 return 
@@ -1804,7 +1792,6 @@ goto @TRUCK_10532
 goto @TRUCK_10532
 
 :TRUCK_10497
-write_debug "UNKNOWN_COUNTRYEASTFAR_LOCATION"
 
 :TRUCK_10532
 return 
@@ -1898,7 +1885,6 @@ goto @TRUCK_11212
 goto @TRUCK_11212
 
 :TRUCK_11180
-write_debug "UNKNOWN_LASVENTURAS_LOCATION"
 
 :TRUCK_11212
 return 
@@ -1931,7 +1917,6 @@ goto @TRUCK_11455
 goto @TRUCK_11455
 
 :TRUCK_11425
-write_debug "UNKNOWN_LOSSANTOS_LOCATION"
 
 :TRUCK_11455
 return 
@@ -1958,7 +1943,6 @@ goto @TRUCK_11664
 goto @TRUCK_11664
 
 :TRUCK_11631
-write_debug "UNKNOWN_COUNTRYSOUTH_LOCATION"
 
 :TRUCK_11664
 return 
@@ -1985,7 +1969,6 @@ goto @TRUCK_11873
 goto @TRUCK_11873
 
 :TRUCK_11840
-write_debug "UNKNOWN_COUNTRYNORTH_LOCATION"
 
 :TRUCK_11873
 return 
@@ -2024,7 +2007,6 @@ goto @TRUCK_12157
 goto @TRUCK_12157
 
 :TRUCK_12123
-write_debug "UNKNOWN_COUNTRYNORTH2_LOCATION"
 
 :TRUCK_12157
 return 
@@ -2057,7 +2039,6 @@ goto @TRUCK_12401
 goto @TRUCK_12401
 
 :TRUCK_12370
-write_debug "UNKNOWN_SAN_FIERRO_LOCATION"
 
 :TRUCK_12401
 return 
@@ -2088,12 +2069,6 @@ set_var_int_to_lvar_int $8167 = 92@
 set_var_int_to_lvar_int $8168 = 93@
 $8169 = 0
 $8170 = 0
-view_integer_variable $Truck_view_debug "M_STAGE"
-view_integer_variable $8164 "M_GOALS"
-view_integer_variable $8165 "M_MISSION_TIMER"
-view_integer_variable $8166 "TIME_BOUNDARY_HIT"
-view_integer_variable $8167 "TIME_STAGE"
-view_integer_variable $8168 "DISTANCE"
 
 :TRUCK_12646
 if 
@@ -2114,12 +2089,10 @@ if
   41@ == 0
 goto_if_false @TRUCK_12749
 41@ = 1
-write_debug "LEVEL_PAUSED"
 goto @TRUCK_12774
 
 :TRUCK_12749
 41@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :TRUCK_12774
 return 
@@ -2144,7 +2117,6 @@ if
 is_ps2_keyboard_key_just_pressed 77
 goto_if_false @TRUCK_12880
 $g_nTruckMissionsPassed += 1
-write_debug_with_int "MISSIONS_PASSED" $g_nTruckMissionsPassed
 return 
 
 :TRUCK_12880
@@ -2188,7 +2160,6 @@ goto_if_false @TRUCK_13051
 
 :TRUCK_13051
 35@ = 0
-write_debug_with_int "AREA" 34@
 return 
 
 :TRUCK_13071
@@ -2196,7 +2167,6 @@ if
   73@ == 1
 goto_if_false @TRUCK_13116
 35@ += 1
-write_debug_with_int "DESTINATION" 35@
 return 
 
 :TRUCK_13116
@@ -2600,7 +2570,6 @@ Streaming.RequestModel(515)
 goto @TRUCK_15810
 
 :TRUCK_15795
-write_debug "UNKNOWN_CAB"
 
 :TRUCK_15810
 switch_start 96@ total_jumps 4 default_jump 1 @TRUCK_15921 jumps 1 @TRUCK_15873 2 @TRUCK_15885 3 @TRUCK_15897 4 @TRUCK_15909 -1 @TRUCK_15940 -1 @TRUCK_15940 -1 @TRUCK_15940
@@ -2622,7 +2591,6 @@ Streaming.RequestModel(591)
 goto @TRUCK_15940
 
 :TRUCK_15921
-write_debug "UNKNOWN_TRAILER"
 
 :TRUCK_15940
 Streaming.LoadAllModelsNow
@@ -2659,7 +2627,6 @@ goto @TRUCK_16073
 goto @TRUCK_16122
 
 :TRUCK_16107
-write_debug "UNKNOWN_CAB"
 
 :TRUCK_16122
 switch_start 96@ total_jumps 4 default_jump 1 @TRUCK_16321 jumps 1 @TRUCK_16185 2 @TRUCK_16219 3 @TRUCK_16253 4 @TRUCK_16287 -1 @TRUCK_16340 -1 @TRUCK_16340 -1 @TRUCK_16340
@@ -2705,7 +2672,6 @@ goto @TRUCK_16287
 goto @TRUCK_16340
 
 :TRUCK_16321
-write_debug "UNKNOWN_TRAILER"
 
 :TRUCK_16340
 return 

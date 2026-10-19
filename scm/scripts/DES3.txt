@@ -130,12 +130,10 @@ if
   68@ == 0
 goto_if_false @DES3_640
 68@ = 1
-write_debug "LEVEL_DEBUG_ON"
 goto @DES3_666
 
 :DES3_640
 68@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :DES3_666
 if 
@@ -165,14 +163,6 @@ set_var_int_to_lvar_int $7483 = 63@
 set_var_int_to_lvar_int $7484 = 65@
 set_var_int_to_lvar_int $7485 = TIMERA
 set_var_int_to_lvar_int $7486 = TIMERB
-view_integer_variable $DES3_view_debug "M_STAGE"
-view_integer_variable $7480 "M_GOALS"
-view_integer_variable $7481 "DIALOGUE_FLAG"
-view_integer_variable $7482 "DIALOGUE_TIMER"
-view_integer_variable $7483 "HELP_FLAG"
-view_integer_variable $7484 "HELP_TIMER"
-view_integer_variable $7485 "TIMERA"
-view_integer_variable $7486 "TIMERB"
 
 :DES3_943
 if 
@@ -186,14 +176,6 @@ set_var_int_to_lvar_int $7483 = 122@
 set_var_int_to_lvar_int $7484 = 127@
 set_var_int_to_lvar_int $7485 = 128@
 set_var_int_to_lvar_int $7486 = 131@
-view_integer_variable $DES3_view_debug "PHELI_PROGRESS"
-view_integer_variable $7480 "BRAVO_PED_FLAG[0]"
-view_integer_variable $7481 "BRAVO_PED_FLAG[1]"
-view_integer_variable $7482 "BRAVO_PED_FLAG[2]"
-view_integer_variable $7483 "BRAVO_PED_FLAG[3]"
-view_integer_variable $7484 "ALPHA_HELIS_FUCKED"
-view_integer_variable $7485 "BRAVO_HELIS_FUCKED"
-view_integer_variable $7486 "TOTAL_FUCKED_HELIS"
 
 :DES3_1217
 if 
@@ -206,13 +188,6 @@ set_var_int_to_lvar_int $7482 = 116@
 set_var_int_to_lvar_int $7483 = 117@
 set_var_int_to_lvar_int $7484 = 118@
 set_var_int_to_lvar_int $7485 = 129@
-view_integer_variable $DES3_view_debug "ALPHA_HELI_AI"
-view_integer_variable $7480 "ALPHA_HELI_GOALS"
-view_integer_variable $7481 "ALPHA_PED_FLAG[0]"
-view_integer_variable $7482 "ALPHA_PED_FLAG[1]"
-view_integer_variable $7483 "ALPHA_PED_FLAG[2]"
-view_integer_variable $7484 "ALPHA_PED_FLAG[3]"
-view_integer_variable $7485 "ALPHA_HELI_CONTROL"
 
 :DES3_1455
 if 
@@ -224,12 +199,6 @@ set_var_int_to_lvar_int $7481 = 125@
 set_var_int_to_lvar_int $7482 = 126@
 set_var_float_to_lvar_float $7491 = 140@
 set_var_int_to_lvar_int $7484 = 137@
-view_integer_variable $DES3_view_debug "ALPHA_PED_ATTACHED[0]"
-view_integer_variable $7480 "ALPHA_PED_ATTACHED[1]"
-view_integer_variable $7481 "ALPHA_PED_ATTACHED[2]"
-view_integer_variable $7482 "ALPHA_PED_ATTACHED[3]"
-view_float_variable $7491 "FED_DISTANCE"
-view_integer_variable $7484 "FED_TIMER"
 
 :DES3_1668
 if 
@@ -243,14 +212,6 @@ set_var_float_to_lvar_float $7491 = 211@
 set_var_float_to_lvar_float $7492 = 221@
 set_var_float_to_lvar_float $7493 = 222@
 set_var_float_to_lvar_float $7494 = 223@
-view_float_variable $DES3_view_debug_f "SWING_SPEED_X"
-view_float_variable $7488 "SWING_ACCEL_X"
-view_float_variable $7489 "SWING_ROT_X"
-view_float_variable $7490 "SWING_DEST_X"
-view_float_variable $7491 "SWING_DIST_X"
-view_float_variable $7492 "SWING_ANGLE_FOR_XY"
-view_float_variable $7493 "SWING_DIRECT_DIST"
-view_float_variable $7494 "SWING_2D_DIST"
 
 :DES3_1915
 if 
@@ -264,14 +225,6 @@ set_var_int_to_lvar_int $7483 = 83@
 set_var_int_to_lvar_int $7484 = 76@
 set_var_int_to_lvar_int $7485 = 133@
 set_var_int_to_lvar_int $7486 = 130@
-view_float_variable $DES3_view_debug_f "SWING_ANGLE_FOR_Z"
-view_float_variable $7488 "SWING_DIST_Z"
-view_integer_variable $7481 "BRAVO_HELI_AI"
-view_integer_variable $7482 "BRAVO_HELI_GOALS"
-view_integer_variable $7483 "BRAVO_PILOT"
-view_integer_variable $7484 "BRAVO_HELI"
-view_integer_variable $7485 "TOTAL_CREATED_HELIS"
-view_integer_variable $7486 "BRAVO_HELI_CONTROL"
 
 :DES3_2169
 if 
@@ -287,12 +240,10 @@ if
   70@ == 0
 goto_if_false @DES3_2254
 70@ = 1
-write_debug "LEVEL_PAUSED"
 goto @DES3_2279
 
 :DES3_2254
 70@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :DES3_2279
 if 

@@ -120,7 +120,6 @@ TIMERB = 0
 if 
   34@ == -99
 goto_if_false @QUARRY_1311
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 86@ = Car.Create(468, 0.0, 0.0, 0.0)
 87@ = Car.Create(486, 0.0, 0.0, 0.0)
 88@ = Car.Create(406, 0.0, 0.0, 0.0)
@@ -297,7 +296,6 @@ goto @QUARRY_2224
 if 
   34@ == 0
 goto_if_false @QUARRY_1849
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :QUARRY_1849
 switch_start 34@ total_jumps 19 default_jump 0 @QUARRY_2224 jumps 1 @QUARRY_2126 2 @QUARRY_2140 3 @QUARRY_2154 4 @QUARRY_2182 5 @QUARRY_2042 6 @QUARRY_2182 7 @QUARRY_2056
@@ -397,7 +395,6 @@ goto @QUARRY_2379
 return 
 
 :QUARRY_2379
-write_debug "SHOULD_NEVER_BE_HERE_IN_END_OF_MAIN_LOOP"
 return 
 
 :QUARRY_2425
@@ -1352,7 +1349,6 @@ Checkpoint.Delete(190@(48@,7i))
 goto @QUARRY_8680
 
 :QUARRY_8662
-write_debug "TOO_MANY_ROCKS"
 
 :QUARRY_8680
 if 
@@ -1564,7 +1560,6 @@ goto_if_false @QUARRY_10041
 goto @QUARRY_10067
 
 :QUARRY_10048
-write_debug "UNKNOWN_BOMB_ID"
 
 :QUARRY_10067
 if 
@@ -3217,9 +3212,6 @@ $Quarry_view_debug[4] = 0
 $Quarry_view_debug[5] = 0
 $Quarry_view_debug[6] = 0
 $Quarry_view_debug[7] = 0
-view_integer_variable $Quarry_view_debug[0] "M_STAGE"
-view_integer_variable $Quarry_view_debug[1] "M_GOALS"
-view_integer_variable $Quarry_view_debug[2] "M_MISSION_TIMER"
 
 :QUARRY_20585
 if 
@@ -3234,14 +3226,6 @@ add_int_var_to_int_var $Quarry_view_debug[7] += $g_Quarry_recordsKM(48@,7i)
 48@ += 1
   48@ >= 7
 goto_if_false @QUARRY_20617
-view_integer_variable $Quarry_view_debug[0] "ROCKFALL"
-view_integer_variable $Quarry_view_debug[1] "SABOTAGE"
-view_integer_variable $Quarry_view_debug[2] "DESTROY."
-view_integer_variable $Quarry_view_debug[3] "REMOVAL."
-view_integer_variable $Quarry_view_debug[4] "DELIVERY"
-view_integer_variable $Quarry_view_debug[5] "SPILLAGE"
-view_integer_variable $Quarry_view_debug[6] "BURIAL.."
-view_integer_variable $Quarry_view_debug[7] "TOTAL..."
 
 :QUARRY_20786
 if 
@@ -3257,12 +3241,10 @@ if
   39@ == 0
 goto_if_false @QUARRY_20871
 39@ = 1
-write_debug "LEVEL_PAUSED"
 goto @QUARRY_20896
 
 :QUARRY_20871
 39@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :QUARRY_20896
 return 
@@ -3279,7 +3261,6 @@ if
 is_ps2_keyboard_key_just_pressed 77
 goto_if_false @QUARRY_20968
 $g_nQuarryMissionsPassed += 1
-write_debug_with_int "MISSIONS_PASSED" $g_nQuarryMissionsPassed
 return 
 
 :QUARRY_20968
@@ -3446,7 +3427,6 @@ gosub @QUARRY_25306
 goto @QUARRY_21825
 
 :QUARRY_21796
-write_debug "UNKNOWN_QUARRY_MISSION_ID"
 
 :QUARRY_21825
 return 

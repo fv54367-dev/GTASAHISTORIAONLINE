@@ -50,7 +50,6 @@ TIMERB = 0
 if 
   34@ == -99
 goto_if_false @SCRASH2_605
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 81@ = Train.Create(0.0, 0.0, 0.0, 11, 0)
 87@ = Car.Create(420, 0.0, 0.0, 0.0)
 89@ = Car.Create(468, 0.0, 0.0, 0.0)
@@ -113,7 +112,6 @@ goto @SCRASH2_1017
 if 
   34@ == 0
 goto_if_false @SCRASH2_842
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :SCRASH2_842
 if 
@@ -188,7 +186,6 @@ goto @SCRASH2_1119
 return 
 
 :SCRASH2_1119
-write_debug "SHOULD_NEVER_BE_HERE_IN_END_OF_MAIN_LOOP"
 return 
 
 :SCRASH2_1165
@@ -2198,7 +2195,6 @@ goto @SCRASH2_13625
 goto @SCRASH2_13625
 
 :SCRASH2_13594
-write_debug "UNKNOWN_STATION_WALK_STATUS"
 
 :SCRASH2_13625
 return 
@@ -2308,7 +2304,6 @@ goto_if_false @SCRASH2_14137
 goto @SCRASH2_14177
 
 :SCRASH2_14144
-write_debug "UNKNOWN_CURRENT_TAXI_WAYPOINT"
 
 :SCRASH2_14177
 if 
@@ -2322,7 +2317,6 @@ switch_start 127@ total_jumps 14 default_jump 0 @SCRASH2_14847 jumps 0 @SCRASH2_
 switch_continued 7 @SCRASH2_14594 8 @SCRASH2_14631 9 @SCRASH2_14668 10 @SCRASH2_14705 11 @SCRASH2_14742 12 @SCRASH2_14779 13 @SCRASH2_14816 -1 @SCRASH2_14847 -1 @SCRASH2_14847
 
 :SCRASH2_14337
-write_debug "TAXI_WAYPOINT_STILL_NONE"
 goto @SCRASH2_14847
 
 :SCRASH2_14372
@@ -2629,7 +2623,6 @@ goto @SCRASH2_16191
 goto @SCRASH2_16191
 
 :SCRASH2_16165
-write_debug "UNKNOWN_SUSPICION_AREA"
 
 :SCRASH2_16191
 return 
@@ -2705,7 +2698,6 @@ goto_if_false @SCRASH2_16745
 goto @SCRASH2_16778
 
 :SCRASH2_16752
-write_debug "UNKNOWN_SUSPICION_AREA"
 
 :SCRASH2_16778
 if 
@@ -3124,17 +3116,11 @@ set_var_int_to_lvar_int $7242 = TIMERB
 set_var_int_to_lvar_int $7243 = 46@
 set_var_int_to_lvar_int $7244 = 119@
 set_var_int_to_lvar_int $7246 = 121@
-view_integer_variable $SCrash2_view_debug "M_STAGE"
-view_integer_variable $7240 "M_GOALS"
-view_integer_variable $7243 "M_MISSION_TIMER"
-view_integer_variable $7244 "TRAIN_DISTANCE"
 if 
   not Car.IsDead(81@)
 goto_if_false @SCRASH2_19094
-view_integer_variable $7245 "TRAIN_SPEED"
 
 :SCRASH2_19094
-view_integer_variable $7246 "PLAYER_FROM_LS"
 
 :SCRASH2_19115
 if 
@@ -3155,12 +3141,10 @@ if
   39@ == 0
 goto_if_false @SCRASH2_19218
 39@ = 1
-write_debug "LEVEL_PAUSED"
 goto @SCRASH2_19243
 
 :SCRASH2_19218
 39@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :SCRASH2_19243
 return 

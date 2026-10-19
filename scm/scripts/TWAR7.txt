@@ -577,14 +577,8 @@ wait 0
 goto @TWAR7_2729
 
 :TWAR7_2753
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 
 // the cutscene loading takes the players out of their cars, remember the car and the seat
 for $temp_int = 0 to 2
@@ -859,13 +853,7 @@ if
   68@ == 0
 goto_if_false @TWAR7_4312
 Text.ClearPrints
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 83@ = 0
@@ -1111,13 +1099,7 @@ if
   68@ == 1
 goto_if_false @TWAR7_6760
 Text.ClearPrints
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
@@ -2998,13 +2980,7 @@ goto_if_false @TWAR7_18326
 Task.FleeChar(64@, $scplayer, 20.0, -2)
 
 :TWAR7_18326
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 TIMERA = 0
@@ -3035,13 +3011,7 @@ goto_if_false @TWAR7_18467
 Task.FleeChar(64@, $scplayer, 20.0, -2)
 
 :TWAR7_18467
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 TIMERA = 0
@@ -3153,7 +3123,7 @@ for $temp_int = 0 to 2
         Char.SetHeading($NETWORK_PLAYER[$temp_int], 265.8)
     end
 end
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 
 Task.GoStraightToCoord($scplayer, 2295.6, -1490.5, 21.3, MoveState.Walk, -1)
 76@ = Char.GetCurrentWeapon($scplayer)
@@ -3313,7 +3283,7 @@ Streaming.RequestCollision(141@, 142@)
 Streaming.LoadAllModelsNow
 Char.SetCoordinates($scplayer, 141@, 142@, 143@)
 Char.SetHeading($scplayer, 144@)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetCurrentWeapon($scplayer, 76@)
 Char.ClearTasksImmediately($mc_strap)
 137@ = Path.GetClosestCharNode(138@, 139@, 141@, 142@, 143@)
@@ -3332,13 +3302,7 @@ World.SetPedDensityMultiplier(1.0)
 Blip.Remove(66@)
 66@ = Blip.AddForCoord(783.2, -1630.3, 12.2)
 Blip.SetAsFriendly(66@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(783.2, -1630.3, 12.2, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(783.2, -1630.3, 12.2, 4.0, 4.0, 4.0)
 Hud.SwitchWidescreen(False)
 Game.ShutAllCharsUp(False)
 Player.MakeGangReappear
@@ -3441,13 +3405,7 @@ if
   68@ == 0
 goto_if_false @TWAR7_21629
 Text.ClearPrints
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 83@ = 0
@@ -3905,14 +3863,8 @@ Char.ShutUpForScriptedSpeech($scplayer, False)
 :TWAR7_23311
 Game.ShutAllCharsUp(False)
 Blip.Remove(66@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 if
     200@ <> -1
 then

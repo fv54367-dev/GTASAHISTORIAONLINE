@@ -2685,14 +2685,8 @@ $onmission = 0
 if
   280@ == 1
 then
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-            Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        end
-    end
+    Coop.RemoveCheckpointForAllNetworkPlayers()
+    Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 end
 Blip.Remove(92@)
 Blip.Remove(93@)
@@ -3287,13 +3281,7 @@ if
   280@ == 1
 then
     Char.SetOnlyDamagedByPlayer(50@, False)
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 50@, false, BlipDisplay.Both, BlipColor.Red, 3)
-        end
-    end
+    Coop.UpdateCharBlipForAllNetworkPlayers(50@, false, BlipDisplay.Both, BlipColor.Red, 3)
 end
 Char.SetForceDieInCar(50@, True)
 Char.SetRelationship(50@, RelationshipType.Hate, PedType.Player1)

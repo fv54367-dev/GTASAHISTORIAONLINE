@@ -2183,7 +2183,6 @@ Car.SetHeading(143@, 77.6686)
 if 
 is_ps2_keyboard_key_just_pressed 70
 goto_if_false @DOC2_14431
-view_integer_variable $doc2_rnd "DOC2_RND"
 
 :DOC2_14431
 if 

@@ -77,7 +77,6 @@ goto_if_false @CRASH1_210
 if 
   34@ == -99
 goto_if_false @CRASH1_1160
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 98@ = Car.Create(412, 0.0, 0.0, 0.0)
 99@ = Car.Create(412, 0.0, 0.0, 0.0)
 100@ = Car.Create(596, 0.0, 0.0, 0.0)
@@ -132,13 +131,7 @@ goto_if_false @CRASH1_1041
 135@ = Pickup.CreateWithAmmo(366, 3, 0, 0.0, 0.0, 0.0)
 132@ = Pickup.CreateWithAmmo(344, 3, 0, 0.0, 0.0, 0.0)
 131@ = Blip.AddForChar(95@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 128@ = Blip.AddForPickup(132@)
 
 :CRASH1_1160
@@ -178,7 +171,6 @@ goto @CRASH1_1651
 if 
   34@ == 0
 goto_if_false @CRASH1_1380
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :CRASH1_1380
 if 
@@ -323,13 +315,7 @@ if
 goto_if_false @CRASH1_2055
 Text.PrintNow('CRA1_01', 5000, 1)
 122@ = Blip.AddForCoord(2351.904, -1170.826, 28.5)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2351.904, -1170.826, 28.5, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2351.904, -1170.826, 28.5, 4.0, 4.0, 4.0)
 35@ += 1
 
 :CRASH1_2055
@@ -352,13 +338,7 @@ goto_if_false @CRASH1_2245
 if 
   Char.LocateAnyMeans3D($scplayer, 0, 2337.666, -1180.994, 31.7513, 38.1099, 31.5599, 8.75)
 goto_if_false @CRASH1_2245
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 World.SetPedDensityMultiplier(0.0)
 World.SetCarDensityMultiplier(0.0)
@@ -791,13 +771,7 @@ gosub @CRASH1_26993
 283@ = -1170.318
 284@ = 26.9702
 122@ = Blip.AddForCoord(282@, 283@, 284@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(282@, 283@, 284@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(282@, 283@, 284@, 4.0, 4.0, 4.0)
 192@ = 2
 gosub @CRASH1_24873
 Camera.DoFade(1, 200)
@@ -835,13 +809,7 @@ goto_if_false @CRASH1_5086
 if 
   314@ == 1
 goto_if_false @CRASH1_5036
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 341@ = 0
 206@ = 0
@@ -854,13 +822,7 @@ Char.SetHasUsedEntryExit(95@, 2352.114, -1170.61, 8.0)
 Char.SetCoordinates(95@, 282@, 283@, 284@)
 131@ = Blip.AddForChar(95@)
 Blip.SetAsFriendly(131@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CRASH1_4968
 ScriptFire.Remove(138@)
@@ -1092,13 +1054,7 @@ goto_if_false @CRASH1_6513
 if 
   Char.IsInArea3D($scplayer, 0, 289@, 291@, 293@, 290@, 292@, 294@)
 goto_if_false @CRASH1_6513
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(95@)
 Blip.Remove(131@)
 347@ = 0
 Char.SetProofs(95@, False, False, False, False, False)
@@ -1283,13 +1239,7 @@ if
 goto_if_false @CRASH1_7334
 131@ = Blip.AddForChar(95@)
 Blip.SetAsFriendly(131@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CRASH1_7334
 gosub @CRASH1_33172
@@ -1495,13 +1445,7 @@ Hud.ClearCounter($g_Crash1_counterKM1)
 283@ = -1178.556
 284@ = 1030.969
 122@ = Blip.AddForCoord(282@, 283@, 284@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(282@, 283@, 284@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(282@, 283@, 284@, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(122@, 2352.114, -1170.61, 3.0)
 324@ = 1
 352@ = 0
@@ -1929,13 +1873,7 @@ Char.SetHasUsedEntryExit(95@, 2352.114, -1170.61, 8.0)
 Char.SetAreaVisible(95@, 0)
 Char.ClearTasksImmediately(95@)
 World.SwitchEntryExit('GANG', False)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 gosub @CRASH1_33172
 50@ = 12
@@ -2132,25 +2070,13 @@ if and
   Char.IsInArea3D($scplayer, 0, 289@, 291@, 293@, 290@, 292@, 294@)
   324@ == 1
 goto_if_false @CRASH1_12446
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 282@ = 2353.085
 283@ = -1181.1
 284@ = 1026.97
 122@ = Blip.AddForCoord(282@, 283@, 284@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(282@, 283@, 284@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(282@, 283@, 284@, 4.0, 4.0, 4.0)
 Blip.SetEntryExit(122@, 2352.114, -1170.61, 3.0)
 324@ = 0
 
@@ -2275,20 +2201,8 @@ gosub @CRASH1_31844
 259@ = -1727.53
 260@ = 12.3906
 122@ = Blip.AddForCoord(258@, 259@, 260@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(258@, 259@, 260@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(258@, 259@, 260@, 4.0, 4.0, 4.0)
+Coop.RemoveCharBlipForAllNetworkPlayers(95@)
 Blip.Remove(131@)
 325@ = 0
 326@ = 0
@@ -2350,21 +2264,9 @@ if
   351@ == 1
 goto_if_false @CRASH1_13773
 Char.RemoveFromGroup(95@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(95@)
 Blip.Remove(131@)
 326@ = 1
 Game.SetEveryoneIgnorePlayer($player1, True)
@@ -2592,20 +2494,8 @@ Task.FollowFootsteps(95@, $scplayer)
 
 :CRASH1_15015
 122@ = Blip.AddForCoord(258@, 259@, 260@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(258@, 259@, 260@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(258@, 259@, 260@, 4.0, 4.0, 4.0)
+Coop.RemoveCharBlipForAllNetworkPlayers(95@)
 Blip.Remove(131@)
 
 :CRASH1_15034
@@ -2620,23 +2510,11 @@ Text.PrintNow('CRA1_12', 7000, 1)
 Char.RemoveFromGroup(95@)
 Char.ClearTasksImmediately(95@)
 Task.StandStill(95@, -2)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 131@ = Blip.AddForChar(95@)
 Blip.SetAsFriendly(131@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :CRASH1_15122
 if and
@@ -2734,7 +2612,7 @@ if
 goto_if_false @CRASH1_15693
 $car = Char.StoreCarIsInNoSave($scplayer)
 Char.WarpFromCarToCoord($scplayer, 2351.733, -1179.042, 26.9753)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Car.Delete($car)
 
 :CRASH1_15693
@@ -2742,7 +2620,7 @@ Streaming.SetAreaVisible(0)
 World.ClearArea(1, 2351.961, -1172.073, 26.9765, 8.0)
 Streaming.LoadScene(2351.961, -1172.073, 26.9765)
 Char.SetCoordinates($scplayer, 2351.961, -1172.073, 26.9765)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Char.SetAreaVisible($scplayer, 0)
 Camera.SetFixedPosition(2345.044, -1170.015, 32.0063, 0.0, 0.0, 0.0)
@@ -2776,7 +2654,7 @@ if
   is_int_lvar_equal_to_constant 40@ == 7
 goto_if_false @CRASH1_16045
 Char.SetCoordinates($scplayer, 2351.928, -1166.08, 26.4593)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Camera.SetBehindPlayer
 35@ = 99
@@ -2832,25 +2710,13 @@ goto_if_false @CRASH1_16297
 gosub @CRASH1_25459
 
 :CRASH1_16297
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 282@ = 2352.037
 283@ = -1170.318
 284@ = 26.9702
 122@ = Blip.AddForCoord(282@, 283@, 284@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(282@, 283@, 284@, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(282@, 283@, 284@, 4.0, 4.0, 4.0)
 gosub @CRASH1_26993
 216@ = 0
 
@@ -4533,7 +4399,7 @@ return
 Game.SetEveryoneIgnorePlayer($player1, True)
 Hud.SwitchWidescreen(True)
 Char.SetCoordinates($scplayer, 2344.535, -1181.745, 1030.961)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 359.8736)
 Camera.SetFixedPosition(2344.624, -1185.354, 1033.783, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(2344.695, -1184.373, 1033.602, SwitchType.JumpCut)
@@ -5019,7 +4885,6 @@ goto @CRASH1_32143
 goto @CRASH1_32143
 
 :CRASH1_32114
-write_debug_with_int "ILLEGAL_CASH_PICKUP_ID" 212@
 
 :CRASH1_32143
 return 
@@ -5035,7 +4900,6 @@ gosub @CRASH1_32405
 goto @CRASH1_32265
 
 :CRASH1_32229
-write_debug "UNKNOWN_CONVERSATION_STATUS_ID"
 return 
 
 :CRASH1_32265
@@ -5118,7 +4982,6 @@ gosub @CRASH1_32726
 goto @CRASH1_32671
 
 :CRASH1_32640
-write_debug "UNKNOWN_AUDIO_SLOT_STATUS"
 return 
 
 :CRASH1_32671
@@ -5320,7 +5183,6 @@ gosub @CRASH1_36675
 goto @CRASH1_33658
 
 :CRASH1_33632
-write_debug "UNKNOWN_CONVERSATION"
 return 
 
 :CRASH1_33658
@@ -5495,7 +5357,6 @@ set_lvar_text_label 69@(214@,9s) = 'CRA1_EB'
 if 
   214@ > 9
 goto_if_false @CRASH1_35018
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :CRASH1_35018
 set_lvar_int_to_lvar_int 52@ = 214@
@@ -5524,7 +5385,6 @@ set_lvar_text_label 69@(214@,9s) = 'CRA1_FB'
 if 
   214@ > 9
 goto_if_false @CRASH1_35220
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :CRASH1_35220
 set_lvar_int_to_lvar_int 52@ = 214@
@@ -5547,7 +5407,6 @@ set_lvar_text_label 69@(214@,9s) = 'CRA1_GC'
 if 
   214@ > 9
 goto_if_false @CRASH1_35391
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :CRASH1_35391
 set_lvar_int_to_lvar_int 52@ = 214@
@@ -5637,7 +5496,6 @@ set_lvar_text_label 69@(214@,9s) = 'CRA1_JD'
 if 
   214@ > 9
 goto_if_false @CRASH1_36064
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :CRASH1_36064
 set_lvar_int_to_lvar_int 52@ = 214@
@@ -5675,7 +5533,6 @@ set_lvar_text_label 69@(214@,9s) = 'CRA1_KJ'
 if 
   214@ > 9
 goto_if_false @CRASH1_36463
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :CRASH1_36463
 set_lvar_int_to_lvar_int 52@ = 214@
@@ -5698,7 +5555,6 @@ set_lvar_text_label 69@(214@,9s) = 'CRA1_MB'
 if 
   214@ > 9
 goto_if_false @CRASH1_36634
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :CRASH1_36634
 set_lvar_int_to_lvar_int 52@ = 214@
@@ -5748,14 +5604,6 @@ set_var_int_to_lvar_int $6699 = 215@
 set_var_int_to_lvar_int $6700 = 190@
 $6701 = 0
 $6702 = 0
-view_integer_variable $6701 "IGNORE"
-view_integer_variable $6702 "IGNORE"
-view_integer_variable $Crash1_view_debug "M_STAGE"
-view_integer_variable $6696 "M_GOALS"
-view_integer_variable $6697 "M_MISSION_TIMER"
-view_integer_variable $6698 "PLAYER_HEALTH"
-view_integer_variable $6699 "COOCHIE_HEALTH"
-view_integer_variable $6700 "AICOOCHIE"
 
 :CRASH1_37000
 if 
@@ -5776,12 +5624,10 @@ if
   39@ == 0
 goto_if_false @CRASH1_37103
 39@ = 1
-write_debug "LEVEL_PAUSED"
 goto @CRASH1_37128
 
 :CRASH1_37103
 39@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :CRASH1_37128
 return 
@@ -5801,15 +5647,9 @@ World.ClearArea(0, 2311.234, -1150.613, 25.8027, 0.5)
 Streaming.LoadScene(2311.234, -1150.613, 25.8027)
 Char.SetHeading($scplayer, 266.3994)
 Char.SetCoordinates($scplayer, 2311.234, -1150.613, 25.8027)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetBehindPlayer
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 Blip.Remove(128@)
 if 
@@ -5915,20 +5755,14 @@ if
   not Char.HasGotWeapon($scplayer, WeaponType.Extinguisher)
 goto_if_false @CRASH1_37772
 Char.GiveWeapon($scplayer, WeaponType.Extinguisher, 30000)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 
 :CRASH1_37772
 World.ClearArea(0, 2336.51, -1181.342, 1030.969, 0.5)
 Char.SetHeading($scplayer, 279.3672)
 Char.SetCoordinates($scplayer, 2336.51, -1181.342, 1030.969)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetBehindPlayer
 347@ = 0
 Char.SetProofs(95@, False, False, False, False, False)
@@ -5947,18 +5781,12 @@ if and
   34@ == 6
   8 > 35@
 goto_if_false @CRASH1_38059
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 World.ClearArea(0, 2350.36, -1180.56, 1026.977, 0.5)
 Char.SetHeading($scplayer, 266.3335)
 Char.SetCoordinates($scplayer, 2350.36, -1180.56, 1026.977)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetBehindPlayer
 if 
   not Char.IsDead(95@)
@@ -5978,7 +5806,7 @@ goto_if_false @CRASH1_38226
 World.ClearArea(0, 2423.539, -1721.212, 12.9061, 0.5)
 Char.SetHeading($scplayer, 154.9302)
 Char.SetCoordinates($scplayer, 2423.539, -1721.212, 12.9061)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Camera.SetBehindPlayer
 if 
   not Char.IsDead(95@)
@@ -6133,7 +5961,7 @@ goto @CRASH1_38872
 :CRASH1_38896
 Streaming.SetAreaVisible(17)
 Char.SetCoordinates($scplayer, 1038.17, -1335.221, 12.5493)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Cutscene.Load('CRASH1A')
 
@@ -6188,7 +6016,7 @@ gosub @CRASH1_39563
 World.ClearArea(0, 1038.17, -1335.221, 12.5493, 0.5)
 Streaming.LoadScene(1038.17, -1335.221, 12.5493)
 Char.SetCoordinates($scplayer, 1038.17, -1335.221, 12.5493)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 Camera.SetBehindPlayer
 100@ = Car.Create(596, 1032.438, -1330.931, 12.3864)
@@ -6535,13 +6363,7 @@ if
   359@ == 1
 goto_if_false @CRASH1_41696
 Char.MarkAsNoLongerNeeded(95@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(95@)
 Blip.Remove(131@)
 Hud.ClearCounter($g_Crash1_counterKM1)
 ScriptFire.Remove(139@)
@@ -6563,13 +6385,7 @@ Pickup.Remove(135@)
 317@ = 0
 
 :CRASH1_41761
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 Blip.Remove(128@)
 Streaming.RemoveAnimation("BD_FIRE")
@@ -6632,14 +6448,8 @@ Object.SetProofs($g_BD_DOOR, True, True, True, True, True)
 Object.DontRemove($g_BD_DOOR)
 $timer_mobile_start = Clock.GetGameTimer()
 $onmission = 0
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

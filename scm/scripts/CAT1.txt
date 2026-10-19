@@ -42,12 +42,10 @@ if
   69@ == 0
 goto_if_false @CAT1_234
 69@ = 1
-write_debug "LEVEL_DEBUG_ON"
 goto @CAT1_260
 
 :CAT1_234
 69@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :CAT1_260
 39@ += 1
@@ -155,13 +153,6 @@ set_var_int_to_lvar_int $6974 = 65@
 set_var_int_to_lvar_int $6975 = 63@
 set_var_int_to_lvar_int $6976 = 66@
 set_var_int_to_lvar_int $6977 = TIMERA
-view_integer_variable $CAT1_view_debug "M_STAGE"
-view_integer_variable $6972 "M_GOALS"
-view_integer_variable $6973 "DIALOGUE_FLAG"
-view_integer_variable $6974 "DIALOGUE_TIMER"
-view_integer_variable $6975 "HELP_FLAG"
-view_integer_variable $6976 "HELP_TIMER"
-view_integer_variable $6977 "TIMERA"
 
 :CAT1_872
 if 
@@ -175,14 +166,6 @@ set_var_int_to_lvar_int $6975 = 101@
 set_var_int_to_lvar_int $6976 = 102@
 set_var_int_to_lvar_int $6977 = 103@
 set_var_int_to_lvar_int $6978 = 108@
-view_integer_variable $CAT1_view_debug "DISABLE_GROUP"
-view_integer_variable $6972 "IN_GROUP"
-view_integer_variable $6973 "CAT1_PICKUPS_COLLECTED"
-view_integer_variable $6974 "PAUSED[0]"
-view_integer_variable $6975 "PAUSED[1]"
-view_integer_variable $6976 "PAUSED[2]"
-view_integer_variable $6977 "PAUSED[3]"
-view_integer_variable $6978 "SKIPPED_CUTSCENE"
 
 :CAT1_1103
 if 
@@ -196,14 +179,6 @@ set_var_int_to_lvar_int $6975 = 109@
 set_var_int_to_lvar_int $6976 = 110@
 set_var_int_to_lvar_int $6977 = 111@
 set_var_int_to_lvar_int $6978 = 115@
-view_integer_variable $CAT1_view_debug "ROBBER_FLAG[0]"
-view_integer_variable $6972 "ROBBER_FLAG[1]"
-view_integer_variable $6973 "ROBBER_FLAG[2]"
-view_integer_variable $6974 "ROBBER_FLAG[3]"
-view_integer_variable $6975 "CHASE_FLAG[0]"
-view_integer_variable $6976 "CHASE_FLAG[1]"
-view_integer_variable $6977 "CHASE_FLAG[2]"
-view_integer_variable $6978 "PLAYER_PROGRESS"
 
 :CAT1_1351
 if 
@@ -217,14 +192,6 @@ set_var_float_to_lvar_float $6983 = 128@
 set_var_float_to_lvar_float $6984 = 129@
 set_var_float_to_lvar_float $6985 = 133@
 set_var_int_to_lvar_int $6978 = 116@
-view_integer_variable $CAT1_view_debug "PLAYBACK_PAUSED[0]"
-view_integer_variable $6972 "PLAYBACK_PAUSED[1]"
-view_integer_variable $6973 "PLAYBACK_PAUSED[2]"
-view_float_variable $6982 "QUAD_PLAYBACK_SPEED[0]"
-view_float_variable $6983 "QUAD_PLAYBACK_SPEED[1]"
-view_float_variable $6984 "QUAD_PLAYBACK_SPEED[2]"
-view_float_variable $6985 "MASTER_SPEED"
-view_integer_variable $6978 "SHOW_GUN"
 
 :CAT1_1629
 if 
@@ -236,12 +203,6 @@ set_var_float_to_lvar_float $6981 = 139@
 set_var_float_to_lvar_float $6982 = 130@
 set_var_float_to_lvar_float $6983 = 131@
 set_var_float_to_lvar_float $6984 = 132@
-view_float_variable $CAT1_view_debug_f "LOOK_X"
-view_float_variable $6980 "LOOK_Y"
-view_float_variable $6981 "LOOK_Z"
-view_float_variable $6982 "QUAD_DIST_FROM_PLAYER[0]"
-view_float_variable $6983 "QUAD_DIST_FROM_PLAYER[1]"
-view_float_variable $6984 "QUAD_DIST_FROM_PLAYER[2]"
 
 :CAT1_1827
 if 
@@ -257,12 +218,10 @@ if
   71@ == 0
 goto_if_false @CAT1_1912
 71@ = 1
-write_debug "LEVEL_PAUSED"
 goto @CAT1_1937
 
 :CAT1_1912
 71@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :CAT1_1937
 if 
@@ -723,11 +682,6 @@ add_float_var_to_float_lvar 140@ += $x
 add_float_var_to_float_lvar 141@ += $y
 142@ = 2.3102
 add_float_var_to_float_lvar 142@ += $z
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("DEST_LOOK_XYZ = LECTEDIONSEDSEDEDEDPION =   DESTINATION) = ")
-save_float_to_debug_file 140@
-save_float_to_debug_file 141@
-save_float_to_debug_file 142@
 Camera.SetFixedPosition(134@, 135@, 136@, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(137@, 138@, 139@, SwitchType.JumpCut)
 Camera.SetNearClip(0.1)
@@ -4203,9 +4157,6 @@ set_lvar_float_to_lvar_float 58@ = 139@
 58@ -= 0.5
 set_lvar_float_to_lvar_float 61@ = 139@
 61@ += 0.5
-Debugger.Line(56@, 138@, 139@, 59@, 138@, 139@)
-Debugger.Line(137@, 57@, 139@, 137@, 60@, 139@)
-Debugger.Line(137@, 138@, 58@, 137@, 138@, 61@)
 
 :CAT1_27224
 return 

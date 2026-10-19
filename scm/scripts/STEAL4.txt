@@ -153,12 +153,10 @@ if
   65@ == 0
 goto_if_false @STEAL4_765
 65@ = 1
-write_debug "LEVEL_DEBUG_ON"
 goto @STEAL4_791
 
 :STEAL4_765
 65@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :STEAL4_791
 if 
@@ -186,25 +184,11 @@ set_var_int_to_lvar_int $7410 = 153@
 set_var_int_to_lvar_int $7411 = 154@
 set_var_int_to_lvar_int $7412 = 132@
 set_var_int_to_lvar_int $7413 = 61@
-view_integer_variable $STEAL4_view_debug "M_STAGE"
-view_integer_variable $7407 "M_GOALS"
-view_integer_variable $7408 "PLAYER_ON_FOOT"
-view_integer_variable $7409 "CONVERSATION_FLAG"
-view_integer_variable $7410 "ACTIVE_CONVERSATION"
-view_integer_variable $7411 "CONVERSATION_STATUS"
-view_integer_variable $7412 "CRANE_HELP_FLAG"
-view_integer_variable $7413 "CRANE_HELP_TIMER"
 
 :STEAL4_1110
 if 
   66@ == 2
 goto_if_false @STEAL4_1253
-view_float_variable $magno_arm_rotate_y "MAGNO_ARM_ROTATE_Y"
-view_float_variable $magno_cabin_h "MAGNO_CABIN_H"
-view_float_variable $magno_arm_h "MAGNO_ARM_H"
-view_float_variable $magno_base_x "MAGNO_BASE_X"
-view_float_variable $magno_base_y "MAGNO_BASE_Y"
-view_float_variable $crane_rope_length "CRANE_ROPE_LENGTH"
 
 :STEAL4_1253
 if 
@@ -213,7 +197,6 @@ goto_if_false @STEAL4_1316
 if 
 is_ps2_keyboard_key_just_pressed 80
 goto_if_false @STEAL4_1309
-write_debug "LEVEL_PAUSED"
 67@ = 1
 
 :STEAL4_1309
@@ -223,7 +206,6 @@ goto @STEAL4_1356
 if 
 is_ps2_keyboard_key_just_pressed 80
 goto_if_false @STEAL4_1356
-write_debug "LEVEL_UNPAUSED"
 67@ = 0
 
 :STEAL4_1356
@@ -1705,12 +1687,6 @@ if
 goto_if_false @STEAL4_9839
 $x, $y, $z = Car.GetCoordinates(85@)
 $heading = Car.GetHeading(85@)
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("OPEN_CONTAINER2_CAR = SIONSIONSMAIN_LOOP=   DESTINATION) = ")
-save_float_to_debug_file $x
-save_float_to_debug_file $y
-save_float_to_debug_file $z
-save_float_to_debug_file $heading
 
 :STEAL4_9839
 43@ = 0

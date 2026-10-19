@@ -2374,13 +2374,7 @@ if
 goto_if_false @INTRO2_12603
 Text.PrintNow('INT2_O', 10000, 1)
 
-for $temp_int = 0 to 2
-    if 
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2473.88, -1692.81, 12.52, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2473.88, -1692.81, 12.52, 4.0, 4.0, 4.0)
 
 38@ = 1
 
@@ -2447,13 +2441,7 @@ goto @INTRO2_11813
 
 :INTRO2_12919
 
-for $temp_int = 0 to 2
-    if 
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 
 Player.SetControl($player1, False)
 49@ = 0
@@ -2600,13 +2588,7 @@ goto @INTRO2_13692
 Text.PrintBig('M_FAIL', 5000, TextStyle.Middle)
 $can_skip_smoking_cutscene = 1
 
-for $temp_int = 0 to 2
-    if 
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 
 return 
 
@@ -2625,13 +2607,7 @@ Blip.Remove($sweet_contact_blip)
 
 $sweet_contact_blip = Blip.AddSpriteForContactPoint($sweet_blip_icon, $sweetX, $sweetY, $sweetZ)
 
-for $temp_int = 0 to 2
-    if 
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 
 Player.ClearWantedLevel($player1)
 World.SwitchEntryExit('BARBERS', True)
@@ -2710,13 +2686,7 @@ Car.SetCanBurstTires($ryder_car, True)
 
 :INTRO2_14875
 
-for $temp_int = 0 to 2
-    if 
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 
 Streaming.MarkModelAsNoLongerNeeded(155)
 Streaming.MarkModelAsNoLongerNeeded(600)

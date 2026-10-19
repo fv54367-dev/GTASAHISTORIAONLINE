@@ -2157,7 +2157,6 @@ if
 is_ps2_keyboard_key_just_pressed 68
 goto_if_false @SYND4_13022
 $the_area_name = Streaming.GetAreaVisible()
-view_integer_variable $the_area_name "AREA_NAME"
 
 :SYND4_13022
 if 
@@ -2194,7 +2193,6 @@ goto_if_false @SYND4_13243
 if 
   not Char.IsDead($scplayer)
 goto_if_false @SYND4_13243
-view_integer_variable $s4_j_health "HEALTH"
 
 :SYND4_13243
 if 

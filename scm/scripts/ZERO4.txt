@@ -55,14 +55,6 @@ set_var_int_to_lvar_int $7428 = 63@
 set_var_int_to_lvar_int $7429 = 65@
 set_var_int_to_lvar_int $7430 = TIMERA
 set_var_int_to_lvar_int $7431 = TIMERB
-view_integer_variable $ZERO4_view_debug "M_STAGE"
-view_integer_variable $7425 "M_GOALS"
-view_integer_variable $7426 "DIALOGUE_FLAG"
-view_integer_variable $7427 "DIALOGUE_TIMER"
-view_integer_variable $7428 "HELP_FLAG"
-view_integer_variable $7429 "HELP_TIMER"
-view_integer_variable $7430 "TIMERA"
-view_integer_variable $7431 "TIMERB"
 
 :ZERO4_396
 if 
@@ -76,14 +68,6 @@ set_var_int_to_lvar_int $7428 = 115@
 set_var_int_to_lvar_int $7429 = 116@
 set_var_int_to_lvar_int $7430 = 117@
 set_var_int_to_lvar_int $7431 = 118@
-view_integer_variable $ZERO4_view_debug "PCAR_PROGRESS"
-view_integer_variable $7425 "PCAR_LIVES_LEFT"
-view_integer_variable $7426 "FIRST_BRIDGE"
-view_integer_variable $7427 "SECOND_BRIDGE"
-view_integer_variable $7428 "FIRST_BRIDGE_LAID"
-view_integer_variable $7429 "SECOND_BRIDGE_LAID"
-view_integer_variable $7430 "FIRST_BRIDGE_PLANK"
-view_integer_variable $7431 "SECOND_BRIDGE_PLANK"
 
 :ZERO4_659
 if 
@@ -97,14 +81,6 @@ set_var_int_to_lvar_int $7428 = 123@
 set_var_int_to_lvar_int $7429 = 102@
 set_var_int_to_lvar_int $7430 = 103@
 set_var_int_to_lvar_int $7431 = 124@
-view_integer_variable $ZERO4_view_debug "PCAR_IS_PAUSED"
-view_integer_variable $7425 "PCAR_IS_OBSTRUCTED"
-view_integer_variable $7426 "BOMB_IS_ARMED"
-view_integer_variable $7427 "HELI_IS_CARRYING"
-view_integer_variable $7428 "CIRCLE_IS_PRESSED"
-view_integer_variable $7429 "RC_BOMB_TIMER"
-view_integer_variable $7430 "PHELI_PICKUP_TIMER"
-view_integer_variable $7431 "OHELI_FLAG"
 
 :ZERO4_916
 if 
@@ -118,14 +94,6 @@ set_var_int_to_lvar_int $7428 = 129@
 set_var_int_to_lvar_int $7429 = 130@
 set_var_int_to_lvar_int $7430 = 134@
 set_var_int_to_var_int $7431 = $z4_pcar_health
-view_integer_variable $ZERO4_view_debug "OHELI_ROCK"
-view_integer_variable $7425 "OHELI_GOTO"
-view_integer_variable $7426 "PHELI_LIVES"
-view_integer_variable $7427 "OTANK_FLAG[0]"
-view_integer_variable $7428 "OTANK_FLAG[1]"
-view_integer_variable $7429 "OTANK_FLAG[2]"
-view_integer_variable $7430 "RESPAWNED_TANKS"
-view_integer_variable $7431 "Z4_PCAR_HEALTH"
 
 :ZERO4_1153
 if 
@@ -139,14 +107,6 @@ set_var_int_to_lvar_int $7428 = 136@
 set_var_int_to_lvar_int $7429 = 107@
 set_var_int_to_lvar_int $7430 = 137@
 set_var_int_to_lvar_int $7431 = 138@
-view_integer_variable $ZERO4_view_debug "OTANK_GOTO[0]"
-view_integer_variable $7425 "OTANK_GOTO[1]"
-view_integer_variable $7426 "OTANK_GOTO[2]"
-view_integer_variable $7427 "LAST_HEALTH"
-view_integer_variable $7428 "BANDIT_TAKING_DAMAGE"
-view_integer_variable $7429 "PCAR_TIMER"
-view_integer_variable $7430 "PCAR_HALTED"
-view_integer_variable $7431 "PCAR_R3_PRESSED"
 
 :ZERO4_1397
 if 
@@ -159,13 +119,6 @@ set_var_int_to_lvar_int $7427 = 142@
 set_var_int_to_var_int $7428 = $zero4_timer
 set_var_int_to_lvar_int $7429 = 155@
 set_var_int_to_lvar_int $7430 = 156@
-view_integer_variable $ZERO4_view_debug "OTANK_TARGET[0]"
-view_integer_variable $7425 "OTANK_TARGET[1]"
-view_integer_variable $7426 "OTANK_TARGET[2]"
-view_integer_variable $7427 "CARRIED_OBJECT"
-view_integer_variable $7428 "ZERO4_TIMER"
-view_integer_variable $7429 "GET_PLANK1"
-view_integer_variable $7430 "GET_PLANK2"
 
 :ZERO4_1610
 if 
@@ -179,14 +132,6 @@ set_var_int_to_lvar_int $7428 = 163@
 set_var_int_to_lvar_int $7429 = 164@
 set_var_int_to_lvar_int $7430 = 165@
 set_var_int_to_lvar_int $7431 = 166@
-view_integer_variable $ZERO4_view_debug "FIRST_PICKUP_HELP"
-view_integer_variable $7425 "FIRST_TIME_STUCK_AT_RIVER"
-view_integer_variable $7426 "PLANK_BLIP"
-view_integer_variable $7427 "STUCK_AT_RIVER_DIALOGUE"
-view_integer_variable $7428 "OBSTRUCT_AUDIO1"
-view_integer_variable $7429 "OBSTRUCT_AUDIO2"
-view_integer_variable $7430 "PLAY_FIRST_TIME_BLOCKED_AUDIO"
-view_integer_variable $7431 "BOMB_BLIP"
 
 :ZERO4_1891
 if 
@@ -197,11 +142,6 @@ set_var_int_to_lvar_int $7425 = 168@
 set_var_int_to_lvar_int $7426 = 169@
 set_var_int_to_lvar_int $7427 = 170@
 set_var_int_to_lvar_int $7428 = 171@
-view_integer_variable $ZERO4_view_debug "FIRST_TIME_TAKING_DAMAGE_FROM_TANK"
-view_integer_variable $7425 "BOMB_TANK_DIALOGUE"
-view_integer_variable $7426 "DEAD_DIALOGUE"
-view_integer_variable $7427 "NEARLY_DEAD_DIALOGUE"
-view_integer_variable $7428 "STUCK_AT_RIVER"
 
 :ZERO4_2083
 if 
@@ -224,12 +164,10 @@ if
   67@ == 0
 goto_if_false @ZERO4_2197
 67@ = 1
-write_debug "LEVEL_PAUSED"
 goto @ZERO4_2222
 
 :ZERO4_2197
 67@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :ZERO4_2222
 if 

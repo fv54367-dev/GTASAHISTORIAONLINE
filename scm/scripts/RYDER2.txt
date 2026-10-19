@@ -158,7 +158,6 @@ if
   58@ == 0
 goto_if_false @RYDER2_1076
 58@ = 1
-write_debug "LEVEL_DEBUG_ON"
 if 
   not Char.IsDead($ryder)
 goto_if_false @RYDER2_1069
@@ -169,7 +168,6 @@ goto @RYDER2_1102
 
 :RYDER2_1076
 58@ = 0
-write_debug "LEVEL_DEBUG_OFF"
 
 :RYDER2_1102
 if 
@@ -199,14 +197,6 @@ set_var_float_to_lvar_float $6887 = 253@
 set_var_int_to_lvar_int $6880 = 49@
 set_var_int_to_lvar_int $6881 = 50@
 set_var_int_to_var_int $6882 = $audio_line_is_active
-view_integer_variable $ry2_view_debug "M_STAGE"
-view_integer_variable $6876 "M_GOALS"
-view_integer_variable $6877 "RYDER_STAGE"
-view_integer_variable $6878 "WAREHOUSE_OPENED"
-view_float_variable $6887 "GATE2_TARGET_Z"
-view_integer_variable $6880 "DIALOGUE_FLAG"
-view_integer_variable $6881 "DIALOGUE_FLAG2"
-view_integer_variable $6882 "AUDIO_LINE_IS_ACTIVE"
 
 :RYDER2_1409
 if 
@@ -217,11 +207,6 @@ set_var_int_to_lvar_int $6876 = 127@
 set_var_int_to_lvar_int $6877 = 336@
 set_var_int_to_lvar_int $6878 = TIMERA
 set_var_int_to_lvar_int $6879 = 51@
-view_integer_variable $ry2_view_debug "RYDER_GET_BOX_FLAG"
-view_integer_variable $6876 "LOADED_BOXES"
-view_integer_variable $6877 "SPAWN_THIS_MANY_GUARDS"
-view_integer_variable $6878 "TIMERA"
-view_integer_variable $6879 "SPAWN_TIMER"
 
 :RYDER2_1571
 return 
@@ -521,13 +506,7 @@ Car.SetHeading(95@, 69.0573)
 Blip.Remove(119@)
 119@ = Blip.AddForCar(95@)
 Blip.SetAsFriendly(119@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCarBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetCanBurstTires(95@, False)
 Car.DoesProvideCover(95@, False)
 CarGenerator.SuppressCarModel(414)
@@ -549,7 +528,7 @@ Text.PrintNow('RY2_03', 7000, 1)
 Char.SetCantBeDraggedOut($ryder, True)
 Char.SetAnimGroup($ryder, "MAN")
 Char.SetCoordinates($scplayer, 2474.87, -1698.465, 12.521)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 4.8941)
 Camera.SetBehindPlayer
 Camera.RestoreJumpcut
@@ -620,13 +599,7 @@ if
 goto_if_false @RYDER2_4689
 Blip.Remove(120@)
 120@ = Blip.AddForCoord(2699.293, -2395.013, 12.6172)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2699.293, -2395.013, 12.6172, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2699.293, -2395.013, 12.6172, 4.0, 4.0, 4.0)
 Text.PrintNow('RY2_02', 7000, 1)
 54@ = 0
 35@ += 1
@@ -668,13 +641,7 @@ goto_if_false @RYDER2_4919
 $car = Char.StoreCarIsInNoSave($scplayer)
 Task.CarTempAction($scplayer, $car, TempAction.HandbrakeStraight, 2000000)
 Player.SetControl($player1, False)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 35@ = 99
 
@@ -909,30 +876,12 @@ goto_if_false @RYDER2_6913
 if 
   not Blip.DoesExist(119@)
 goto_if_false @RYDER2_6539
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
 119@ = Blip.AddForCar(95@)
 Blip.SetAsFriendly(119@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCarBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 if 
   not Char.IsDead($ryder)
@@ -998,33 +947,15 @@ goto @RYDER2_6996
 if 
   Blip.DoesExist(119@)
 goto_if_false @RYDER2_6996
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
 if 
   not Blip.DoesExist(120@)
 goto_if_false @RYDER2_6996
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 120@ = Blip.AddForCoord(2699.293, -2395.013, 12.6172)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2699.293, -2395.013, 12.6172, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2699.293, -2395.013, 12.6172, 4.0, 4.0, 4.0)
 if 
   not Char.IsDead($ryder)
 goto_if_false @RYDER2_6996
@@ -1615,7 +1546,7 @@ if
 goto_if_false @RYDER2_11334
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2700.758, -2392.45, 12.6172)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 236.0759)
 if 
   not Char.IsDead($ryder)
@@ -1727,13 +1658,7 @@ Object.FreezePosition(61@, True)
 Text.Print('RY2_59', 7000, 1)
 Blip.Remove(122@)
 122@ = Blip.AddForCoord(2722.075, -2411.271, 12.6198)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2722.075, -2411.271, 12.6198, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2722.075, -2411.271, 12.6198, 4.0, 4.0, 4.0)
 Blip.ChangeColor(122@, BlipColor.Red)
 if 
   not Car.IsDead(95@)
@@ -1762,13 +1687,7 @@ goto_if_false @RYDER2_12139
 if 
   not Car.IsDead(95@)
 goto_if_false @RYDER2_12132
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
 Streaming.RequestCarRecording(523)
 
@@ -1925,13 +1844,7 @@ if
   132@ == 0
 goto_if_false @RYDER2_12999
 123@ = Blip.AddForCoord(2773.101, -2423.418, 12.6269)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2773.101, -2423.418, 12.6269, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2773.101, -2423.418, 12.6269, 4.0, 4.0, 4.0)
 Blip.ChangeColor(123@, BlipColor.Red)
 Text.Print('RY2_60', 7000, 1)
 54@ = 0
@@ -1968,13 +1881,7 @@ goto_if_false @RYDER2_13233
 if 
   not Car.IsDead(95@)
 goto_if_false @RYDER2_13226
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 Streaming.RequestCarRecording(524)
 
@@ -2203,13 +2110,7 @@ Task.TogglePedThreatScanner($ryder, True, True, True)
 if 
   Blip.DoesExist(119@)
 goto_if_false @RYDER2_14505
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
 
 :RYDER2_14505
@@ -2220,23 +2121,11 @@ if
   not Char.IsInCar($scplayer, 99@)
 goto_if_false @RYDER2_14576
 Text.Print('RY2_55', 5000, 1)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
 119@ = Blip.AddForCar(99@)
 Blip.SetAsFriendly(119@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 99@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCarBlipForAllNetworkPlayers(99@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :RYDER2_14576
 197@ = 1
@@ -2491,13 +2380,7 @@ if
   Char.IsInCar($scplayer, 99@)
 goto_if_false @RYDER2_16107
 Text.ClearThisPrint('RY2_55')
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 99@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(99@)
 Blip.Remove(119@)
 
 :RYDER2_16107
@@ -2510,33 +2393,15 @@ goto_if_false @RYDER2_16283
 if 
   not Char.IsInCar($scplayer, 99@)
 goto_if_false @RYDER2_16213
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 99@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(99@)
 Blip.Remove(119@)
 119@ = Blip.AddForCar(99@)
 Blip.SetAsFriendly(119@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 99@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCarBlipForAllNetworkPlayers(99@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 if 
   Blip.DoesExist(120@)
 goto_if_false @RYDER2_16190
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 
 :RYDER2_16190
@@ -2550,13 +2415,7 @@ goto_if_false @RYDER2_16283
 if 
   not Blip.DoesExist(120@)
 goto_if_false @RYDER2_16283
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 if 
   not Car.IsDead(95@)
@@ -2660,7 +2519,7 @@ if
 goto_if_false @RYDER2_16976
 Char.ClearTasksImmediately($scplayer)
 Char.WarpIntoCar($scplayer, 99@)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 
 :RYDER2_16976
 Hud.SwitchWidescreen(True)
@@ -2992,31 +2851,13 @@ Text.PrintNow('RY2_67', 5000, 1)
 if 
   not Car.IsDead(95@)
 goto_if_false @RYDER2_19329
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 99@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(99@)
 Blip.Remove(119@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 99@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(99@)
 Blip.Remove(119@)
 119@ = Blip.AddForCar(95@)
 Blip.SetAsFriendly(119@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCarBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 Car.SetProofs(95@, False, False, True, False, False)
 Car.FreezePosition(95@, False)
 Car.SetIsConsideredByPlayer(95@, True)
@@ -3111,35 +2952,17 @@ Car.FreezePosition(95@, False)
 if 
   Blip.DoesExist(119@)
 goto_if_false @RYDER2_19889
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
 
 :RYDER2_19889
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 if 
   not Blip.DoesExist(120@)
 goto_if_false @RYDER2_19946
 120@ = Blip.AddForCoord(2454.626, -1972.534, 12.5617)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2454.626, -1972.534, 12.5617, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2454.626, -1972.534, 12.5617, 4.0, 4.0, 4.0)
 Text.PrintNow('RY2_66', 6000, 1)
 
 :RYDER2_19946
@@ -3513,13 +3336,7 @@ if
   Car.IsOnAllWheels(95@)
 goto_if_false @RYDER2_22617
 Player.SetControl($player1, False)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 35@ = 99
 
@@ -4295,13 +4112,7 @@ goto_if_false @RYDER2_27751
 if 
   Blip.DoesExist(119@)
 goto_if_false @RYDER2_27708
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
 
 :RYDER2_27708
@@ -4309,13 +4120,7 @@ if
   not Blip.DoesExist(120@)
 goto_if_false @RYDER2_27744
 120@ = Blip.AddForCoord(2454.626, -1972.534, 12.5617)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(2454.626, -1972.534, 12.5617, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(2454.626, -1972.534, 12.5617, 4.0, 4.0, 4.0)
 
 :RYDER2_27744
 goto @RYDER2_27803
@@ -4326,25 +4131,13 @@ if
 goto_if_false @RYDER2_27782
 119@ = Blip.AddForCar(95@)
 Blip.SetAsFriendly(119@, True)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
-    end
-end
+Coop.UpdateCarBlipForAllNetworkPlayers(95@, true, BlipDisplay.Both, BlipColor.Blue, 3)
 
 :RYDER2_27782
 if 
   Blip.DoesExist(120@)
 goto_if_false @RYDER2_27803
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 
 :RYDER2_27803
@@ -4822,7 +4615,7 @@ Sequence.Clear(48@)
 :RYDER2_30872
 Char.ClearTasksImmediately($scplayer)
 Char.SetCoordinates($scplayer, 2452.29, -1971.682, 12.5469)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 153.4741)
 if 
   not Char.IsDead(115@)
@@ -5218,13 +5011,7 @@ Audio.ReportMissionAudioEventAtObject(241@, 1036)
 if 
   133@ <> 0
 goto_if_false @RYDER2_33131
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 
 :RYDER2_33131
@@ -6444,7 +6231,6 @@ goto_if_false @RYDER2_40817
 477@ = 0
 
 :RYDER2_40817
-write_debug_with_int "ADJUST_BOX_NUMBER" 477@
 
 :RYDER2_40841
 if 
@@ -6515,13 +6301,6 @@ Object.SetHeading(62@(477@,25i), $heading)
 if 
 is_ps2_keyboard_key_just_pressed 137
 goto_if_false @RYDER2_41369
-save_newline_to_debug_file 
-Debugger.SaveStringToDebugFile("BOX COORDS = _3ERFILERENCESONSN_LOOPION =   DESTINATION) = ")
-save_int_to_debug_file 477@
-save_float_to_debug_file $x
-save_float_to_debug_file $y
-save_float_to_debug_file $z
-save_float_to_debug_file $heading
 
 :RYDER2_41369
 return 
@@ -6650,38 +6429,14 @@ goto_if_false @RYDER2_41942
 goto @RYDER2_41910
 
 :RYDER2_41942
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCarBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 95@)
-    end
-end
+Coop.RemoveCarBlipForAllNetworkPlayers(95@)
 Blip.Remove(119@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(120@)
 Blip.Remove(121@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(122@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(123@)
 42@ = 0
 
@@ -6748,14 +6503,8 @@ Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot2)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
 $onmission = 0
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 Mission.Finish
 return 
 

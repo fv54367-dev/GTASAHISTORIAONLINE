@@ -101,15 +101,9 @@ goto @MUSIC2_321
 
 :MUSIC2_363
 61@ = Blip.AddForCoord(1239.032, -741.106, 94.76)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(1239.032, -741.106, 94.76, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(1239.032, -741.106, 94.76, 4.0, 4.0, 4.0)
 Char.SetCoordinates($scplayer, 790.0, -1626.0, 12.5)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.LoadScene(790.0, -1626.0, 12.5)
 Camera.SetBehindPlayer
 Char.SetHeading($scplayer, 356.0)
@@ -176,22 +170,10 @@ $tripskip_s2flag = 1
 
 :MUSIC2_857
 Skip.Clear
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
 61@ = Blip.AddForCoord(1298.66, -795.58, 83.84)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(1298.66, -795.58, 83.84, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(1298.66, -795.58, 83.84, 4.0, 4.0, 4.0)
 Text.PrintNow('STP2_2', 5000, 1)
 35@ = Car.Create(579, 1243.154, -805.76, 83.188)
 Car.SetHeading(35@, 1.533)
@@ -212,7 +194,7 @@ Hud.SwitchWidescreen(True)
 Camera.SetFixedPosition(1256.623, -801.0125, 1084.091, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1255.93, -801.7316, 1084.044, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 1299.352, -792.6416, 1083.008)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 0.0)
 World.ClearArea(0, 1299.352, -792.6416, 200.0, 200.0)
 Streaming.RequestAnimation("CRIB")
@@ -240,13 +222,7 @@ goto @MUSIC2_1196
 :MUSIC2_1254
 Player.SetControl($player1, False)
 Hud.SetRadarZoom(100)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
 37@ = Char.Create(24, 24, 1301.98, -785.31, 1083.05)
 Char.SetHasUsedEntryExit(37@, 1298.78, -798.2, 1.0)
@@ -255,13 +231,7 @@ Char.SetHeading(37@, 358.83)
 Char.SetDecisionMaker(37@, 45@)
 62@ = Blip.AddForChar(37@)
 Blip.ChangeDisplay(62@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(37@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(37@, WeaponType.MicroUzi, 9999)
 Char.SetAccuracy(37@, 90)
 Char.SetDropsWeaponsWhenDead(37@, False)
@@ -420,13 +390,7 @@ Char.SetFollowNodeThresholdDistance(38@, 5.0)
 Char.SetDecisionMaker(38@, 45@)
 63@ = Blip.AddForChar(38@)
 Blip.ChangeDisplay(63@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(38@, WeaponType.MicroUzi, 9999)
 Char.SetAccuracy(38@, 90)
 Char.SetDropsWeaponsWhenDead(38@, False)
@@ -437,7 +401,7 @@ Path.ExtendPatrolRoute(1270.074, -782.155, 1084.063, "NONE", "NONE")
 Path.ExtendPatrolRoute(1290.246, -782.463, 1084.056, "ROADCROSS", "PED")
 Task.FollowPatrolRoute(38@, 4, RouteMode.Loop)
 Char.SetCoordinates($scplayer, 1297.599, -781.234, 1083.048)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 89.58)
 Camera.SetFixedPosition(1291.055, -784.506, 1084.514, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1290.55, -783.6482, 1084.417, SwitchType.JumpCut)
@@ -453,13 +417,7 @@ Char.SetHeading(37@, 311.2134)
 Char.SetDecisionMaker(37@, 45@)
 62@ = Blip.AddForChar(37@)
 Blip.ChangeDisplay(62@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(37@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(37@, WeaponType.MicroUzi, 9999)
 Char.SetAccuracy(37@, 90)
 Char.SetDropsWeaponsWhenDead(37@, False)
@@ -527,7 +485,7 @@ Task.GoStraightToCoord(39@, 1250.092, -769.277, 1083.064, MoveState.Walk, -1)
 Camera.SetFixedPosition(1249.856, -766.8402, 1084.777, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(1249.814, -767.8293, 1084.637, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 1266.494, -769.705, 1083.06)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 92.259)
 if 
   not Char.IsDead(38@)
@@ -540,13 +498,7 @@ Char.SetFollowNodeThresholdDistance(38@, 2.0)
 Char.SetDecisionMaker(38@, 45@)
 63@ = Blip.AddForChar(38@)
 Blip.ChangeDisplay(63@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(38@, WeaponType.MicroUzi, 9999)
 Char.SetAccuracy(38@, 90)
 Char.SetDropsWeaponsWhenDead(38@, False)
@@ -585,13 +537,7 @@ Char.SetAreaVisible(39@, 5)
 Char.SetHeading(39@, 357.273)
 64@ = Blip.AddForChar(39@)
 Blip.ChangeDisplay(64@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(39@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetFollowNodeThresholdDistance(39@, 5.0)
 Char.SetDecisionMaker(39@, 45@)
 58@ = Sequence.Open()
@@ -643,7 +589,7 @@ Hud.SwitchWidescreen(True)
 Char.ClearTasksImmediately($scplayer)
 World.ClearArea(0, 1249.466, -789.487, 100.0, 100.0)
 Char.SetCoordinates($scplayer, 1249.825, -780.682, 1083.06)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 180.659)
 Text.ClearPrints
 40@ = Char.Create(24, 25, 1258.271, -793.395, 1083.289)
@@ -652,13 +598,7 @@ Char.SetAreaVisible(40@, 5)
 Char.SetHeading(40@, 354.328)
 65@ = Blip.AddForChar(40@)
 Blip.ChangeDisplay(65@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetFollowNodeThresholdDistance(40@, 5.0)
 Char.SetDecisionMaker(40@, 45@)
 Char.SetDropsWeaponsWhenDead(40@, False)
@@ -697,13 +637,7 @@ Char.SetFollowNodeThresholdDistance(38@, 2.0)
 Char.SetDecisionMaker(38@, 45@)
 63@ = Blip.AddForChar(38@)
 Blip.ChangeDisplay(63@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(38@, WeaponType.MicroUzi, 9999)
 Char.SetAccuracy(38@, 100)
 Char.SetDropsWeaponsWhenDead(38@, False)
@@ -724,13 +658,7 @@ Char.SetHasUsedEntryExit(39@, 1298.78, -798.2, 1.0)
 Char.SetHeading(39@, 0.141)
 64@ = Blip.AddForChar(39@)
 Blip.ChangeDisplay(64@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(39@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetFollowNodeThresholdDistance(39@, 5.0)
 Char.SetDecisionMaker(39@, 45@)
 Char.GiveWeapon(39@, WeaponType.MicroUzi, 50)
@@ -793,13 +721,7 @@ Char.SetHeading(40@, 354.328)
 Task.PlayAnim(40@, "ATM", "PED", 4.0, True, False, False, False, -1)
 65@ = Blip.AddForChar(40@)
 Blip.ChangeDisplay(65@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDecisionMaker(40@, 45@)
 Char.SetDropsWeaponsWhenDead(40@, False)
 Char.GiveWeapon(40@, WeaponType.MicroUzi, 5000)
@@ -813,13 +735,7 @@ Char.SetDropsWeaponsWhenDead(41@, False)
 Char.GiveWeapon(41@, WeaponType.MicroUzi, 5000)
 66@ = Blip.AddForChar(41@)
 Blip.ChangeDisplay(66@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetAccuracy(41@, 100)
 Char.SetInformRespectedFriends(41@, 5.0, 1)
 43@ = Char.Create(24, 25, 1262.533, -805.139, 1083.056)
@@ -828,13 +744,7 @@ Char.SetHeading(43@, 359.265)
 Char.SetDecisionMaker(43@, 45@)
 68@ = Blip.AddForChar(43@)
 Blip.ChangeDisplay(68@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(43@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDropsWeaponsWhenDead(43@, False)
 Char.GiveWeapon(43@, WeaponType.MicroUzi, 5555)
 Char.SetAccuracy(43@, 100)
@@ -891,13 +801,7 @@ if
 goto_if_false @MUSIC2_6388
 Blip.Remove(61@)
 61@ = Blip.AddForCoord(1298.74, -797.46, 1083.4)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(1298.74, -797.46, 1083.4, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(1298.74, -797.46, 1083.4, 4.0, 4.0, 4.0)
 if 
   Player.IsPlaying($player1)
 goto_if_false @MUSIC2_6324
@@ -918,13 +822,7 @@ goto_if_false @MUSIC2_6425
 if 
   Blip.DoesExist(62@)
 goto_if_false @MUSIC2_6425
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(62@)
 
 :MUSIC2_6425
@@ -934,13 +832,7 @@ goto_if_false @MUSIC2_6462
 if 
   Blip.DoesExist(63@)
 goto_if_false @MUSIC2_6462
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(63@)
 
 :MUSIC2_6462
@@ -950,13 +842,7 @@ goto_if_false @MUSIC2_6499
 if 
   Blip.DoesExist(64@)
 goto_if_false @MUSIC2_6499
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(64@)
 
 :MUSIC2_6499
@@ -966,13 +852,7 @@ goto_if_false @MUSIC2_6536
 if 
   Blip.DoesExist(65@)
 goto_if_false @MUSIC2_6536
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Blip.Remove(65@)
 
 :MUSIC2_6536
@@ -982,13 +862,7 @@ goto_if_false @MUSIC2_6573
 if 
   Blip.DoesExist(66@)
 goto_if_false @MUSIC2_6573
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(66@)
 
 :MUSIC2_6573
@@ -998,13 +872,7 @@ goto_if_false @MUSIC2_6610
 if 
   Blip.DoesExist(68@)
 goto_if_false @MUSIC2_6610
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(68@)
 
 :MUSIC2_6610
@@ -1025,13 +893,7 @@ Char.SetHeading(37@, 270.948)
 Char.SetDecisionMaker(37@, 45@)
 62@ = Blip.AddForChar(37@)
 Blip.ChangeDisplay(62@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(37@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(37@, WeaponType.PistolSilenced, 99999)
 Char.SetFollowNodeThresholdDistance(37@, 2.0)
 Task.FollowPathNodesToCoord(37@, 1270.694, -802.518, 1084.05, 4, -2)
@@ -1043,13 +905,7 @@ Char.SetHeading(38@, 91.837)
 Char.SetDecisionMaker(38@, 45@)
 63@ = Blip.AddForChar(38@)
 Blip.ChangeDisplay(63@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(38@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(38@, WeaponType.PistolSilenced, 99999)
 Char.SetInformRespectedFriends(38@, 5.0, 1)
 Char.SetAccuracy(38@, 100)
@@ -1058,13 +914,7 @@ Char.SetHasUsedEntryExit(42@, 1298.78, -798.2, 1.0)
 Char.SetHeading(42@, 3.43)
 67@ = Blip.AddForChar(42@)
 Blip.ChangeDisplay(67@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 42@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(42@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDecisionMaker(42@, 45@)
 Char.GiveWeapon(42@, WeaponType.PistolSilenced, 99999)
 Path.FlushPatrolRoute
@@ -1085,13 +935,7 @@ Char.SetDecisionMaker(41@, 46@)
 Char.GiveWeapon(41@, WeaponType.PistolSilenced, 99999)
 66@ = Blip.AddForChar(41@)
 Blip.ChangeDisplay(66@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Task.PlayAnim(41@, "PED_CONSOLE_LOOP", "CRIB", 4.0, True, False, False, False, -1)
 Char.SetInformRespectedFriends(41@, 20.0, 1)
 goto @MUSIC2_7463
@@ -1105,13 +949,7 @@ Char.SetDecisionMaker(41@, 46@)
 Char.GiveWeapon(41@, WeaponType.PistolSilenced, 99999)
 66@ = Blip.AddForChar(41@)
 Blip.ChangeDisplay(66@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(41@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Task.SitDown(41@, 400000)
 Char.SetInformRespectedFriends(41@, 20.0, 1)
 
@@ -1126,13 +964,7 @@ Char.SetHeading(40@, 186.842)
 Task.PlayAnim(40@, "ATM", "PED", 4.0, True, False, False, False, -1)
 65@ = Blip.AddForChar(40@)
 Blip.ChangeDisplay(65@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDecisionMaker(40@, 46@)
 Char.GiveWeapon(40@, WeaponType.PistolSilenced, 99999)
 Char.SetInformRespectedFriends(40@, 10.0, 1)
@@ -1146,13 +978,7 @@ Char.SetHeading(40@, 186.842)
 Task.PlayAnim(40@, "ATM", "PED", 4.0, True, False, False, False, -1)
 65@ = Blip.AddForChar(40@)
 Blip.ChangeDisplay(65@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(40@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.SetDecisionMaker(40@, 46@)
 Char.GiveWeapon(40@, WeaponType.PistolSilenced, 99999)
 Char.SetInformRespectedFriends(40@, 10.0, 1)
@@ -1165,13 +991,7 @@ Char.SetFollowNodeThresholdDistance(44@, 5.0)
 Char.SetDecisionMaker(44@, 46@)
 69@ = Blip.AddForChar(44@)
 Blip.ChangeDisplay(69@, BlipDisplay.BlipOnly)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 44@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(44@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Char.GiveWeapon(44@, WeaponType.PistolSilenced, 5000)
 Char.SetAccuracy(44@, 100)
 Path.FlushPatrolRoute
@@ -1235,13 +1055,7 @@ Text.PrintHelp('STP2_33')
 if 
   34@ == 0
 goto_if_false @MUSIC2_8403
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
 
 :MUSIC2_8333
@@ -1253,7 +1067,7 @@ goto @MUSIC2_8333
 
 :MUSIC2_8357
 Char.SetCoordinates($scplayer, 1299.664, -800.546, 83.148)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 271.284)
 Camera.SetBehindPlayer
 85@ = 2
@@ -1266,13 +1080,7 @@ goto_if_false @MUSIC2_8440
 if 
   Blip.DoesExist(62@)
 goto_if_false @MUSIC2_8440
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(62@)
 
 :MUSIC2_8440
@@ -1282,13 +1090,7 @@ goto_if_false @MUSIC2_8477
 if 
   Blip.DoesExist(63@)
 goto_if_false @MUSIC2_8477
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(63@)
 
 :MUSIC2_8477
@@ -1298,13 +1100,7 @@ goto_if_false @MUSIC2_8514
 if 
   Blip.DoesExist(64@)
 goto_if_false @MUSIC2_8514
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(64@)
 
 :MUSIC2_8514
@@ -1314,13 +1110,7 @@ goto_if_false @MUSIC2_8551
 if 
   Blip.DoesExist(65@)
 goto_if_false @MUSIC2_8551
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Blip.Remove(65@)
 
 :MUSIC2_8551
@@ -1330,13 +1120,7 @@ goto_if_false @MUSIC2_8588
 if 
   Blip.DoesExist(66@)
 goto_if_false @MUSIC2_8588
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(66@)
 
 :MUSIC2_8588
@@ -1346,13 +1130,7 @@ goto_if_false @MUSIC2_8625
 if 
   Blip.DoesExist(67@)
 goto_if_false @MUSIC2_8625
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 42@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(67@)
 
 :MUSIC2_8625
@@ -1362,13 +1140,7 @@ goto_if_false @MUSIC2_8662
 if 
   Blip.DoesExist(68@)
 goto_if_false @MUSIC2_8662
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(68@)
 
 :MUSIC2_8662
@@ -1378,13 +1150,7 @@ goto_if_false @MUSIC2_8699
 if 
   Blip.DoesExist(69@)
 goto_if_false @MUSIC2_8699
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 44@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(44@)
 Blip.Remove(69@)
 
 :MUSIC2_8699
@@ -1395,71 +1161,23 @@ if
   70@ == 4
 goto_if_false @MUSIC2_8988
 61@ = Blip.AddForCoord(790.0, -1631.0, 12.43)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCheckpointForNetworkPlayer(790.0, -1631.0, 12.43, 4.0, 4.0, 4.0, $NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.UpdateCheckpointForAllNetworkPlayers(790.0, -1631.0, 12.43, 4.0, 4.0, 4.0)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot3)
 53@ = Car.Create(510, 1306.718, -797.24, 83.66)
 Car.SetHeading(53@, 206.253)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Char.Delete(37@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Char.Delete(38@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Char.Delete(39@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Char.Delete(40@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Char.Delete(41@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 42@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Char.Delete(42@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Char.Delete(43@)
 Blip.Remove(62@)
 Blip.Remove(63@)
@@ -1479,61 +1197,19 @@ Streaming.RemoveAnimation("CRIB")
 Streaming.RemoveAnimation("VENDING")
 Streaming.MarkModelAsNoLongerNeeded(335)
 Hud.SetRadarZoom(0)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(62@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(63@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(64@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Blip.Remove(65@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(66@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 42@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(67@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(68@)
 Text.PrintNow('STP2_30', 7000, 1)
 70@ = 5
@@ -1587,7 +1263,7 @@ Char.SetCoordinates($scplayer, 785.75, -1632.84, 12.43)
 Char.SetHeading($scplayer, 316.0)
 
 :MUSIC2_9306
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.RequestAnimation("GANGS")
 Streaming.LoadSpecialCharacter('OGLOC', 1)
 Audio.ClearMissionAudio(MissionAudioSlot.Slot1)
@@ -1634,7 +1310,7 @@ goto_if_false @MUSIC2_9837
 Camera.SetFixedPosition(788.2733, -1628.832, 13.9503, 0.0, 0.0, 0.0)
 Camera.PointAtPoint(788.473, -1629.811, 13.9214, SwitchType.JumpCut)
 Char.SetCoordinates($scplayer, 787.973, -1630.274, 12.42)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 310.378)
 Char.SetCoordinates(52@, 788.7348, -1629.626, 12.42)
 Char.SetHeading(52@, 130.378)
@@ -1750,7 +1426,7 @@ goto @MUSIC2_10412
 
 :MUSIC2_10436
 Char.SetCoordinates($scplayer, 808.299, -1630.424, 12.42)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 254.602)
 Camera.DoFade(1, 1000)
 Camera.RestoreJumpcut
@@ -1793,69 +1469,21 @@ Player.SetGroupRecruitment($player1, True)
 Game.SetWantedMultiplier(1.0)
 Hud.SetRadarZoom(0)
 Char.ShutUp($scplayer, False)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
 Blip.Remove(61@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 37@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(37@)
 Blip.Remove(62@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 38@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(38@)
 Blip.Remove(63@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 39@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(39@)
 Blip.Remove(64@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 40@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(40@)
 Blip.Remove(65@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 41@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(41@)
 Blip.Remove(66@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 42@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(42@)
 Blip.Remove(67@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 43@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(43@)
 Blip.Remove(68@)
 Pickup.Remove(59@)
 Streaming.UnloadSpecialCharacter(1)
@@ -1873,14 +1501,8 @@ Streaming.RemoveAnimation("CRIB")
 Streaming.RemoveAnimation("VENDING")
 Streaming.MarkModelAsNoLongerNeeded(335)
 $onmission = 0
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 World.DisableAllEntryExits(False)
 $timer_mobile_start = Clock.GetGameTimer()
 Mission.Finish

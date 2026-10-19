@@ -93,7 +93,7 @@ goto @CRASH4_486
 World.SetPedDensityMultiplier(0.0)
 World.ClearArea(1, 1363.689, -1280.441, 12.5469, 1.0)
 Char.SetCoordinates($scplayer, 1363.689, -1280.441, 12.5469)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.LoadScene(1363.689, -1280.441, 12.5469)
 Char.SetHeading($scplayer, 90.0)
 Camera.SetBehindPlayer
@@ -165,7 +165,7 @@ skip_cutscene_start_internal @CRASH4_2100
 
 :CRASH4_945
 Char.SetCoordinates($scplayer, 1859.931, -1137.139, 22.946)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Streaming.LoadSceneInDirection(1859.931, -1137.139, 22.946, 89.9)
 if 
   62@ == 0
@@ -265,7 +265,7 @@ Text.ClearThisPrint('CM2_2')
 Streaming.RequestCollision(1363.689, -1280.441)
 World.ClearArea(1, 1363.689, -1280.441, 12.5469, 1.0)
 Char.SetCoordinates($scplayer, 1363.689, -1280.441, 12.5469)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Streaming.LoadSceneInDirection(1363.689, -1280.441, 12.5469, 90.0)
 Streaming.RemoveAnimation("GANGS")
@@ -325,7 +325,7 @@ World.SetPedDensityMultiplier(1.0)
 Streaming.RequestCollision(1363.689, -1280.441)
 World.ClearArea(1, 1363.689, -1280.441, 12.5469, 1.0)
 Char.SetCoordinates($scplayer, 1363.689, -1280.441, 12.5469)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 90.0)
 Streaming.LoadSceneInDirection(1363.689, -1280.441, 12.5469, 90.0)
 Streaming.RemoveAnimation("GANGS")
@@ -587,7 +587,7 @@ if
 goto_if_false @CRASH4_3745
 World.ClearArea(1, 1859.931, -1137.139, 22.946, 2.0)
 Char.SetCoordinates($scplayer, 1859.931, -1137.139, 22.946)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 Char.SetHeading($scplayer, 284.0)
 Streaming.LoadScene(1859.931, -1137.139, 22.946)
 goto @CRASH4_3851
@@ -596,7 +596,7 @@ goto @CRASH4_3851
 75@ = Char.StoreCarIsIn($scplayer)
 World.ClearArea(1, 1859.931, -1137.139, 22.946, 2.0)
 Char.WarpFromCarToCoord($scplayer, 1859.931, -1137.139, 22.946)
-Coop.TeleportPlayersToHostSafely($NETWORK_PLAYER[0], $NETWORK_PLAYER[1], $NETWORK_PLAYER[2])
+Coop.TeleportAllNetworkPlayersToHost()
 
 :CRASH4_3797
 if 
@@ -921,25 +921,13 @@ if
 goto_if_false @CRASH4_5730
 Char.SetDecisionMaker(34@, 43@)
 35@ = Blip.AddForChar(34@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(34@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Task.KillCharOnFoot(34@, $scplayer)
 Char.SetProofs(34@, False, False, False, False, False)
 goto @CRASH4_5742
 
 :CRASH4_5730
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 38@ = 1
 
@@ -998,25 +986,13 @@ if
   not Char.IsDead(34@)
 goto_if_false @CRASH4_6028
 35@ = Blip.AddForChar(34@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.UpdateCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@, false, BlipDisplay.Both, BlipColor.Red, 3)
-    end
-end
+Coop.UpdateCharBlipForAllNetworkPlayers(34@, false, BlipDisplay.Both, BlipColor.Red, 3)
 Task.KillCharOnFoot(34@, $scplayer)
 Char.SetProofs(34@, False, False, False, False, False)
 goto @CRASH4_6040
 
 :CRASH4_6028
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 38@ = 1
 
@@ -1042,13 +1018,7 @@ if
   Char.IsDead(34@)
 goto_if_false @CRASH4_6167
 Text.ClearThisPrint('CM2_7')
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 38@ = 1
 
@@ -1116,23 +1086,11 @@ Streaming.MarkModelAsNoLongerNeeded(#LAEMACPARK02)
 World.SetPedDensityMultiplier(1.0)
 Game.SetOnlyCreateGangMembers(False)
 $onmission = 0
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCheckpointForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-        Coop.ClearAllEntityBlipsForNetworkPlayer($NETWORK_PLAYER[$temp_int])
-    end
-end
+Coop.RemoveCheckpointForAllNetworkPlayers()
+Coop.ClearAllEntityBlipsForAllNetworkPlayers()
 $flag_on_doberman_mission = 0
 Blip.Remove(45@)
-for $temp_int = 0 to 2
-    if
-        Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-    then
-        Coop.RemoveCharBlipForNetworkPlayer($NETWORK_PLAYER[$temp_int], 34@)
-    end
-end
+Coop.RemoveCharBlipForAllNetworkPlayers(34@)
 Blip.Remove(35@)
 Blip.Remove(52@)
 Game.CanTriggerGangWarWhenOnAMission(False)

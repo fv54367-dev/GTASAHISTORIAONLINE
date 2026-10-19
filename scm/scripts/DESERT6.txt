@@ -68,7 +68,6 @@ goto_if_false @DESERT6_270
 if 
   34@ == -99
 goto_if_false @DESERT6_694
-write_debug "SHOULD_NEVER_BE_IN_FAKE_ENTITY_CREATION"
 125@ = Car.Create(476, 0.0, 0.0, 0.0)
 48@ = 0
 
@@ -139,7 +138,6 @@ goto @DESERT6_1014
 if 
   34@ == 0
 goto_if_false @DESERT6_907
-write_debug "STAGE_SHOULD_NEVER_BE_0_IN_MAIN_LOOP"
 
 :DESERT6_907
 if 
@@ -199,7 +197,6 @@ goto @DESERT6_1116
 return 
 
 :DESERT6_1116
-write_debug "SHOULD_NEVER_BE_HERE_IN_END_OF_MAIN_LOOP"
 return 
 
 :DESERT6_1162
@@ -1164,7 +1161,6 @@ gosub @DESERT6_7075
 goto @DESERT6_6935
 
 :DESERT6_6899
-write_debug "UNKNOWN_CONVERSATION_STATUS_ID"
 return 
 
 :DESERT6_6935
@@ -1242,7 +1238,6 @@ gosub @DESERT6_7378
 goto @DESERT6_7323
 
 :DESERT6_7292
-write_debug "UNKNOWN_AUDIO_SLOT_STATUS"
 return 
 
 :DESERT6_7323
@@ -1353,7 +1348,6 @@ return
 if 
   79@ <> 1
 goto_if_false @DESERT6_7848
-write_debug "A_CONVERSATION_HAS_NOT_BEEN_PREPARED"
 return 
 
 :DESERT6_7848
@@ -1390,7 +1384,6 @@ gosub @DESERT6_9011
 goto @DESERT6_8031
 
 :DESERT6_8005
-write_debug "UNKNOWN_CONVERSATION"
 return 
 
 :DESERT6_8031
@@ -1460,7 +1453,6 @@ set_lvar_text_label 101@(50@,11s) = 'DES6_AN'
 if 
   50@ > 11
 goto_if_false @DESERT6_8590
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :DESERT6_8590
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -1511,7 +1503,6 @@ set_lvar_text_label 101@(50@,11s) = 'DES6_CD'
 if 
   50@ > 11
 goto_if_false @DESERT6_9001
-write_debug "TOO_MANY_CONVERSATION_LINES"
 
 :DESERT6_9001
 set_lvar_int_to_lvar_int 83@ = 50@
@@ -1549,11 +1540,6 @@ set_var_int_to_lvar_int $7504 = 85@
 $7505 = 0
 $7506 = 0
 $7507 = 0
-view_integer_variable $Desert6_view_debug "M_STAGE"
-view_integer_variable $7501 "M_GOALS"
-view_integer_variable $7502 "M_MISSION_TIMER"
-view_integer_variable $7503 "CONVERSATION"
-view_integer_variable $7504 "CONVERSATIONSPLAYED"
 
 :DESERT6_9280
 if 
@@ -1574,12 +1560,10 @@ if
   39@ == 0
 goto_if_false @DESERT6_9383
 39@ = 1
-write_debug "LEVEL_PAUSED"
 goto @DESERT6_9408
 
 :DESERT6_9383
 39@ = 0
-write_debug "LEVEL_UNPAUSED"
 
 :DESERT6_9408
 return 
