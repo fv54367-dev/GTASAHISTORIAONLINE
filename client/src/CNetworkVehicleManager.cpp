@@ -3,6 +3,7 @@
 #include <CAutomobile.h>
 #include <CKeySync.h>
 #include <COpCodeSync.h>
+#include "CJackSync.h"
 #include "CNetworkVehicleManager.h"
 
 // a mission vehicle owned by this client (created by its own SCM), not a remote copy
@@ -75,6 +76,10 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 {
 	if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicle))
 	{
+		// being dragged out: our own driver sync must not take the seat back from the jacker while the drag plays
+		if (CJackSync::IsWarpSuppressed(CNetworkPlayerManager::m_localPlayerId))
+			return;
+
 		Packets::Vehicles::VehicleDriverUpdate vehicleDriverUpdate{};
 		CPlayerPed* pPlayerPed = FindPlayerPed(0);
 		if (pPlayerPed == nullptr || pVehicle->m_matrix == nullptr)
@@ -129,6 +134,11 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 
 		vehicleDriverUpdate.locked = pVehicle->m_eDoorLock;
 
+		// horn / siren / lights of a player driven car are applied by the others like a ped driver's ones
+		vehicleDriverUpdate.horn = pVehicle->m_nHornCounter != 0;
+		vehicleDriverUpdate.siren = pVehicle->m_nVehicleFlags.bSirenOrAlarm;
+		vehicleDriverUpdate.lights = pVehicle->m_nVehicleFlags.bLightsOn;
+
 		GetPacketFactory().Send(vehicleDriverUpdate);
 	}
 }
@@ -182,7 +192,7 @@ void CNetworkVehicleManager::UpdateIdle()
 	for (auto pNetworkVehicle : m_pVehicles)
 	{
 		CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
-		if (pVehicle == nullptr)
+		if (pVehicle == nullptr || pVehicle->m_matrix == nullptr)
 			continue;
 
 		if (pNetworkVehicle->m_bSyncing && !pNetworkVehicle->HasDriver())
@@ -207,6 +217,12 @@ void CNetworkVehicleManager::UpdateIdle()
 			}
 
 			packet.locked = pVehicle->m_eDoorLock;
+
+			// an alarm / siren or the lights of an empty car must reach the other clients too
+			packet.horn = pVehicle->m_nHornCounter != 0;
+			packet.siren = pVehicle->m_nVehicleFlags.bSirenOrAlarm;
+			packet.lights = pVehicle->m_nVehicleFlags.bLightsOn;
+
 			GetPacketFactory().Send(packet);
 		}
 	}
@@ -379,7 +395,12 @@ void CNetworkVehicleManager::UpdatePassenger(CVehicle* pVehicle, CPlayerPed* pPl
 		 packet.vehicleid = pNetworkVehicle->m_vehicleId;
 		 packet.driveby = CDriveBy::IsPedInDriveby(pPlayerPed);
 
-		 for (int i = 0; i < pVehicle->m_nMaxPassengers; i++)
+		 // -1 until found: sending the default 0 would claim the front passenger seat for a ped that is still
+		 // walking in (or that the game put in a seat we cannot see)
+		 packet.seatid = -1;
+		 int maxPassengers = std::min<int>(pVehicle->m_nMaxPassengers, 8);
+
+		 for (int i = 0; i < maxPassengers; i++)
 		 {
 			 if (pVehicle->m_apPassengers[i] == pPlayerPed)
 			 {
@@ -387,6 +408,10 @@ void CNetworkVehicleManager::UpdatePassenger(CVehicle* pVehicle, CPlayerPed* pPl
 				 break;
 			 }
 		 }
+
+		 if (packet.seatid < 0)
+			 return;  // not in a passenger seat yet: don't send (the next tick will find it)
+
 		 GetPacketFactory().Send(packet);
 	 }
 }

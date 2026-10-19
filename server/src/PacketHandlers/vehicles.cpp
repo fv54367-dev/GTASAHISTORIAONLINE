@@ -3,6 +3,15 @@
 #include "network/packet_handler.h"
 #include "network/packets/vehicles.h"
 
+// the seat is held by another player: tell the loser to get out instead of stealing it back on every update
+static void SendSeatDenied(CNetworkVehicle* pNetworkVehicle, int8_t seatid, CNetworkPlayer* pNetworkPlayer)
+{
+    Packets::Vehicles::VehicleSeatDenied packet{};
+    packet.vehicleid = pNetworkVehicle->m_vehicleId;
+    packet.seatid = seatid;
+    GetPacketFactory().Send(packet, pNetworkPlayer);
+}
+
 PACKET_HANDLER(
     ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVehicleSpawn, CNetworkPlayer* pNetworkPlayer)
 {
@@ -63,6 +72,15 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
             vehicle->m_bUsedByPed = false;
             vehicle->m_vecPosition = pVehicleIdleUpdate->pos;
             vehicle->m_vecRotation = pVehicleIdleUpdate->rot;
+
+            // the syncer says the car has no driver: drop a stale driver seat (an exit whose driver update was
+            // still in flight, a dead player...) so the syncer can be handed to a real passenger
+            if (vehicle->m_pPlayers[0] == pNetworkPlayer)
+                vehicle->SetOccupant(0, nullptr);
+
+            if (vehicle->m_jackedVictimId == pNetworkPlayer->m_playerId)
+                vehicle->m_jackedVictimId = playerid_t();  // the victim of a jack is out of the seat already
+
             GetPacketFactory().SendToAll(*pVehicleIdleUpdate, pNetworkPlayer);
         }
         else
@@ -81,7 +99,24 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
 {
     if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDriverUpdate->vehicleid))
     {
+        // an announced jack: the victim is still seated in his own game for a few ms, but the seat is not his
+        // anymore (it must not steal it back from the jacker, and it is not a seat conflict either)
+        if (pNetworkVehicle->m_jackedVictimId.valid() &&
+            pNetworkVehicle->m_jackedVictimId == pNetworkPlayer->m_playerId)
+        {
+            return;
+        }
+
+        // another player holds the driver seat: don't steal it, the sender gets out (client VEHICLE_SEAT_DENIED).
+        // no log here: a denied client keeps sending these at ~35 Hz until it gets out
+        if (pNetworkVehicle->IsSeatTakenByOther(0, pNetworkPlayer))
+        {
+            SendSeatDenied(pNetworkVehicle, -1, pNetworkPlayer);
+            return;
+        }
+
         pNetworkVehicle->SetOccupant(0, pNetworkPlayer);
+        pNetworkVehicle->m_jackedVictimId = playerid_t();
         pNetworkVehicle->m_vecPosition = pVehicleDriverUpdate->pos;
         pNetworkVehicle->m_vecRotation = pVehicleDriverUpdate->rot;
         pNetworkVehicle->m_bUsedByPed = false;
@@ -102,9 +137,35 @@ PACKET_HANDLER(
     if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleEnter->vehicleid))
     {
         if (pVehicleEnter->bPassenger)
-            pNetworkVehicle->SetOccupant(pVehicleEnter->seatid + 1, pNetworkPlayer);
+        {
+            // seatid: 0..7 = passenger seat, internal m_pPlayers index is seatid + 1 (0 is the driver)
+            if (pVehicleEnter->seatid < 0 || pVehicleEnter->seatid > 7)
+                return;
+
+            if (pVehicleEnter->seatid < 7)
+            {
+                int8_t seatid = pVehicleEnter->seatid + 1;
+                if (pNetworkVehicle->IsSeatTakenByOther(seatid, pNetworkPlayer))
+                {
+                    SendSeatDenied(pNetworkVehicle, pVehicleEnter->seatid, pNetworkPlayer);
+                    logger::warn("%s tried to enter a passenger seat occupied by another player",
+                        pNetworkPlayer->GetName().c_str());
+                    return;
+                }
+                pNetworkVehicle->SetOccupant(seatid, pNetworkPlayer);
+            }
+        }
         else
+        {
+            if (pNetworkVehicle->IsSeatTakenByOther(0, pNetworkPlayer))
+            {
+                SendSeatDenied(pNetworkVehicle, -1, pNetworkPlayer);
+                logger::warn("%s tried to enter a vehicle driven by another player",
+                    pNetworkPlayer->GetName().c_str());
+                return;
+            }
             pNetworkVehicle->SetOccupant(0, pNetworkPlayer);
+        }
 
         pVehicleEnter->senderPlayerid = pNetworkPlayer->m_playerId;
         GetPacketFactory().SendToAll(*pVehicleEnter, pNetworkPlayer);
@@ -126,6 +187,13 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
         {
             pNetworkVehicle->SetOccupant(pNetworkPlayer->m_nSeatId, nullptr);
         }
+
+        if (pNetworkVehicle->m_jackedVictimId == pNetworkPlayer->m_playerId)
+            pNetworkVehicle->m_jackedVictimId = playerid_t();
+
+        // the ex-driver must not keep syncing the car: the driver still inside, or the first passenger, takes it
+        if (pNetworkVehicle->m_nCreatedBy != MISSION_VEHICLE && !pNetworkVehicle->m_bUsedByPed)
+            pNetworkVehicle->SyncToOccupant();
     }
 }
 
@@ -190,27 +258,38 @@ PACKET_HANDLER(ePacketType::VEHICLE_PASSENGER_UPDATE,
 {
     if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehiclePassengerUpdate->vehicleid))
     {
+        // a seatid of -1 is "the ped isn't in a passenger seat": it used to claim the seat of the driver
+        if (pVehiclePassengerUpdate->seatid < 0 || pVehiclePassengerUpdate->seatid > 7)
+            return;
+
+        if (pVehiclePassengerUpdate->seatid < 7)
+        {
+            int8_t seatid = pVehiclePassengerUpdate->seatid + 1;
+            if (pNetworkVehicle->IsSeatTakenByOther(seatid, pNetworkPlayer))
+            {
+                // no log here: the denied client keeps sending this at ~3 Hz until it gets out
+                SendSeatDenied(pNetworkVehicle, pVehiclePassengerUpdate->seatid, pNetworkPlayer);
+                return;
+            }
+
+            pNetworkVehicle->SetOccupant(seatid, pNetworkPlayer);
+        }
+
+        if (pNetworkVehicle->m_jackedVictimId == pNetworkPlayer->m_playerId)
+            pNetworkVehicle->m_jackedVictimId = playerid_t();  // the victim sits somewhere else now
+
         pVehiclePassengerUpdate->senderPlayerid = pNetworkPlayer->m_playerId;
         GetPacketFactory().SendToAll(*pVehiclePassengerUpdate, pNetworkPlayer);
-
-        pNetworkVehicle->SetOccupant(pVehiclePassengerUpdate->seatid + 1, pNetworkPlayer);
 
         if (pNetworkVehicle->m_nCreatedBy == MISSION_VEHICLE)
         {
             return;
         }
 
-        if (!pNetworkVehicle->m_pPlayers[0] && !pNetworkVehicle->m_bUsedByPed)  // if no driver
-        {
-            for (uint8_t i = 1; i < 8; i++)
-            {
-                if (auto pNewSyncer = pNetworkVehicle->m_pPlayers[i])
-                {
-                    pNetworkVehicle->ReassignSyncer(pNewSyncer);
-                    break;
-                }
-            }
-        }
+        // the driver syncs it when there is one: a passenger keeps syncing it only while nobody drives (a stale
+        // driver seat left by an exit whose driver update was still in flight is healed here)
+        if (!pNetworkVehicle->m_bUsedByPed)
+            pNetworkVehicle->SyncToOccupant();
     }
     else
     {
@@ -284,6 +363,16 @@ PACKET_HANDLER(
 
     pPlayerJacked->senderPlayerid = pNetworkPlayer->m_playerId;
 
+    // the victim is leaving that seat: free it now, the jacker's first driver update may arrive before the exit
+    // (otherwise it is taken for a second player stealing a seat and the jacker is sent out of the car)
+    if (auto pVictim = CNetworkPlayerManager::GetPlayer(pPlayerJacked->victimPlayerId))
+    {
+        if (auto pVehicle = CNetworkVehicleManager::GetVehicle(pPlayerJacked->vehicleid))
+            pVehicle->m_jackedVictimId = pVictim->m_playerId;
+
+        pVictim->RemoveFromVehicle();
+    }
+
     // the jacker also receives it: it keeps its local drag and only skips the victim warps
     GetPacketFactory().SendToAll(*pPlayerJacked);
 }
@@ -295,5 +384,12 @@ PACKET_HANDLER(ePacketType::PLAYER_BEING_JACKED, Packets::Vehicles::PlayerBeingJ
         return;
 
     pPlayerBeingJacked->senderPlayerid = pNetworkPlayer->m_playerId;
+
+    // the sender is being dragged out: free its seat, any driver update still in flight must not keep it
+    if (auto pVehicle = CNetworkVehicleManager::GetVehicle(pPlayerBeingJacked->vehicleid))
+        pVehicle->m_jackedVictimId = pNetworkPlayer->m_playerId;
+
+    pNetworkPlayer->RemoveFromVehicle();
+
     GetPacketFactory().SendToAll(*pPlayerBeingJacked, pNetworkPlayer);
 }

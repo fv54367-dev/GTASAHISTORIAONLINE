@@ -46,6 +46,29 @@ static bool HasAnyOccupant(CVehicle* vehicle)
     return false;
 }
 
+// the seat is already held here by somebody else: warping another player into it makes two clients fight for
+// the same seat (seat 0 = driver, 0..7 = passenger). The local player's seat always wins; between two network
+// players nobody is warped until the server decides (see VEHICLE_SEAT_DENIED).
+static bool IsSeatHeldLocally(CVehicle* vehicle, int seat, CPed* ped)
+{
+    CPed* occupant = seat < 0 ? vehicle->m_pDriver : (seat < 8 ? vehicle->m_apPassengers[seat] : nullptr);
+
+    if (occupant == nullptr || occupant == ped)
+        return false;
+
+    if (occupant == FindPlayerPed(0))
+        return true;
+
+    return CNetworkPlayerManager::GetPlayer(occupant) != nullptr;
+}
+
+// a seat index is only valid for this model: the game doesn't check it before warping (it writes out of
+// m_apPassengers / uses an invalid door)
+static bool IsValidPassengerSeat(CVehicle* vehicle, int seat)
+{
+    return seat >= 0 && seat < 8 && seat < vehicle->m_nMaxPassengers;
+}
+
 // two clients created an ambient vehicle on the same spot (parked car generators, traffic): keep the one created
 // by the lower player id on every client, otherwise both copies overlap and explode.
 // returns true if the incoming vehicle must not be created here
@@ -179,6 +202,14 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
     }
 
     pNetworkVehicle->m_pVehicle->m_eDoorLock = pVehicleIdleUpdate->locked;
+
+    // alarm / siren and lights of an empty car
+    pNetworkVehicle->m_pVehicle->m_nVehicleFlags.bSirenOrAlarm = pVehicleIdleUpdate->siren;
+    pNetworkVehicle->m_pVehicle->m_nVehicleFlags.bLightsOn = pVehicleIdleUpdate->lights;
+    if (pVehicleIdleUpdate->horn && pNetworkVehicle->m_pVehicle->m_nHornCounter == 0)
+    {
+        pNetworkVehicle->m_pVehicle->PlayCarHorn();
+    }
 }
 
 // the driver's game moved his vehicle far away at once (a mod shop puts it in a hidden interior, scripts warp it...):
@@ -209,23 +240,24 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     if (pNetworkVehicle == nullptr || pNetworkPlayer == nullptr)
         return;
 
-    // the passenger hears the driver's station (only when it changes, so the passenger can still retune)
-    static int8_t lastDriverStation = -1;
+    // the passenger hears the driver's station (only when it changes, so the passenger can still retune).
+    // per vehicle: a single global value never retunes again after changing cars
     CPlayerPed* pLocalPlayer = FindPlayerPed(0);
     if (pLocalPlayer && pLocalPlayer->m_nPedFlags.bInVehicle && pNetworkVehicle->m_pVehicle &&
         pLocalPlayer->m_pVehicle == pNetworkVehicle->m_pVehicle && pNetworkVehicle->m_pVehicle->m_pDriver != pLocalPlayer)
     {
         int8_t station = pVehicleDriverUpdate->radioStation;
-        if (station >= 0 && station != lastDriverStation && AudioEngine.IsVehicleRadioActive() &&
-            !AudioEngine.IsRadioRetuneInProgress() && AudioEngine.GetCurrentRadioStationID() != station)
+        if (station >= 0 && station != pNetworkVehicle->m_lastDriverRadioStation &&
+            AudioEngine.IsVehicleRadioActive() && !AudioEngine.IsRadioRetuneInProgress() &&
+            AudioEngine.GetCurrentRadioStationID() != station)
         {
             AudioEngine.RetuneRadio(station);
         }
-        lastDriverStation = station;
+        pNetworkVehicle->m_lastDriverRadioStation = station;
     }
     else if (pLocalPlayer && !pLocalPlayer->m_nPedFlags.bInVehicle)
     {
-        lastDriverStation = -1;  // tune again on the next ride
+        pNetworkVehicle->m_lastDriverRadioStation = -2;  // tune again on the next ride
     }
 
     // the driver's trailer (attached/detached on the driver's side)
@@ -257,7 +289,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
 
     // a victim that is being jacked must not be put back in the seat by its own driver sync
     if (!CJackSync::IsWarpSuppressed(pVehicleDriverUpdate->senderPlayerid.value) &&
-        (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle))
+        (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle) &&
+        !IsSeatHeldLocally(pVehicle, -1, pNetworkPlayer->m_pPed))
     {
         pNetworkPlayer->WarpIntoVehicleDriver(pVehicle);
     }
@@ -301,6 +334,15 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     }
 
     pNetworkVehicle->m_pVehicle->m_eDoorLock = pVehicleDriverUpdate->locked;
+
+    // horn / siren / lights: the same as a ped driver (the horn only when the counter isn't running already)
+    pVehicle->m_nVehicleFlags.bSirenOrAlarm = pVehicleDriverUpdate->siren;
+    pVehicle->m_nVehicleFlags.bLightsOn = pVehicleDriverUpdate->lights;
+    if (pVehicleDriverUpdate->horn && pVehicle->m_nHornCounter == 0)
+    {
+        pVehicle->PlayCarHorn();
+    }
+
     pNetworkVehicle->m_playerDriverSnapshot = *pVehicleDriverUpdate;
 }
 
@@ -342,10 +384,22 @@ PACKET_HANDLER(ePacketType::VEHICLE_ENTER, Packets::Vehicles::VehicleEnter* pVeh
 
     if (pVehicleEnter->bPassenger)
     {
+        // a seat that this model doesn't have (or a negative index) would go straight into the game's tasks
+        if (!IsValidPassengerSeat(pVehicle, pVehicleEnter->seatid))
+            return;
+
+        // another player already holds it here: wait for the server (VEHICLE_SEAT_DENIED) instead of a tug of war
+        if (IsSeatHeldLocally(pVehicle, pVehicleEnter->seatid, pPlayerPed))
+            return;
+
         pNetworkPlayer->EnterVehiclePassenger(pVehicle, pVehicleEnter->seatid);
     }
     else
     {
+        // the driver seat is ours (or another player's) here: never pull a driver out for an entering player
+        if (IsSeatHeldLocally(pVehicle, -1, pPlayerPed))
+            return;
+
         if (pVehicleEnter->bForce)
         {
             pNetworkPlayer->WarpIntoVehicleDriver(pVehicle);
@@ -397,6 +451,39 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
         auto* task = new CTaskComplexLeaveCar(pVehicle, 0, 0, true, false);
         pPlayerPed->m_pIntelligence->m_TaskMgr.SetTask(task, TASK_PRIMARY_PRIMARY, false);
     }
+}
+
+// the server kept another player in that seat: get out here instead of fighting for it on every update
+PACKET_HANDLER(ePacketType::VEHICLE_SEAT_DENIED, Packets::Vehicles::VehicleSeatDenied* pVehicleSeatDenied)
+{
+    CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+    if (pLocalPlayer == nullptr || !pLocalPlayer->m_nPedFlags.bInVehicle || pLocalPlayer->m_pVehicle == nullptr ||
+        pLocalPlayer->m_pVehicle->m_matrix == nullptr)
+        return;
+
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleSeatDenied->vehicleid);
+    CVehicle* pVehicle = pNetworkVehicle != nullptr ? pNetworkVehicle->m_pVehicle : nullptr;
+    if (pVehicle == nullptr || pVehicle != pLocalPlayer->m_pVehicle)
+        return;
+
+    if (pVehicleSeatDenied->seatid < 0)
+    {
+        // driver seat
+        if (pVehicle->m_pDriver != pLocalPlayer)
+            return;
+    }
+    else
+    {
+        if (pVehicle->m_pDriver == pLocalPlayer || !IsValidPassengerSeat(pVehicle, pVehicleSeatDenied->seatid) ||
+            pVehicle->m_apPassengers[pVehicleSeatDenied->seatid] != pLocalPlayer)
+            return;
+    }
+
+    // leave the car right here: keeping the seat would only make every update warp both players into it again
+    CVector exitPos = pVehicle->GetPosition() + pVehicle->m_matrix->right * 3.0f;
+    plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(
+        CPools::GetPedRef(pLocalPlayer), exitPos.x, exitPos.y, exitPos.z);
+    CHud::SetHelpMessage("Ese asiento ya lo ocupa otro jugador.", true, false, false);
 }
 
 PACKET_HANDLER(ePacketType::VEHICLE_DAMAGE, Packets::Vehicles::VehicleDamage* pVehicleDamage)
@@ -519,12 +606,13 @@ PACKET_HANDLER(
         return;
     }
 
-    if (pVehiclePassengerUpdate->seatid < 0 || pVehiclePassengerUpdate->seatid >= 8)
+    if (!IsValidPassengerSeat(pVehicle, pVehiclePassengerUpdate->seatid))
         return;
 
     if (!CJackSync::IsWarpSuppressed(pVehiclePassengerUpdate->senderPlayerid.value) &&
         (!pPlayerPed->m_nPedFlags.bInVehicle || pPlayerPed->m_pVehicle != pVehicle ||
-            pNetworkVehicle->m_pVehicle->m_apPassengers[pVehiclePassengerUpdate->seatid] != pNetworkPlayer->m_pPed))
+            pNetworkVehicle->m_pVehicle->m_apPassengers[pVehiclePassengerUpdate->seatid] != pNetworkPlayer->m_pPed) &&
+        !IsSeatHeldLocally(pVehicle, pVehiclePassengerUpdate->seatid, pPlayerPed))
     {
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("forcing enter passenger %s", to_string(pNetworkPlayer->m_playerId).c_str());
@@ -653,6 +741,8 @@ PACKET_HANDLER(ePacketType::PLAYER_JACKED, Packets::Vehicles::PlayerJacked* pPla
     // the local player is the victim: leave the seat here, its own sync takes it out on the other clients
     if (pPlayerJacked->victimPlayerId == CNetworkPlayerManager::m_localPlayerId)
     {
+        // stop our own driver sync for a moment: the seat is the jacker's now, ours would take it back
+        CJackSync::SuppressWarp(CNetworkPlayerManager::m_localPlayerId);
         CJackSync::ApplyLocalJacked(pPlayerJacked->vehicleid, pPlayerJacked->seatid, pPlayerJacked->door);
         return;
     }

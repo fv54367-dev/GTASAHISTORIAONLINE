@@ -68,6 +68,11 @@ public:
     float planeGearState{};
     eDoorLock locked{};
 
+    // the horn / siren (also an alarm of an empty car) and the lights of an unoccupied vehicle
+    bool horn = false;
+    bool siren = false;
+    bool lights = false;
+
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
@@ -134,6 +139,10 @@ public:
 
         serialize_int(stream, (int&)locked, DOORLOCK_NOT_USED, DOORLOCK_SKIP_SHUT_DOORS);
 
+        serialize_bool(stream, horn);
+        serialize_bool(stream, siren);
+        serialize_bool(stream, lights);
+
         return true;
     }
 };
@@ -170,6 +179,11 @@ public:
     eDoorLock locked{};
     int8_t radioStation = -1;  // the driver's radio, the passengers tune to it (-1: unknown/off)
     vehicleid_t trailerid{};  // the trailer the vehicle tows, if any
+
+    // horn edge / siren (patrol cars) / lights of the vehicle driven by this player
+    bool horn = false;
+    bool siren = false;
+    bool lights = false;
 
 private:
     template <typename Stream>
@@ -267,6 +281,10 @@ private:
         else if (Stream::IsReading)
             trailerid = vehicleid_t();
 
+        serialize_bool(stream, horn);
+        serialize_bool(stream, siren);
+        serialize_bool(stream, lights);
+
         return true;
     }
 };
@@ -291,6 +309,27 @@ private:
         serialize_int(stream, seatid, -1, 7);  // TODO test properly
         serialize_bool(stream, bForce);
         serialize_bool(stream, bPassenger);
+
+        return true;
+    }
+};
+
+// the server refused a seat because another player already holds it (the sender keeps sending driver / passenger
+// updates for that seat): the sender must get out instead of warping itself in again on every update
+class VehicleSeatDenied : public Packet
+{
+    DEFINE_PACKET_TYPE(VehicleSeatDenied, ePacketType::VEHICLE_SEAT_DENIED, ePacketChannel::EVENT);
+
+public:
+    vehicleid_t vehicleid{};
+    int8_t seatid = -1;  // same convention as VehicleEnter: -1 = driver, 0..7 = passenger
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_vehicleid(stream, vehicleid);
+        serialize_int(stream, seatid, -1, 7);
 
         return true;
     }
@@ -429,8 +468,8 @@ public:
     Packets::Players::SHealthSnapshot playerHealth{};
     Packets::Players::SWeaponSnapshot playerWeapon{};
     Packets::Players::SKeySnapshot playerKeys{};
-    bool driveby;
-    int8_t seatid;
+    bool driveby = false;
+    int8_t seatid = -1;  // -1 = the ped isn't in a passenger seat (never claim seat 0 by accident)
 
 private:
     template <typename Stream>

@@ -54,3 +54,23 @@ void CNetworkVehicle::SetOccupant(int8_t seatid, CNetworkPlayer* player)
         player->m_nSeatId = seatid;
     }
 }
+
+bool CNetworkVehicle::IsSeatTakenByOther(int8_t seatid, CNetworkPlayer* player) const
+{
+    if (seatid < 0 || seatid > 7)
+        return false;
+
+    return m_pPlayers[seatid] != nullptr && m_pPlayers[seatid] != player;
+}
+
+void CNetworkVehicle::SyncToOccupant()
+{
+    for (int seatid = 0; seatid < 8; seatid++)
+    {
+        if (m_pPlayers[seatid] != nullptr)
+        {
+            ReassignSyncer(m_pPlayers[seatid]);
+            return;
+        }
+    }
+}

@@ -82,7 +82,9 @@ static bool IsSpotTakenByVehicle(const CVector& pos)
 
 static float DistanceToLocalPlayer(const CVector& pos)
 {
-    return DistanceBetweenPoints(FindPlayerCoors(0), pos);
+    // during loading / respawn there may be a frame without a local ped (FindPlayerCoors would crash)
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    return localPlayer ? DistanceBetweenPoints(localPlayer->GetPosition(), pos) : -1.0f;
 }
 
 bool CStreamingSync::IsOtherPlayerGeneratingNearby()
@@ -90,7 +92,11 @@ bool CStreamingSync::IsOtherPlayerGeneratingNearby()
     if (!CNetwork::m_bAuthenticated)
         return false;
 
-    CVector localPos = FindPlayerCoors(0);
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (localPlayer == nullptr)
+        return true;  // nothing to generate for: the other clients keep generating
+
+    CVector localPos = localPlayer->GetPosition();
 
     for (CNetworkPlayer* networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {

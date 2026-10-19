@@ -88,7 +88,9 @@ void __fastcall CVehicle__ProcessControl_Hook()
     if (call_addr == 0)
         return;
 
-    if (vehicle->m_pDriver == FindPlayerPed(0))
+    // a null driver must never match a missing local ped: it would run the local player branch for an empty car
+    CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+    if (pLocalPlayer != nullptr && vehicle->m_pDriver == pLocalPlayer)
     {
         plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
         plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
@@ -329,13 +331,21 @@ bool __fastcall CCarGenerator__CheckForBlockage_Hook(CCarGenerator* This, SKIP_E
     if (originalResult)
         return true;
 
-    if (FindPlayerPed(0)->m_fHealth <= 0.0f)  // if is dead
+    // loading a savegame, respawning or an interior transition can leave a frame without a local ped
+    CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+    if (pLocalPlayer == nullptr)
+        return true;
+
+    if (pLocalPlayer->m_fHealth <= 0.0f)  // if is dead
         return true;
 
     CVector position = This->m_vecPosn.Uncompressed();
 
     for (auto vehicle : CPools::ms_pVehiclePool)
     {
+        if (vehicle == nullptr)
+            continue;
+
         if ((vehicle->GetPosition() - position).Magnitude() <= 5.0f)
         {
             return true;
@@ -346,7 +356,7 @@ bool __fastcall CCarGenerator__CheckForBlockage_Hook(CCarGenerator* This, SKIP_E
     // on the same spot and the overlapping vehicles explode
     if (CNetwork::m_bAuthenticated)
     {
-        CVector2D localPos = FindPlayerCoors(0);
+        CVector2D localPos = pLocalPlayer->GetPosition();
         float localDistance = (CVector2D(position) - localPos).Magnitude();
 
         for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
@@ -376,11 +386,19 @@ void CCarCtrl__GenerateOneRandomCar_Hook()
         return;
 
     int numCarsInRadius = 0;
-    CVector pos = FindPlayerCoors(0);
+
+    // no local ped (loading / respawn): nothing to generate traffic around, and FindPlayerCoors would crash
     CPlayerPed* player = FindPlayerPed(0);
+    if (player == nullptr)
+        return;
+
+    CVector pos = player->GetPosition();
 
     for (auto vehicle : CPools::ms_pVehiclePool)
     {
+        if (vehicle == nullptr)
+            continue;
+
         if ((vehicle->GetPosition() - pos).Magnitude() <= 100.0f)
         {
             numCarsInRadius++;

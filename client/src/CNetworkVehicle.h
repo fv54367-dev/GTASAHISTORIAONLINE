@@ -9,6 +9,8 @@ public:
 	int m_nModelId = 0;
 	char m_nPaintJob = -1;
 	bool m_bSyncing = false;
+	// last driver radio station a local passenger tuned to for this vehicle (-2 = none yet)
+	int8_t m_lastDriverRadioStation = -2;
 	// a remote mission vehicle overlapping our own individual mission vehicle (collision disabled)
 	bool m_bGhost = false;
 	// forced hydraulics of a remote lowrider (VehicleHydraulicSync): applied while the vehicle processes
