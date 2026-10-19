@@ -1257,6 +1257,7 @@ Char.ClearTasksImmediately(43@)
 Char.WarpIntoCarAsPassenger(43@, 59@, 1)
 
 :HOODS5_7619
+Coop.PutNetworkPlayersInCar(59@)
 if and
   not Car.IsDead(63@)
   not Char.IsDead(65@)

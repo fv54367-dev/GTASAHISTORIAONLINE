@@ -32,10 +32,17 @@ public:
 	char m_szSpecialModelName[8]{};
 	CVector m_vecLastPos{};
 	bool m_bStreamedOut = false;
+
+	// interior duplicates (see CStreamingSync): the game ped was destroyed because every player sees the population
+	// of his own interior; the record still exists but the stream in must not create it again while the condition holds
+	bool m_bSuppressedDuplicate = false;
+	unsigned char m_nAreaCode = 0;  // last known interior area (0 = outside or unknown)
+
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed();
 	void StreamOut();
 	bool StreamIn();
+	void SuppressDuplicate(unsigned char areaCode = 0);
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);

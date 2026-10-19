@@ -92,6 +92,10 @@ public:
 	static bool IsLocalMissionRunning();
 	static bool IsSyncedMissionRunning();
 	static bool IsLocalOnlyMissionRunning();
+
+	// true while the local player is in a phone call (`TASK_COMPLEX_USE_MOBILE_PHONE` / `TASK_SIMPLE_PHONE_TALK`),
+	// the story calls the host receives come from scripts that are not synced, see `IsOpcodeSyncable`
+	static bool IsLocalPlayerOnPhone();
 	static bool IsScriptSynced(CRunningScript* script);
 	static void ProcessOnscreenTimerSync();
 	// a text that reaches a client twice (synced opcode + Coop.Print*ForNetworkPlayer of the same mission) is shown once

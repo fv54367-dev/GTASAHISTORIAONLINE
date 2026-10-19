@@ -17,6 +17,9 @@ public:
 	int16_t m_hydraulicGunLeftRight = 0;
 	int16_t m_hydraulicGunUpDown = 0;
 	bool m_bHydraulicJump = false;
+	// last door ratios sent for this vehicle (VEHICLE_DOORS), 255 = fully open
+	uint8_t m_anSentDoorRatios[6]{};
+	bool m_bHasSentDoorRatios = false;
 	unsigned char m_nCreatedBy;
 	int m_nBlipHandle = -1;
 	Packets::Vehicles::VehicleDriverUpdate m_playerDriverSnapshot{};

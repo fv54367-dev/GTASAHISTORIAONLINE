@@ -1,0 +1,218 @@
+#include "stdafx.h"
+#include "CCameraMirror.h"
+#include <COpCodeSync.h>
+
+static constexpr uint32_t CAMERA_MIRROR_SEND_INTERVAL = 33;   // ~30 Hz
+static constexpr uint32_t CAMERA_MIRROR_PACKET_TIMEOUT = 500;  // no packets for this long: give the camera back
+
+// camera modes the SCM uses to direct a scene (MODE_FIXED is what SET_FIXED_CAMERA_POSITION / POINT_CAMERA_AT_POINT use)
+static bool IsScriptControlledCamMode(eCamMode mode)
+{
+    switch (mode)
+    {
+    case MODE_FIXED:
+    case MODE_FLYBY:
+    case MODE_CAM_ON_A_STRING:
+    case MODE_ATTACHCAM:
+    case MODE_CAMERA:
+    case MODE_SPECIAL_FIXED_FOR_SYPHON:
+    case MODE_LIGHTHOUSE:
+        return true;
+    default:
+        return false;
+    }
+}
+
+bool CCameraMirror::IsScriptCameraActive()
+{
+    if (TheCamera.m_bWideScreenOn)
+        return true;
+
+    if (IsScriptControlledCamMode(TheCamera.m_aCams[TheCamera.m_nActiveCam].m_nMode))
+        return true;
+
+    // camera_set_vector_move / camera_set_vector_track (the new scriptable cameras)
+    return TheCamera.VectorMoveRunning() || TheCamera.VectorTrackRunning() || TheCamera.m_bCameraPersistPosition ||
+           TheCamera.m_bCameraPersistTrack;
+}
+
+void CCameraMirror::Process()
+{
+    if (!CConfigLoader::ms_bCameraMirror)
+    {
+        if (ms_bCameraTaken)
+            RestoreCamera();
+        return;
+    }
+
+    if (CLocalPlayer::m_bIsHost)
+    {
+        // becoming host in the middle of a scene: stop mirroring somebody else's camera
+        if (ms_bCameraTaken)
+            RestoreCamera();
+
+        SendHost();
+        return;
+    }
+
+    UpdateClient();
+}
+
+void CCameraMirror::SendHost()
+{
+    bool active = COpCodeSync::IsSyncedMissionRunning() && !CCutsceneMgr::ms_running && IsScriptCameraActive();
+
+    if (!active)
+    {
+        if (!ms_bSentActive)
+            return;
+
+        // one last packet so the clients release the camera
+        Packets::Scripts::CameraMirror packet{};
+        packet.active = false;
+        GetPacketFactory().Send(packet);
+        ms_bSentActive = false;
+        return;
+    }
+
+    uint32_t tickCount = CConfigLoader::GetSyncTime();
+    if (tickCount - ms_nLastSendTick < CAMERA_MIRROR_SEND_INTERVAL)
+        return;
+
+    ms_nLastSendTick = tickCount;
+
+    CCam& cam = TheCamera.m_aCams[TheCamera.m_nActiveCam];
+
+    Packets::Scripts::CameraMirror packet{};
+    packet.active = true;
+    packet.source = cam.m_vecSource;
+    packet.front = cam.m_vecFront;
+    packet.up = cam.m_vecUp;
+    packet.fov = cam.m_fFOV;
+    GetPacketFactory().Send(packet);
+
+    ms_bSentActive = true;
+}
+
+void CCameraMirror::HandlePacket(Packets::Scripts::CameraMirror* pPacket)
+{
+    if (CLocalPlayer::m_bIsHost)
+        return;
+
+    if (!pPacket->active)
+    {
+        ms_bActive = false;
+        return;
+    }
+
+    ms_vecTargetSource = pPacket->source;
+    ms_vecTargetFront = pPacket->front;
+    ms_vecTargetUp = pPacket->up;
+    ms_fTargetFov = std::clamp(pPacket->fov, 1.0f, 180.0f);
+    ms_bActive = true;
+    ms_bHasSnapshot = true;
+    ms_nLastPacketTick = GetTickCount();
+}
+
+void CCameraMirror::UpdateClient()
+{
+    uint32_t now = GetTickCount();
+
+    bool fresh = ms_bActive && ms_bHasSnapshot && ms_nLastPacketTick != 0 &&
+                 now - ms_nLastPacketTick <= CAMERA_MIRROR_PACKET_TIMEOUT;
+    // every client runs its own copy of the synced mission script, so `IsLocalMissionRunning` alone would always be
+    // true here: only an individual mission (a mission script that is not the synced one) must keep the camera
+    bool localOnlyMission = COpCodeSync::IsLocalMissionRunning() && !COpCodeSync::IsSyncedMissionRunning();
+    bool blocked = localOnlyMission || CCutsceneMgr::ms_running;
+
+    if (!fresh || blocked)
+    {
+        if (ms_bCameraTaken)
+            RestoreCamera();
+
+        if (!fresh)
+        {
+            ms_bActive = false;
+            ms_bHasSnapshot = false;
+        }
+        return;
+    }
+
+    uint32_t delta = ms_nLastFrameTick != 0 ? now - ms_nLastFrameTick : 16;
+    ms_nLastFrameTick = now;
+    if (delta > 100)
+        delta = 100;
+
+    if (!ms_bHasSmoothed)
+    {
+        // first snapshot: start exactly there instead of flying in from the gameplay camera
+        ms_vecSource = ms_vecTargetSource;
+        ms_vecFront = ms_vecTargetFront;
+        ms_vecUp = ms_vecTargetUp;
+        ms_fFov = ms_fTargetFov;
+        ms_bHasSmoothed = true;
+        ms_fLastAppliedFov = -1.0f;
+    }
+    else
+    {
+        float distance = (ms_vecTargetSource - ms_vecSource).Magnitude();
+        float dot = ms_vecFront.x * ms_vecTargetFront.x + ms_vecFront.y * ms_vecTargetFront.y +
+                    ms_vecFront.z * ms_vecTargetFront.z;
+
+        // a long jump or a big direction change is a camera cut, not a movement to smooth
+        bool cut = distance > 10.0f || dot < 0.5f;  // 0.5 = 60 degrees
+
+        float alpha = cut ? 1.0f : (1.0f - expf(-(float)delta / 70.0f));
+
+        ms_vecSource += (ms_vecTargetSource - ms_vecSource) * alpha;
+        ms_vecFront += (ms_vecTargetFront - ms_vecFront) * alpha;
+        ms_vecUp += (ms_vecTargetUp - ms_vecUp) * alpha;
+        ms_fFov += (ms_fTargetFov - ms_fFov) * alpha;
+
+        float length = ms_vecFront.Magnitude();
+        if (length > 0.0001f)
+            ms_vecFront *= 1.0f / length;
+
+        length = ms_vecUp.Magnitude();
+        if (length > 0.0001f)
+            ms_vecUp *= 1.0f / length;
+    }
+
+    ApplyCamera();
+    ms_bCameraTaken = true;
+}
+
+void CCameraMirror::ApplyCamera()
+{
+    Command<Commands::SET_FIXED_CAMERA_POSITION>(ms_vecSource.x, ms_vecSource.y, ms_vecSource.z, 0.0f, 0.0f, 0.0f);
+
+    CVector target = ms_vecSource + ms_vecFront;
+    Command<Commands::POINT_CAMERA_AT_POINT>(target.x, target.y, target.z, 2);  // 2 = jump cut
+
+    // the active cam is the one being rendered, keep its FOV equal to the host's (zoom in / zoom out)
+    TheCamera.m_aCams[TheCamera.m_nActiveCam].m_fFOV = ms_fFov;
+
+    if (ms_fLastAppliedFov < 0.0f || fabsf(ms_fFov - ms_fLastAppliedFov) > 0.05f)
+    {
+        Command<Commands::CAMERA_SET_LERP_FOV>(ms_fFov, ms_fFov, 0, 0);
+        ms_fLastAppliedFov = ms_fFov;
+    }
+}
+
+void CCameraMirror::RestoreCamera()
+{
+    Command<Commands::RESTORE_CAMERA_JUMPCUT>();
+    Command<Commands::SET_CAMERA_BEHIND_PLAYER>();
+
+    ms_bCameraTaken = false;
+    ms_bHasSmoothed = false;
+    ms_bActive = false;
+    ms_bHasSnapshot = false;
+    ms_nLastFrameTick = 0;
+    ms_fLastAppliedFov = -1.0f;
+}
+
+PACKET_HANDLER(ePacketType::CAMERA_MIRROR, Packets::Scripts::CameraMirror* pCameraMirror)
+{
+    CCameraMirror::HandlePacket(pCameraMirror);
+}

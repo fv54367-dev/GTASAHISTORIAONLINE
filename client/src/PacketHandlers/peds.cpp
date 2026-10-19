@@ -12,7 +12,15 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
         pPedSpawn->pos.x, pPedSpawn->pos.y, pPedSpawn->pos.z, pPedSpawn->pedType, pPedSpawn->createdBy);
 #endif
 
-    bool createNow = CStreamingSync::ShouldCreatePedAt(pPedSpawn->createdBy, pPedSpawn->pos);
+    CNetworkPlayer* pCreator = CNetworkPlayerManager::GetPlayer(pPedSpawn->pedid.creator());
+    unsigned char creatorArea = pCreator && pCreator->m_pPed ? pCreator->m_pPed->m_nAreaCode : 0;
+
+    // the sender is in our interior: every client keeps only its own population/scripted peds
+    bool suppress = CStreamingSync::ShouldSuppressPedSpawn(pPedSpawn->createdBy, pPedSpawn->pos, pPedSpawn->modelId,
+        creatorArea);
+
+    bool createNow =
+        !suppress && CStreamingSync::ShouldCreatePedAt(pPedSpawn->createdBy, pPedSpawn->pos);
 
     CNetworkPed* pNetworkPed = new CNetworkPed(pPedSpawn->pedid, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos,
         pPedSpawn->createdBy, pPedSpawn->specialModelName, createNow);
@@ -22,6 +30,11 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
         delete pNetworkPed;
         return;
     }
+
+    if (suppress)
+        pNetworkPed->SuppressDuplicate(CStreamingSync::GetLocalInteriorArea());
+    else if (creatorArea != 0)
+        pNetworkPed->m_nAreaCode = creatorArea;
 
     if (auto pOldNetworkPed = CNetworkPedManager::GetPed(pPedSpawn->pedid))
     {
@@ -80,6 +93,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
 #ifdef PACKET_DEBUG_MESSAGES
         CChat::AddMessage("SYNCING PED %s", to_string(pAssignPedSyncer->pedid).c_str());
 #endif
+        pNetworkPed->m_bSuppressedDuplicate = false;
         pNetworkPed->StreamIn();
         pNetworkPed->m_bSyncing = true;
         pNetworkPed->m_bClaimOnRelease = false;

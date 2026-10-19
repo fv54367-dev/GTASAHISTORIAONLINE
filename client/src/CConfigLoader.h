@@ -24,7 +24,8 @@ private:
 		{"high-sync-rate", "true"},
 		{"adaptive-jitter-buffer", "true"},
 		{"npc-distance-rate", "true"},
-		{"precise-timers", "true"}
+		{"precise-timers", "true"},
+		{"camera-mirror", "true"}
 	};
 	
 public:
@@ -43,6 +44,8 @@ public:
 	static inline bool ms_bNpcDistanceRate = true;
 	// sync timers with QueryPerformanceCounter instead of GetTickCount (~15.6 ms steps)
 	static inline bool ms_bPreciseTimers = true;
+	// clients mirror the host's script camera during the scenes of a synced mission
+	static inline bool ms_bCameraMirror = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

@@ -12,6 +12,7 @@ public:
     static void Remove(CNetworkVehicle* vehicle);
     static void UpdateDriver(CVehicle* pVehicle);
     static void UpdateIdle();
+    static void UpdateDoors();
     static void UpdatePassenger(CVehicle* pVehicle, CPlayerPed* pPlayerPed);
     static vehicleid_t AllocateVehicleId();
     static void ResetIdAllocator();

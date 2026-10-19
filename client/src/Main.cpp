@@ -20,6 +20,7 @@
 #include <UI/CNetworkPlayerList.h>
 #include <CNetworkStaticBlip.h>
 #include <COpCodeSync.h>
+#include <CCameraMirror.h>
 #include <CPedPlacement.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CTaskSimpleCarSetPedOut.h>
@@ -39,6 +40,7 @@
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
 unsigned int lastIdleVehicleSyncTickRate = 0;
+unsigned int lastVehicleDoorsSyncTickRate = 0;
 unsigned int lastPassengerSyncTickRate = 0;
 unsigned int lastPedSyncTickRate = 0;
 unsigned int lastWeatherTimeSyncTickRate = 0;
@@ -91,6 +93,8 @@ public:
             CEntryExitTransitionSync::Process();
             CDiscordRPCMgr::Update();
             CDebugVehicleSpawner::Process();
+
+            CCameraMirror::Process();
 
             if (/*CNetwork::m_bConnected*/ CNetwork::m_bAuthenticated)
             {
@@ -216,6 +220,12 @@ public:
                 {
                     CNetworkVehicleManager::UpdateIdle();
                     lastIdleVehicleSyncTickRate = tickCount;
+                }
+
+                if (tickCount > lastVehicleDoorsSyncTickRate + 100)
+                {
+                    CNetworkVehicleManager::UpdateDoors();
+                    lastVehicleDoorsSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastPedSyncTickRate + 50)

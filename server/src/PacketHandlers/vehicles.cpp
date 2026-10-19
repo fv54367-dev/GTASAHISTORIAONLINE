@@ -231,6 +231,22 @@ PACKET_HANDLER(ePacketType::SET_VEHICLE_CREATED_BY, Packets::Vehicles::SetVehicl
     }
 }
 
+PACKET_HANDLER(ePacketType::VEHICLE_DOORS, Packets::Vehicles::VehicleDoors* pVehicleDoors,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDoors->vehicleid))
+    {
+        if (pNetworkVehicle->m_pSyncer == pNetworkPlayer)
+        {
+            GetPacketFactory().SendToAll(*pVehicleDoors, pNetworkPlayer);
+        }
+        else
+        {
+            logger::warn("%s tried to sync someone else's vehicle (doors)", pNetworkPlayer->GetName().c_str());
+        }
+    }
+}
+
 PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC,
     Packets::Vehicles::VehicleHydraulicSync* pVehicleHydraulicSync, CNetworkPlayer* pNetworkPlayer)
 {

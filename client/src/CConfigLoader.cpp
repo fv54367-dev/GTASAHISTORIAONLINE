@@ -100,6 +100,7 @@ void CConfigLoader::Load()
     ms_bAdaptiveJitterBuffer = readBool("adaptive-jitter-buffer");
     ms_bNpcDistanceRate = readBool("npc-distance-rate");
     ms_bPreciseTimers = readBool("precise-timers");
+    ms_bCameraMirror = readBool("camera-mirror");
 
     char szSmooth[6];
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
@@ -159,6 +160,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "npc-distance-rate", ms_bNpcDistanceRate ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "precise-timers", ms_bPreciseTimers ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "camera-mirror", ms_bCameraMirror ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
         ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CNetworkVehicle.h"
+#include <CAutomobile.h>
 #include <CKeySync.h>
 #include "CNetworkVehicleManager.h"
 
@@ -186,6 +187,54 @@ void CNetworkVehicleManager::UpdateIdle()
 			packet.locked = pVehicle->m_eDoorLock;
 			GetPacketFactory().Send(packet);
 		}
+	}
+}
+
+void CNetworkVehicleManager::UpdateDoors()
+{
+	for (auto pNetworkVehicle : m_pVehicles)
+	{
+		if (!pNetworkVehicle->m_bSyncing)
+			continue;
+
+		CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
+		if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_nVehicleType != VEHICLE_AUTOMOBILE)
+			continue;
+
+		uint8_t ratios[6]{};
+		bool changed = false;
+
+		for (int i = 0; i < 6; i++)
+		{
+			float openRatio = std::clamp(pVehicle->GetDooorAngleOpenRatio((eDoors)i), 0.0f, 1.0f);
+			ratios[i] = (uint8_t)(openRatio * 255.0f + 0.5f);
+
+			if (!pNetworkVehicle->m_bHasSentDoorRatios)
+			{
+				if (ratios[i] > 12)
+					changed = true;
+			}
+			else if (std::abs((int)ratios[i] - (int)pNetworkVehicle->m_anSentDoorRatios[i]) > 12)
+			{
+				changed = true;
+			}
+		}
+
+		if (!pNetworkVehicle->m_bHasSentDoorRatios)
+		{
+			memcpy(pNetworkVehicle->m_anSentDoorRatios, ratios, sizeof(ratios));
+			pNetworkVehicle->m_bHasSentDoorRatios = true;
+		}
+
+		if (!changed)
+			continue;
+
+		Packets::Vehicles::VehicleDoors packet{};
+		packet.vehicleid = pNetworkVehicle->m_vehicleId;
+		memcpy(packet.ratio, ratios, sizeof(ratios));
+		GetPacketFactory().Send(packet);
+
+		memcpy(pNetworkVehicle->m_anSentDoorRatios, ratios, sizeof(ratios));
 	}
 }
 

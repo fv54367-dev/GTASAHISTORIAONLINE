@@ -409,4 +409,33 @@ private:
     }
 };
 
+// the host's active script camera during a coop mission scene (Running Dog, Drive-By...): fixed camera position,
+// look direction, up vector and FOV, so every client sees the same shot
+class CameraMirror : public Packet
+{
+    DEFINE_PACKET_TYPE(CameraMirror, ePacketType::CAMERA_MIRROR, ePacketChannel::SYNC);
+
+public:
+    bool active = false;
+    WorldPositionCompressed source{};
+    NormalizedVector front{};
+    NormalizedVector up{};
+    float fov = 70.0f;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_bool(stream, active);
+        if (active)
+        {
+            serialize_object(stream, source);
+            serialize_object(stream, front);
+            serialize_object(stream, up);
+            serialize_compressed_float(stream, fov, 1.0f, 180.0f, 0.01f);
+        }
+        return true;
+    }
+};
+
 }  // namespace Packets::Scripts

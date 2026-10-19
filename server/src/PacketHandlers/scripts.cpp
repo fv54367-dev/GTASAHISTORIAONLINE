@@ -139,6 +139,16 @@ PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimer
     }
 }
 
+PACKET_HANDLER(ePacketType::CAMERA_MIRROR, Packets::Scripts::CameraMirror* pCameraMirror,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    // only the host's camera defines the scene, clients just receive it
+    if (pNetworkPlayer->m_bIsHost)
+    {
+        GetPacketFactory().SendToAll(*pCameraMirror, pNetworkPlayer);
+    }
+}
+
 PACKET_HANDLER(ePacketType::OPCODE_SYNC, Packets::Scripts::OpCodeSync* pOpCodeSync, CNetworkPlayer* pNetworkPlayer)
 {
     GetPacketFactory().SendToAll(*pOpCodeSync, pNetworkPlayer);

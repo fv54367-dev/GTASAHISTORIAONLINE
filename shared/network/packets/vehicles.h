@@ -460,4 +460,26 @@ private:
         return true;
     }
 };
+// the opening ratio of the 6 doors of a synced automobile (0 = closed, 255 = fully open), in eDoors order:
+// bonnet, boot, front left, front right, rear left, rear right
+class VehicleDoors : public Packet
+{
+    DEFINE_PACKET_TYPE(VehicleDoors, ePacketType::VEHICLE_DOORS, ePacketChannel::SYNC);
+
+public:
+    vehicleid_t vehicleid{};
+    uint8_t ratio[6]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_vehicleid(stream, vehicleid);
+        for (auto& value : ratio)
+        {
+            serialize_uint8(stream, value);
+        }
+        return true;
+    }
+};
 }  // namespace Packets::Vehicles

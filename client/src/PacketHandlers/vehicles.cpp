@@ -609,6 +609,36 @@ PACKET_HANDLER(ePacketType::SET_VEHICLE_CREATED_BY, Packets::Vehicles::SetVehicl
     }
 }
 
+PACKET_HANDLER(ePacketType::VEHICLE_DOORS, Packets::Vehicles::VehicleDoors* pVehicleDoors)
+{
+    CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDoors->vehicleid);
+    if (pNetworkVehicle == nullptr || pNetworkVehicle->m_bSyncing)
+        return;
+
+    CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
+    if (pVehicle == nullptr || !pVehicle->IsVTableValid() || pVehicle->m_nVehicleType != VEHICLE_AUTOMOBILE)
+        return;
+
+    CAutomobile* pAutomobile = (CAutomobile*)pVehicle;
+
+    static const eCarNodes doorsNodes[6] = {CAR_BONNET, CAR_BOOT, CAR_DOOR_LF, CAR_DOOR_RF, CAR_DOOR_LR, CAR_DOOR_RR};
+
+    for (int i = 0; i < 6; i++)
+    {
+        eDoors door = (eDoors)i;
+
+        // the door was torn off or this model has no such component
+        if (pAutomobile->m_aCarNodes[doorsNodes[i]] == nullptr || pAutomobile->IsDoorMissing(door))
+            continue;
+
+        float targetRatio = pVehicleDoors->ratio[i] / 255.0f;
+        if (fabsf(pAutomobile->GetDooorAngleOpenRatio(door) - targetRatio) <= 0.05f)
+            continue;
+
+        pAutomobile->OpenDoor(nullptr, doorsNodes[i], door, targetRatio, false);
+    }
+}
+
 PACKET_HANDLER(ePacketType::VEHICLE_HYDRAULIC_SYNC, Packets::Vehicles::VehicleHydraulicSync* pVehicleHydraulicSync)
 {
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleHydraulicSync->vehicleid);

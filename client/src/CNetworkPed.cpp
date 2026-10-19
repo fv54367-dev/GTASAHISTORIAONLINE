@@ -101,6 +101,10 @@ bool CNetworkPed::CreateGamePed(CVector pos)
     m_pPed->SetOrientation(0.f, 0.f, 0.f);
     CWorld::Add(m_pPed);
 
+    // keep the interior the record knows (a remote copy created while we were outside has no area yet)
+    if (m_nAreaCode != 0)
+        m_pPed->m_nAreaCode = m_nAreaCode;
+
     // THIS IS AN EXPERIMENTAL SOLUTION FOR THE 0x4D68BA CRASH
     m_pPed->m_bStreamingDontDelete = true;
 
@@ -154,7 +158,34 @@ bool CNetworkPed::StreamIn()
     if (!m_bStreamedOut)
         return m_pPed != nullptr;
 
+    // suppressed interior duplicate: keep only the record until its condition goes away
+    if (m_bSuppressedDuplicate)
+        return false;
+
     return CreateGamePed(m_vecLastPos);
+}
+
+// destroy the game ped but keep the record: another player's copy of an interior ped we already have locally
+void CNetworkPed::SuppressDuplicate(unsigned char areaCode)
+{
+    if (m_bSyncing)
+        return;
+
+    if (m_pPed)
+    {
+        m_vecLastPos = m_pPed->GetPosition();
+        m_fHealth = m_pPed->m_fHealth;
+        if (m_pPed->m_nAreaCode != 0)
+            m_nAreaCode = m_pPed->m_nAreaCode;
+        DestroyGamePed();
+    }
+
+    if (areaCode != 0)
+        m_nAreaCode = areaCode;
+
+    m_bHasPosError = false;
+    m_bStreamedOut = true;
+    m_bSuppressedDuplicate = true;
 }
 
 CNetworkPed::~CNetworkPed()
@@ -188,6 +219,8 @@ CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)
 
     networkPed->m_pedId = CNetworkPedManager::AllocatePedId();
     networkPed->m_nCreatedBy = ped->m_nCreatedBy;
+    networkPed->m_nModelId = ped->m_nModelIndex;
+    networkPed->m_nAreaCode = ped->m_nAreaCode;
     networkPed->m_bSyncing = true;
 
     CNetworkPedManager::Add(networkPed);

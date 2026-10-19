@@ -237,6 +237,24 @@ void __fastcall CRunningScript__ReadTextLabelFromScript_Hook_SwitchParametersCon
     currentStringIdx++;
 }
 
+// texts a phone call may print (see `IsLocalPlayerOnPhone`), they are forwarded even if the script is not synced
+static bool IsPhoneTextOpcode(int opcode)
+{
+    switch (opcode)
+    {
+        case COMMAND_PRINT:
+        case COMMAND_PRINT_NOW:
+        case COMMAND_PRINT_WITH_NUMBER_NOW:
+        case COMMAND_PRINT_STRING_IN_STRING_NOW:
+        case 0x00BA:  // print_big
+        case 0x00BE:  // clear_prints
+        case 0x054C:  // load_mission_text
+            return true;
+        default:
+            return false;
+    }
+}
+
 /// <param name="opcodeIdx">syncedOpcodes index</param>
 bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync)
 {
@@ -254,8 +272,12 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
         }
     }
 
+    // the story calls the host receives (Sweet, Smoke, Cesar...) are made by scripts that are not synced,
+    // so only their texts are forwarded while the host is the one on the phone
+    const bool bPhoneText = CLocalPlayer::m_bIsHost && IsPhoneTextOpcode(opcode) && IsLocalPlayerOnPhone();
+
     if (((CLocalPlayer::m_bIsHost && ms_bSyncingEnabled) && bScriptSynced) || ignoreOpCodeSync ||
-        CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode))
+        CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode) || bPhoneText)
     {
         for (int i = 0; i < ARRAY_SIZE(syncedOpcodes); ++i)
         {
@@ -379,6 +401,41 @@ bool COpCodeSync::IsSyncedMissionRunning()
             if (strnicmp(ms_aszSyncedScripts[i], script->m_szName, 7) == 0)
                 return true;
         }
+    }
+
+    return false;
+}
+
+static bool TaskTreeHasPhoneTask(CTask* task, int depth)
+{
+    if (!task || depth > 8)
+        return false;
+
+    const eTaskType taskType = task->GetTaskType();
+    if (taskType == TASK_COMPLEX_USE_MOBILE_PHONE || taskType == TASK_SIMPLE_PHONE_TALK)
+        return true;
+
+    return TaskTreeHasPhoneTask(task->GetSubTask(), depth + 1);
+}
+
+bool COpCodeSync::IsLocalPlayerOnPhone()
+{
+    CPlayerPed* playerPed = FindPlayerPed(0);
+    if (!playerPed || !playerPed->m_pIntelligence)
+        return false;
+
+    CTaskManager& taskManager = playerPed->m_pIntelligence->m_TaskMgr;
+
+    for (int i = 0; i < TASK_PRIMARY_MAX; i++)
+    {
+        if (TaskTreeHasPhoneTask(taskManager.m_aPrimaryTasks[i], 0))
+            return true;
+    }
+
+    for (int i = 0; i < TASK_SECONDARY_MAX; i++)
+    {
+        if (TaskTreeHasPhoneTask(taskManager.m_aSecondaryTasks[i], 0))
+            return true;
     }
 
     return false;
@@ -754,6 +811,13 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     current += sizeof(header);
 
     if (CLocalPlayer::m_bIsHost && !CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)header.opcode))
+    {
+        return;
+    }
+
+    // a phone call text must not overwrite the texts of a mission the receiver is playing on its own; during a synced
+    // mission every client runs its own copy of the same script, so those texts still go through
+    if (IsPhoneTextOpcode(header.opcode) && IsLocalMissionRunning() && !IsSyncedMissionRunning())
     {
         return;
     }
