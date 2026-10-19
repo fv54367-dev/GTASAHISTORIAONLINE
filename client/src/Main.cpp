@@ -30,6 +30,7 @@
 #include <CAimSync.h>
 #include <CKeySync.h>
 #include <CCompatibilityChecker.h>
+#include "CTestMode.h"
 #include <CWeatherSync.h>
 #include <network/packets/scripts.h>
 #include <CNetworkEntityBlip.h>
@@ -247,6 +248,7 @@ public:
                 }
 
                 CChatCommands::Process();
+                CTestMode::Process();
 
                 if (tickCount > lastFireSyncTickRate + 200)
                 {

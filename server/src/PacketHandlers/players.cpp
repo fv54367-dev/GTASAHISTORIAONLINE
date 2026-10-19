@@ -131,6 +131,19 @@ PACKET_HANDLER(ePacketType::GIVE_AMMO, Packets::Players::GiveAmmo* pGiveAmmo, CN
     }
 }
 
+PACKET_HANDLER(ePacketType::TEST_COMMAND, Packets::Players::TestCommand* pTestCommand, CNetworkPlayer* pNetworkPlayer)
+{
+    // test mode only (server-config.ini `test-commands = 1`)
+    if (!CConfigManager::GetConfigTestCommands() || pTestCommand->targetPlayerid == pNetworkPlayer->m_playerId)
+        return;
+
+    if (auto pTargetPlayer = CNetworkPlayerManager::GetPlayer(pTestCommand->targetPlayerid))
+    {
+        pTestCommand->senderPlayerid = pNetworkPlayer->m_playerId;
+        GetPacketFactory().Send(*pTestCommand, pTargetPlayer);
+    }
+}
+
 PACKET_HANDLER(ePacketType::PLAYER_PERSIST_STATE, Packets::Players::PlayerPersistState* pPersistState, CNetworkPlayer* pNetworkPlayer)
 {
     if (!pPersistState->hasData || !CPersistence::IsEnabled())

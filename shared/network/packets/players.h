@@ -675,6 +675,42 @@ private:
     }
 };
 
+// test mode chat commands (/traer, /caminar) aimed at another player; the server relays it only with
+// `test-commands = 1` in server-config.ini, the target applies it only with its own test mode on
+class TestCommand : public Packet
+{
+    DEFINE_PACKET_TYPE(TestCommand, ePacketType::TEST_COMMAND, ePacketChannel::EVENT);
+
+public:
+    enum eCommand : uint8_t
+    {
+        TELEPORT = 0,    // go to pos/heading/interior (sent by /traer)
+        WALK_START = 1,  // walk by yourself towards the sender until ~3 m (sent by /caminar)
+        WALK_STOP = 2,   // stop that walk (second /caminar)
+        COMMAND_MAX = WALK_STOP
+    };
+
+    playerid_t targetPlayerid{};
+    SenderPlayerId senderPlayerid{};
+    uint8_t command = TELEPORT;
+    WorldPositionCompressed pos{};
+    RadianAngleCompressed heading{};
+    uint8_t interior = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, targetPlayerid);
+        serialize_object(stream, senderPlayerid);
+        serialize_int(stream, command, 0, COMMAND_MAX);
+        serialize_object(stream, pos);
+        serialize_object(stream, heading);
+        serialize_bits(stream, interior, 8);
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

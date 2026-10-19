@@ -11,6 +11,91 @@
 #include <network/packets/scripts.h>
 #include "CPersistence.h"
 #include "CStorySave.h"
+#include <chrono>
+#include <list>
+#include <random>
+
+// lag simulator (server-config.ini sim-latency-ms, sim-jitter-ms, sim-loss-percent; all 0 = off, sends untouched).
+// Outgoing packets wait in a queue until their time; unreliable ones can also be dropped, reliable ones only delayed.
+// The order per peer is kept (the jitter bunches packets instead of reordering them).
+namespace
+{
+struct SDelayedPacket
+{
+    ENetPeer* peer;
+    enet_uint32 connectID;
+    enet_uint8 channel;
+    ENetPacket* packet;
+    uint32_t due;
+};
+
+std::list<SDelayedPacket> g_delayedPackets;
+std::unordered_map<ENetPeer*, uint32_t> g_lastDueByPeer;
+uint32_t g_simLatencyMs = 0;
+uint32_t g_simJitterMs = 0;
+uint32_t g_simLossPercent = 0;
+std::mt19937 g_simRandom{std::random_device{}()};
+
+uint32_t SimNowMs()
+{
+    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+bool IsLagSimEnabled()
+{
+    return g_simLatencyMs != 0 || g_simJitterMs != 0 || g_simLossPercent != 0;
+}
+
+// lag simulator on: queue (or drop) instead of enet_peer_send. The queue holds its own reference on the packet,
+// so callers keep freeing it when nobody references it (referenceCount == 0)
+void SimSend(ENetPeer* peer, enet_uint8 channel, ENetPacket* packet, bool reliable)
+{
+    if (!reliable && g_simLossPercent != 0 && g_simRandom() % 100 < g_simLossPercent)
+        return;  // lost
+
+    int delay = (int)g_simLatencyMs;
+    if (g_simJitterMs != 0)
+        delay += (int)(g_simRandom() % (2 * g_simJitterMs + 1)) - (int)g_simJitterMs;
+    if (delay < 0)
+        delay = 0;
+
+    uint32_t due = SimNowMs() + (uint32_t)delay;
+    uint32_t& lastDue = g_lastDueByPeer[peer];
+    if ((int32_t)(lastDue - due) > 0)
+        due = lastDue;
+    lastDue = due;
+
+    packet->referenceCount++;
+    g_delayedPackets.push_back({peer, peer->connectID, channel, packet, due});
+}
+
+void SimFlush()
+{
+    if (g_delayedPackets.empty())
+        return;
+
+    uint32_t now = SimNowMs();
+    for (auto it = g_delayedPackets.begin(); it != g_delayedPackets.end();)
+    {
+        if ((int32_t)(it->due - now) > 0)
+        {
+            ++it;
+            continue;
+        }
+
+        ENetPacket* packet = it->packet;
+        packet->referenceCount--;
+        // the peer may have left (or the slot was reused by another connection) while the packet waited
+        if (it->peer->state == ENET_PEER_STATE_CONNECTED && it->peer->connectID == it->connectID)
+            enet_peer_send(it->peer, it->channel, packet);
+        if (packet->referenceCount == 0)
+            enet_packet_destroy(packet);
+        it = g_delayedPackets.erase(it);
+    }
+}
+}  // namespace
 
 bool CNetwork::Init(unsigned short port)
 {
@@ -37,11 +122,25 @@ bool CNetwork::Init(unsigned short port)
 
     printf("[!] : Server started on port %d\n", port);
 
+    g_simLatencyMs = CConfigManager::GetConfigSimLatencyMs();
+    g_simJitterMs = CConfigManager::GetConfigSimJitterMs();
+    g_simLossPercent = CConfigManager::GetConfigSimLossPercent();
+    if (IsLagSimEnabled())
+    {
+        printf("[!] : LAG SIMULATOR ON: latency %u ms, jitter +/-%u ms, loss %u%% (unreliable only)\n", g_simLatencyMs,
+            g_simJitterMs, g_simLossPercent);
+    }
+    if (CConfigManager::GetConfigTestCommands())
+    {
+        printf("[!] : Test commands ON (/traer, /caminar)\n");
+    }
+
     ENetEvent eNetEvent{};
     while (true)  // waiting for event
     {
         CServerTime::Update();
         CRTTBroadcastManager::Update();
+        SimFlush();
 
         while (enet_host_service(pENetHost, &eNetEvent, 1) > 0)
         {
@@ -319,6 +418,14 @@ void CNetwork::SendPacketNoAuth_ENet(ENetPeer* pENetPeer, const uint8_t* data, i
     ENetPacket* pENetPacket = enet_packet_create(data, dataSize, eNetPacketFlags);
     if (pENetPacket != nullptr)
     {
+        if (IsLagSimEnabled())
+        {
+            SimSend(pENetPeer, static_cast<uint8_t>(packetChannel), pENetPacket,
+                packetReliability == ePacketReliability::RELIABLE);
+            if (pENetPacket->referenceCount == 0)
+                enet_packet_destroy(pENetPacket);
+            return;
+        }
         enet_peer_send(pENetPeer, static_cast<uint8_t>(packetChannel), pENetPacket);
     }
 }
@@ -341,6 +448,14 @@ void CNetwork::SendPacket(CNetworkPlayer* pNetworkPlayer, const uint8_t* data, i
     ENetPacket* pENetPacket = enet_packet_create(data, dataSize, eNetPacketFlags);
     if (pENetPacket != nullptr)
     {
+        if (IsLagSimEnabled())
+        {
+            SimSend(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket,
+                packetReliability == ePacketReliability::RELIABLE);
+            if (pENetPacket->referenceCount == 0)
+                enet_packet_destroy(pENetPacket);
+            return;
+        }
         if (enet_peer_send(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket) < 0)
         {
             enet_packet_destroy(pENetPacket);
@@ -368,6 +483,12 @@ void CNetwork::SendPacketToAll(const uint8_t* data, int dataSize, ePacketChannel
         {
             if (pNetworkPlayer != pNetworkPlayerToIgnore)
             {
+                if (IsLagSimEnabled())
+                {
+                    SimSend(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket,
+                        packetReliability == ePacketReliability::RELIABLE);
+                    continue;
+                }
                 enet_peer_send(pNetworkPlayer->m_pPeer, static_cast<uint8_t>(packetChannel), pENetPacket);
             }
         }

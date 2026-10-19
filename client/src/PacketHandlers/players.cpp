@@ -4,6 +4,7 @@
 #include <CAimSync.h>
 #include <CEntryExitTransitionSync.h>
 #include <CProjectileInfo.h>
+#include "CTestMode.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate)
 {
@@ -292,6 +293,11 @@ PACKET_HANDLER(ePacketType::PLAYER_STATS, Packets::Players::PlayerStats* pPlayer
         if (pNetworkPlayer->m_pPed)
             pNetworkPlayer->m_pPed->m_fMaxHealth = std::max(100.0f, pNetworkPlayer->m_stats[STAT_MAX_HEALTH] / 5.69f);
     }
+}
+
+PACKET_HANDLER(ePacketType::TEST_COMMAND, Packets::Players::TestCommand* pTestCommand)
+{
+    CTestMode::HandleTestCommand(pTestCommand);
 }
 
 PACKET_HANDLER(ePacketType::GIVE_AMMO, Packets::Players::GiveAmmo* pGiveAmmo)

@@ -2,6 +2,7 @@
 #include "CCustomMenuManager.h"
 #include "CConfigLoader.h"
 #include <CCompatibilityChecker.h>
+#include <CLaunchManager.h>
 
 #define SCR_NICKNAME_PORT_IP (70)
 
@@ -264,6 +265,7 @@ void __fastcall CMenuManager__DrawStandardMenu_Hook(CMenuManager* This, SKIP_EDX
 	CCompatibilityChecker::Process();
 
 	This->DrawStandardMenu(a1);
+	CLaunchManager::ProcessAutoStart(This);
 	
 //#if DEBUG
 //	char* names[] = {

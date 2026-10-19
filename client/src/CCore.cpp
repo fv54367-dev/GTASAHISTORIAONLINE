@@ -9,6 +9,7 @@
 #include <CLaunchManager.h>
 #include <Debug/CImGui.h>
 #include <CGangSync.h>
+#include "CTestMode.h"
 
 semver_t CCore::Version;
 
@@ -50,6 +51,9 @@ void WinMain_AfterWindowInit()
 void CCore::Init()
 {
     CCrashLog::ms_lpPreviousFilter = SetUnhandledExceptionFilter(CCrashLog::ExceptionHandler);
+
+    // test mode / own user dir / windowed: must be in place before WinMain runs (see CTestMode.h)
+    CTestMode::EarlyInit();
 
     LPTSTR cmd = GetCommandLine();
     if (strstr(cmd, "--coopd0") != nullptr)

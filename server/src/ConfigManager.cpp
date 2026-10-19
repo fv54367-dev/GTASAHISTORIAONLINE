@@ -31,6 +31,10 @@ void CConfigManager::CreateConfig()
 		file << key << " = " << value << "\n";
 	}
 	file << "name = Servidor CoopAndreas\n";
+	file << "test-commands = 0\n";
+	file << "sim-latency-ms = 0\n";
+	file << "sim-jitter-ms = 0\n";
+	file << "sim-loss-percent = 0\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
@@ -51,4 +55,24 @@ bool CConfigManager::GetConfigPersistence()
 uint16_t CConfigManager::GetConfigMaxPlayers()
 {
 	return (uint16_t)ms_pReader->GetUnsigned("", "maxplayers", ms_umDefaultConfig.at("maxplayers"));
+}
+
+bool CConfigManager::GetConfigTestCommands()
+{
+	return ms_pReader->GetBoolean("", "test-commands", false);
+}
+
+uint32_t CConfigManager::GetConfigSimLatencyMs()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "sim-latency-ms", 0), 5000);
+}
+
+uint32_t CConfigManager::GetConfigSimJitterMs()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "sim-jitter-ms", 0), 2000);
+}
+
+uint32_t CConfigManager::GetConfigSimLossPercent()
+{
+	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "sim-loss-percent", 0), 100);
 }

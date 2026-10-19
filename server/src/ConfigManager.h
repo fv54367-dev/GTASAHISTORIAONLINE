@@ -23,4 +23,10 @@ public:
     static bool GetConfigPersistence();
     // shown in the launcher's server list
     static std::string GetConfigName();
+    // test mode: relay the test chat commands (/traer, /caminar) between players. Default 0
+    static bool GetConfigTestCommands();
+    // lag simulator for outgoing packets (0 = off): fixed delay, random +/- jitter, and loss of unreliable packets
+    static uint32_t GetConfigSimLatencyMs();
+    static uint32_t GetConfigSimJitterMs();
+    static uint32_t GetConfigSimLossPercent();
 };

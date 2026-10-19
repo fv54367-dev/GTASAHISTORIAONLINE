@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CChatCommands.h"
+#include "CTestMode.h"
 #include <mutex>
 
 static std::mutex ms_queueMutex;
@@ -118,6 +119,11 @@ static void ExecuteCommand(const std::wstring& text)
     else if (name == L"ayuda" || name == L"help")
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
+        if (CTestMode::ms_bEnabled)
+            CChat::AddMessage(CTestMode::GetHelpText());
+    }
+    else if (CTestMode::HandleChatCommand(name, args))
+    {
     }
     else
     {
