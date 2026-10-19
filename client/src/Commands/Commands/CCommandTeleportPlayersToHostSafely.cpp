@@ -3,6 +3,7 @@
 #include "COpCodeSync.h"
 #include <CGeneral.h>
 #include <CPedPlacement.h>
+#include <CCoopMission.h>
 
 static constexpr int MAX_TELEPORT_SLOTS = 3;
 static constexpr float MIN_DIST = 1.0f;
@@ -40,7 +41,7 @@ void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 {
 	script->CollectParameters(3);
 
-	assert(CLocalPlayer::m_bIsHost);
+	assert(CCoopMission::IsScriptAuthority());
 	
 	int playerCount = 0;
 	CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
@@ -64,8 +65,8 @@ void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 
 void CCommandTeleportPlayersToHostSafely::TeleportToHost(CNetworkPlayer** networkPlayers, int playerCount)
 {
-	// a mission the local player runs alone (not the host) must not move the others
-	if (!CLocalPlayer::m_bIsHost) return;
+	// a mission the local player runs alone (not the authority) must not move the others
+	if (!CCoopMission::IsScriptAuthority()) return;
 
 	if (playerCount == 0) return;
 
@@ -99,7 +100,7 @@ void CCommandTeleportAllNetworkPlayersToHost::Process(CRunningScript* script)
 	int playerCount = 0;
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
-		if (playerCount < MAX_TELEPORT_SLOTS && networkPlayer->m_pPed)
+		if (playerCount < MAX_TELEPORT_SLOTS && networkPlayer->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
 			networkPlayers[playerCount++] = networkPlayer;
 	}
 	CCommandTeleportPlayersToHostSafely::TeleportToHost(networkPlayers, playerCount);

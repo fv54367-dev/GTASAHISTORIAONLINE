@@ -1,0 +1,585 @@
+#include "stdafx.h"
+#include "CCoopMission.h"
+
+#include "COpCodeSync.h"
+#include "UI/CChat.h"
+#include "UI/CCheatMenu.h"
+#include "network/packets/scripts.h"
+#include <CNetworkCheckpoint.h>
+#include <CNetworkEntityBlip.h>
+
+#include "imgui.h"
+
+#include <algorithm>
+#include <string>
+
+namespace
+{
+constexpr uint32_t MIN_INVITE_MS = 2000;
+
+void CopyText(char* szDst, size_t nDstSize, const char* szSrc)
+{
+    if (nDstSize == 0)
+        return;
+
+    if (szSrc == nullptr)
+    {
+        szDst[0] = '\0';
+        return;
+    }
+
+    const size_t nLen = strnlen(szSrc, nDstSize - 1);
+    memcpy(szDst, szSrc, nLen);
+    szDst[nLen] = '\0';
+}
+
+std::string PlayerName(playerid_t playerid)
+{
+    if (playerid == CNetworkPlayerManager::m_localPlayerId)
+        return CLocalPlayer::m_Name[0] != '\0' ? CLocalPlayer::m_Name : "Vos";
+
+    if (CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(playerid))
+    {
+        std::string name = pNetworkPlayer->GetName();
+        if (!name.empty())
+            return name;
+    }
+
+    return "Jugador " + std::to_string(playerid.value());
+}
+
+bool IsMenuOrChatOpen()
+{
+    return FrontEndMenuManager.m_bMenuActive || CCheatMenu::ms_bOpen || CChat::m_bInputActive;
+}
+
+bool IsLocalPlayerDeadOrArrested()
+{
+    return CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
+           CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED;
+}
+
+bool IsScriptRunning(CRunningScript* pScript)
+{
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script == pScript)
+            return true;
+    }
+    return false;
+}
+
+// same as Coop.EnableSyncingThisScript (0x1D12): the coop owner's mission starts being sent as OPCODE_SYNC
+void EnableScriptSyncing(CRunningScript* pScript)
+{
+    if (pScript == nullptr)
+        return;
+
+    assert(COpCodeSync::ms_iFreeSyncedScript < ARRAY_SIZE(COpCodeSync::ms_aszSyncedScripts));
+
+    for (size_t i = 0; i < COpCodeSync::ms_iFreeSyncedScript; i++)
+    {
+        if (strnicmp(COpCodeSync::ms_aszSyncedScripts[i], pScript->m_szName, 7) == 0)
+            return;
+    }
+
+    strncpy_s(COpCodeSync::ms_aszSyncedScripts[COpCodeSync::ms_iFreeSyncedScript], 8, pScript->m_szName, 7);
+    ++COpCodeSync::ms_iFreeSyncedScript;
+}
+}  // namespace
+
+bool CCoopMission::IsActive()
+{
+    return CConfigLoader::ms_bCoopSideMissions && ms_ePhase != PHASE_FREE;
+}
+
+bool CCoopMission::IsRunning()
+{
+    return CConfigLoader::ms_bCoopSideMissions && ms_ePhase == PHASE_RUNNING;
+}
+
+bool CCoopMission::IsOwner()
+{
+    return IsActive() && ms_ownerId == CNetworkPlayerManager::m_localPlayerId;
+}
+
+bool CCoopMission::IsLocalParticipant()
+{
+    if (ms_bLocalLeft)
+        return false;
+
+    return IsParticipant(CNetworkPlayerManager::m_localPlayerId);
+}
+
+bool CCoopMission::IsParticipant(playerid_t playerid)
+{
+    if (!IsActive() || !playerid.valid())
+        return false;
+
+    for (int i = 0; i < ms_nParticipantCount; i++)
+    {
+        if (ms_participants[i] == playerid)
+            return true;
+    }
+    return false;
+}
+
+playerid_t CCoopMission::GetOwnerId()
+{
+    return ms_ownerId;
+}
+
+const char* CCoopMission::GetTitle()
+{
+    return ms_szTitle;
+}
+
+bool CCoopMission::IsScriptAuthority()
+{
+    // while the coop mission runs its owner runs the script; during the 12 s offer (nothing is synced yet) and with no
+    // mission at all the host keeps it, so a story mission in flight is never interrupted
+    if (IsRunning())
+        return ms_ownerId == CNetworkPlayerManager::m_localPlayerId;
+
+    return CLocalPlayer::m_bIsHost;
+}
+
+bool CCoopMission::ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer)
+{
+    if (pNetworkPlayer == nullptr)
+        return false;
+
+    // outside a running coop mission every network player is part of the mission, as before
+    if (!IsRunning())
+        return true;
+
+    return IsParticipant(pNetworkPlayer->m_playerId);
+}
+
+bool CCoopMission::CanOfferCoop()
+{
+    if (!CNetwork::m_bAuthenticated)
+        return false;
+
+    // nobody else to invite: the mission is played alone
+    if (CNetworkPlayerManager::m_pPlayers.empty())
+        return false;
+
+    if (IsActive())
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Ya hay una misi\xC3\xB3n cooperativa en curso: %s de %s.", GetTitle(),
+            PlayerName(ms_ownerId).c_str());
+        return false;
+    }
+
+    // starting a mission inside a cutscene
+    if (CCutsceneMgr::ms_running)
+        return false;
+
+    return true;
+}
+
+CCoopMission::SChoice* CCoopMission::FindChoice(CRunningScript* pScript)
+{
+    for (auto& choice : ms_vChoices)
+    {
+        if (choice.pScript == pScript)
+            return &choice;
+    }
+    return nullptr;
+}
+
+bool CCoopMission::ChooseSideMissionMode(CRunningScript* pScript, const char* szScriptName, const char* szTitle)
+{
+    if (pScript == nullptr)
+        return true;
+
+    // switch off: the script keeps playing on its own, exactly as before
+    if (!CConfigLoader::ms_bCoopSideMissions)
+        return true;
+
+    SChoice* pChoice = FindChoice(pScript);
+    if (pChoice == nullptr)
+    {
+        SChoice choice{};
+        choice.pScript = pScript;
+        CopyText(choice.szScriptName, sizeof(choice.szScriptName), szScriptName);
+        CopyText(choice.szTitle, sizeof(choice.szTitle), szTitle);
+        choice.eStage = CanOfferCoop() ? CHOICE_DECIDING : CHOICE_INDIVIDUAL;
+        choice.nDeadline = GetTickCount() + CHOICE_TIMEOUT_MS;
+        ms_vChoices.push_back(choice);
+        pChoice = &ms_vChoices.back();
+    }
+
+    return pChoice->eStage == CHOICE_INDIVIDUAL || pChoice->eStage == CHOICE_COOP;
+}
+
+void CCoopMission::PruneChoices()
+{
+    for (auto it = ms_vChoices.begin(); it != ms_vChoices.end();)
+    {
+        if (it->pScript == nullptr || !IsScriptRunning(it->pScript))
+            it = ms_vChoices.erase(it);
+        else
+            ++it;
+    }
+}
+
+void CCoopMission::ResolveWaitingChoices(uint8_t eStage)
+{
+    for (auto& choice : ms_vChoices)
+    {
+        if (choice.eStage != CHOICE_WAITING)
+            continue;
+
+        choice.eStage = eStage;
+
+        if (eStage != CHOICE_COOP || choice.pScript == nullptr)
+            continue;
+
+        // the server accepted the offer: the owner runs the coop mission, rename the running script and sync it
+        strncpy_s(choice.pScript->m_szName, 8, choice.szScriptName, 7);
+        EnableScriptSyncing(choice.pScript);
+        ms_bOwnerMissionWasRunning = false;
+    }
+}
+
+void CCoopMission::ProcessInvite(uint32_t now)
+{
+    if (!ms_bInvitePending)
+        return;
+
+    // cannot play (or ran out of time): answer "no" and let the server release the slot
+    if ((int32_t)(now - ms_nInviteDeadline) >= 0 || COpCodeSync::IsLocalMissionRunning() || CCutsceneMgr::ms_running ||
+        IsLocalPlayerDeadOrArrested())
+    {
+        ms_bInvitePending = false;
+        ReplyToInvite(false);
+        return;
+    }
+
+    if (IsMenuOrChatOpen())
+        return;
+
+    if (CPad::GetPad(0)->ConversationYesJustDown())
+    {
+        ms_bInvitePending = false;
+        ReplyToInvite(true);
+        return;
+    }
+
+    if (CPad::GetPad(0)->ConversationNoJustDown())
+    {
+        ms_bInvitePending = false;
+        ReplyToInvite(false);
+    }
+}
+
+void CCoopMission::ProcessChoices(uint32_t now)
+{
+    for (auto& choice : ms_vChoices)
+    {
+        if (choice.eStage == CHOICE_DECIDING)
+        {
+            if ((int32_t)(now - choice.nDeadline) >= 0)
+            {
+                choice.eStage = CHOICE_INDIVIDUAL;
+                continue;
+            }
+
+            if (IsMenuOrChatOpen())
+                continue;
+
+            if (CPad::GetPad(0)->ConversationYesJustDown())
+            {
+                Packets::Scripts::CoopMissionOffer packet{};
+                CopyText(packet.scriptName, sizeof(packet.scriptName), choice.szScriptName);
+                CopyText(packet.title, sizeof(packet.title), choice.szTitle);
+                GetPacketFactory().Send(packet);
+
+                choice.eStage = CHOICE_WAITING;
+                choice.nDeadline = now + OFFER_TIMEOUT_MS;
+            }
+            else if (CPad::GetPad(0)->ConversationNoJustDown())
+            {
+                choice.eStage = CHOICE_INDIVIDUAL;
+            }
+        }
+        else if (choice.eStage == CHOICE_WAITING)
+        {
+            if ((int32_t)(now - choice.nDeadline) >= 0)
+                choice.eStage = CHOICE_INDIVIDUAL;  // the server never answered: play it alone
+        }
+    }
+}
+
+void CCoopMission::ProcessAbandon(uint32_t now)
+{
+    if (!IsRunning() || !IsLocalParticipant())
+    {
+        ms_nAbandonHoldStart = 0;
+        return;
+    }
+
+    if ((GetAsyncKeyState('2') & 0x8000) == 0)
+    {
+        ms_nAbandonHoldStart = 0;
+        return;
+    }
+
+    if (ms_nAbandonHoldStart == 0)
+    {
+        ms_nAbandonHoldStart = now;
+        return;
+    }
+
+    if (now - ms_nAbandonHoldStart < ABANDON_HOLD_MS)
+        return;
+
+    ms_nAbandonHoldStart = 0;
+
+    if (IsOwner())
+    {
+        // the owner gives up: his mission fails and everyone is released through the normal end
+        CTheScripts::FailCurrentMission = 2;
+        return;
+    }
+
+    // a participant just drops out, the mission goes on for the others
+    ms_bLocalLeft = true;
+    Packets::Scripts::CoopMissionLeave packet{};
+    GetPacketFactory().Send(packet);
+    LocalCleanup();
+}
+
+void CCoopMission::ProcessEnd()
+{
+    if (!IsRunning() || !IsOwner())
+    {
+        if (!IsRunning())
+            ms_bOwnerMissionWasRunning = false;
+        return;
+    }
+
+    if (COpCodeSync::IsSyncedMissionRunning())
+    {
+        ms_bOwnerMissionWasRunning = true;
+        return;
+    }
+
+    if (!ms_bOwnerMissionWasRunning)
+        return;
+
+    // our mission ended: free the slot for everyone
+    ms_bOwnerMissionWasRunning = false;
+    SendEnd();
+}
+
+void CCoopMission::Process()
+{
+    if (!CConfigLoader::ms_bCoopSideMissions)
+        return;
+
+    if (!CNetwork::m_bAuthenticated)
+        return;
+
+    const uint32_t now = GetTickCount();
+
+    PruneChoices();
+    ProcessInvite(now);
+    ProcessChoices(now);
+    ProcessAbandon(now);
+    ProcessEnd();
+}
+
+void CCoopMission::ReplyToInvite(bool bAccept)
+{
+    Packets::Scripts::CoopMissionReply packet{};
+    packet.accept = bAccept;
+    GetPacketFactory().Send(packet);
+}
+
+void CCoopMission::SendEnd()
+{
+    Packets::Scripts::CoopMissionEnd packet{};
+    GetPacketFactory().Send(packet);
+}
+
+void CCoopMission::OnInvite(const Packets::Scripts::CoopMissionInvite& packet)
+{
+    if (!CConfigLoader::ms_bCoopSideMissions || !CNetwork::m_bAuthenticated)
+        return;
+
+    // already in a coop mission (or its owner): nothing to answer
+    if (IsOwner() || IsLocalParticipant())
+        return;
+
+    // cannot join: answer "no" right away, exactly as the design asks
+    if (COpCodeSync::IsLocalMissionRunning() || CCutsceneMgr::ms_running || IsLocalPlayerDeadOrArrested() ||
+        IsMenuOrChatOpen())
+    {
+        ReplyToInvite(false);
+        return;
+    }
+
+    ms_bInvitePending = true;
+    ms_inviteOwnerId = packet.owner;
+    CopyText(ms_szInviteScriptName, sizeof(ms_szInviteScriptName), packet.scriptName);
+    CopyText(ms_szInviteTitle, sizeof(ms_szInviteTitle), packet.title);
+
+    uint32_t nTimeout = packet.timeoutMs;
+    if (nTimeout < MIN_INVITE_MS)
+        nTimeout = MIN_INVITE_MS;
+    if (nTimeout > CCoopMission::OFFER_TIMEOUT_MS)
+        nTimeout = CCoopMission::OFFER_TIMEOUT_MS;
+
+    ms_nInviteDeadline = GetTickCount() + nTimeout;
+}
+
+void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
+{
+    if (!CConfigLoader::ms_bCoopSideMissions)
+        return;
+
+    const bool bWasRunning = (ms_ePhase == PHASE_RUNNING);
+    const bool bWasLocalParticipant = IsLocalParticipant();
+    const bool bWasOwner = IsOwner();
+
+    ms_ePhase = packet.phase;
+    ms_ownerId = packet.owner;
+    CopyText(ms_szScriptName, sizeof(ms_szScriptName), packet.scriptName);
+    CopyText(ms_szTitle, sizeof(ms_szTitle), packet.title);
+
+    ms_nParticipantCount = (packet.count <= MAX_PARTICIPANTS) ? packet.count : MAX_PARTICIPANTS;
+    for (int i = 0; i < ms_nParticipantCount; i++)
+    {
+        ms_participants[i] = packet.participants[i];
+    }
+
+    if (packet.phase != Packets::Scripts::CoopMissionState::OFFER)
+        ms_bInvitePending = false;
+
+    if (packet.phase == Packets::Scripts::CoopMissionState::RUNNING)
+    {
+        // at least one guest accepted: the owner's side resolves to coop
+        ResolveWaitingChoices(CHOICE_COOP);
+        ms_bOwnerMissionWasRunning = false;
+        return;
+    }
+
+    if (packet.phase == Packets::Scripts::CoopMissionState::FREE)
+    {
+        // the slot was released (nobody accepted, it was busy, the owner left, it ended...)
+        ResolveWaitingChoices(CHOICE_INDIVIDUAL);
+
+        // a mission we were playing ended or was aborted: drop the state it left on this client
+        if (bWasRunning && bWasLocalParticipant && !bWasOwner)
+            LocalCleanup();
+
+        ms_bLocalLeft = false;
+        ms_bOwnerMissionWasRunning = false;
+    }
+}
+
+bool CCoopMission::ShouldDraw()
+{
+    if (!CConfigLoader::ms_bCoopSideMissions)
+        return false;
+
+    if (ms_bInvitePending)
+        return true;
+
+    for (const auto& choice : ms_vChoices)
+    {
+        if (choice.eStage == CHOICE_DECIDING || choice.eStage == CHOICE_WAITING)
+            return true;
+    }
+
+    return IsRunning() && (IsLocalParticipant() || IsOwner());
+}
+
+void CCoopMission::Draw()
+{
+    // readable at 1080p and above without covering the screen (1.0 at 720p, ~1.65 at 1080p)
+    const float scale = (std::max)(1.0f, ImGui::GetIO().DisplaySize.y / 720.0f) * 1.1f;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
+                                   ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings |
+                                   ImGuiWindowFlags_NoInputs;
+    const ImVec2 pos(ImGui::GetIO().DisplaySize.x * 0.5f, 80.0f * scale);
+
+    if (ms_bInvitePending)
+    {
+        ImGui::SetNextWindowPos(pos, ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+        ImGui::Begin("Mision cooperativa", nullptr, flags);
+        ImGui::SetWindowFontScale(scale);
+
+        ImGui::TextColored(ImVec4(0.79f, 0.65f, 1.0f, 1.0f),
+            "\xC2\xBFQuer\xC3\xA9s unirte a la misi\xC3\xB3n cooperativa %s de %s?", ms_szInviteTitle,
+            PlayerName(ms_inviteOwnerId).c_str());
+        ImGui::TextUnformatted("Y (S\xC3\xAD) / N (No)");
+
+        ImGui::End();
+        return;
+    }
+
+    for (const auto& choice : ms_vChoices)
+    {
+        if (choice.eStage != CHOICE_DECIDING && choice.eStage != CHOICE_WAITING)
+            continue;
+
+        ImGui::SetNextWindowPos(pos, ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+        ImGui::Begin("Mision cooperativa", nullptr, flags);
+        ImGui::SetWindowFontScale(scale);
+
+        if (choice.eStage == CHOICE_DECIDING)
+        {
+            ImGui::TextUnformatted("Y = cooperativa / N = individual");
+        }
+        else
+        {
+            ImGui::Text("Esperando respuestas (%d/%d)", ms_nParticipantCount,
+                (int)CNetworkPlayerManager::m_pPlayers.size() + 1);
+        }
+
+        ImGui::End();
+        return;
+    }
+
+    if (!IsRunning() || (!IsLocalParticipant() && !IsOwner()))
+        return;
+
+    ImGui::SetNextWindowPos(pos, ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+    ImGui::Begin("Mision cooperativa", nullptr, flags);
+    ImGui::SetWindowFontScale(scale);
+
+    ImGui::TextUnformatted("Manten\xC3\xA9 2 para abandonar la misi\xC3\xB3n");
+
+    if (ms_nAbandonHoldStart != 0)
+    {
+        const float progress = (std::min)(1.0f, (float)(GetTickCount() - ms_nAbandonHoldStart) / (float)ABANDON_HOLD_MS);
+        ImGui::ProgressBar(progress, ImVec2(200.0f * scale, 0.0f));
+    }
+
+    ImGui::End();
+}
+
+void CCoopMission::LocalCleanup()
+{
+    if (CTheScripts::OnAMissionFlag)
+        CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = 0;
+
+    CNetworkCheckpoint::Remove();
+    CNetworkEntityBlip::ClearEntityBlips();
+    TheCamera.SetWideScreenOff();
+    CPad::GetPad(0)->SetDrunkInputDelay(0);
+    CPad::GetPad(0)->DisablePlayerControls = 0;
+    CPad::GetPad(0)->bApplyBrakes = 0;
+    CPad::GetPad(0)->bDisablePlayerEnterCar = 0;
+    CPad::GetPad(0)->bDisablePlayerDuck = 0;
+    CPad::GetPad(0)->bDisablePlayerFireWeapon = 0;
+    CPad::GetPad(0)->bDisablePlayerFireWeaponWithL1 = 0;
+    CPad::GetPad(0)->bDisablePlayerCycleWeapon = 0;
+    CPad::GetPad(0)->bDisablePlayerJump = 0;
+    CPad::GetPad(0)->bDisablePlayerDisplayVitalStats = 0;
+    CDraw::FadeValue = 0;
+}

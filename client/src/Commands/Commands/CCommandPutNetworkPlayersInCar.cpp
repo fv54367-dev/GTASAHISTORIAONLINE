@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CCommandPutNetworkPlayersInCar.h"
 #include "CCommandTeleportPlayersToHostSafely.h"
+#include <CCoopMission.h>
 
 static constexpr int FALLBACK_MAX_PLAYERS = 3;
 static constexpr int MAX_PASSENGER_SEATS = 8;
@@ -55,7 +56,7 @@ void CCommandPutNetworkPlayersInCar::Process(CRunningScript* script)
 {
 	script->CollectParameters(1);
 
-	if (!CLocalPlayer::m_bIsHost)
+	if (!CCoopMission::IsScriptAuthority())
 		return;
 
 	CVehicle* pVehicle = CPools::GetVehicle(ScriptParams[0]);
@@ -68,7 +69,7 @@ void CCommandPutNetworkPlayersInCar::Process(CRunningScript* script)
 		int playerCount = 0;
 		for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 		{
-			if (playerCount < FALLBACK_MAX_PLAYERS && networkPlayer->m_pPed)
+			if (playerCount < FALLBACK_MAX_PLAYERS && networkPlayer->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
 				networkPlayers[playerCount++] = networkPlayer;
 		}
 		CCommandTeleportPlayersToHostSafely::TeleportToHost(networkPlayers, playerCount);
@@ -86,7 +87,7 @@ void CCommandPutNetworkPlayersInCar::Process(CRunningScript* script)
 
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
-		if (!networkPlayer->m_pPed)
+		if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
 			continue;
 
 		Packets::Scripts::PutInVehicleScripted packet{};

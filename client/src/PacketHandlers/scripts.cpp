@@ -10,6 +10,7 @@
 #include <CCutsceneSkipVote.h>
 #include <Hooks/MissionAudioHooks.h>
 #include <CMinigameVs.h>
+#include <CCoopMission.h>
 
 static void ClearNetworkMissionHud();
 
@@ -17,23 +18,7 @@ static void ClearNetworkMissionHud();
 // when the host ends the mission normally and when he leaves in the middle of it (MISSION_ABORTED)
 static void ClearHostMissionState()
 {
-	if (CTheScripts::OnAMissionFlag)
-		CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = 0;
-
-	CNetworkCheckpoint::Remove();
-	CNetworkEntityBlip::ClearEntityBlips();
-	TheCamera.SetWideScreenOff();
-	CPad::GetPad(0)->SetDrunkInputDelay(0);
-	CPad::GetPad(0)->DisablePlayerControls = 0;
-	CPad::GetPad(0)->bApplyBrakes = 0;
-	CPad::GetPad(0)->bDisablePlayerEnterCar = 0;
-	CPad::GetPad(0)->bDisablePlayerDuck = 0;
-	CPad::GetPad(0)->bDisablePlayerFireWeapon = 0;
-	CPad::GetPad(0)->bDisablePlayerFireWeaponWithL1 = 0;
-	CPad::GetPad(0)->bDisablePlayerCycleWeapon = 0;
-	CPad::GetPad(0)->bDisablePlayerJump = 0;
-	CPad::GetPad(0)->bDisablePlayerDisplayVitalStats = 0;
-	CDraw::FadeValue = 0;
+	CCoopMission::LocalCleanup();
 }
 
 PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal)
@@ -65,7 +50,7 @@ PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissio
 
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	if (COpCodeSync::IsLocalMissionRunning())
@@ -108,7 +93,7 @@ PACKET_HANDLER(ePacketType::ENEX_SYNC, Packets::Scripts::EnExSync* pEnExSync)
 
 PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pAddMessageGXT)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	char gxt[8];
@@ -143,7 +128,7 @@ PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pA
 
 PACKET_HANDLER(ePacketType::REMOVE_MESSAGE_GXT, Packets::Scripts::RemoveMessageGXT* pRemoveMessageGXT)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	char gxt[8];
@@ -179,7 +164,7 @@ PACKET_HANDLER(ePacketType::SKIP_CUTSCENE, Packets::Scripts::SkipCutscene* pSkip
 
 PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAudio* pPlayMissionAudio)
 {	
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	MissionAudioHooks::HandleNetworkAudio(pPlayMissionAudio->slotid, pPlayMissionAudio->audioid, pPlayMissionAudio->preloadOnly);
@@ -367,7 +352,7 @@ static void ClearNetworkMissionHud()
 
 PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimerSync* pOnscreenTimerSync)
 {
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
         return;
 
     // playing an individual mission, don't touch its globals or HUD

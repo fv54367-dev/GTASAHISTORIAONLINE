@@ -2,6 +2,7 @@
 #include "CObjectSync.h"
 #include "COpCodeSync.h"
 #include <CObject.h>
+#include <CCoopMission.h>
 #include <unordered_set>
 
 struct SSentObject
@@ -73,7 +74,7 @@ void CObjectSync::Process()
         return;
     }
 
-    if (!CLocalPlayer::m_bIsHost)
+    if (!CCoopMission::IsScriptAuthority())
     {
         ms_sent.clear();
         return;
@@ -167,7 +168,7 @@ static bool LoadModel(int modelId)
 
 void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
 {
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
         return;
 
     // CParachuteSync creates these on its own; never spawn a copy of another player's parachute as a mission object

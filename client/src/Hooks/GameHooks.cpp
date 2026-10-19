@@ -5,6 +5,7 @@
 #include <CCutsceneSkipVote.h>
 #include <CWeatherSync.h>
 #include <CCoronas.h>
+#include <CCoopMission.h>
 
 static void __cdecl CMenuManager__DrawFrontEnd_FixChat_Hook(float alpha)
 {
@@ -107,7 +108,7 @@ static void __cdecl CTheZones__Update_Hook()
 void CCutsceneMgr__StartCutscene_Hook()
 {
     CCutsceneMgr::StartCutscene();
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
     {
         Packets::Scripts::StartCutscene packet{};
         packet.currArea = static_cast<eVisibleArea>(CGame::currArea);

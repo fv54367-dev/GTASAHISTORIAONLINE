@@ -4,10 +4,11 @@
 #include <CNetworkEntityBlip.h>
 #include <CNetworkCheckpoint.h>
 #include <CNetworkStaticBlip.h>
+#include <CCoopMission.h>
 
 PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip* pUpdateEntityBlip)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	CNetworkEntityBlip::UpdateEntityBlip(pUpdateEntityBlip);
@@ -15,7 +16,7 @@ PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip
 
 PACKET_HANDLER(ePacketType::REMOVE_ENTITY_BLIP, Packets::Blips::RemoveEntityBlip* pRemoveEntityBlip)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	CNetworkEntityBlip::RemoveEntityBlip(pRemoveEntityBlip);
@@ -28,7 +29,7 @@ PACKET_HANDLER(ePacketType::CLEAR_ENTITY_BLIPS, Packets::Blips::ClearEntityBlips
 
 PACKET_HANDLER(ePacketType::UPDATE_CHECKPOINT, Packets::Blips::UpdateCheckpoint* pUpdateCheckpoint)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	CNetworkCheckpoint::Update(pUpdateCheckpoint->position, pUpdateCheckpoint->radius);
@@ -36,7 +37,7 @@ PACKET_HANDLER(ePacketType::UPDATE_CHECKPOINT, Packets::Blips::UpdateCheckpoint*
 
 PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint* pRemoveCheckpoint)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CCoopMission::IsScriptAuthority())
 		return;
 
 	CNetworkCheckpoint::Remove();

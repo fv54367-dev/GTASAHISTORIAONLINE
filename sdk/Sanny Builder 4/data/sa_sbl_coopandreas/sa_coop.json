@@ -65069,6 +65069,28 @@
                         "is_static": true
                     },
                     "short_desc": "coop_put_network_players_in_car"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "coopName",
+                            "type": "gxt_key"
+                        },
+                        {
+                            "name": "title",
+                            "type": "string"
+                        }
+                    ],
+                    "id": "1D29",
+                    "name": "coop_choose_side_mission_mode",
+                    "num_params": 2,
+                    "class": "Coop",
+                    "member": "ChooseSideMissionMode",
+                    "attrs": {
+                        "is_static": true,
+                        "is_condition": true
+                    },
+                    "short_desc": "coop_choose_side_mission_mode"
                 }
             ]
         }

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CNetworkPadSync.h"
 #include "COpCodeSync.h"
+#include <CCoopMission.h>
 
 // scripts whose second pad is driven by the network player
 static const char* ms_aszTwoPlayerScripts[] = {"POOL2"};
@@ -27,11 +28,11 @@ static void InjectSecondPad()
         return;
 
     CNetworkPlayer* pPlayer = nullptr;
-    if (CNetwork::m_bAuthenticated && CLocalPlayer::m_bIsHost && IsTwoPlayerScriptRunning())
+    if (CNetwork::m_bAuthenticated && CCoopMission::IsScriptAuthority() && IsTwoPlayerScriptRunning())
     {
         for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
         {
-            if (pNetworkPlayer->m_pPed)
+            if (pNetworkPlayer->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(pNetworkPlayer))
             {
                 pPlayer = pNetworkPlayer;
                 break;

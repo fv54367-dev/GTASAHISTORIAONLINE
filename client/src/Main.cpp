@@ -37,6 +37,7 @@
 #include <CCutsceneSkipVote.h>
 #include <CObjectSync.h>
 #include <CMinigameVs.h>
+#include <CCoopMission.h>
 #include <CCheatSync.h>
 #include <CParachuteSync.h>
 #include <CSniperLaser.h>
@@ -110,7 +111,7 @@ public:
             if (/*CNetwork::m_bConnected*/ CNetwork::m_bAuthenticated)
             {
                 // TODO: refactor
-                if (COpCodeSync::ms_bLoadingCutscene && !CLocalPlayer::m_bIsHost && CCutsceneMgr::ms_cutsceneName[0] &&
+                if (COpCodeSync::ms_bLoadingCutscene && !CCoopMission::IsScriptAuthority() && CCutsceneMgr::ms_cutsceneName[0] &&
                     CCutsceneMgr::ms_cutsceneLoadStatus == 2)
                 {
                     COpCodeSync::ms_bLoadingCutscene = false;
@@ -119,7 +120,7 @@ public:
 
                 CCutsceneSkipVote::Process();
 
-                if (!CLocalPlayer::m_bIsHost)
+                if (!CCoopMission::IsScriptAuthority())
                 {
                     for (uint8_t i = 0; i < 4; i++)
                     {
@@ -133,7 +134,7 @@ public:
                     }
                 }
 
-                if (CLocalPlayer::m_bIsHost && CTheScripts::OnAMissionFlag)
+                if (CCoopMission::IsScriptAuthority() && CTheScripts::OnAMissionFlag)
                 {
                     bool bOnMission = CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] &&
                         COpCodeSync::IsSyncedMissionRunning();
@@ -301,6 +302,7 @@ public:
                 CNetworkPedManager::Process();
 
                 CMinigameVs::Process();
+                CCoopMission::Process();
 
                 CNetworkEntityBlip::Update();
 

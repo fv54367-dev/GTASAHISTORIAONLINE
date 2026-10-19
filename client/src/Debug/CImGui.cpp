@@ -7,6 +7,7 @@
 #include "MissionRunner.h"
 #include "UI/CCheatMenu.h"
 #include "CMinigameVs.h"
+#include "CCoopMission.h"
 
 ImFont* pFont;
 
@@ -82,7 +83,7 @@ void CImGui::Init()
 
     Events::drawAfterFadeEvent += []
     {
-        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CMinigameVs::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive)
+        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive)
         {
             ImGui_ImplDX9_NewFrame();
             ImGui_ImplWin32_NewFrame();
@@ -100,6 +101,7 @@ void CImGui::Init()
             ImGui::PushFont(pFont);
 
             CMinigameVs::Draw();
+            CCoopMission::Draw();
 
             if (CCheatMenu::ms_bOpen)
             {

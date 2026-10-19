@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CCameraMirror.h"
 #include <COpCodeSync.h>
+#include <CCoopMission.h>
 
 static constexpr uint32_t CAMERA_MIRROR_SEND_INTERVAL = 33;   // ~30 Hz
 static constexpr uint32_t CAMERA_MIRROR_PACKET_TIMEOUT = 500;  // no packets for this long: give the camera back
@@ -52,7 +53,7 @@ void CCameraMirror::Process()
         return;
     }
 
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
     {
         // becoming host in the middle of a scene: stop mirroring somebody else's camera
         if (ms_bCameraTaken)
@@ -104,7 +105,7 @@ void CCameraMirror::SendHost()
 
 void CCameraMirror::HandlePacket(Packets::Scripts::CameraMirror* pPacket)
 {
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
         return;
 
     if (!pPacket->active)

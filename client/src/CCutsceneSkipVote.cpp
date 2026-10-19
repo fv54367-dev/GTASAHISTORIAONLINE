@@ -3,6 +3,7 @@
 #include "COpCodeSync.h"
 #include "CCutsceneMgr.h"
 #include "CCamera.h"
+#include <CCoopMission.h>
 
 static std::vector<playerid_t> ms_voters;
 static bool ms_bLocalVoted = false;
@@ -22,7 +23,7 @@ static int GetPlayerCount()
 // a scene of the host's coop mission is on screen
 static bool IsNetworkSceneActive()
 {
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
         return COpCodeSync::IsSyncedMissionRunning() && (CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn);
 
     return CCutsceneSkipVote::ms_bNetworkCutscene ||
@@ -98,7 +99,7 @@ static bool ProcessSkipButton(bool bNetworkScene)
         return bPressed;
 
     // the host decides: its button skips the scene for everyone
-    if (CLocalPlayer::m_bIsHost)
+    if (CCoopMission::IsScriptAuthority())
     {
         if (!bPressed)
             return false;
@@ -122,21 +123,21 @@ static bool ProcessSkipButton(bool bNetworkScene)
 static bool CutsceneUpdate_IsSkipButtonPressed_Hook()
 {
     bool bNetworkScene =
-        CLocalPlayer::m_bIsHost ? COpCodeSync::IsSyncedMissionRunning() : CCutsceneSkipVote::ms_bNetworkCutscene;
+        CCoopMission::IsScriptAuthority() ? COpCodeSync::IsSyncedMissionRunning() : CCutsceneSkipVote::ms_bNetworkCutscene;
     return ProcessSkipButton(bNetworkScene);
 }
 
 // CRunningScript::Process, skip_cutscene_start of the script in ecx
 static bool __fastcall ScriptSceneSkip_IsSkipButtonPressed_Hook(CRunningScript* pScript)
 {
-    bool bNetworkScene = CLocalPlayer::m_bIsHost && COpCodeSync::IsScriptSynced(pScript);
+    bool bNetworkScene = CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(pScript);
     return ProcessSkipButton(bNetworkScene);
 }
 
 // is_skip_cutscene_button_pressed command
 static bool ScriptCommand_IsSkipButtonPressed_Hook()
 {
-    bool bNetworkScene = CLocalPlayer::m_bIsHost && COpCodeSync::IsSyncedMissionRunning();
+    bool bNetworkScene = CCoopMission::IsScriptAuthority() && COpCodeSync::IsSyncedMissionRunning();
     return ProcessSkipButton(bNetworkScene);
 }
 
@@ -152,7 +153,7 @@ void CCutsceneSkipVote::HandlePacket(Packets::Scripts::SkipCutscene* pPacket)
     if (pPacket->skipNow)
     {
         ResetVotes();
-        if (!CLocalPlayer::m_bIsHost && CCutsceneMgr::ms_running && ms_bNetworkCutscene)
+        if (!CCoopMission::IsScriptAuthority() && CCutsceneMgr::ms_running && ms_bNetworkCutscene)
         {
             ms_bSkipNow = true;
         }

@@ -1,11 +1,12 @@
 #include "stdafx.h"
 #include "CCommandLocateAllPlayersOnFoot3D.h"
+#include <CCoopMission.h>
 
 void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 {
 	script->CollectParameters(7);
 
-	if (!CLocalPlayer::m_bIsHost)
+	if (!CCoopMission::IsScriptAuthority())
 	{
 		script->UpdateCompareFlag(false);
 		return;
@@ -25,7 +26,7 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 	{
 		for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 		{
-			if (networkPlayer->m_pPed)
+			if (networkPlayer->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
 			{
 				result = Command<Commands::LOCATE_CHAR_ON_FOOT_3D>(
 					CPools::GetPedRef(networkPlayer->m_pPed), 

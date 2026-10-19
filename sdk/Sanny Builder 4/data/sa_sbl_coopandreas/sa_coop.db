@@ -3414,6 +3414,7 @@ TeleportAllNetworkPlayersToHost,1D25,0,0,()
 LaunchMissionForNetworkPlayers,1D26,0,0,("missionId: int")
 MinigameVsReport,1D27,0,0,("gameId: int" "score: int" "state: int")
 PutNetworkPlayersInCar,1D28,0,0,("vehicle: Car")
+ChooseSideMissionMode,1D29,1,0,("coopName: gxt_key" "title: string")
 $END
 
 #EOF

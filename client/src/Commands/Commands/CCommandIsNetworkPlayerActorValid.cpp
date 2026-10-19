@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCommandIsNetworkPlayerActorValid.h"
+#include <CCoopMission.h>
 
 void CCommandIsNetworkPlayerActorValid::Process(CRunningScript* script)
 {
@@ -13,7 +14,8 @@ void CCommandIsNetworkPlayerActorValid::Process(CRunningScript* script)
 
     if (auto ped = CPools::GetPed(ScriptParams[0]))
     {
-        script->UpdateCompareFlag(CNetworkPlayerManager::GetPlayer(ped) != nullptr);
+        auto networkPlayer = CNetworkPlayerManager::GetPlayer(ped);
+        script->UpdateCompareFlag(networkPlayer != nullptr && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer));
     }
     else
     {

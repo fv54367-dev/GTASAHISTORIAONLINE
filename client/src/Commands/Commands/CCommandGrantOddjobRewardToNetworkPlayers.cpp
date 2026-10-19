@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCommandGrantOddjobRewardToNetworkPlayers.h"
+#include <CCoopMission.h>
 
 void CCommandGrantOddjobRewardToNetworkPlayers::Process(CRunningScript* script)
 {
@@ -17,7 +18,7 @@ void CCommandGrantOddjobRewardToNetworkPlayers::Process(CRunningScript* script)
 
 	script->CollectParameters(3);
 
-	if (!CLocalPlayer::m_bIsHost)
+	if (!CCoopMission::IsScriptAuthority())
 		return;
 
 	for (int i = 0; i < 3; i++)
@@ -29,6 +30,9 @@ void CCommandGrantOddjobRewardToNetworkPlayers::Process(CRunningScript* script)
 		{
 			if (auto networkPlayer = CNetworkPlayerManager::GetPlayer(ped))
 			{
+				if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+					continue;
+
 				Packets::Scripts::OddjobReward packet{};
 				packet.playerid = networkPlayer->m_playerId;
 				packet.rewardId = rewardId;

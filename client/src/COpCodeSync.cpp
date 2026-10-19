@@ -41,6 +41,7 @@
 #include <CNetworkAnimQueue.h>
 #include <CCutsceneSkipVote.h>
 #include <Hooks/MissionAudioHooks.h>
+#include <CCoopMission.h>
 
 // Keep sorted!
 const SSyncedOpCode syncedOpcodes[] = {
@@ -378,9 +379,9 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
 
     // the story calls the host receives (Sweet, Smoke, Cesar...) are made by scripts that are not synced,
     // so only their texts are forwarded while the host is the one on the phone
-    const bool bPhoneText = CLocalPlayer::m_bIsHost && IsPhoneTextOpcode(opcode) && IsLocalPlayerOnPhone();
+    const bool bPhoneText = CCoopMission::IsScriptAuthority() && IsPhoneTextOpcode(opcode) && IsLocalPlayerOnPhone();
 
-    if (((CLocalPlayer::m_bIsHost && ms_bSyncingEnabled) && bScriptSynced) || ignoreOpCodeSync ||
+    if (((CCoopMission::IsScriptAuthority() && ms_bSyncingEnabled) && bScriptSynced) || ignoreOpCodeSync ||
         CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode) || bPhoneText)
     {
         for (int i = 0; i < ARRAY_SIZE(syncedOpcodes); ++i)
@@ -444,7 +445,7 @@ void COpCodeSync::ProcessOnscreenTimerSync()
 {
     static bool lastSentAnything = false;
 
-    bool hostMission = CLocalPlayer::m_bIsHost && IsSyncedMissionRunning();
+    bool hostMission = CCoopMission::IsScriptAuthority() && IsSyncedMissionRunning();
 
     Packets::Scripts::OnscreenTimerSync packet{};
     bool anything = false;
@@ -920,7 +921,7 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     memcpy(&header, current, sizeof(header));
     current += sizeof(header);
 
-    if (CLocalPlayer::m_bIsHost && !CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)header.opcode))
+    if (CCoopMission::IsScriptAuthority() && !CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)header.opcode))
     {
         return;
     }

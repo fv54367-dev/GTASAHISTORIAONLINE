@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "MissionAudioHooks.h"
 #include "COpCodeSync.h"
+#include <CCoopMission.h>
 
 static int aiLoadedAudioId[4];
 static int aiNetworkPreloadedAudioId[4] = {-1, -1, -1, -1};
@@ -9,7 +10,7 @@ static int aiNetworkPreloadedAudioId[4] = {-1, -1, -1, -1};
 // not the ones of a mission the host plays alone
 static bool ShouldSendMissionAudio()
 {
-	return CLocalPlayer::m_bIsHost && CNetwork::m_bAuthenticated &&
+	return CCoopMission::IsScriptAuthority() && CNetwork::m_bAuthenticated &&
 		(COpCodeSync::IsSyncedMissionRunning() || COpCodeSync::IsLocalPlayerOnPhone());
 }
 
@@ -17,7 +18,7 @@ void __fastcall CAudioEngine__PreloadMissionAudio_Hook(CAudioEngine* This, SKIP_
 {
 	plugin::CallMethod<0x507290>(This, slot, audioid);
 
-	if (CLocalPlayer::m_bIsHost && slot < 4)
+	if (CCoopMission::IsScriptAuthority() && slot < 4)
 	{
 		aiLoadedAudioId[slot] = audioid;
 
@@ -48,7 +49,7 @@ void __fastcall CAudioEngine__PlayLoadedMissionAudio_Hook(CAudioEngine* This, SK
 
 void MissionAudioHooks::HandleNetworkAudio(uint8_t slot, int audioid, bool preloadOnly)
 {
-	if (CLocalPlayer::m_bIsHost || slot >= 4)
+	if (CCoopMission::IsScriptAuthority() || slot >= 4)
 		return;
 
 	if (preloadOnly)

@@ -10,6 +10,7 @@
 #include <CServerTime.h>
 #include <CCarAI.h>
 #include <CWanted.h>
+#include <CCoopMission.h>
 
 // The game only runs CAutomobile::HydraulicControl for the local player's car: send the pad direction and the
 // hydraulic phase to the other clients, they replay it with the same function (see CVehicle__ProcessControl_Hook).
@@ -554,7 +555,7 @@ void __fastcall CVehicle__SetVehicleCreatedBy_Hook(CVehicle* This, SKIP_EDX, int
 {
     This->SetVehicleCreatedBy(createdBy);
 
-    if (!CLocalPlayer::m_bIsHost)
+    if (!CCoopMission::IsScriptAuthority())
         return;
 
     if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(This))
@@ -570,7 +571,7 @@ void CTheScripts__CleanUpThisVehicle_Hook(CVehicle* vehicle)
 {
     CTheScripts::CleanUpThisVehicle(vehicle);
 
-    if (!CLocalPlayer::m_bIsHost)
+    if (!CCoopMission::IsScriptAuthority())
         return;
 
     if (auto networkVehicle = CNetworkVehicleManager::GetVehicle(vehicle))

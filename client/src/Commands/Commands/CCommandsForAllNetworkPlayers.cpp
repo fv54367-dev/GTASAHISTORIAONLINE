@@ -1,17 +1,21 @@
 #include "stdafx.h"
 #include "CCommandsForAllNetworkPlayers.h"
 #include "COpCodeSync.h"
+#include <CCoopMission.h>
 
 template <typename PacketT, typename Fill>
 static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
 {
-    // only the host's coop missions: not a mission the local player runs alone (not host, or a side mission
-    // the host chose to play individually, whose script isn't synced)
-    if (!CLocalPlayer::m_bIsHost || !COpCodeSync::IsScriptSynced(script))
+    // only the coop owner's missions: not a mission the local player runs alone (not the authority, or a side mission
+    // the authority chose to play individually, whose script isn't synced)
+    if (!CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
         return;
 
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(pNetworkPlayer))
+            continue;
+
         PacketT packet{};
         packet.forWhoPlayerId = pNetworkPlayer->m_playerId;
         fill(packet);

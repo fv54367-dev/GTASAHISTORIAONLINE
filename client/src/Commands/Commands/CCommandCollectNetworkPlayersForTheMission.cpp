@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCommandCollectNetworkPlayersForTheMission.h"
+#include <CCoopMission.h>
 
 void CCommandCollectNetworkPlayersForTheMission::Process(CRunningScript* script)
 {
@@ -9,6 +10,9 @@ void CCommandCollectNetworkPlayersForTheMission::Process(CRunningScript* script)
 
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
+		if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+			continue;
+
 		if (auto player = networkPlayer->m_pPed)
 		{
 			ScriptParams[i] = CPools::GetPedRef(networkPlayer->m_pPed);
