@@ -35,6 +35,13 @@ public:
     uint8_t m_nAreaCode = 0;
     uint32_t m_nPosTime = 0;  // g_serverTime (ms) of the last position update
 
+    // G2: invalid packets received from this player (bad type, size or deserialization) and the start of the
+    // 10 s window they are counted in (see CPacketFactory::Receive)
+    uint32_t m_nInvalidPackets = 0;
+    uint32_t m_nInvalidPacketsWindowStart = 0;
+    // G2: a disconnect was already requested for him: don't send it again while enet finishes it
+    bool m_bKickRequested = false;
+
     struct
     {
         uint8_t bStatsModified : 1;

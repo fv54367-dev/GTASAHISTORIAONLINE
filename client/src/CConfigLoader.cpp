@@ -110,6 +110,8 @@ void CConfigLoader::Load()
     ms_bZonePopulation = readBool("zone-population");
     ms_bPolicePerPlayer = readBool("police-per-player");
     ms_bCoopSideMissions = readBool("coop-side-missions");
+    ms_bAutoReconnect = readBool("auto-reconnect");
+    ms_bClearMessages = readBool("clear-messages");
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
     if (ms_nZonePedBudget < 0)
         ms_nZonePedBudget = 0;
@@ -190,6 +192,10 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "police-per-player", ms_bPolicePerPlayer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "coop-side-missions", ms_bCoopSideMissions ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "auto-reconnect", ms_bAutoReconnect ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "clear-messages", ms_bClearMessages ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
         ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());

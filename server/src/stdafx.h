@@ -23,6 +23,7 @@
 #include "config.h"
 #include "semver.h"
 #include "logger.h"
+#include "CServerLog.h"
 
 #include "CNetwork.h"
 

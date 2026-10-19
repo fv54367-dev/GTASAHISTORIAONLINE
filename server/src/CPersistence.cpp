@@ -69,7 +69,7 @@ bool CPersistence::Load(const char* name, Packets::Players::SPersistData& data)
         header.version != Packets::Players::SPersistData::PERSIST_VERSION ||
         header.size != sizeof(Packets::Players::SPersistData))
     {
-        printf("[Persistence] : ignoring incompatible save of %s\n", name);
+        CServerLog::Printf("[Persistence] : ignoring incompatible save of %s\n", name);
         return false;
     }
 
@@ -98,7 +98,7 @@ void CPersistence::Save(const char* name, const Packets::Players::SPersistData& 
         std::ofstream file(tmpPath, std::ios::binary | std::ios::trunc);
         if (!file)
         {
-            printf("[Persistence] : couldn't write %s\n", tmpPath.string().c_str());
+            CServerLog::Printf("[Persistence] : couldn't write %s\n", tmpPath.string().c_str());
             return;
         }
 
@@ -117,6 +117,6 @@ void CPersistence::Save(const char* name, const Packets::Players::SPersistData& 
     std::filesystem::rename(tmpPath, path, ec);
     if (ec)
     {
-        printf("[Persistence] : couldn't save %s (%s)\n", name, ec.message().c_str());
+        CServerLog::Printf("[Persistence] : couldn't save %s (%s)\n", name, ec.message().c_str());
     }
 }

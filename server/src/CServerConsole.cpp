@@ -28,7 +28,7 @@ static uint32_t ConsoleNowMs()
 void CServerConsole::Start()
 {
     ms_nStartTime = ConsoleNowMs();
-    printf("[!] : Console ready, type 'help' for the command list\n");
+    CServerLog::Printf("[!] : Console ready, type 'help' for the command list\n");
 
     ms_thread = std::thread(ReaderThread);
     // E bug 9: not detached and never joined: std::getline cannot be interrupted portably, so the process is left
@@ -104,7 +104,7 @@ void CServerConsole::Execute(const std::string& line)
     }
     else if (name == "save")
     {
-        printf("[Console] : forcing a save of every player...\n");
+        CServerLog::Printf("[Console] : forcing a save of every player...\n");
         CSaveManager::RequestSaveAll(nullptr);
     }
     else if (name == "say")
@@ -117,19 +117,19 @@ void CServerConsole::Execute(const std::string& line)
     }
     else
     {
-        printf("[Console] : unknown command '%s' (type 'help')\n", name.c_str());
+        CServerLog::Printf("[Console] : unknown command '%s' (type 'help')\n", name.c_str());
     }
 }
 
 void CServerConsole::PrintHelp()
 {
-    printf("[Console] : commands\n");
-    printf("  help            this list\n");
-    printf("  status          players, host, mission, entities and uptime\n");
-    printf("  players         id, nickname, ping and position of every player\n");
-    printf("  save            force the persistence save of every player (same as /guardar)\n");
-    printf("  say <text>      send a chat message from the server to everyone\n");
-    printf("  kick <id>       disconnect a player\n");
+    CServerLog::Printf("[Console] : commands\n");
+    CServerLog::Printf("  help            this list\n");
+    CServerLog::Printf("  status          players, host, mission, entities and uptime\n");
+    CServerLog::Printf("  players         id, nickname, ping and position of every player\n");
+    CServerLog::Printf("  save            force the persistence save of every player (same as /guardar)\n");
+    CServerLog::Printf("  say <text>      send a chat message from the server to everyone\n");
+    CServerLog::Printf("  kick <id>       disconnect a player\n");
 }
 
 void CServerConsole::PrintStatus()
@@ -155,27 +155,27 @@ void CServerConsole::PrintStatus()
 
     uint32_t uptime = (ConsoleNowMs() - ms_nStartTime) / 1000;
 
-    printf("[Console] : status\n");
-    printf("  players     %u\n", (unsigned)CNetworkPlayerManager::m_pPlayers.size());
-    printf("  host        %s\n", hostName.c_str());
-    printf("  mission     %s\n", missionText);
-    printf("  entities    %u peds, %u vehicles\n", (unsigned)CNetworkPedManager::m_pPeds.size(),
+    CServerLog::Printf("[Console] : status\n");
+    CServerLog::Printf("  players     %u\n", (unsigned)CNetworkPlayerManager::m_pPlayers.size());
+    CServerLog::Printf("  host        %s\n", hostName.c_str());
+    CServerLog::Printf("  mission     %s\n", missionText);
+    CServerLog::Printf("  entities    %u peds, %u vehicles\n", (unsigned)CNetworkPedManager::m_pPeds.size(),
         (unsigned)CNetworkVehicleManager::m_pVehicles.size());
-    printf("  uptime      %02u:%02u:%02u\n", uptime / 3600, (uptime / 60) % 60, uptime % 60);
+    CServerLog::Printf("  uptime      %02u:%02u:%02u\n", uptime / 3600, (uptime / 60) % 60, uptime % 60);
 }
 
 void CServerConsole::PrintPlayers()
 {
     if (CNetworkPlayerManager::m_pPlayers.empty())
     {
-        printf("[Console] : no players connected\n");
+        CServerLog::Printf("[Console] : no players connected\n");
         return;
     }
 
-    printf("[Console] : players\n");
+    CServerLog::Printf("[Console] : players\n");
     for (auto* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
-        printf("  p%-3u %-16s ping %4u ms   pos %.1f %.1f %.1f (area %u)%s\n", pNetworkPlayer->m_playerId.value(),
+        CServerLog::Printf("  p%-3u %-16s ping %4u ms   pos %.1f %.1f %.1f (area %u)%s\n", pNetworkPlayer->m_playerId.value(),
             pNetworkPlayer->GetName().c_str(), pNetworkPlayer->m_pPeer != nullptr ? pNetworkPlayer->m_pPeer->roundTripTime : 0,
             pNetworkPlayer->m_vecPos.x, pNetworkPlayer->m_vecPos.y, pNetworkPlayer->m_vecPos.z, pNetworkPlayer->m_nAreaCode,
             pNetworkPlayer->m_bIsHost ? "  [host]" : "");
@@ -186,7 +186,7 @@ void CServerConsole::Say(const std::string& args)
 {
     if (args.empty())
     {
-        printf("[Console] : usage: say <text>\n");
+        CServerLog::Printf("[Console] : usage: say <text>\n");
         return;
     }
 
@@ -194,14 +194,14 @@ void CServerConsole::Say(const std::string& args)
     ServerTextToWide(args.c_str(), chat.message, ARRAY_SIZE(chat.message));
     GetPacketFactory().SendToAll(chat);
 
-    printf("[Console] : said: %s\n", args.c_str());
+    CServerLog::Printf("[Console] : said: %s\n", args.c_str());
 }
 
 void CServerConsole::Kick(const std::string& args)
 {
     if (args.empty())
     {
-        printf("[Console] : usage: kick <id>\n");
+        CServerLog::Printf("[Console] : usage: kick <id>\n");
         return;
     }
 
@@ -209,10 +209,10 @@ void CServerConsole::Kick(const std::string& args)
     CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(playerid_t(id));
     if (pNetworkPlayer == nullptr)
     {
-        printf("[Console] : no player with id %u\n", id);
+        CServerLog::Printf("[Console] : no player with id %u\n", id);
         return;
     }
 
-    printf("[Console] : kicking %s (id %u)\n", pNetworkPlayer->GetName().c_str(), id);
-    enet_peer_disconnect(pNetworkPlayer->m_pPeer, 0);
+    CServerLog::Printf("[Console] : kicking %s (id %u)\n", pNetworkPlayer->GetName().c_str(), id);
+    CNetwork::KickPlayer(pNetworkPlayer, Packets::System::PlayerDisconnected::DISCONNECTION_REASON_KICKED);
 }

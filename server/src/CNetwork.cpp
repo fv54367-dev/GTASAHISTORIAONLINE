@@ -106,7 +106,7 @@ bool CNetwork::Init(unsigned short port)
 {
     if (enet_initialize() != 0)  // try to init enet
     {
-        printf("[ERROR] : ENET_INIT FAILED TO INITIALIZE\n");
+        CServerLog::Printf("[ERROR] : ENET_INIT FAILED TO INITIALIZE\n");
         return false;
     }
 
@@ -121,23 +121,23 @@ bool CNetwork::Init(unsigned short port)
 
     if (pENetHost == nullptr)
     {
-        printf("[ERROR] : ENET_UDP_SERVER_SOCKET FAILED TO CREATE\n");
+        CServerLog::Printf("[ERROR] : ENET_UDP_SERVER_SOCKET FAILED TO CREATE\n");
         return false;
     }
 
-    printf("[!] : Server started on port %d\n", port);
+    CServerLog::Printf("[!] : Server started on port %d\n", port);
 
     g_simLatencyMs = CConfigManager::GetConfigSimLatencyMs();
     g_simJitterMs = CConfigManager::GetConfigSimJitterMs();
     g_simLossPercent = CConfigManager::GetConfigSimLossPercent();
     if (IsLagSimEnabled())
     {
-        printf("[!] : LAG SIMULATOR ON: latency %u ms, jitter +/-%u ms, loss %u%% (unreliable only)\n", g_simLatencyMs,
+        CServerLog::Printf("[!] : LAG SIMULATOR ON: latency %u ms, jitter +/-%u ms, loss %u%% (unreliable only)\n", g_simLatencyMs,
             g_simJitterMs, g_simLossPercent);
     }
     if (CConfigManager::GetConfigTestCommands())
     {
-        printf("[!] : Test commands ON (/traer, /caminar)\n");
+        CServerLog::Printf("[!] : Test commands ON (/traer, /caminar)\n");
     }
 
     ENetEvent eNetEvent{};
@@ -189,13 +189,13 @@ bool CNetwork::Init(unsigned short port)
 
     enet_host_destroy(pENetHost);
     enet_deinitialize();
-    printf("[!] : Server Shutdown (ENET_DEINITIALIZE)\n");
+    CServerLog::Printf("[!] : Server Shutdown (ENET_DEINITIALIZE)\n");
     return 0;
 }
 
 void CNetwork::HandlePeerConnected(ENetEvent& event)
 {
-    printf("[Game] : A new client connected from %i.%i.%i.%i:%u.\n", event.peer->address.host & 0xFF,
+    CServerLog::Printf("[Game] : A new client connected from %i.%i.%i.%i:%u.\n", event.peer->address.host & 0xFF,
         (event.peer->address.host >> 8) & 0xFF, (event.peer->address.host >> 16) & 0xFF,
         (event.peer->address.host >> 24) & 0xFF, event.peer->address.port);
 
@@ -243,12 +243,21 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
 
     CNetworkPlayerManager::Remove(pNetworkPlayer);
 
+    // G2: the reason a player was disconnected by the server travels through enet's event data (the data passed to
+    // enet_peer_disconnect[_later]); anything unknown falls back to "nothing"
+    uint32_t disconnectReason = event.data;
+    if (disconnectReason > Packets::System::PlayerDisconnected::DISCONNECTION_REASON_KICKED)
+    {
+        disconnectReason = Packets::System::PlayerDisconnected::DISCONNECTION_REASON_NOTHING;
+    }
+
     Packets::System::PlayerDisconnected playerDisconnected{};
     playerDisconnected.payload.SetPlayerId(pNetworkPlayer->m_playerId);
-    playerDisconnected.payload.reason = Packets::System::PlayerDisconnected::DISCONNECTION_REASON_NOTHING;
+    playerDisconnected.payload.reason = (uint8_t)disconnectReason;
     GetPacketFactory().SendToAll(playerDisconnected);
 
-    printf("[Game] : %s Disconnected.\n", to_string(pNetworkPlayer->m_playerId).c_str());
+    CServerLog::Printf("[Game] : %s Disconnected (reason %u).\n", to_string(pNetworkPlayer->m_playerId).c_str(),
+        disconnectReason);
 
     // F: a coop side mission owns the script while it is active: the owner leaving closes it for its participants
     // (reason 4), and the host leaving is just one participant less
@@ -272,16 +281,25 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
     }
 
     CNetworkPlayerManager::AssignHostToFirstPlayer();
+}
 
-    if (bAbortMission)
+// G2: the reason reaches HandlePlayerDisconnected through event.data; the player is told first (playerid -1: "it's
+// you"), so his client knows why and does not try to reconnect
+void CNetwork::KickPlayer(CNetworkPlayer* pNetworkPlayer, uint32_t reason)
+{
+    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_pPeer == nullptr || pNetworkPlayer->m_bKickRequested)
     {
-        if (CNetworkPlayer* pNewHost = CNetworkPlayerManager::GetHost())
-        {
-            Packets::System::ServerChat chat{};
-            ServerTextToWide("Ahora sos el host.", chat.message, ARRAY_SIZE(chat.message));
-            GetPacketFactory().Send(chat, pNewHost);
-        }
+        return;
     }
+
+    pNetworkPlayer->m_bKickRequested = true;
+
+    Packets::System::PlayerDisconnected playerDisconnected{};
+    playerDisconnected.payload.playerid = -1;
+    playerDisconnected.payload.reason = (uint8_t)reason;
+    GetPacketFactory().Send(playerDisconnected, pNetworkPlayer);
+
+    enet_peer_disconnect_later(pNetworkPlayer->m_pPeer, reason);
 }
 
 void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::PlayerConnected& playerConnected)
@@ -391,6 +409,9 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
             i->m_vecRotation.z * (3.141592f / 180.0f));  // convert to radians TODO(v0.3.1-alpha): is this wrong?
         vehicleSpawnPacket.color1 = i->m_nPrimaryColor;
         vehicleSpawnPacket.color2 = i->m_nSecondaryColor;
+        // G4: the late joiner must know who owns the vehicle (a mission car, a parked one...) like everyone else did
+        // when it was created, or it is treated as ambient traffic and may be duplicated / ghosted
+        vehicleSpawnPacket.createdBy = static_cast<eVehicleCreatedBy>(i->m_nCreatedBy);
         GetPacketFactory().Send(vehicleSpawnPacket, pNewNetworkPlayer);
 
         Packets::Vehicles::VehicleDamage vehicleDamagePacket{};
@@ -452,6 +473,16 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     }
 
     CNetworkPlayerManager::AssignHostToFirstPlayer();
+
+    // G5: the new player is announced in everyone's chat, him included ("<nick> se conectó"); the client does not
+    // print its own line anymore when `clear-messages` is on (coopandreas.ini)
+    if (CConfigManager::GetConfigClearMessages())
+    {
+        Packets::System::ServerChat chat{};
+        const std::string text = std::string(pNewNetworkPlayer->m_Name) + " se conectó";
+        ServerTextToWide(text.c_str(), chat.message, ARRAY_SIZE(chat.message));
+        GetPacketFactory().SendToAll(chat);
+    }
 }
 
 void CNetwork::SendPacketNoAuth_ENet(ENetPeer* pENetPeer, const uint8_t* data, int dataSize,

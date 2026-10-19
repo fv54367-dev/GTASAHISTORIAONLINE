@@ -19,7 +19,7 @@ void CStorySave::Load()
 
     ms_data = std::move(data);
     ms_nCrc = Crc32(ms_data.data(), ms_data.size());
-    printf("[Persistence] : story savegame loaded (%u bytes)\n", (unsigned)ms_data.size());
+    CServerLog::Printf("[Persistence] : story savegame loaded (%u bytes)\n", (unsigned)ms_data.size());
 }
 
 void CStorySave::HandleChunk(CNetworkPlayer* pNetworkPlayer, Packets::Players::StorySaveChunk* pChunk)
@@ -61,7 +61,7 @@ void CStorySave::HandleChunk(CNetworkPlayer* pNetworkPlayer, Packets::Players::S
         file.write((const char*)ms_incoming.data(), ms_incoming.size());
         if (!file)
         {
-            printf("[Persistence] : couldn't write the story savegame\n");
+            CServerLog::Printf("[Persistence] : couldn't write the story savegame\n");
             return;
         }
     }

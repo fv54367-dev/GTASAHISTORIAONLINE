@@ -33,7 +33,9 @@ private:
 		{"zone-population", "true"},
 		{"zone-ped-budget", "25"},
 		{"police-per-player", "true"},
-		{"coop-side-missions", "true"}
+		{"coop-side-missions", "true"},
+		{"auto-reconnect", "true"},
+		{"clear-messages", "true"}
 	};
 	
 public:
@@ -76,6 +78,12 @@ public:
 	// F: side missions can be played cooperatively. Off = today's behaviour: the blips a mission script creates
 	// are treated as static world blips (the host sends them and a snapshot clears them)
 	static inline bool ms_bCoopSideMissions = true;
+	// G: after losing the connection (timeout / server drop, not a kick nor an intentional disconnect) the client
+	// retries every 5 s for 2 minutes instead of ending the session (off = today's behaviour)
+	static inline bool ms_bAutoReconnect = true;
+	// G: the server already announces the connects in the chat of everyone: when on, the client does not print its
+	// own (duplicated) connect line
+	static inline bool ms_bClearMessages = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

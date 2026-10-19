@@ -97,7 +97,9 @@ public:
     {
         DISCONNECTION_REASON_NOTHING = 0,           // >=v0.3.0-alpha
         DISCONNECTION_REASON_VERSION_MISMATCH = 1,  // MUST be 1 (thx EOS)
-        DISCONNECTION_REASON_NAME_TAKEN
+        DISCONNECTION_REASON_NAME_TAKEN,
+        DISCONNECTION_REASON_INVALID_PACKETS,  // G2: kicked for sending too many invalid packets
+        DISCONNECTION_REASON_KICKED            // G2: kicked from the server console
     };
 
     struct Payload
@@ -127,7 +129,9 @@ private:
         if (payload.playerid == -1)
         {
             if (payload.reason != DISCONNECTION_REASON_VERSION_MISMATCH &&
-                payload.reason != DISCONNECTION_REASON_NAME_TAKEN && payload.reason != DISCONNECTION_REASON_NOTHING)
+                payload.reason != DISCONNECTION_REASON_NAME_TAKEN &&
+                payload.reason != DISCONNECTION_REASON_INVALID_PACKETS &&
+                payload.reason != DISCONNECTION_REASON_KICKED && payload.reason != DISCONNECTION_REASON_NOTHING)
             {
                 payload.reason = DISCONNECTION_REASON_NOTHING;
             }

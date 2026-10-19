@@ -72,6 +72,11 @@ public:
 			};
         Events::gameProcessEvent.before += []
         {
+            if (CNetwork::m_bSessionResetPending.exchange(false))
+            {
+                CNetwork::ResetSessionState();
+            }
+
             if (CNetwork::m_bConnected)
             {
                 bBeenConnected = true;
@@ -92,7 +97,12 @@ public:
             {
                 bBeenConnected = false;
                 CInteriorOwnership::Reset();
-                CChat::AddMessage("{d6dce8}[Network] Disconnected from the server.");
+
+                // auto-reconnect: the network thread already told the player it is retrying
+                if (!CNetwork::m_bAutoReconnecting)
+                {
+                    CChat::AddMessage("{d6dce8}[Network] Te desconectaste del servidor.");
+                }
             }
         };
         Events::gameProcessEvent += []

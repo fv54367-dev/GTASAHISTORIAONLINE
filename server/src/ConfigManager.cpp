@@ -22,7 +22,7 @@ void CConfigManager::CreateConfig()
 
 	if (!file)
 	{
-		printf("[ERROR]: Couldn't create a server config file!\n");
+		CServerLog::Printf("[ERROR]: Couldn't create a server config file!\n");
 		return;
 	}
 
@@ -42,6 +42,9 @@ void CConfigManager::CreateConfig()
 	file << "autosave-minutes = 10\n";
 	file << "save-backups = 5\n";
 	file << "coop-side-missions = 1\n";
+	file << "server-log-file = 1\n";
+	file << "packet-validation = 1\n";
+	file << "clear-messages = 1\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
@@ -117,4 +120,19 @@ uint32_t CConfigManager::GetConfigSaveBackups()
 bool CConfigManager::GetConfigCoopSideMissions()
 {
 	return ms_pReader->GetBoolean("", "coop-side-missions", ms_umDefaultConfig.at("coop-side-missions") != 0);
+}
+
+bool CConfigManager::GetConfigServerLogFile()
+{
+	return ms_pReader->GetBoolean("", "server-log-file", ms_umDefaultConfig.at("server-log-file") != 0);
+}
+
+bool CConfigManager::GetConfigPacketValidation()
+{
+	return ms_pReader->GetBoolean("", "packet-validation", ms_umDefaultConfig.at("packet-validation") != 0);
+}
+
+bool CConfigManager::GetConfigClearMessages()
+{
+	return ms_pReader->GetBoolean("", "clear-messages", ms_umDefaultConfig.at("clear-messages") != 0);
 }

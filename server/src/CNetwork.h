@@ -18,6 +18,8 @@ public:
         ePacketReliability packetReliability, CNetworkPlayer* pNetworkPlayerToIgnore = nullptr);
 
     static void HandlePlayerConnected(ENetPeer* peer, Packets::System::PlayerConnected& playerConnected);
+    // G2: send the reason to the player and disconnect him (reason is a PlayerDisconnected::DISCONNECTION_REASON_*)
+    static void KickPlayer(CNetworkPlayer* pNetworkPlayer, uint32_t reason);
     ~CNetwork() {}
 
 private:

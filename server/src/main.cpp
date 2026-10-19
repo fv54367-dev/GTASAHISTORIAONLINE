@@ -58,24 +58,27 @@ int main(int argc, char* argv[])
     std::error_code ec;
     std::filesystem::current_path(exeDir, ec);
 
-    printf("[!] : Based on CoopAndreas by Tornamic (GPL-3.0) - https://github.com/Tornamic/CoopAndreas\n\n");
+    // G1: the config decides whether everything printed from here on also goes to logs\server_AAAA-MM-DD.log
+    CConfigManager::Init();
+    CServerLog::Init(CConfigManager::GetConfigServerLogFile());
 
-    printf("[!] : CoopAndreas Server \n");
+    CServerLog::Printf("[!] : Based on CoopAndreas by Tornamic (GPL-3.0) - https://github.com/Tornamic/CoopAndreas\n\n");
+
+    CServerLog::Printf("[!] : CoopAndreas Server \n");
 #ifdef _DEBUG
     char config[] = "Debug";
 #else
     char config[] = "Release";
 #endif
 
-    printf("[!] : Version : %s, %s %s %s %s\n", COOPANDREAS_VERSION, config, sizeof(void*) == 8 ? "x64" : "x86",
+    CServerLog::Printf("[!] : Version : %s, %s %s %s %s\n", COOPANDREAS_VERSION, config, sizeof(void*) == 8 ? "x64" : "x86",
         __DATE__, __TIME__);
 #if defined(_WIN32)
-    printf("[!] : Platform : Microsoft Windows \n");
+    CServerLog::Printf("[!] : Platform : Microsoft Windows \n");
 #else
-    printf("[!] : Platform : GNU/Linux | BSD \n");
+    CServerLog::Printf("[!] : Platform : GNU/Linux | BSD \n");
 #endif
 
-    CConfigManager::Init();
     CServerTime::Init();
 
 #if defined(_WIN32)

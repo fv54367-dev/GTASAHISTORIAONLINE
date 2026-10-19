@@ -11,6 +11,10 @@ public:
     inline static ENetPeer* m_pPeer = nullptr;
     inline static std::atomic<bool> m_bConnected = false;
     inline static std::atomic<bool> m_bAuthenticated = false;
+    // auto-reconnect: the connection dropped and the thread is retrying (used to avoid the "disconnected" line)
+    inline static std::atomic<bool> m_bAutoReconnecting = false;
+    // auto-reconnect: the game thread must drop the entities of the dead session before the new handshake
+    inline static std::atomic<bool> m_bSessionResetPending = false;
     inline static char m_IpAddress[128 + 1]{};
     inline static unsigned short m_nPort = Config::DEFAULT_PORT;
     inline static std::atomic<uint32_t> ms_nBytesReceivedThisSecond = 0;
@@ -22,6 +26,8 @@ public:
     static void Start();
     static DWORD WINAPI InitAsync(LPVOID);
     static void Disconnect();
+    // drops the entities of the ended session (the ones the client mirrored from the server) before a reconnect
+    static void ResetSessionState();
     static void ProcessReceive();
     static void ProcessSend();
     static void SendPacket(
