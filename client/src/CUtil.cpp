@@ -266,7 +266,11 @@ void CUtil::SetPlayerJetpack(CNetworkPlayer* player, bool set)
                 return;
         }
 
-        ped->m_pIntelligence->m_TaskMgr.SetTask(new CTaskSimpleJetPack(nullptr, 10.0f, 0), 3, false); // TASK_PRIMARY_PRIMARY
+        // the real ctor (0x67B4E0) takes a 4th param, the target entity, that the plugin-sdk declaration lacks:
+        // without it a stack garbage pointer gets RegisterReference'd (crash 2026-10-18)
+        CTaskSimpleJetPack* task = (CTaskSimpleJetPack*)CTask::operator new(sizeof(CTaskSimpleJetPack));
+        plugin::CallMethod<0x67B4E0, CTaskSimpleJetPack*, const CVector*, float, int, CEntity*>(task, nullptr, 10.0f, 0, nullptr);
+        ped->m_pIntelligence->m_TaskMgr.SetTask(task, 3, false); // TASK_PRIMARY_PRIMARY
     }
     else
     {
