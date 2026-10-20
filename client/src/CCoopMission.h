@@ -126,6 +126,7 @@ private:
 
     // the local player left the mission with "2": he is no longer a participant locally
     static inline bool ms_bLocalLeft = false;
+    static inline uint32_t ms_nOwnerRunningSince = 0;  // tick of the last time the owner's script was seen or waited for
     static inline bool ms_bForceFail = false;
     static inline bool ms_bOwnerCancelled = false;  // the owner is giving the mission up (SendEnd tells the others)
     // the owner's mission script was running at least once (used to detect its end)

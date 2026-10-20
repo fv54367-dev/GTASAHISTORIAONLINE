@@ -435,11 +435,21 @@ void CCoopMission::ProcessEnd()
     if (COpCodeSync::IsSyncedMissionRunning())
     {
         ms_bOwnerMissionWasRunning = true;
+        ms_nOwnerRunningSince = GetTickCount();
         return;
     }
 
     if (!ms_bOwnerMissionWasRunning)
+    {
+        // the script never showed up (or ended before it was seen): don't leave the server with a mission that is gone
+        const uint32_t now = GetTickCount();
+        if (now - ms_nOwnerRunningSince > 8000)
+        {
+            ms_nOwnerRunningSince = now;
+            SendEnd();
+        }
         return;
+    }
 
     // our mission ended: free the slot for everyone
     ms_bOwnerMissionWasRunning = false;
@@ -544,7 +554,14 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
     {
         // at least one guest accepted: the owner's side resolves to coop
         ResolveWaitingChoices(CHOICE_COOP);
-        ms_bOwnerMissionWasRunning = false;
+
+        // only when the mission starts: a later state (a guest left or fell) can arrive in the very frame the owner's script
+        // ends, and clearing it then would make ProcessEnd never tell the server the mission is over
+        if (!bWasRunning)
+        {
+            ms_bOwnerMissionWasRunning = false;
+            ms_nOwnerRunningSince = GetTickCount();
+        }
 
         // N_busted: the authority reported our fall and the server dropped us from the mission: drop the mission
         // state it left on us (OnAMissionFlag, checkpoints, blips, mission HUD) instead of staying stuck in it
