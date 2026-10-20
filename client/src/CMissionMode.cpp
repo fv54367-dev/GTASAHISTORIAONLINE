@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "CMissionMode.h"
+#include "COpCodeSync.h"
+#include "CCoopMission.h"
 #include <network/packets/scripts.h>
 
 bool CMissionMode::AnyOtherCoop()
@@ -177,7 +179,7 @@ void CMissionMode::EqualizeWith(const std::string& playerName)
         return;
     }
 
-    if ((CTheScripts::OnAMissionFlag != 0 && CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] != 0))
+    if (COpCodeSync::IsLocalMissionRunning() || CCoopMission::IsActive())
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No se puede igualar durante una mision.");
         return;

@@ -13,6 +13,7 @@
 #include <CMinigameVs.h>
 #include <CCoopMission.h>
 #include <CMissionMode.h>
+#include <CSaveMenu.h>
 
 void ClearNetworkMissionHud();
 
@@ -52,6 +53,8 @@ PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissio
 
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync)
 {
+	CSaveMenu::ms_bHostOnMission = pOnMissionFlagSync->bOnMission;
+
 	if (CCoopMission::IsScriptAuthority())
 		return;
 

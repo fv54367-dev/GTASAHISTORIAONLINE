@@ -17,9 +17,15 @@ public:
 private:
     static void Process();
     static void ProcessPickupWatchdog();
+    static void ProcessStuckMissionFlag();
     static void Finish();
 
     static inline uint32_t ms_nStartTick = 0;
     static inline uint32_t ms_nLastWatchdogTick = 0;
     static inline int ms_nBadChecks = 0;
+    static inline uint32_t ms_nStuckSince = 0;
+
+public:
+    // the host's $onmission as it was last synced (a guest has the flag on while the host plays)
+    static inline bool ms_bHostOnMission = false;
 };

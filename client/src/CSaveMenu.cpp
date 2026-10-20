@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CSaveMenu.h"
 #include "COpCodeSync.h"
+#include "CCoopMission.h"
 #include <CPickups.h>
 
 static constexpr int OFFSET_CREATED_SAVE_BLIPS = 3536;
@@ -38,9 +39,9 @@ void CSaveMenu::Request()
         return;
     }
 
-    // what PSAVE1_923 does: the script is "on a mission" and without control while the menu is open
-    if (CTheScripts::OnAMissionFlag != 0)
-        ScriptVar(CTheScripts::OnAMissionFlag) = 1;
+    // PSAVE1_923 also sets $onmission = 1 here, but the savegame then holds that script waiting in its save loop, which puts the
+    // flag back to 0 when the game is loaded. This command has no such script: the flag would be saved as 1 and stay (a
+    // savegame made this way left the player "on a mission" for good), so only the control is taken
     Command<Commands::SET_PLAYER_CONTROL>(0, false);
     Command<Commands::ACTIVATE_SAVE_MENU>();
 
@@ -57,8 +58,6 @@ void CSaveMenu::Finish()
     Command<Commands::RESTORE_CAMERA_JUMPCUT>();
     Command<Commands::SET_CAMERA_BEHIND_PLAYER>();
     Command<Commands::SET_PLAYER_CONTROL>(0, true);
-    if (CTheScripts::OnAMissionFlag != 0)
-        ScriptVar(CTheScripts::OnAMissionFlag) = 0;
 }
 
 void CSaveMenu::ProcessPickupWatchdog()
@@ -93,9 +92,41 @@ void CSaveMenu::ProcessPickupWatchdog()
     }
 }
 
+// A savegame made by the old /guardar has $onmission = 1 with no mission: the player can't start missions and the save pickups are
+// gone for good. $onmission = 1 with no mission script, cutscene, coop mission or host mission behind it for 20 seconds in a row is
+// not a real mission: put it back to 0.
+void CSaveMenu::ProcessStuckMissionFlag()
+{
+    const bool bFlagOn = CTheScripts::OnAMissionFlag != 0 && ScriptVar(CTheScripts::OnAMissionFlag) != 0;
+    const bool bSomethingRuns = COpCodeSync::IsLocalMissionRunning() || CTheScripts::bAlreadyRunningAMissionScript ||
+                                CCutsceneMgr::ms_running || CCoopMission::IsActive() || ms_bHostOnMission || ms_bActive ||
+                                FrontEndMenuManager.m_bMenuActive;
+
+    if (!bFlagOn || bSomethingRuns)
+    {
+        ms_nStuckSince = 0;
+        return;
+    }
+
+    const uint32_t now = GetTickCount();
+    if (ms_nStuckSince == 0)
+    {
+        ms_nStuckSince = now;
+        return;
+    }
+
+    if (now - ms_nStuckSince > 20000)
+    {
+        ms_nStuckSince = 0;
+        ScriptVar(CTheScripts::OnAMissionFlag) = 0;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Estabas marcado 'en mision' sin estar en una (el guardado venia asi): corregido. Guarda de nuevo con /guardar.");
+    }
+}
+
 void CSaveMenu::Process()
 {
     ProcessPickupWatchdog();
+    ProcessStuckMissionFlag();
 
     if (!ms_bActive)
         return;
