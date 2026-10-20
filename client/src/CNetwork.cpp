@@ -1,6 +1,7 @@
 #include "CPacketFactory.h"
 #include "enet/enet.h"
 #include "stdafx.h"
+#include "CMissionLock.h"
 #include "../shared/semver.h"
 #include <cassert>
 #include <windows.h>
@@ -285,6 +286,7 @@ void CNetwork::Disconnect()
 // with fresh ids; the entities we host ourselves are left alone (they keep belonging to this client)
 void CNetwork::ResetSessionState()
 {
+    CMissionLock::Reset();
     for (CNetworkPlayer* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         delete pNetworkPlayer;  // the destructor releases / deletes the mirrored ped

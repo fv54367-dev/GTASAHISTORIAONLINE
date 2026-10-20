@@ -14,7 +14,7 @@ public:
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
         {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
         {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5},
-        {"coop-side-missions", 1}, {"server-log-file", 1}, {"packet-validation", 1}, {"clear-messages", 1}};
+        {"coop-side-missions", 1}, {"mission-lock", 1}, {"server-log-file", 1}, {"packet-validation", 1}, {"clear-messages", 1}};
 
     static void Init();
     static bool HasConfigExists();
@@ -44,6 +44,7 @@ public:
     // F: side missions can be played cooperatively. Off = today's behaviour: the blips a mission script creates are
     // treated as static world blips (the host sends them and a snapshot clears them). Default 1
     static bool GetConfigCoopSideMissions();
+    static bool GetConfigMissionLock();
     // G1: also write everything the server prints to logs\server_AAAA-MM-DD.log. Off = console only, as before. Default 1
     static bool GetConfigServerLogFile();
     // G2: validate incoming packets (type/size/deserialize) and kick a player that sends too many invalid ones.

@@ -3,6 +3,7 @@
 #include "CMirrorPolicy.h"
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
+#include "CMissionLock.h"
 #include <CTimer.h>
 #include <cstdarg>
 
@@ -91,7 +92,8 @@ uint32_t ms_nTextSecondStart = 0;
 // --coopdiag: CoopAndreas_mirror.log next to gta_sa.exe, at most 512 records and 1 MB (as CoopAndreas_session.log)
 void LogLine(const char* format, ...)
 {
-    static const bool enabled = strstr(GetCommandLineA(), "--coopdiag") != nullptr;
+    // always on for now (2026-10-20): the guests do not see the dialogue texts and this log says why
+    static const bool enabled = true; // was: strstr(GetCommandLineA(), "--coopdiag") != nullptr
     static unsigned int records = 0;
     if (!enabled || records >= 512)
     {
@@ -180,6 +182,7 @@ bool IsLocalMissionRunning()
 
 void ForgetMission()
 {
+    CMissionLock::OnMissionEnded();
     ms_mission.OnEnded();
     ms_pMissionScript = nullptr;
     ms_szTable[0] = '\0';
@@ -201,6 +204,12 @@ void OnMissionLaunched()
     ms_pMissionScript = pScript;
     ms_mission.OnLaunched(ScriptParams[0]);
     LogLine("event=mission-start id=%d mirrored=%d", ms_mission.GetMissionId(), ms_mission.IsMirrored());
+    // somebody else is playing this mission: it ends right here (CMissionLock)
+    if (CMissionLock::OnMissionStarted(ScriptParams[0], pScript))
+    {
+        LogLine("event=mission-blocked id=%d", ScriptParams[0]);
+        ForgetMission();
+    }
 }
 
 // once per script frame: the mission ends when its script leaves the active list; a mission script that runs without

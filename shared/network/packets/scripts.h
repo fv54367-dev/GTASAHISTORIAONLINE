@@ -410,6 +410,61 @@ private:
     }
 };
 
+// one story/side mission at a time per mission id (docs/REQUISITOS.md 1): the player that starts a mission claims its id, the
+// server keeps the owners and tells everybody. Not an authority change: only who may START that mission.
+class MissionLockRequest : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionLockRequest, ePacketType::MISSION_LOCK_REQUEST, ePacketChannel::SCRIPT);
+
+public:
+    int missionId = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, missionId, 0, 200);
+        return true;
+    }
+};
+
+class MissionLockRelease : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionLockRelease, ePacketType::MISSION_LOCK_RELEASE, ePacketChannel::SCRIPT);
+
+public:
+    int missionId = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, missionId, 0, 200);
+        return true;
+    }
+};
+
+// server -> clients: who owns the mission now (locked = false: free). Also the answer to a denied request.
+class MissionLockState : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionLockState, ePacketType::MISSION_LOCK_STATE, ePacketChannel::SCRIPT);
+
+public:
+    int missionId = 0;
+    bool locked = false;
+    playerid_t ownerId{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, missionId, 0, 200);
+        serialize_bool(stream, locked);
+        serialize_playerid(stream, ownerId);
+        return true;
+    }
+};
+
 class MinigameVsScore : public Packet
 {
     DEFINE_PACKET_TYPE(MinigameVsScore, ePacketType::MINIGAME_VS_SCORE, ePacketChannel::SCRIPT);

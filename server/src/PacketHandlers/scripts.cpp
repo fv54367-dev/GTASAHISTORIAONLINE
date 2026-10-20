@@ -42,8 +42,9 @@ PACKET_HANDLER(ePacketType::SAVE_ALL_REQUEST, Packets::Players::SaveAllRequest* 
 PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal,
     CNetworkPlayer* pNetworkPlayer)
 {
-    // story missions launched on every client stay with the host (a coop side mission does not own them)
-    if (pNetworkPlayer->m_bIsHost)
+    // story missions launched on every client stay with the host (a coop side mission does not own them). With the mission
+    // lock an individual mission is played only by who started it, so it is not launched on the others
+    if (pNetworkPlayer->m_bIsHost && !CConfigManager::GetConfigMissionLock())
     {
         GetPacketFactory().SendToAll(*pLaunchMissionLocal, pNetworkPlayer);
     }

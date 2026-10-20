@@ -13,6 +13,7 @@
 #include "CStorySave.h"
 #include "CHandover.h"
 #include "CCoopMission.h"
+#include "CMissionLock.h"
 #include "CSaveManager.h"
 #include "CServerConsole.h"
 #include "CStringUtil.h"
@@ -263,6 +264,9 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
     // (reason 4), and the host leaving is just one participant less
     CCoopMission::OnPlayerLeft(pNetworkPlayer);
 
+    // the missions he was playing are free again
+    CMissionLock::OnPlayerLeft(pNetworkPlayer);
+
     // E bug 6: he will not answer a save-all that is waiting for him
     CSaveManager::OnPlayerDisconnected(pNetworkPlayer);
 
@@ -352,6 +356,9 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     Packets::System::PlayerHandshake playerHandshake{};
     playerHandshake.yourid = newPlayerId;
     GetPacketFactory().Send(playerHandshake, pNewNetworkPlayer);
+
+    // the missions that are being played right now
+    CMissionLock::SendSnapshot(pNewNetworkPlayer);
 
     // Send OLD players TO the NEW one
     Packets::System::PlayerConnected oldPlayerConnected{};

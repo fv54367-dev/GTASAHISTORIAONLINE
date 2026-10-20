@@ -122,6 +122,11 @@ bool CConfigManager::GetConfigCoopSideMissions()
 	return ms_pReader->GetBoolean("", "coop-side-missions", ms_umDefaultConfig.at("coop-side-missions") != 0);
 }
 
+bool CConfigManager::GetConfigMissionLock()
+{
+	return ms_pReader->GetBoolean("", "mission-lock", ms_umDefaultConfig.at("mission-lock") != 0);
+}
+
 bool CConfigManager::GetConfigServerLogFile()
 {
 	return ms_pReader->GetBoolean("", "server-log-file", ms_umDefaultConfig.at("server-log-file") != 0);
