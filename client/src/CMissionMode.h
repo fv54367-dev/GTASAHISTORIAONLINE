@@ -19,6 +19,10 @@ public:
     static bool AnyOtherCoop();
 
     static void SetIndividual(bool bIndividual);
+    // the story mission Sweet's marker starts for a $flag_sweet_mission_counter value ("otra mision" past Cesar Vialpando)
+    static std::string GetSweetMissionName(int counter);
+    // chat command /mision: which story mission is next for the local player and for the others
+    static void ShowNextMissions();
     // the local $flag_sweet_mission_counter: the others learn it when it changes (read where Sweet's marker is asked)
     static void UpdateSweetProgress(int counter);
     // a coop player (not the local one) whose Sweet progress differs from `localCounter`: false when all agree or are unknown

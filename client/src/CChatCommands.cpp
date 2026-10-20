@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CChatCommands.h"
 #include "CTestMode.h"
+#include "CMissionMode.h"
 #include <mutex>
 
 static std::mutex ms_queueMutex;
@@ -128,10 +129,15 @@ static void ExecuteCommand(const std::wstring& text)
         GetPacketFactory().Send(packet);
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Guardando la partida en el servidor...");
     }
+    else if (name == L"mision" || name == L"siguiente" || name == L"progreso")
+    {
+        CMissionMode::ShowNextMissions();
+    }
     else if (name == L"ayuda" || name == L"help")
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardar - guarda ya la partida de todos en el servidor.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - muestra cual es tu siguiente mision y la de los demas jugadores.");
         if (CTestMode::ms_bEnabled)
             CChat::AddMessage(CTestMode::GetHelpText());
     }
