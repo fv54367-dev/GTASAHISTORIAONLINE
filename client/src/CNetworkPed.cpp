@@ -323,6 +323,12 @@ bool CNetworkPed::CreateGamePed(CVector pos)
     if (m_nAreaCode != 0)
         m_pPed->m_nAreaCode = m_nAreaCode;
 
+    // The copy has no AI to give it a first animation and the game reads the first animation of every ped without checking
+    // it (CPed::PlayFootSteps, the RpAnimBlend callbacks): a copy whose first ProcessControl ran before its first synced
+    // animation crashed the game (2026-10-20: dump of Jugador1, a civilian copy with an empty animation list). It starts idle.
+    if (m_pPed->m_pRwClump && RpAnimBlendClumpGetFirstAssociation(m_pPed->m_pRwClump) == nullptr)
+        CAnimManager::BlendAnimation(m_pPed->m_pRwClump, (int)m_pPed->m_nAnimGroup, 3 /* ANIM_ID_IDLE */, 4.0f);
+
     // THIS IS AN EXPERIMENTAL SOLUTION FOR THE 0x4D68BA CRASH
     m_pPed->m_bStreamingDontDelete = true;
 
