@@ -118,6 +118,38 @@ static void __declspec(naked) CPool__GetPedRef_Hook()
     }
 }
 
+// 0x5E57F0 = CPed::PlayFootSteps (ecx = ped, no stack arguments): it takes the first animation of the ped's clump and reads
+// it without checking, so a ped whose clump has no animation at all crashed the game (2026-10-20, a civilian in Drive-Thru,
+// same family as the RpAnimBlend guards above). No clump or no animation: no footsteps.
+static void __declspec(naked) CPed__PlayFootSteps_Hook()
+{
+    __asm
+    {
+        mov eax, [ecx + 0x18]
+        test eax, eax
+        jz skip
+
+        push ecx
+        push eax
+        mov eax, 0x4D15E0  // RpAnimBlendClumpGetFirstAssociation
+        call eax
+        add esp, 4
+        pop ecx
+        test eax, eax
+        jz skip
+
+        // code cave
+        push -1
+        push 0x83D978
+
+        push 0x5E57F7
+        ret
+
+        skip:
+        retn
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
@@ -125,4 +157,5 @@ void CrashfixHooks::InjectHooks()
     patch::RedirectJump(0x4D1680, AnimFrameUpdateVelocity_Hook);
     patch::RedirectJump(0x4D2B90, AnimFrameUpdateSkinned_Hook);
     patch::RedirectJump(0x4442D0, CPool__GetPedRef_Hook);
+    patch::RedirectJump(0x5E57F0, CPed__PlayFootSteps_Hook);
 }

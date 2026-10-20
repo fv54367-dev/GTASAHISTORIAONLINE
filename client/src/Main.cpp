@@ -128,6 +128,15 @@ public:
                     Command<Commands::START_CUTSCENE>();
                 }
 
+                // the dialogue lines of the missions ("~z~" texts) show only with the Subtitles option on: force it once per
+                // session when the player connects (a copy of the game with it off saw no dialogue at all, 2026-10-20)
+                static bool bSubtitlesForced = false;
+                if (!bSubtitlesForced)
+                {
+                    bSubtitlesForced = true;
+                    FrontEndMenuManager.m_bPrefsShowSubtitles = true;
+                }
+
                 CCutsceneSkipVote::Process();
 
                 if (!CCoopMission::IsScriptAuthority())
