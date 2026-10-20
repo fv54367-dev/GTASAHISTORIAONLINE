@@ -2,6 +2,7 @@
 #include "CCoopMission.h"
 
 #include "COpCodeSync.h"
+#include "CTestMode.h"
 #include "UI/CChat.h"
 #include "UI/CCheatMenu.h"
 #include "network/packets/scripts.h"
@@ -354,7 +355,8 @@ void CCoopMission::ProcessAbandon(uint32_t now)
         return;
     }
 
-    if ((GetAsyncKeyState('2') & 0x8000) == 0)
+    // GetAsyncKeyState reads the whole system: with two games on one PC only the one with focus may see the key
+    if (!CTestMode::IsGameWindowFocused() || IsMenuOrChatOpen() || (GetAsyncKeyState('2') & 0x8000) == 0)
     {
         ms_nAbandonHoldStart = 0;
         return;

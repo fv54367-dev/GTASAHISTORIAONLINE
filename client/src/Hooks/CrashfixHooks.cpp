@@ -150,8 +150,23 @@ static void __declspec(naked) CPed__PlayFootSteps_Hook()
     }
 }
 
+// CStencilShadows::Process (0x711D90) calls RenderForObject 0x710310 (cdecl, 2 stack args) at 0x711E41. An object in the stencil
+// shadow list whose CCollisionData has no m_pShadowVertices (collision reloaded or freed behind the list) crashed in
+// CCollisionData::GetShadTrianglePoint 0x40F640 (2026-10-20, Jugador2, coop Vigilante). Skip that object's shadow this frame.
+static void __cdecl CStencilShadows__RenderForObject_Hook(void* object, void* arg)
+{
+    __try
+    {
+        plugin::Call<0x710310, void*, void*>(object, arg);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
+    patch::RedirectCall(0x711E41, CStencilShadows__RenderForObject_Hook);
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
     patch::RedirectJump(0x4D1680, AnimFrameUpdateVelocity_Hook);
