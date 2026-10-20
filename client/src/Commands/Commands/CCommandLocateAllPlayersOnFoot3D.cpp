@@ -1,12 +1,25 @@
 #include "stdafx.h"
 #include "CCommandLocateAllPlayersOnFoot3D.h"
 #include <CCoopMission.h>
+#include <CMissionMode.h>
+
+// SWEET (the launcher at Sweet's house, one marker for all his missions) picks the mission by $flag_sweet_mission_counter, the
+// global at byte offset 1808 of the compiled main.scm (SWEET_440: value 6 launches Cesar Vialpando, mission 19, individual
+// only: docs/MISIONES_MODO.md). tools\check_main_layout.py keeps MAIN frozen, so the offset holds.
+static bool IsIndividualOnlyStart(CRunningScript* script)
+{
+	return strncmp(script->m_szName, "SWEET", 5) == 0 && *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) == 6;
+}
 
 void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 {
 	script->CollectParameters(7);
 
-	if (!CCoopMission::IsScriptAuthority())
+	// alone: the player chose individual, or every other one did, or the mission is only played alone. Then the marker only
+	// asks for him and any client can start it; in coop only the script authority (the host) runs it
+	const bool bAlone = CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script);
+
+	if (!bAlone && !CCoopMission::IsScriptAuthority())
 	{
 		script->UpdateCompareFlag(false);
 		return;
@@ -22,11 +35,12 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 		radius->x, radius->y, radius->z, 
 		showMarker);
 
-	if (result)
+	if (result && !bAlone)
 	{
 		for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 		{
-			if (networkPlayer->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+			// the ones that play alone are not waited for
+			if (networkPlayer->m_pPed && !networkPlayer->m_bIndividualMode && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
 			{
 				result = Command<Commands::LOCATE_CHAR_ON_FOOT_3D>(
 					CPools::GetPedRef(networkPlayer->m_pPed), 

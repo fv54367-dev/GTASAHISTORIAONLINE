@@ -6,6 +6,7 @@
 #include "CPacketTimeline.h"
 #include "MissionRunner.h"
 #include "UI/CCheatMenu.h"
+#include "UI/CModeMenu.h"
 #include "CMinigameVs.h"
 #include "CCoopMission.h"
 
@@ -83,13 +84,13 @@ void CImGui::Init()
 
     Events::drawAfterFadeEvent += []
     {
-        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive)
+        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive)
         {
             ImGui_ImplDX9_NewFrame();
             ImGui_ImplWin32_NewFrame();
             ImGui::NewFrame();
 
-            if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen) && ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow))
+            if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen) && ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow))
             {
                 CPad::GetPad(0)->DisablePlayerControls |= 0x200;
             }
@@ -106,6 +107,11 @@ void CImGui::Init()
             if (CCheatMenu::ms_bOpen)
             {
                 CCheatMenu::Draw();
+            }
+
+            if (CModeMenu::ms_bOpen)
+            {
+                CModeMenu::Draw();
             }
 
             if (CImGui::ms_bActive)

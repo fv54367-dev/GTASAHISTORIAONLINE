@@ -465,6 +465,25 @@ private:
     }
 };
 
+// client -> server -> the other clients: a player plays the missions alone (individual) or together (coop), F1 menu
+class PlayerMissionMode : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerMissionMode, ePacketType::PLAYER_MISSION_MODE, ePacketChannel::SCRIPT);
+
+public:
+    playerid_t playerId{};  // filled by the server
+    bool individual = false;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerId);
+        serialize_bool(stream, individual);
+        return true;
+    }
+};
+
 class MinigameVsScore : public Packet
 {
     DEFINE_PACKET_TYPE(MinigameVsScore, ePacketType::MINIGAME_VS_SCORE, ePacketChannel::SCRIPT);

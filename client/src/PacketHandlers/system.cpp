@@ -1,6 +1,7 @@
 #include "CEntryExitMarkerSync.h"
 #include "CNetworkStaticBlip.h"
 #include "COpCodeSync.h"
+#include "CMissionMode.h"
 #include "network/packet_types.h"
 #include "network/packets/system.h"
 #include "stdafx.h"
@@ -27,6 +28,9 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
     {
         CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + pNetworkPlayer->GetName() + " se conectó");
     }
+    // the newcomer learns how the local player plays the missions
+    CMissionMode::SendLocal();
+
     // the mission view (text table, objective, help box) for the newcomer
     if (!pNetworkPlayer->m_bHasBeenConnectedBeforeMe && CCoopMission::IsScriptAuthority())
         CMissionMirror::OnPlayerJoined(pPlayerConnected->payload.GetPlayerId());

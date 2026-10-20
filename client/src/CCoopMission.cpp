@@ -3,6 +3,8 @@
 
 #include "COpCodeSync.h"
 #include "CTestMode.h"
+#include "CMissionMode.h"
+#include <mission_ids.h>
 #include "UI/CChat.h"
 #include "UI/CCheatMenu.h"
 #include "network/packets/scripts.h"
@@ -51,7 +53,7 @@ std::string PlayerName(playerid_t playerid)
 
 bool IsMenuOrChatOpen()
 {
-    return FrontEndMenuManager.m_bMenuActive || CCheatMenu::ms_bOpen || CChat::m_bInputActive;
+    return FrontEndMenuManager.m_bMenuActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CChat::m_bInputActive;
 }
 
 bool IsLocalPlayerDeadOrArrested()
@@ -209,7 +211,9 @@ bool CCoopMission::ChooseSideMissionMode(CRunningScript* pScript, const char* sz
         choice.pScript = pScript;
         CopyText(choice.szScriptName, sizeof(choice.szScriptName), szScriptName);
         CopyText(choice.szTitle, sizeof(choice.szTitle), szTitle);
-        choice.eStage = CanOfferCoop() ? CHOICE_DECIDING : CHOICE_INDIVIDUAL;
+        // individual-only missions and players that are alone (their choice or everybody else's) just play it
+        const bool bAlone = IsIndividualOnlyScript(szScriptName) || CMissionMode::IsPlayingAlone();
+        choice.eStage = (!bAlone && CanOfferCoop()) ? CHOICE_DECIDING : CHOICE_INDIVIDUAL;
         choice.nDeadline = GetTickCount() + CHOICE_TIMEOUT_MS;
         ms_vChoices.push_back(choice);
         pChoice = &ms_vChoices.back();
@@ -499,8 +503,8 @@ void CCoopMission::OnInvite(const Packets::Scripts::CoopMissionInvite& packet)
         return;
 
     // cannot join: answer "no" right away, exactly as the design asks
-    if (COpCodeSync::IsLocalMissionRunning() || CCutsceneMgr::ms_running || IsLocalPlayerDeadOrArrested() ||
-        IsMenuOrChatOpen())
+    if (CMissionMode::IsIndividual() || COpCodeSync::IsLocalMissionRunning() || CCutsceneMgr::ms_running ||
+        IsLocalPlayerDeadOrArrested() || IsMenuOrChatOpen())
     {
         ReplyToInvite(false);
         return;

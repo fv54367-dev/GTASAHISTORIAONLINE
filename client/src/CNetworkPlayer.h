@@ -6,6 +6,9 @@ public:
 	CPlayerPed* m_pPed = nullptr;
 	playerid_t m_playerId;
 
+	// plays the missions alone (F1 menu, CMissionMode)
+	bool m_bIndividualMode = false;
+
 	// reusable [0; MAX_SERVER_PLAYERS) index for the game player arrays, unlike `m_playerId`
 	int m_nSlot = -1;
 

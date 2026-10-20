@@ -101,7 +101,7 @@ void PatchConsole()
 
 void __declspec(naked) RsMouseSetPos_Reimpl(RwV2d* pos)
 {
-    if (GetForegroundWindow() == RsGlobal.ps->window && !CImGui::ms_bActive && !CCheatMenu::ms_bOpen)
+    if (GetForegroundWindow() == RsGlobal.ps->window && !CImGui::ms_bActive && !CCheatMenu::ms_bOpen && !CModeMenu::ms_bOpen)
     {
         __asm
         {

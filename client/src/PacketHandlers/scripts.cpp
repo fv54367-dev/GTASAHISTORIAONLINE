@@ -12,6 +12,7 @@
 #include <Hooks/MissionAudioHooks.h>
 #include <CMinigameVs.h>
 #include <CCoopMission.h>
+#include <CMissionMode.h>
 
 void ClearNetworkMissionHud();
 
@@ -24,7 +25,7 @@ static void ClearHostMissionState()
 
 PACKET_HANDLER(ePacketType::LAUNCH_MISSION_LOCAL, Packets::Scripts::LaunchMissionLocal* pLaunchMissionLocal)
 {
-	if (CLocalPlayer::m_bIsHost)
+	if (CLocalPlayer::m_bIsHost || CMissionMode::IsIndividual())
 		return;
 
 	if (pLaunchMissionLocal->missionId < 0 || pLaunchMissionLocal->missionId > 200)

@@ -74,6 +74,7 @@ void CCore::Init()
 #endif
     CImGui::Init();
     CCheatMenu::Init();
+    CModeMenu::Init();
     CGangSync::Init();
     CLaunchManager::CollectCommandLineArgs();
     WinMain_AfterWindowInit_ptr = injector::GetBranchDestination(0x748995).as_int();

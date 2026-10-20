@@ -503,7 +503,9 @@ void CChat::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     }
     else if (message == WM_KEYUP)
     {
-        if (wParam == VK_F6)  // chat toggle
+        // chat toggle: F6, and T to open it (not while a menu is open, the game's own menu is handled by the key hook)
+        if (wParam == VK_F6 || (wParam == 'T' && !m_bInputActive && !CCheatMenu::ms_bOpen && !CModeMenu::ms_bOpen &&
+                                   !FrontEndMenuManager.m_bMenuActive))
         {
             ToggleInput(!m_bInputActive);
         }

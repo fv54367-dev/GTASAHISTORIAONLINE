@@ -1,0 +1,18 @@
+#include "network/packet_types.h"
+#include "network/packets/scripts.h"
+#include "stdafx.h"
+
+PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMissionMode* pMode)
+{
+    CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pMode->playerId);
+    if (pNetworkPlayer == nullptr)
+        return;
+
+    if (pNetworkPlayer->m_bIndividualMode == pMode->individual)
+        return;
+
+    pNetworkPlayer->m_bIndividualMode = pMode->individual;
+
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() +
+                      (pMode->individual ? " juega las misiones en modo individual." : " juega las misiones en modo coop."));
+}
