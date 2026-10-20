@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 // How the local player plays the missions (F1 menu): together with the others (coop, default) or alone (individual).
 // Individual: a story marker only asks for him, he is not invited to coop side missions and he ignores the host's launch.
 // The others learn it through PLAYER_MISSION_MODE (CNetworkPlayer::m_bIndividualMode). docs/MISIONES_MODO.md
@@ -7,6 +9,8 @@ class CMissionMode
 {
 public:
     static inline bool ms_bIndividual = false;
+    static inline int ms_nLocalSweetProgress = -1;
+    static inline uint32_t ms_nLastMismatchTick = 0;
 
     static bool IsIndividual() { return ms_bIndividual; }
     // true when the local player plays alone: he chose it, or every other player did
@@ -15,6 +19,12 @@ public:
     static bool AnyOtherCoop();
 
     static void SetIndividual(bool bIndividual);
+    // the local $flag_sweet_mission_counter: the others learn it when it changes (read where Sweet's marker is asked)
+    static void UpdateSweetProgress(int counter);
+    // a coop player (not the local one) whose Sweet progress differs from `localCounter`: false when all agree or are unknown
+    static bool FindSweetMismatch(int localCounter, std::string& outName, int& outTheirCounter);
+    // 5 seconds message + chat line: the coop mission can't start because the progress is not the same (every 5 s)
+    static void ShowProgressMismatch(const std::string& otherName, int theirCounter, int localCounter);
     // after connecting and when somebody joins: the others (re)learn the local mode
     static void SendLocal();
 };

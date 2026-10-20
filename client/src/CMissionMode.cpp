@@ -25,7 +25,61 @@ void CMissionMode::SendLocal()
 
     Packets::Scripts::PlayerMissionMode packet{};
     packet.individual = ms_bIndividual;
+    packet.sweetProgress = ms_nLocalSweetProgress;
     GetPacketFactory().Send(packet);
+}
+
+void CMissionMode::UpdateSweetProgress(int counter)
+{
+    if (counter == ms_nLocalSweetProgress)
+        return;
+
+    ms_nLocalSweetProgress = counter;
+    SendLocal();
+}
+
+bool CMissionMode::FindSweetMismatch(int localCounter, std::string& outName, int& outTheirCounter)
+{
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer == nullptr || pNetworkPlayer->m_bIndividualMode || pNetworkPlayer->m_nSweetProgress < 0)
+            continue;
+
+        if (pNetworkPlayer->m_nSweetProgress != localCounter)
+        {
+            outName = pNetworkPlayer->GetName();
+            outTheirCounter = pNetworkPlayer->m_nSweetProgress;
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static std::string SweetMissionName(int counter)
+{
+    static const char* const aszNames[] = {"Tagging Up Turf", "Cleaning The Hood", "Drive-Thru", "Nines And AK's", "Drive-By",
+        "Sweet's Girl", "Cesar Vialpando"};
+    if (counter >= 0 && counter < (int)(sizeof(aszNames) / sizeof(aszNames[0])))
+        return aszNames[counter];
+
+    return "otra mision";
+}
+
+void CMissionMode::ShowProgressMismatch(const std::string& otherName, int theirCounter, int localCounter)
+{
+    // the marker is asked every frame while the player stands in it
+    const uint32_t now = GetTickCount();
+    if (now - ms_nLastMismatchTick < 5000)
+        return;
+    ms_nLastMismatchTick = now;
+
+    static char szMessage[160];
+    snprintf(szMessage, sizeof(szMessage), "Progreso distinto: %s va por %s y vos por %s. Uno pasa a individual (F1).", otherName.c_str(),
+        SweetMissionName(theirCounter).c_str(), SweetMissionName(localCounter).c_str());
+    CMessages::AddMessageJumpQ(szMessage, 5000, 0, false);
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No pueden empezar en coop: " + otherName + " va por " + SweetMissionName(theirCounter) +
+        " y vos por " + SweetMissionName(localCounter) + ". Para jugar juntos tienen que ir por la misma mision: alguno pasa a modo individual (F1).");
 }
 
 void CMissionMode::SetIndividual(bool bIndividual)

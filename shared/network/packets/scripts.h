@@ -507,6 +507,7 @@ class PlayerMissionMode : public Packet
 public:
     playerid_t playerId{};  // filled by the server
     bool individual = false;
+    int sweetProgress = -1;  // $flag_sweet_mission_counter of the sender (-1: unknown), see CMissionMode
 
 private:
     template <typename Stream>
@@ -514,6 +515,7 @@ private:
     {
         serialize_playerid(stream, playerId);
         serialize_bool(stream, individual);
+        serialize_int(stream, sweetProgress, -1, 255);
         return true;
     }
 };

@@ -9,12 +9,18 @@
 // only: docs/MISIONES_MODO.md). tools\check_main_layout.py keeps MAIN frozen, so the offset holds.
 // the mission SWEET starts at his marker: 13 + the counter for the first seven (Tagging Up Turf .. Cesar Vialpando), -1 if
 // it is another launcher or a later mission (then CMissionLock remembers it after the first blocked launch)
-static int GetSweetMissionId(CRunningScript* script)
+static int GetSweetCounter(CRunningScript* script)
 {
 	if (strncmp(script->m_szName, "SWEET", 5) != 0)
 		return -1;
 
 	const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
+	return (counter >= 0 && counter <= 255) ? counter : -1;
+}
+
+static int GetSweetMissionId(CRunningScript* script)
+{
+	const int counter = GetSweetCounter(script);
 	return (counter >= 0 && counter <= 6) ? 13 + counter : -1;
 }
 
@@ -27,12 +33,28 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 {
 	script->CollectParameters(7);
 
+	// every client tells the others which mission Sweet's marker would start for him next (progress is per player)
+	const int sweetCounter = GetSweetCounter(script);
+	if (sweetCounter >= 0)
+		CMissionMode::UpdateSweetProgress(sweetCounter);
+
 	// alone: the player chose individual, or every other one did, or the mission is only played alone. Then the marker only
 	// asks for him and any client can start it; in coop only the script authority (the host) runs it
 	const bool bAlone = CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script) || CCoopMission::IsLocalIndividualMission();
 
 	if (!bAlone && !CCoopMission::IsScriptAuthority())
 	{
+		// a coop guest does not start anything here, but if he stands in the marker and the host's progress is not his, say it
+		std::string name;
+		int theirCounter = 0;
+		if (sweetCounter >= 0 && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter) &&
+			Command<Commands::LOCATE_CHAR_ON_FOOT_3D>(CPools::GetPedRef(FindPlayerPed(0)), ((CVector*)&ScriptParams[1])->x,
+				((CVector*)&ScriptParams[1])->y, ((CVector*)&ScriptParams[1])->z, ((CVector*)&ScriptParams[4])->x,
+				((CVector*)&ScriptParams[4])->y, ((CVector*)&ScriptParams[4])->z, false))
+		{
+			CMissionMode::ShowProgressMismatch(name, theirCounter, sweetCounter);
+		}
+
 		script->UpdateCompareFlag(false);
 		return;
 	}
@@ -65,6 +87,18 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 					break;
 				}
 			}
+		}
+	}
+
+	// a coop start needs everybody on the same mission: the progress of each one is his own
+	if (result && !bAlone && sweetCounter >= 0)
+	{
+		std::string name;
+		int theirCounter = 0;
+		if (CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
+		{
+			CMissionMode::ShowProgressMismatch(name, theirCounter, sweetCounter);
+			result = false;
 		}
 	}
 

@@ -9,6 +9,8 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
     if (pNetworkPlayer == nullptr)
         return;
 
+    pNetworkPlayer->m_nSweetProgress = pMode->sweetProgress;
+
     if (pNetworkPlayer->m_bIndividualMode == pMode->individual)
         return;
 

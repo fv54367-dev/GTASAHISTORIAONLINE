@@ -8,6 +8,8 @@ public:
 
 	// plays the missions alone (F1 menu, CMissionMode)
 	bool m_bIndividualMode = false;
+	// his $flag_sweet_mission_counter (the story mission Sweet's marker starts next), -1 until he tells (CMissionMode)
+	int m_nSweetProgress = -1;
 
 	// reusable [0; MAX_SERVER_PLAYERS) index for the game player arrays, unlike `m_playerId`
 	int m_nSlot = -1;
