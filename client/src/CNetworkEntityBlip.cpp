@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CNetworkEntityBlip.h"
+#include "Commands/Commands/CCommandsForAllNetworkPlayers.h"
 
 static constexpr unsigned int PENDING_TIME = 10000;  // ms, the spawn of a new entity comes within it
 
@@ -19,8 +20,35 @@ void CNetworkEntityBlip::DropPending(const CNetworkEntitySerializer& entity)
         ms_pending.end());
 }
 
+void CNetworkEntityBlip::ForgetActive(const CNetworkEntitySerializer& entity)
+{
+    ms_active.erase(std::remove_if(ms_active.begin(), ms_active.end(),
+                        [&](const Packets::Blips::UpdateEntityBlip& active) { return IsSameEntity(active.entity, entity); }),
+        ms_active.end());
+}
+
+// the entity has a live copy here and no blip on it (see ms_active)
+bool CNetworkEntityBlip::IsAliveWithoutBlip(const Packets::Blips::UpdateEntityBlip& packet)
+{
+    switch (packet.entity.entityType)
+    {
+        case eNetworkEntityType::NETWORK_ENTITY_TYPE_PED:
+            if (auto networkPed = CNetworkPedManager::GetPed(packet.entity.pedid))
+                return networkPed->m_pPed && networkPed->m_pPed->m_fHealth > 0.0f && networkPed->m_nBlipHandle == -1;
+            break;
+        case eNetworkEntityType::NETWORK_ENTITY_TYPE_VEHICLE:
+            if (auto networkVehicle = CNetworkVehicleManager::GetVehicle(packet.entity.vehicleid))
+                return networkVehicle->m_pVehicle && networkVehicle->m_pVehicle->m_fHealth > 0.0f &&
+                    networkVehicle->m_nBlipHandle == -1;
+            break;
+    }
+    return false;
+}
+
 void CNetworkEntityBlip::UpdateEntityBlip(Packets::Blips::UpdateEntityBlip* packet)
 {
+    ForgetActive(packet->entity);
+    ms_active.push_back(*packet);
     DropPending(packet->entity);
     if (!Apply(*packet))
     {
@@ -79,6 +107,7 @@ bool CNetworkEntityBlip::Apply(const Packets::Blips::UpdateEntityBlip& updateBli
 
 void CNetworkEntityBlip::RemoveEntityBlip(Packets::Blips::RemoveEntityBlip* packet)
 {
+    ForgetActive(packet->entity);
     DropPending(packet->entity);
 
     switch (packet->entity.entityType)
@@ -115,6 +144,7 @@ void CNetworkEntityBlip::RemoveEntityBlip(Packets::Blips::RemoveEntityBlip* pack
 void CNetworkEntityBlip::ClearEntityBlips()
 {
     ms_pending.clear();
+    ms_active.clear();
 
     for (auto pNetworkPed : CNetworkPedManager::m_pPeds)
     {
@@ -141,12 +171,21 @@ void CNetworkEntityBlip::ClearEntityBlips()
 
 void CNetworkEntityBlip::Update()
 {
+    ProcessDeferredEntityBlips();
+
     ms_pending.erase(std::remove_if(ms_pending.begin(), ms_pending.end(),
                          [](const SPending& pending) {
                              return CTimer::m_snTimeInMilliseconds - pending.receivedTime > PENDING_TIME ||
                                     Apply(pending.packet);
                          }),
         ms_pending.end());
+
+    // the copy was created again (or came alive): the blip the authority asked for goes back on it
+    for (const auto& active : ms_active)
+    {
+        if (IsAliveWithoutBlip(active))
+            Apply(active);
+    }
 
     /*
         remove blips if the entities are dead

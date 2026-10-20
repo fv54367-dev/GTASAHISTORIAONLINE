@@ -463,25 +463,11 @@ void __fastcall CRunningScript__DoDeatharrestCheck_Hook(CRunningScript* This, SK
         wastedOrBusted = true;
     }
 
-    // N_busted: in a synced mission (story or coop side mission: the script runs EnableSyncingThisScript) the authority only fails for his
-    // own state. A fallen guest drops out of the mission from his own machine (CCoopMission), the mission goes on here;
-    // if everyone falls the authority is the last one standing and his own state ends it anyway.
-    const bool bCoopMission = COpCodeSync::IsScriptSynced(This);
-
-    if (!wastedOrBusted && !bCoopMission)
-    {
-        for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
-        {
-            if (auto ped = networkPlayer->m_pPed)
-            {
-                if (ped->m_ePedState == PEDSTATE_ARRESTED || ped->m_ePedState == PEDSTATE_DEAD ||
-                    (ped->m_ePedState == PEDSTATE_DIE && ped->m_nPedFlags.bIsDyingStuck))
-                {
-                    wastedOrBusted = true;
-                }
-            }
-        }
-    }
+    // Only the local player's own state fails a mission here (docs/REQUISITOS.md 1): an individual mission (story or side) is
+    // lost by who plays it and by nobody else. This used to also fail a mission that is not synced when ANY other player was
+    // dead or arrested, so two players doing their own Vigilante lost it together. In a synced mission (story or coop side
+    // mission: the script runs EnableSyncingThisScript) the authority only fails for his own state too: a fallen guest drops
+    // out from his own machine (CCoopMission) and the mission goes on here; if everyone falls the authority ends it anyway.
 
     if (wastedOrBusted)
     {

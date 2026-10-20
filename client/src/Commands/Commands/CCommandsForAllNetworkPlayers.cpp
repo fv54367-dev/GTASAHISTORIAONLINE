@@ -4,6 +4,9 @@
 #include <CCoopMission.h>
 
 template <typename PacketT, typename Fill>
+static void SendToParticipants(Fill fill);
+
+template <typename PacketT, typename Fill>
 static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
 {
     // only the coop owner's missions: not a mission the local player runs alone (not the authority, or a side mission
@@ -11,6 +14,12 @@ static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
     if (!CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
         return;
 
+    SendToParticipants<PacketT>(fill);
+}
+
+template <typename PacketT, typename Fill>
+static void SendToParticipants(Fill fill)
+{
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         if (!CCoopMission::ShouldIncludeNetworkPlayer(pNetworkPlayer))
@@ -40,12 +49,31 @@ void CCommandRemoveCheckpointForAllNetworkPlayers::Process(CRunningScript* scrip
     SendToEveryNetworkPlayer<Packets::Blips::RemoveCheckpoint>(script, [](auto&) {});
 }
 
-static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int friendly, int display, int color, int scale)
+// a ped or car created by the script this frame has no network id until its network copy exists; a blip packet naming it
+// reaches the others with an invalid id and is lost, so it waits here (3 s at most)
+struct SDeferredBlip
 {
-    if (!pEntity)
-        return;
+    int handle;  // pool handle of the char / car
+    bool bPed;
+    int friendly, display, color, scale;
+    uint32_t startTick;
+};
+static std::vector<SDeferredBlip> s_deferredBlips;
 
-    SendToEveryNetworkPlayer<Packets::Blips::UpdateEntityBlip>(script, [&](auto& packet)
+static bool HasNetworkId(CEntity* pEntity)
+{
+    CNetworkEntitySerializer serializer;
+    serializer.SetEntity(pEntity);
+    if (serializer.entityType == eNetworkEntityType::NETWORK_ENTITY_TYPE_PED)
+        return serializer.pedid.valid();
+    if (serializer.entityType == eNetworkEntityType::NETWORK_ENTITY_TYPE_VEHICLE)
+        return serializer.vehicleid.valid();
+    return true;
+}
+
+static void SendEntityBlip(CEntity* pEntity, int friendly, int display, int color, int scale)
+{
+    SendToParticipants<Packets::Blips::UpdateEntityBlip>([&](auto& packet)
     {
         packet.entity.SetEntity(pEntity);
         packet.isFriendly = friendly != 0;
@@ -53,6 +81,48 @@ static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int frien
         packet.color = static_cast<eBlipColour>(color);
         packet.scale = scale;
     });
+}
+
+static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int friendly, int display, int color, int scale)
+{
+    if (!pEntity)
+        return;
+
+    if (!CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
+        return;
+
+    if (!HasNetworkId(pEntity))
+    {
+        const bool bPed = pEntity->m_nType == ENTITY_TYPE_PED;
+        s_deferredBlips.push_back({bPed ? CPools::GetPedRef((CPed*)pEntity) : CPools::GetVehicleRef((CVehicle*)pEntity), bPed,
+            friendly, display, color, scale, GetTickCount()});
+        return;
+    }
+
+    SendEntityBlip(pEntity, friendly, display, color, scale);
+}
+
+void ProcessDeferredEntityBlips()
+{
+    for (auto it = s_deferredBlips.begin(); it != s_deferredBlips.end();)
+    {
+        CEntity* pEntity = it->bPed ? (CEntity*)CPools::GetPed(it->handle) : (CEntity*)CPools::GetVehicle(it->handle);
+        if (pEntity == nullptr || GetTickCount() - it->startTick > 3000)
+        {
+            it = s_deferredBlips.erase(it);  // gone, or it never got an id
+            continue;
+        }
+
+        if (HasNetworkId(pEntity))
+        {
+            if (CCoopMission::IsScriptAuthority())
+                SendEntityBlip(pEntity, it->friendly, it->display, it->color, it->scale);
+            it = s_deferredBlips.erase(it);
+            continue;
+        }
+
+        ++it;
+    }
 }
 
 static void RemoveEntityBlip(CRunningScript* script, CEntity* pEntity)

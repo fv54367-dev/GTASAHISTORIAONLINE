@@ -57,6 +57,7 @@ Text.LoadMissionText('AMBULAE')
 Stat.ShowUpdateStats(False)
 $ped_time_limit = 20000
 34@ = 0
+set_lvar_int_to_var_int 290@ = $scplayer // the medic (a player) that carries the patient, see AMBULAN_FINDMEDIC
 39@ = 0
 40@ = 0
 41@ = 0
@@ -2399,8 +2400,9 @@ set_lvar_int_to_lvar_int 39@ = 40@
 if 
   80@ == 1
 goto_if_false @AMBULAN_14540
+gosub @AMBULAN_FINDMEDIC
 if 
-  Char.LocateInCarChar3D($scplayer, 77@, 10.0, 10.0, 2.0, False)
+  291@ == 1
 goto_if_false @AMBULAN_14540
 43@ = Car.GetNumberOfPassengers(34@)
 42@ = Car.GetMaximumNumberOfPassengers(34@)
@@ -2452,7 +2454,7 @@ if
   80@ == 2
 goto_if_false @AMBULAN_14619
 if 
-  not Char.LocateInCarChar2D($scplayer, 77@, 20.0, 20.0, False)
+  not Char.LocateInCarChar2D(290@, 77@, 20.0, 20.0, False)
 goto_if_false @AMBULAN_14596
 80@ = 1
 
@@ -2490,7 +2492,7 @@ if
   80@ == 3
 goto_if_false @AMBULAN_14847
 if 
-  Char.LocateStoppedInCar3D($scplayer, 167@, 168@, 169@, 6.0, 6.0, 2.0, False)
+  Char.LocateStoppedInCar3D(290@, 167@, 168@, 169@, 6.0, 6.0, 2.0, False)
 goto_if_false @AMBULAN_14847
 Task.GoStraightToCoord(77@, 173@, 174@, 175@, MoveState.Run, -1)
 80@ = 4
@@ -2511,7 +2513,7 @@ goto_if_false @AMBULAN_15018
 set_lvar_int_to_lvar_int 49@ = 48@
 49@ /= 1000
 Text.PrintWithNumberBig('A_TIME', 49@, 6000, TextStyle.WhiteMiddleSmaller)
-34@ = Char.StoreCarIsInNoSave($scplayer)
+34@ = Char.StoreCarIsInNoSave(290@)
 54@ = Car.GetHealth(34@)
 54@ += 110
 Car.SetHealth(34@, 54@)
@@ -2528,6 +2530,42 @@ Char.SetKeepTask(77@, True)
 Char.MarkAsNoLongerNeeded(77@)
 
 :AMBULAN_15078
+return 
+
+// coop: the patient boards the ambulance of ANY player of the mission (the owner or the guests), not only the owner's.
+// 291@ = 1 when a player in an ambulance (416) is close enough to the patient 77@; 290@ is that player and 34@ his ambulance
+:AMBULAN_FINDMEDIC
+291@ = 0
+if and
+  not Char.IsDead($scplayer)
+  Char.IsInModel($scplayer, 416)
+  Char.LocateInCarChar3D($scplayer, 77@, 10.0, 10.0, 2.0, False)
+then
+    set_lvar_int_to_var_int 290@ = $scplayer
+    291@ = 1
+end
+for $temp_int = 0 to 2
+    if
+        291@ == 0
+    then
+        if
+            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
+        then
+            if and
+                Char.IsInModel($NETWORK_PLAYER[$temp_int], 416)
+                Char.LocateInCarChar3D($NETWORK_PLAYER[$temp_int], 77@, 10.0, 10.0, 2.0, False)
+            then
+                set_lvar_int_to_var_int 290@ = $NETWORK_PLAYER[$temp_int]
+                291@ = 1
+            end
+        end
+    end
+end
+if 
+  291@ == 1
+then
+    34@ = Char.StoreCarIsInNoSave(290@)
+end
 return 
 
 //-------------Mission 123---------------

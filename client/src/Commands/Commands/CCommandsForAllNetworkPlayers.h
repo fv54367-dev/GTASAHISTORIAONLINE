@@ -10,3 +10,7 @@ class CCommandRemoveCharBlipForAllNetworkPlayers : public CCustomCommand { void 
 class CCommandUpdateCarBlipForAllNetworkPlayers : public CCustomCommand { void Process(CRunningScript* script) override; };
 class CCommandRemoveCarBlipForAllNetworkPlayers : public CCustomCommand { void Process(CRunningScript* script) override; };
 class CCommandClearAllEntityBlipsForAllNetworkPlayers : public CCustomCommand { void Process(CRunningScript* script) override; };
+
+// the blips the script asked for on an entity that had no network id yet (a char or car created in the same frame) are sent
+// once it has one; called every frame
+void ProcessDeferredEntityBlips();

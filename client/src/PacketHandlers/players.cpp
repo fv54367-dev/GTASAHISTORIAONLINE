@@ -231,8 +231,12 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
         victim = nullptr;
     }
 
+    // the game adds the hit (weapon skill, bullets that hit...) to the stats of the shooter when it is a player: without this the
+    // other player's aim trained everybody's own stats. What it adds belongs to the other player and is dropped here.
+    CStatsSync::SaveLocalStats();
     pNetworkPlayer->m_pPed->GetWeapon().DoBulletImpact(
         owner, victim, &startPoint, &pPlayerBulletShot->endPos, &colPoint, incrementalHit);
+    CStatsSync::RestoreLocalStats();
 }
 
 PACKET_HANDLER(ePacketType::ADD_PROJECTILE, Packets::Players::AddProjectile* pAddProjectile)
@@ -271,8 +275,11 @@ PACKET_HANDLER(ePacketType::ADD_PROJECTILE, Packets::Players::AddProjectile* pAd
     }
 
     // bDir = the sender had a direction (thrown/launched); without it the game picks the default one
+    // same as the bullets: a projectile of another player must not add to the local stats
+    CStatsSync::SaveLocalStats();
     CProjectileInfo::AddProjectile(creator, pAddProjectile->projectileType, origin, pAddProjectile->force,
         pAddProjectile->bDir ? &pAddProjectile->dir : nullptr, pTarget);
+    CStatsSync::RestoreLocalStats();
 
     if (aimContextApplied)
     {

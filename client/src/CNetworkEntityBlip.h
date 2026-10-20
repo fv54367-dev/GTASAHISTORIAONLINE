@@ -19,5 +19,11 @@ private:
 		unsigned int receivedTime;
 	};
 	static inline std::vector<SPending> ms_pending;
+
+	// every blip the authority asked for and has not removed: the entity's copy here can be destroyed and created again (hand
+	// over, streaming) and the new copy has no blip, so a guest saw the Vigilante criminals' blip for a second and never again
+	static inline std::vector<Packets::Blips::UpdateEntityBlip> ms_active;
+	static bool IsAliveWithoutBlip(const Packets::Blips::UpdateEntityBlip& packet);
+	static void ForgetActive(const CNetworkEntitySerializer& entity);
 };
 
