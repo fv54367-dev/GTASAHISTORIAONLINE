@@ -46,6 +46,9 @@ public:
 
     // the local player runs the mission script: the coop owner while a coop mission runs, the host otherwise
     static bool IsScriptAuthority();
+    // the local player plays alone: he chose individual or the mission he runs is only played alone (Cesar Vialpando). The
+    // others are not part of it: no sync of its script, no waiting for them (ShouldIncludeNetworkPlayer is false for all)
+    static bool IsLocalIndividualMission();
     // this player dropped out of the running mission (abandoned or fell): its HUD and sync no longer apply to him
     static bool HasLocalLeft() { return ms_bLocalLeft; }
     // the owner's mission script is failed through its death/arrest path (CRunningScript__DoDeatharrestCheck_Hook): the

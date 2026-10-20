@@ -17,7 +17,7 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 
 	// alone: the player chose individual, or every other one did, or the mission is only played alone. Then the marker only
 	// asks for him and any client can start it; in coop only the script authority (the host) runs it
-	const bool bAlone = CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script);
+	const bool bAlone = CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script) || CCoopMission::IsLocalIndividualMission();
 
 	if (!bAlone && !CCoopMission::IsScriptAuthority())
 	{

@@ -48,6 +48,8 @@ public:
     static bool IsFamilyScript(CRunningScript* pScript);
     // this game runs a mission whose display is mirrored (a story or side mission, not an intro or an interior script)
     static bool IsHostMissionMirrored();
+    // the id of the mission this game runs, -1 when none
+    static int GetRunningMissionId();
 
     // receivers (ADD_MESSAGE_GXT and the replayed prints): load the authority's mission table when key needs it
     static void PrepareTextKey(const char* key);

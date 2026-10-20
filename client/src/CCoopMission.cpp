@@ -4,6 +4,7 @@
 #include "COpCodeSync.h"
 #include "CTestMode.h"
 #include "CMissionMode.h"
+#include "CMissionMirror.h"
 #include <mission_ids.h>
 #include "UI/CChat.h"
 #include "UI/CCheatMenu.h"
@@ -147,7 +148,16 @@ bool CCoopMission::IsScriptAuthority()
     if (IsRunning())
         return ms_ownerId == CNetworkPlayerManager::m_localPlayerId;
 
-    return CLocalPlayer::m_bIsHost;
+    // a host that plays alone does not send his mission to the others (nor their cutscenes and camera)
+    return CLocalPlayer::m_bIsHost && !IsLocalIndividualMission();
+}
+
+bool CCoopMission::IsLocalIndividualMission()
+{
+    if (IsRunning())
+        return false;
+
+    return CMissionMode::IsIndividual() || IsIndividualOnlyMissionId(CMissionMirror::GetRunningMissionId());
 }
 
 bool CCoopMission::ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer)
@@ -155,9 +165,10 @@ bool CCoopMission::ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlay
     if (pNetworkPlayer == nullptr)
         return false;
 
-    // outside a running coop mission every network player is part of the mission, as before
+    // outside a running coop mission every network player is part of the mission, as before, except the ones that play
+    // alone, and all of them when the local player does
     if (!IsRunning())
-        return true;
+        return !IsLocalIndividualMission() && !pNetworkPlayer->m_bIndividualMode;
 
     return IsParticipant(pNetworkPlayer->m_playerId);
 }

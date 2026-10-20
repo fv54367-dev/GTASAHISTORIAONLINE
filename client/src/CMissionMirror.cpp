@@ -461,6 +461,11 @@ bool CMissionMirror::IsHostMissionMirrored()
     return ms_mission.IsMirrored();
 }
 
+int CMissionMirror::GetRunningMissionId()
+{
+    return ms_mission.IsRunning() ? ms_mission.GetMissionId() : -1;
+}
+
 void CMissionMirror::OnReceiverReset()
 {
     // a new owner starts empty (its own table comes with its next mission or its join snapshot)
