@@ -22,7 +22,13 @@ static bool IsLocalMissionScriptRunning()
 	for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
 	{
 		if (script == current)
+		{
+			// a mission synced to the other players (story mission) shows its blips to all of them: they travel in the snapshot
+			if (COpCodeSync::IsScriptSynced(current))
+				return false;
+
 			return current->m_bIsMission;
+		}
 	}
 
 	return false;

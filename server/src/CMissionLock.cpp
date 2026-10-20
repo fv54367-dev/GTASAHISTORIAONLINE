@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CMissionLock.h"
 #include "network/packets/scripts.h"
+#include "mission_ids.h"
 
 void CMissionLock::Broadcast(int missionId, bool locked, playerid_t ownerId)
 {
@@ -16,7 +17,7 @@ void CMissionLock::OnRequest(CNetworkPlayer* pNetworkPlayer, int missionId)
     if (pNetworkPlayer == nullptr || missionId < 0 || missionId >= MAX_MISSIONS)
         return;
 
-    if (!CConfigManager::GetConfigMissionLock())
+    if (!CConfigManager::GetConfigMissionLock() || IsSideMissionId(missionId))
         return;
 
     const playerid_t owner = ms_owner[missionId];

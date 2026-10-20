@@ -2,6 +2,7 @@
 #include "CMissionLock.h"
 #include "CCoopMission.h"
 #include <network/packets/scripts.h>
+#include <mission_ids.h>
 
 // ends a mission script that has just been launched, as terminate_this_script would, and gives back what its launcher took
 void CMissionLock::AbortMission(CRunningScript* pScript)
@@ -40,7 +41,8 @@ void CMissionLock::ShowBlocked(playerid_t ownerId)
 
 bool CMissionLock::OnMissionStarted(int missionId, CRunningScript* pScript)
 {
-    if (!CNetwork::m_bAuthenticated || missionId < 0 || missionId >= MAX_MISSIONS)
+    // side missions are never locked: several players can play the same one
+    if (!CNetwork::m_bAuthenticated || missionId < 0 || missionId >= MAX_MISSIONS || IsSideMissionId(missionId))
         return false;
 
     const playerid_t owner = ms_owner[missionId];

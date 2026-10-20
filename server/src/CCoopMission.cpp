@@ -211,7 +211,7 @@ void CCoopMission::OnReply(CNetworkPlayer* pNetworkPlayer, bool bAccept)
     }
 }
 
-void CCoopMission::OnLeave(CNetworkPlayer* pNetworkPlayer)
+void CCoopMission::OnLeave(CNetworkPlayer* pNetworkPlayer, bool bFell)
 {
     if (!CConfigManager::GetConfigCoopSideMissions())
         return;
@@ -227,11 +227,12 @@ void CCoopMission::OnLeave(CNetworkPlayer* pNetworkPlayer)
         return;
     }
 
-    // a participant leaving just drops out, the mission goes on for the others
+    // a participant leaving on his own drops out and the mission goes on for the others; one that fell (dead or arrested)
+    // makes the owner fail it for everyone (docs/REQUISITOS.md 1)
     RemoveParticipant(pNetworkPlayer->m_playerId);
 
-    logger::info("%s left the coop mission %s", pNetworkPlayer->GetName().c_str(), ms_szScriptName);
-    SendState(REASON_OK);
+    logger::info("%s %s the coop mission %s", pNetworkPlayer->GetName().c_str(), bFell ? "fell in" : "left", ms_szScriptName);
+    SendState(bFell ? REASON_PARTICIPANT_FELL : REASON_OK);
 }
 
 void CCoopMission::OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed)

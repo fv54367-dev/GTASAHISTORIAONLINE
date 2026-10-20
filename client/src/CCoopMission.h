@@ -95,7 +95,7 @@ private:
     static void ReplyToInvite(bool bAccept);
     static void SendEnd();
     // the local participant drops out of the running mission (holding "2" or falling): the server releases him
-    static void LeaveMission();
+    static void LeaveMission(bool bFell = false);
 
     static inline uint8_t ms_ePhase = PHASE_FREE;
     static inline playerid_t ms_ownerId{};

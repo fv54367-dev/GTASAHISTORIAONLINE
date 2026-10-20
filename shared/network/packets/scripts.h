@@ -603,6 +603,7 @@ public:
         OWNER_LEFT = 3,
         DISCONNECT = 4,
         FINISHED = 5,
+        PARTICIPANT_FELL = 6,  // a guest died or was arrested: the owner fails the mission for everyone
     };
 
     uint8_t phase = FREE;
@@ -628,7 +629,7 @@ private:
         {
             serialize_playerid(stream, participants[i]);
         }
-        serialize_int(stream, reason, OK, FINISHED);
+        serialize_int(stream, reason, OK, PARTICIPANT_FELL);
         return true;
     }
 };
@@ -637,10 +638,14 @@ class CoopMissionLeave : public Packet
 {
     DEFINE_PACKET_TYPE(CoopMissionLeave, ePacketType::COOP_MISSION_LEAVE, ePacketChannel::SCRIPT);
 
+public:
+    bool fell = false;  // left because he died or was arrested (not on his own will)
+
 private:
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
+        serialize_bool(stream, fell);
         return true;
     }
 };

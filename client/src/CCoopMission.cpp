@@ -382,10 +382,11 @@ void CCoopMission::ProcessAbandon(uint32_t now)
     LeaveMission();
 }
 
-void CCoopMission::LeaveMission()
+void CCoopMission::LeaveMission(bool bFell)
 {
     ms_bLocalLeft = true;
     Packets::Scripts::CoopMissionLeave packet{};
+    packet.fell = bFell;
     GetPacketFactory().Send(packet);
     LocalCleanup();
 }
@@ -395,12 +396,12 @@ void CCoopMission::ProcessLocalFall()
     if (!IsRunning() || !IsLocalParticipant() || IsOwner())
         return;
 
-    // N_busted: a fallen guest is not a mission failure; he leaves the mission and his own game carries on
-    // (hospital/police). ms_bLocalLeft keeps this from firing again while the server processes the leave.
+    // a fallen guest leaves the mission and his own game carries on (hospital/police); the server tells the owner, who
+    // fails the mission for everyone. ms_bLocalLeft keeps this from firing again while the server processes the leave.
     if (!IsLocalPlayerDeadOrArrested())
         return;
 
-    LeaveMission();
+    LeaveMission(true);
 }
 
 void CCoopMission::ProcessEnd()
@@ -496,6 +497,10 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
     const bool bWasRunning = (ms_ePhase == PHASE_RUNNING);
     const bool bWasLocalParticipant = IsLocalParticipant();
     const bool bWasOwner = IsOwner();
+
+    // a guest fell: the owner's mission is lost for all (its normal end releases everyone)
+    if (packet.reason == Packets::Scripts::CoopMissionState::PARTICIPANT_FELL && bWasRunning && bWasOwner)
+        CTheScripts::FailCurrentMission = 1;
 
     ms_ePhase = packet.phase;
     ms_ownerId = packet.owner;

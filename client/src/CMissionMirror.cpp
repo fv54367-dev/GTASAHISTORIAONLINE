@@ -4,6 +4,7 @@
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
+#include <mission_ids.h>
 #include <CTimer.h>
 #include <cstdarg>
 
@@ -431,9 +432,15 @@ void CMissionMirror::Init()
     }
 }
 
+// the host plays a side mission on his own (individual): nothing of it is shown to the other players
+static bool IsLocalIndividualSideMission()
+{
+    return ms_mission.IsRunning() && IsSideMissionId(ms_mission.GetMissionId()) && !CCoopMission::IsRunning();
+}
+
 bool CMissionMirror::IsFamilyScript(CRunningScript* pScript)
 {
-    return CCoopMission::IsScriptAuthority() && IsMissionCode(pScript);
+    return CCoopMission::IsScriptAuthority() && !IsLocalIndividualSideMission() && IsMissionCode(pScript);
 }
 
 void CMissionMirror::OnPlayerJoined(playerid_t playerId)
@@ -476,7 +483,7 @@ bool CMissionMirror::WantsCommand(CRunningScript* pScript, uint16_t opcode)
     // the host's own scripts, inside a command CRunningScript::Process runs: not a network replay, not a command this DLL
     // runs with plugin-sdk's Command<> (CRunningScript::ProcessOneCommand, outside the hook)
     if (pScript == nullptr || pScript != COpCodeSync::GetScriptRunningCommand() || COpCodeSync::bProcessingNetworkOpcode ||
-        !CCoopMission::IsScriptAuthority())
+        !CCoopMission::IsScriptAuthority() || IsLocalIndividualSideMission())
     {
         return false;
     }

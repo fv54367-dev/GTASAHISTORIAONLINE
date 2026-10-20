@@ -35,7 +35,7 @@ PACKET_HANDLER(ePacketType::COOP_MISSION_LEAVE, Packets::Scripts::CoopMissionLea
         return;
 
     // the owner leaving ends the mission, a participant leaving just drops out
-    CCoopMission::OnLeave(pNetworkPlayer);
+    CCoopMission::OnLeave(pNetworkPlayer, pCoopMissionLeave->fell);
 }
 
 PACKET_HANDLER(ePacketType::COOP_MISSION_END, Packets::Scripts::CoopMissionEnd* pCoopMissionEnd,

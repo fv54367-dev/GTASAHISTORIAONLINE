@@ -38,6 +38,7 @@ public:
         REASON_OWNER_LEFT = 3,       // the owner gave up
         REASON_DISCONNECT = 4,       // the owner disconnected
         REASON_FINISHED = 5,         // the owner's mission ended (passed or failed)
+        REASON_PARTICIPANT_FELL = 6, // a guest died or was arrested: the owner fails the mission for everyone
     };
 
     // network loop: the offer times out (start with whoever accepted, or release the slot)
@@ -68,7 +69,7 @@ public:
     // packet handlers (COOP_MISSION_OFFER / REPLY / LEAVE / END)
     static void OnOffer(CNetworkPlayer* pNetworkPlayer, const char* szScriptName, const char* szTitle);
     static void OnReply(CNetworkPlayer* pNetworkPlayer, bool bAccept);
-    static void OnLeave(CNetworkPlayer* pNetworkPlayer);
+    static void OnLeave(CNetworkPlayer* pNetworkPlayer, bool bFell = false);
     static void OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed);
 
     // a player that just connected learns which coop mission is active, if any
