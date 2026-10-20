@@ -126,6 +126,7 @@ using namespace plugin;
 #include "UI/CChat.h"
 #include "UI/CCheatMenu.h"
 #include "UI/CModeMenu.h"
+#include "CSaveMenu.h"
 #include "CNetworkVehicleManager.h"
 #include "CDebugVehicleSpawner.h"
 #include "CPassengerEnter.h"

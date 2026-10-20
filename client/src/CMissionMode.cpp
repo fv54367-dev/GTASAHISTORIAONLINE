@@ -118,3 +118,73 @@ void CMissionMode::ShowNextMissions()
 
     CChat::AddMessage(std::string("{c7a6ff}[Coop]{d6dce8} Tu modo: ") + (ms_bIndividual ? "individual" : "cooperativo") + " (F1 lo cambia).");
 }
+
+void CMissionMode::EqualizeWith(const std::string& playerName)
+{
+    if (playerName.empty())
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Uso: /igualar <nombre del jugador>. Pone tu progreso de las misiones de Sweet igual al suyo.");
+        return;
+    }
+
+    // a name or the start of it, any case
+    auto lower = [](std::string text)
+    {
+        for (auto& c : text)
+            c = (char)tolower((unsigned char)c);
+        return text;
+    };
+
+    CNetworkPlayer* pTarget = nullptr;
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer && lower(pNetworkPlayer->GetName()).rfind(lower(playerName), 0) == 0)
+        {
+            pTarget = pNetworkPlayer;
+            break;
+        }
+    }
+
+    if (pTarget == nullptr)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No hay ningun jugador conectado que se llame asi.");
+        return;
+    }
+
+    if (pTarget->m_nSweetProgress < 0)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pTarget->GetName() + " todavia no avisa su progreso (que pase por el marcador de Sweet o inicie una mision).");
+        return;
+    }
+
+    if ((CTheScripts::OnAMissionFlag != 0 && CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] != 0))
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No se puede igualar durante una mision.");
+        return;
+    }
+
+    int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
+    if (counter == pTarget->m_nSweetProgress)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Tu progreso ya es igual al de " + pTarget->GetName() + ": " + GetSweetMissionName(counter) + ".");
+        return;
+    }
+
+    // it changes what Sweet's marker starts for him and skips (or repeats) missions without what they give: ask twice
+    const uint32_t now = GetTickCount();
+    if (!(ms_equalizeTarget == pTarget->m_playerId) || now - ms_nEqualizeTick > 15000)
+    {
+        ms_equalizeTarget = pTarget->m_playerId;
+        ms_nEqualizeTick = now;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Tu proxima mision de Sweet pasaria de " + GetSweetMissionName(counter) + " a " +
+                          GetSweetMissionName(pTarget->m_nSweetProgress) + " (la de " + pTarget->GetName() +
+                          "). Solo cambia la cadena de Sweet; si es adelante, te saltea misiones y lo que dan. Repeti /igualar " +
+                          playerName + " en 15 segundos para confirmar.");
+        return;
+    }
+
+    ms_equalizeTarget = playerid_t{};
+    counter = pTarget->m_nSweetProgress;
+    UpdateSweetProgress(counter);
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Listo: tu siguiente mision de Sweet es " + GetSweetMissionName(counter) + ". Guarda la partida con /guardar.");
+}

@@ -157,7 +157,8 @@ bool CCoopMission::IsLocalIndividualMission()
     if (IsRunning())
         return false;
 
-    return CMissionMode::IsIndividual() || IsIndividualOnlyMissionId(CMissionMirror::GetRunningMissionId());
+    // IsPlayingAlone: he chose individual, or every other player did (then nobody is part of his mission)
+    return CMissionMode::IsPlayingAlone() || IsIndividualOnlyMissionId(CMissionMirror::GetRunningMissionId());
 }
 
 bool CCoopMission::ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer)

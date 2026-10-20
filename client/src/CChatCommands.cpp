@@ -2,6 +2,7 @@
 #include "CChatCommands.h"
 #include "CTestMode.h"
 #include "CMissionMode.h"
+#include "CSaveMenu.h"
 #include <mutex>
 
 static std::mutex ms_queueMutex;
@@ -119,6 +120,20 @@ static void ExecuteCommand(const std::wstring& text)
     }
     else if (name == L"guardar" || name == L"save")
     {
+        // the game's save menu (the one of the save pickups): choose the slot
+        CSaveMenu::Request();
+    }
+    else if (name == L"igualar")
+    {
+        char szName[64] = {0};
+        WideCharToMultiByte(CP_ACP, 0, args.c_str(), -1, szName, sizeof(szName) - 1, nullptr, nullptr);
+        std::string playerName = szName;
+        while (!playerName.empty() && playerName.back() == ' ')
+            playerName.pop_back();
+        CMissionMode::EqualizeWith(playerName);
+    }
+    else if (name == L"guardarsv" || name == L"guardarserver")
+    {
         if (!CNetwork::m_bAuthenticated)
         {
             CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No estas conectado al servidor.");
@@ -136,7 +151,9 @@ static void ExecuteCommand(const std::wstring& text)
     else if (name == L"ayuda" || name == L"help")
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardar - guarda ya la partida de todos en el servidor.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardar - abre el menu de guardado del juego (elegis el slot).");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardarsv - guarda ya el estado de todos los jugadores en el servidor.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /igualar <jugador> - tu progreso de Sweet pasa a ser el suyo.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - muestra cual es tu siguiente mision y la de los demas jugadores.");
         if (CTestMode::ms_bEnabled)
             CChat::AddMessage(CTestMode::GetHelpText());

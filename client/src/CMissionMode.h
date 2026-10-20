@@ -11,6 +11,8 @@ public:
     static inline bool ms_bIndividual = false;
     static inline int ms_nLocalSweetProgress = -1;
     static inline uint32_t ms_nLastMismatchTick = 0;
+    static inline playerid_t ms_equalizeTarget{};
+    static inline uint32_t ms_nEqualizeTick = 0;
 
     static bool IsIndividual() { return ms_bIndividual; }
     // true when the local player plays alone: he chose it, or every other player did
@@ -23,6 +25,8 @@ public:
     static std::string GetSweetMissionName(int counter);
     // chat command /mision: which story mission is next for the local player and for the others
     static void ShowNextMissions();
+    // chat command /igualar <name>: the local progress of Sweet's missions becomes the one of that player (asks to repeat it)
+    static void EqualizeWith(const std::string& playerName);
     // the local $flag_sweet_mission_counter: the others learn it when it changes (read where Sweet's marker is asked)
     static void UpdateSweetProgress(int counter);
     // a coop player (not the local one) whose Sweet progress differs from `localCounter`: false when all agree or are unknown
