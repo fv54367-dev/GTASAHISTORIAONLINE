@@ -495,6 +495,7 @@ class CameraMirror : public Packet
 
 public:
     bool active = false;
+    bool wide = false;  // the authority has the widescreen bars on during its mission (sent with or without the camera)
     WorldPositionCompressed source{};
     NormalizedVector front{};
     NormalizedVector up{};
@@ -505,6 +506,7 @@ private:
     bool Serialize(Stream& stream)
     {
         serialize_bool(stream, active);
+        serialize_bool(stream, wide);
         if (active)
         {
             serialize_object(stream, source);

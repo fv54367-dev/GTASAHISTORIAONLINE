@@ -449,6 +449,11 @@ void CMissionMirror::OnHostMissionEnded(bool bHostLost)
     }
 }
 
+bool CMissionMirror::IsHostMissionMirrored()
+{
+    return ms_mission.IsMirrored();
+}
+
 void CMissionMirror::OnReceiverReset()
 {
     // a new owner starts empty (its own table comes with its next mission or its join snapshot)

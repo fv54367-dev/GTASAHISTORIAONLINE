@@ -34,6 +34,9 @@ void CNetworkCheckpoint::Update(CVector& vecPosition, CVector& vecRadius)
 	ClearBlip();
 
 	ms_nBlipHandle = CRadar::SetCoordBlip(BLIP_COORD, vecPosition, BLIP_COLOUR_RED, BLIP_DISPLAY_BLIP_ONLY, nullptr);
+	// the script's add_blip_for_coord (0x47CFE0) makes the blip size 3, not the default 1: a guest saw it tiny
+	if (ms_nBlipHandle >= 0)
+		CRadar::ChangeBlipScale(ms_nBlipHandle, 3);
 	ms_vecBlipPosition = vecPosition;
 
 	// the checkpoint belongs to the mission, not to the world: keep it out of the static blip snapshot

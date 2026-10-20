@@ -46,6 +46,8 @@ public:
     // the mission family (design 3.2) for a script running a command; false when this game is not the authority. For hooks
     // that run inside command handlers: IsFamilyScript(COpCodeSync::GetScriptRunningCommand()).
     static bool IsFamilyScript(CRunningScript* pScript);
+    // this game runs a mission whose display is mirrored (a story or side mission, not an intro or an interior script)
+    static bool IsHostMissionMirrored();
 
     // receivers (ADD_MESSAGE_GXT and the replayed prints): load the authority's mission table when key needs it
     static void PrepareTextKey(const char* key);

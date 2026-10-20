@@ -2,6 +2,7 @@
 #include "CCameraMirror.h"
 #include <COpCodeSync.h>
 #include <CCoopMission.h>
+#include <CMissionMirror.h>
 
 static constexpr uint32_t CAMERA_MIRROR_SEND_INTERVAL = 33;   // ~30 Hz
 static constexpr uint32_t CAMERA_MIRROR_PACKET_TIMEOUT = 500;  // no packets for this long: give the camera back
@@ -58,29 +59,44 @@ void CCameraMirror::Process()
         // becoming host in the middle of a scene: stop mirroring somebody else's camera
         if (ms_bCameraTaken)
             RestoreCamera();
+        ms_bWideForced = false;
+        ms_bHostWide = false;
 
         SendHost();
         return;
     }
 
+    UpdateClientWide();
     UpdateClient();
 }
 
 void CCameraMirror::SendHost()
 {
-    // a scene = synced mission + (widescreen, or no player control + script camera); see IsScriptCameraActive
-    bool active = COpCodeSync::IsSyncedMissionRunning() && !CCutsceneMgr::ms_running && IsScriptCameraActive();
+    // a scene = a mirrored mission (not a shop or a gym that also moves the camera) + (widescreen, or no player control +
+    // script camera); see IsScriptCameraActive
+    const bool bMissionScene = COpCodeSync::IsSyncedMissionRunning() && CMissionMirror::IsHostMissionMirrored();
+    const bool bWide = bMissionScene && TheCamera.m_bWideScreenOn;
+    bool active = bMissionScene && !CCutsceneMgr::ms_running && IsScriptCameraActive();
 
     if (!active)
     {
-        if (!ms_bSentActive)
+        const uint32_t now = CConfigLoader::GetSyncTime();
+
+        // one last packet so the clients release the camera; it carries the bars too
+        const bool bSendRelease = ms_bSentActive;
+        // the bars alone (a real cutscene has them while the camera is not mirrored): on every change and once a second
+        const bool bSendWide = bWide != ms_bSentWide || (bWide && now - ms_nLastWideSendTick > 1000);
+
+        if (!bSendRelease && !bSendWide)
             return;
 
-        // one last packet so the clients release the camera
         Packets::Scripts::CameraMirror packet{};
         packet.active = false;
+        packet.wide = bWide;
         GetPacketFactory().Send(packet);
         ms_bSentActive = false;
+        ms_bSentWide = bWide;
+        ms_nLastWideSendTick = now;
         return;
     }
 
@@ -98,15 +114,21 @@ void CCameraMirror::SendHost()
     packet.front = cam.m_vecFront;
     packet.up = cam.m_vecUp;
     packet.fov = cam.m_fFOV;
+    packet.wide = bWide;
     GetPacketFactory().Send(packet);
 
     ms_bSentActive = true;
+    ms_bSentWide = bWide;
+    ms_nLastWideSendTick = tickCount;
 }
 
 void CCameraMirror::HandlePacket(Packets::Scripts::CameraMirror* pPacket)
 {
     if (CCoopMission::IsScriptAuthority())
         return;
+
+    ms_bHostWide = pPacket->wide;
+    ms_nLastWideTick = GetTickCount();
 
     if (!pPacket->active)
     {
@@ -121,6 +143,30 @@ void CCameraMirror::HandlePacket(Packets::Scripts::CameraMirror* pPacket)
     ms_bActive = true;
     ms_bHasSnapshot = true;
     ms_nLastPacketTick = GetTickCount();
+}
+
+// the bars of the authority's mission scene are on here too, whatever turned them off (a scene that was not replayed, a
+// cutscene of this game that ended first...): Drive-Thru / Nines And AK's showed the guest the models Rockstar hides
+void CCameraMirror::UpdateClientWide()
+{
+    const uint32_t now = GetTickCount();
+    // an individual mission of this game decides its own bars; the authority repeats its state every second while on
+    const bool bLocalOnly = COpCodeSync::IsLocalMissionRunning() && !COpCodeSync::IsSyncedMissionRunning();
+    const bool bHostWide = ms_bHostWide && now - ms_nLastWideTick <= 3000 && !bLocalOnly;
+
+    if (bHostWide)
+    {
+        if (!TheCamera.m_bWideScreenOn)
+            TheCamera.SetWideScreenOn();
+        ms_bWideForced = true;
+    }
+    else if (ms_bWideForced)
+    {
+        ms_bWideForced = false;
+        ms_bHostWide = false;
+        if (!CCutsceneMgr::ms_running)
+            TheCamera.SetWideScreenOff();
+    }
 }
 
 void CCameraMirror::UpdateClient()

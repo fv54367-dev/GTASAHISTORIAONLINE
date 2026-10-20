@@ -20,6 +20,7 @@ public:
 private:
     static bool IsScriptCameraActive();
     static void SendHost();
+    static void UpdateClientWide();
     static void UpdateClient();
     static void ApplyCamera();
     static void RestoreCamera();
@@ -27,6 +28,8 @@ private:
 
     // host
     static inline bool ms_bSentActive = false;
+    static inline bool ms_bSentWide = false;
+    static inline uint32_t ms_nLastWideSendTick = 0;
     static inline uint32_t ms_nLastSendTick = 0;
 
     // client: last snapshot received from the host
@@ -37,6 +40,11 @@ private:
     static inline CVector ms_vecTargetFront{};
     static inline CVector ms_vecTargetUp{};
     static inline float ms_fTargetFov = 70.0f;
+
+    // client: the authority's widescreen bars (kept in sync even when the camera itself is not mirrored)
+    static inline bool ms_bHostWide = false;
+    static inline bool ms_bWideForced = false;
+    static inline uint32_t ms_nLastWideTick = 0;
 
     // client: camera actually applied, smoothed towards the last snapshot
     static inline bool ms_bCameraTaken = false;
