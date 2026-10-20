@@ -46,6 +46,8 @@ public:
 
     // the local player runs the mission script: the coop owner while a coop mission runs, the host otherwise
     static bool IsScriptAuthority();
+    // this player dropped out of the running mission (abandoned or fell): its HUD and sync no longer apply to him
+    static bool HasLocalLeft() { return ms_bLocalLeft; }
     // while a coop mission runs only its participants are part of the mission (a ped of a player that left is not)
     static bool ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer);
 

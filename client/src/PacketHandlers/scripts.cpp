@@ -13,7 +13,7 @@
 #include <CMinigameVs.h>
 #include <CCoopMission.h>
 
-static void ClearNetworkMissionHud();
+void ClearNetworkMissionHud();
 
 // the state the host's coop mission mirrors on us (the OnAMissionFlag and what he sent for the mission): used both
 // when the host ends the mission normally and when he leaves in the middle of it (MISSION_ABORTED)
@@ -345,7 +345,7 @@ static void ApplyNetworkCounter(int index, Packets::Scripts::SOnscreenCounterSta
 }
 
 // drops the clock/counters that were coming from the host's mission (the mission ended or he left)
-static void ClearNetworkMissionHud()
+void ClearNetworkMissionHud()
 {
     Packets::Scripts::OnscreenTimerSync packet{};
     ApplyNetworkClock(&packet);
@@ -361,6 +361,13 @@ PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimer
     // playing an individual mission, don't touch its globals or HUD
     if (COpCodeSync::IsLocalMissionRunning())
         return;
+
+    // he left the coop mission: no clock or counters of it
+    if (CCoopMission::HasLocalLeft())
+    {
+        ClearNetworkMissionHud();
+        return;
+    }
 
     ApplyNetworkClock(pOnscreenTimerSync);
 

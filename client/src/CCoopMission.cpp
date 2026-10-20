@@ -384,6 +384,8 @@ void CCoopMission::ProcessAbandon(uint32_t now)
     LeaveMission();
 }
 
+void ClearNetworkMissionHud();  // PacketHandlers/scripts.cpp
+
 void CCoopMission::LeaveMission(bool bFell)
 {
     ms_bLocalLeft = true;
@@ -391,6 +393,19 @@ void CCoopMission::LeaveMission(bool bFell)
     packet.fell = bFell;
     GetPacketFactory().Send(packet);
     LocalCleanup();
+    // the owner's timer and counters on the right of the screen are not his anymore
+    ClearNetworkMissionHud();
+
+    if (bFell)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Caiste: la mision fallo para todos los jugadores.");
+        CHud::SetHelpMessage("Caiste: la mision fallo para todos.", true, false, false);
+    }
+    else
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Saliste de la mision. Los demas siguen jugandola.");
+        CHud::SetHelpMessage("Saliste de la mision. Los demas siguen.", true, false, false);
+    }
 }
 
 void CCoopMission::ProcessLocalFall()
@@ -502,7 +517,11 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
 
     // a guest fell: the owner's mission is lost for all (its normal end releases everyone)
     if (packet.reason == Packets::Scripts::CoopMissionState::PARTICIPANT_FELL && bWasRunning && bWasOwner)
-        CTheScripts::FailCurrentMission = 1;
+    {
+        // 2 as the fail_current_mission opcode sets it: the running script reads it as 1 on the next frame
+        CTheScripts::FailCurrentMission = 2;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Un companero cayo: la mision fallo para todos.");
+    }
 
     ms_ePhase = packet.phase;
     ms_ownerId = packet.owner;
