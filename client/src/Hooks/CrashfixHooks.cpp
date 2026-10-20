@@ -100,10 +100,29 @@ static void __declspec(naked) AnimFrameUpdateSkinned_Hook()
     }
 }
 
+// 0x4442D0 = CPool<CPed>::GetIndex (thunk to the protected stub 0x156CD40; ecx = pool, one stack argument): a null ped
+// gives a huge negative index and reads the flags array far outside the heap, so the script opcode "get char in car
+// passenger seat" (0x432, SWEET3 Drive-Thru, empty seat) crashed the host (2026-10-19, dump 23-59-22). Null: no ped (-1).
+static void __declspec(naked) CPool__GetPedRef_Hook()
+{
+    __asm
+    {
+        cmp dword ptr [esp + 4], 0
+        jne cont
+        mov eax, 0xFFFFFFFF
+        retn 4
+
+        cont:
+        mov eax, 0x156CD40
+        jmp eax
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
     patch::RedirectJump(0x4D1680, AnimFrameUpdateVelocity_Hook);
     patch::RedirectJump(0x4D2B90, AnimFrameUpdateSkinned_Hook);
+    patch::RedirectJump(0x4442D0, CPool__GetPedRef_Hook);
 }
