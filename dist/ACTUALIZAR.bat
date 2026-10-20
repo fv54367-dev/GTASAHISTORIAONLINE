@@ -7,7 +7,7 @@ set "GTA=%~dp0"
 set "TOKEN="
 if not exist "%GTA%token.txt" (echo Falta token.txt junto a este .bat. Pedile el archivo a quien te paso el mod. ^& goto error)
 set /p TOKEN=<"%GTA%token.txt"
-set "API=https://api.github.com/repos/fv54367-dev/coopandreas-server/contents/dist"
+set "API=https://api.github.com/repos/fv54367-dev/GTASAHISTORIAONLINE/contents/dist"
 
 if not exist "%GTA%gta_sa.exe" (echo Este .bat tiene que estar en la carpeta del GTA ^(donde esta gta_sa.exe^). & goto error)
 if not exist "%GTA%CoopAndreas" mkdir "%GTA%CoopAndreas"
