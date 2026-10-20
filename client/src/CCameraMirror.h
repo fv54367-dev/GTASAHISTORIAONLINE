@@ -23,6 +23,7 @@ private:
     static void UpdateClient();
     static void ApplyCamera();
     static void RestoreCamera();
+    static void ForgetCamera();
 
     // host
     static inline bool ms_bSentActive = false;

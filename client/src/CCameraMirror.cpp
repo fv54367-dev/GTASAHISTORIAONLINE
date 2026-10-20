@@ -137,7 +137,14 @@ void CCameraMirror::UpdateClient()
     if (!fresh || blocked)
     {
         if (ms_bCameraTaken)
-            RestoreCamera();
+        {
+            // a real cutscene took the camera over (spline): restoring it here would throw the scene's cameras away and the
+            // guest would watch the actors from behind his own player with the bars on (Drive-Thru, 2026-10-20)
+            if (CCutsceneMgr::ms_running)
+                ForgetCamera();
+            else
+                RestoreCamera();
+        }
 
         if (!fresh)
         {
@@ -206,6 +213,16 @@ void CCameraMirror::ApplyCamera()
         Command<Commands::CAMERA_SET_LERP_FOV>(ms_fFov, ms_fFov, 0, 0);
         ms_fLastAppliedFov = ms_fFov;
     }
+}
+
+void CCameraMirror::ForgetCamera()
+{
+    ms_bCameraTaken = false;
+    ms_bHasSmoothed = false;
+    ms_bActive = false;
+    ms_bHasSnapshot = false;
+    ms_nLastFrameTick = 0;
+    ms_fLastAppliedFov = -1.0f;
 }
 
 void CCameraMirror::RestoreCamera()
