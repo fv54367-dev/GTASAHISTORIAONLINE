@@ -194,7 +194,7 @@ void ForgetMission()
 }
 
 // load_and_launch_mission ran: the mission it started and the id it took (see the 0417 note at the top)
-void OnMissionLaunched()
+void OnMissionLaunched(CRunningScript* pLauncher)
 {
     CRunningScript* pScript = CTheScripts::pActiveScripts;
     if (pScript == nullptr || !pScript->m_bIsMission ||
@@ -210,6 +210,8 @@ void OnMissionLaunched()
     if (CMissionLock::OnMissionStarted(ScriptParams[0], pScript))
     {
         LogLine("event=mission-blocked id=%d", ScriptParams[0]);
+        // the launcher's marker is held back from now on, so it does not try again (CMissionLock::IsLaunchBlocked)
+        CMissionLock::RememberBlockedLauncher(pLauncher, ScriptParams[0]);
         ForgetMission();
         return;
     }
@@ -517,7 +519,7 @@ void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
     // have to send later.
     if (opcode == MirrorPolicy::Op::LOAD_AND_LAUNCH_MISSION)
     {
-        OnMissionLaunched();
+        OnMissionLaunched(pScript);
         return;
     }
     // register_mission_passed: the mission was passed (CStoryProgress)

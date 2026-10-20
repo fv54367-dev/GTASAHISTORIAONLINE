@@ -14,6 +14,8 @@ void CMissionLock::AbortMission(CRunningScript* pScript)
         CTheScripts::bAlreadyRunningAMissionScript = false;
 
     CTheScripts::MissionCleanUp.Process();
+    // the launcher may have faded the screen out for the mission
+    TheCamera.Fade(0.0f, 1);
 
     pScript->RemoveScriptFromList(&CTheScripts::pActiveScripts);
     pScript->AddScriptToList(&CTheScripts::pIdleScripts);
@@ -25,9 +27,9 @@ void CMissionLock::AbortMission(CRunningScript* pScript)
 
 void CMissionLock::ShowBlocked(playerid_t ownerId)
 {
-    // the launcher keeps trying while the player stands in its marker: one message every 4 seconds
+    // the marker is asked every frame while the player stands in it: one message every 5 seconds
     const uint32_t now = GetTickCount();
-    if (now - ms_nLastMessageTick < 4000)
+    if (now - ms_nLastMessageTick < 5000)
         return;
     ms_nLastMessageTick = now;
 
@@ -36,7 +38,44 @@ void CMissionLock::ShowBlocked(playerid_t ownerId)
         who = pOwner->GetName();
 
     CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esa mision ya la esta jugando " + who + ". Podes hacer otras.");
-    CHud::SetHelpMessage("Mision en curso por otro jugador.", true, false, false);
+    // a message that stays 5 seconds with who plays it
+    static char szMessage[128];
+    snprintf(szMessage, sizeof(szMessage), "%s esta jugando esa mision. Espera a que la termine o fracase.", who.c_str());
+    CMessages::AddMessageJumpQ(szMessage, 5000, 0, false);
+}
+
+void CMissionLock::RememberBlockedLauncher(CRunningScript* pLauncher, int missionId)
+{
+    if (pLauncher == nullptr)
+        return;
+
+    strncpy_s(ms_szBlockedLauncher, pLauncher->m_szName, 7);
+    ms_nBlockedMission = missionId;
+}
+
+bool CMissionLock::IsLaunchBlocked(CRunningScript* pLauncher, int missionId)
+{
+    if (pLauncher == nullptr || !CNetwork::m_bAuthenticated)
+        return false;
+
+    if (missionId < 0 && ms_nBlockedMission >= 0 && strncmp(ms_szBlockedLauncher, pLauncher->m_szName, 7) == 0)
+        missionId = ms_nBlockedMission;
+
+    if (missionId < 0 || missionId >= MAX_MISSIONS || IsSideMissionId(missionId))
+        return false;
+
+    const playerid_t owner = ms_owner[missionId];
+    if (owner.valid() && owner != CNetworkPlayerManager::m_localPlayerId)
+    {
+        ShowBlocked(owner);
+        return true;
+    }
+
+    // the lock is free again: the launcher can try
+    if (missionId == ms_nBlockedMission)
+        ms_nBlockedMission = -1;
+
+    return false;
 }
 
 bool CMissionLock::OnMissionStarted(int missionId, CRunningScript* pScript)

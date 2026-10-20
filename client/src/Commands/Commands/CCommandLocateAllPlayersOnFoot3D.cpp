@@ -2,10 +2,22 @@
 #include "CCommandLocateAllPlayersOnFoot3D.h"
 #include <CCoopMission.h>
 #include <CMissionMode.h>
+#include <CMissionLock.h>
 
 // SWEET (the launcher at Sweet's house, one marker for all his missions) picks the mission by $flag_sweet_mission_counter, the
 // global at byte offset 1808 of the compiled main.scm (SWEET_440: value 6 launches Cesar Vialpando, mission 19, individual
 // only: docs/MISIONES_MODO.md). tools\check_main_layout.py keeps MAIN frozen, so the offset holds.
+// the mission SWEET starts at his marker: 13 + the counter for the first seven (Tagging Up Turf .. Cesar Vialpando), -1 if
+// it is another launcher or a later mission (then CMissionLock remembers it after the first blocked launch)
+static int GetSweetMissionId(CRunningScript* script)
+{
+	if (strncmp(script->m_szName, "SWEET", 5) != 0)
+		return -1;
+
+	const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
+	return (counter >= 0 && counter <= 6) ? 13 + counter : -1;
+}
+
 static bool IsIndividualOnlyStart(CRunningScript* script)
 {
 	return strncmp(script->m_szName, "SWEET", 5) == 0 && *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) == 6;
@@ -55,6 +67,10 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 			}
 		}
 	}
+
+	// somebody else plays the mission this marker would start (a story mission): it must not even start
+	if (result && CMissionLock::IsLaunchBlocked(script, GetSweetMissionId(script)))
+		result = false;
 
 	script->UpdateCompareFlag(result);
 }
