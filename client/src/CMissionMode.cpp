@@ -23,10 +23,30 @@ void CMissionMode::SendLocal()
     if (!CNetwork::m_bAuthenticated)
         return;
 
+    ms_nLastSendTick = GetTickCount();
+
     Packets::Scripts::PlayerMissionMode packet{};
     packet.individual = ms_bIndividual;
     packet.sweetProgress = ms_nLocalSweetProgress;
     GetPacketFactory().Send(packet);
+}
+
+void CMissionMode::Init()
+{
+    Events::gameProcessEvent.after += []
+    {
+        if (!CNetwork::m_bAuthenticated)
+            return;
+
+        // $flag_sweet_mission_counter of the compiled main.scm (see CCommandLocateAllPlayersOnFoot3D); main.scm is loaded
+        // once the game runs, so the value is always valid here
+        const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
+        if (counter >= 0 && counter <= 255)
+            ms_nLocalSweetProgress = counter;
+
+        if (GetTickCount() - ms_nLastSendTick > 5000)
+            SendLocal();
+    };
 }
 
 void CMissionMode::UpdateSweetProgress(int counter)
@@ -110,7 +130,7 @@ void CMissionMode::ShowNextMissions()
 
         std::string other = "{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + " (" +
                             (pNetworkPlayer->m_bIndividualMode ? "individual" : "coop") + "): ";
-        other += pNetworkPlayer->m_nSweetProgress < 0 ? "todavia no avisa su progreso" : GetSweetMissionName(pNetworkPlayer->m_nSweetProgress);
+        other += pNetworkPlayer->m_nSweetProgress < 0 ? "todavia no avisa su progreso (unos segundos)" : GetSweetMissionName(pNetworkPlayer->m_nSweetProgress);
         if (pNetworkPlayer->m_nSweetProgress >= 0 && pNetworkPlayer->m_nSweetProgress == counter)
             other += " (igual que vos)";
         CChat::AddMessage(other);
@@ -153,7 +173,7 @@ void CMissionMode::EqualizeWith(const std::string& playerName)
 
     if (pTarget->m_nSweetProgress < 0)
     {
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pTarget->GetName() + " todavia no avisa su progreso (que pase por el marcador de Sweet o inicie una mision).");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pTarget->GetName() + " todavia no avisa su progreso: espera unos segundos y repeti el comando.");
         return;
     }
 

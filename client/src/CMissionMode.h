@@ -11,6 +11,7 @@ public:
     static inline bool ms_bIndividual = false;
     static inline int ms_nLocalSweetProgress = -1;
     static inline uint32_t ms_nLastMismatchTick = 0;
+    static inline uint32_t ms_nLastSendTick = 0;
     static inline playerid_t ms_equalizeTarget{};
     static inline uint32_t ms_nEqualizeTick = 0;
 
@@ -21,6 +22,9 @@ public:
     static bool AnyOtherCoop();
 
     static void SetIndividual(bool bIndividual);
+    // CCore::Init: reads the Sweet progress by itself and tells the others every few seconds (a packet sent before the
+    // connection was ready, or lost, would leave the others without it until the next change)
+    static void Init();
     // the story mission Sweet's marker starts for a $flag_sweet_mission_counter value ("otra mision" past Cesar Vialpando)
     static std::string GetSweetMissionName(int counter);
     // chat command /mision: which story mission is next for the local player and for the others
