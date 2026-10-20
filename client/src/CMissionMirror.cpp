@@ -4,6 +4,7 @@
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
+#include "CStoryProgress.h"
 #include <mission_ids.h>
 #include <CTimer.h>
 #include <cstdarg>
@@ -210,7 +211,9 @@ void OnMissionLaunched()
     {
         LogLine("event=mission-blocked id=%d", ScriptParams[0]);
         ForgetMission();
+        return;
     }
+    CStoryProgress::OnMissionLaunched();
 }
 
 // once per script frame: the mission ends when its script leaves the active list; a mission script that runs without
@@ -230,6 +233,7 @@ void UpdateMission()
     if (ms_mission.IsRunning() && pMission != ms_pMissionScript)
     {
         LogLine("event=mission-end id=%d name=%.8s", ms_mission.GetMissionId(), ms_szMissionName);
+        CStoryProgress::OnMissionEnded();
         ForgetMission();
     }
     if (!ms_mission.IsRunning() && pMission != nullptr)
@@ -516,6 +520,9 @@ void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
         OnMissionLaunched();
         return;
     }
+    // register_mission_passed: the mission was passed (CStoryProgress)
+    if (opcode == 0x0318 && IsMissionCode(pScript))
+        CStoryProgress::OnMissionPassed();
     if (opcode == LOAD_MISSION_TEXT && IsMissionCode(pScript))
     {
         memcpy(ms_szTable, TheText.missionTableName, sizeof(ms_szTable) - 1);

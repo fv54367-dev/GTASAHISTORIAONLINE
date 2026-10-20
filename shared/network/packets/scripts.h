@@ -465,6 +465,40 @@ private:
     }
 };
 
+// the script authority -> the others: the story flags (small global vars of main.scm) that the coop story mission it just
+// passed changed. A receiver applies an entry only if his value is still the old one, see CStoryProgress
+class StoryProgressSync : public Packet
+{
+    DEFINE_PACKET_TYPE(StoryProgressSync, ePacketType::STORY_PROGRESS_SYNC, ePacketChannel::SCRIPT);
+
+public:
+    static constexpr int MAX_ENTRIES = 256;
+
+    struct SEntry
+    {
+        int32_t offset = 0;  // byte offset of the global var in CTheScripts::ScriptSpace
+        uint8_t oldValue = 0;
+        uint8_t newValue = 0;
+    };
+
+    uint16_t count = 0;
+    SEntry entries[MAX_ENTRIES]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, count, 0, MAX_ENTRIES);
+        for (int i = 0; i < count; i++)
+        {
+            serialize_int(stream, entries[i].offset, 0, 200000);
+            serialize_int(stream, entries[i].oldValue, 0, 255);
+            serialize_int(stream, entries[i].newValue, 0, 255);
+        }
+        return true;
+    }
+};
+
 // client -> server -> the other clients: a player plays the missions alone (individual) or together (coop), F1 menu
 class PlayerMissionMode : public Packet
 {

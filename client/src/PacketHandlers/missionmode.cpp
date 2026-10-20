@@ -1,6 +1,7 @@
 #include "network/packet_types.h"
 #include "network/packets/scripts.h"
 #include "stdafx.h"
+#include "CStoryProgress.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMissionMode* pMode)
 {
@@ -15,4 +16,9 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
 
     CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() +
                       (pMode->individual ? " juega las misiones en modo individual." : " juega las misiones en modo coop."));
+}
+
+PACKET_HANDLER(ePacketType::STORY_PROGRESS_SYNC, Packets::Scripts::StoryProgressSync* pProgress)
+{
+    CStoryProgress::Apply(*pProgress);
 }

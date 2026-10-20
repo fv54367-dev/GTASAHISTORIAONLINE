@@ -2,6 +2,7 @@
 #include "RadarHooks.h"
 #include "CNetworkStaticBlip.h"
 #include <COpCodeSync.h>
+#include <CCoopMission.h>
 #include <CEntryExit.h>
 #include "Commands/CommandHooks.h"
 
@@ -24,7 +25,7 @@ static bool IsLocalMissionScriptRunning()
 		if (script == current)
 		{
 			// a mission synced to the other players (story mission) shows its blips to all of them: they travel in the snapshot
-			if (COpCodeSync::IsScriptSynced(current))
+			if (COpCodeSync::IsScriptSynced(current) && CCoopMission::IsScriptAuthority())
 				return false;
 
 			return current->m_bIsMission;
