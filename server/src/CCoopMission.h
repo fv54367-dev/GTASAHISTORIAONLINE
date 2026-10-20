@@ -70,7 +70,7 @@ public:
     static void OnOffer(CNetworkPlayer* pNetworkPlayer, const char* szScriptName, const char* szTitle);
     static void OnReply(CNetworkPlayer* pNetworkPlayer, bool bAccept);
     static void OnLeave(CNetworkPlayer* pNetworkPlayer, bool bFell = false);
-    static void OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed);
+    static void OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed, bool bCancelled = false);
 
     // a player that just connected learns which coop mission is active, if any
     static void SendCurrentStateTo(CNetworkPlayer* pNetworkPlayer);

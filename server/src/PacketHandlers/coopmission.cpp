@@ -45,5 +45,5 @@ PACKET_HANDLER(ePacketType::COOP_MISSION_END, Packets::Scripts::CoopMissionEnd* 
         return;
 
     // only the owner can end his mission
-    CCoopMission::OnEnd(pNetworkPlayer, pCoopMissionEnd->passed);
+    CCoopMission::OnEnd(pNetworkPlayer, pCoopMissionEnd->passed, pCoopMissionEnd->cancelled);
 }

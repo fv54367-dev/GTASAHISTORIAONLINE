@@ -656,12 +656,14 @@ class CoopMissionEnd : public Packet
 
 public:
     bool passed = false;  // informative only: the mission ended (passed or failed) on the owner's game
+    bool cancelled = false;  // the owner gave it up on purpose (holding "2"): the others are told
 
 private:
     template <typename Stream>
     bool Serialize(Stream& stream)
     {
         serialize_bool(stream, passed);
+        serialize_bool(stream, cancelled);
         return true;
     }
 };

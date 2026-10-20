@@ -376,7 +376,9 @@ void CCoopMission::ProcessAbandon(uint32_t now)
     if (IsOwner())
     {
         // the owner gives up: his mission fails and everyone is released through the normal end
+        ms_bOwnerCancelled = true;
         CTheScripts::FailCurrentMission = 2;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Cancelaste la mision: termina para todos los jugadores.");
         return;
     }
 
@@ -472,6 +474,8 @@ void CCoopMission::ReplyToInvite(bool bAccept)
 void CCoopMission::SendEnd()
 {
     Packets::Scripts::CoopMissionEnd packet{};
+    packet.cancelled = ms_bOwnerCancelled;
+    ms_bOwnerCancelled = false;
     GetPacketFactory().Send(packet);
 }
 
@@ -559,6 +563,19 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
         // a mission we were playing ended or was aborted: drop the state it left on this client
         if (bWasRunning && bWasLocalParticipant && !bWasOwner)
             LocalCleanup();
+
+        // the owner's last "no clock" packet can arrive after the server freed the mission and be dropped there
+        if (bWasRunning && !bWasOwner)
+            ClearNetworkMissionHud();
+
+        // the owner gave it up or left: tell the ones still in it (the one that dropped out already knows)
+        if (bWasRunning && bWasLocalParticipant && !bWasOwner && !ms_bLocalLeft)
+        {
+            if (packet.reason == Packets::Scripts::CoopMissionState::OWNER_LEFT)
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(packet.owner) + " cancelo la mision: termina para todos.");
+            else if (packet.reason == Packets::Scripts::CoopMissionState::DISCONNECT)
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(packet.owner) + " se desconecto: la mision termino.");
+        }
 
         ms_bLocalLeft = false;
         ms_bOwnerMissionWasRunning = false;

@@ -235,7 +235,7 @@ void CCoopMission::OnLeave(CNetworkPlayer* pNetworkPlayer, bool bFell)
     SendState(bFell ? REASON_PARTICIPANT_FELL : REASON_OK);
 }
 
-void CCoopMission::OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed)
+void CCoopMission::OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed, bool bCancelled)
 {
     if (!CConfigManager::GetConfigCoopSideMissions())
         return;
@@ -244,8 +244,8 @@ void CCoopMission::OnEnd(CNetworkPlayer* pNetworkPlayer, bool bPassed)
     if (pNetworkPlayer == nullptr || !IsRunning() || pNetworkPlayer->m_playerId != ms_ownerId)
         return;
 
-    logger::info("the coop mission %s ended (%s)", ms_szScriptName, bPassed ? "passed" : "failed");
-    SendState(REASON_FINISHED);
+    logger::info("the coop mission %s ended (%s)", ms_szScriptName, bCancelled ? "cancelled by the owner" : bPassed ? "passed" : "failed");
+    SendState(bCancelled ? REASON_OWNER_LEFT : REASON_FINISHED);
     Reset();
 }
 
