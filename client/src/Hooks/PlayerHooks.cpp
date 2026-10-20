@@ -463,6 +463,11 @@ void __fastcall CRunningScript__DoDeatharrestCheck_Hook(CRunningScript* This, SK
         wastedOrBusted = true;
     }
 
+    // the coop owner fails the mission of a guest that fell or of his own will (CCoopMission); only the mission script
+    // takes it, the other scripts with the check leave it for it
+    if (This->m_bIsMission && CCoopMission::TakeForcedFail())
+        wastedOrBusted = true;
+
     // Only the local player's own state fails a mission here (docs/REQUISITOS.md 1): an individual mission (story or side) is
     // lost by who plays it and by nobody else. This used to also fail a mission that is not synced when ANY other player was
     // dead or arrested, so two players doing their own Vigilante lost it together. In a synced mission (story or coop side

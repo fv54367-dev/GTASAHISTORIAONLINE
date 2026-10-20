@@ -48,6 +48,15 @@ public:
     static bool IsScriptAuthority();
     // this player dropped out of the running mission (abandoned or fell): its HUD and sync no longer apply to him
     static bool HasLocalLeft() { return ms_bLocalLeft; }
+    // the owner's mission script is failed through its death/arrest path (CRunningScript__DoDeatharrestCheck_Hook): the
+    // game's FailCurrentMission only reaches scripts flagged as the only mission running, not these
+    static void RequestMissionFail() { ms_bForceFail = true; }
+    static bool TakeForcedFail()
+    {
+        const bool bForced = ms_bForceFail;
+        ms_bForceFail = false;
+        return bForced;
+    }
     // while a coop mission runs only its participants are part of the mission (a ped of a player that left is not)
     static bool ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer);
 
@@ -117,6 +126,7 @@ private:
 
     // the local player left the mission with "2": he is no longer a participant locally
     static inline bool ms_bLocalLeft = false;
+    static inline bool ms_bForceFail = false;
     static inline bool ms_bOwnerCancelled = false;  // the owner is giving the mission up (SendEnd tells the others)
     // the owner's mission script was running at least once (used to detect its end)
     static inline bool ms_bOwnerMissionWasRunning = false;

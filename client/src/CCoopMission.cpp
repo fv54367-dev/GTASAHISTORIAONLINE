@@ -377,7 +377,7 @@ void CCoopMission::ProcessAbandon(uint32_t now)
     {
         // the owner gives up: his mission fails and everyone is released through the normal end
         ms_bOwnerCancelled = true;
-        CTheScripts::FailCurrentMission = 2;
+        RequestMissionFail();
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Cancelaste la mision: termina para todos los jugadores.");
         return;
     }
@@ -522,8 +522,7 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
     // a guest fell: the owner's mission is lost for all (its normal end releases everyone)
     if (packet.reason == Packets::Scripts::CoopMissionState::PARTICIPANT_FELL && bWasRunning && bWasOwner)
     {
-        // 2 as the fail_current_mission opcode sets it: the running script reads it as 1 on the next frame
-        CTheScripts::FailCurrentMission = 2;
+        RequestMissionFail();
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Un companero cayo: la mision fallo para todos.");
     }
 
@@ -579,6 +578,7 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
 
         ms_bLocalLeft = false;
         ms_bOwnerMissionWasRunning = false;
+        ms_bForceFail = false;
     }
 }
 
