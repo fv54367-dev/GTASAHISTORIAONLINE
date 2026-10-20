@@ -5,7 +5,7 @@
 // server/src/PacketHandlers/peds.cpp + CHandover, y la desconexion del dueno en server/src/CNetwork.cpp).
 //
 // Uso: testbot.exe [host] [puerto] [escenario]
-//   escenario: all (por defecto: a, b, c) | a | b | c | d
+//   escenario: all (por defecto: a, b, c, e) | a | b | c | d | e
 //   (a), (b) y (c) necesitan un server con handover = 1; (d) uno con handover = 0.
 // Imprime [PASS]/[FAIL] por chequeo y ">>> escenario (x): PASS/FAIL". Sale con 0 si todo pasa.
 
@@ -76,6 +76,10 @@ struct RecvEvent
     pedid_t pedid{};
     bool syncing = false;
     bool takeover = false;
+    // MISSION_LOCK_STATE (escenario e)
+    int missionId = -1;
+    bool locked = false;
+    playerid_t owner{};
 };
 
 class Bot
@@ -93,6 +97,8 @@ public:
     void ClearEvents() { m_events.clear(); }
     bool Received(ePacketType type, pedid_t pedid) const { return First(type, pedid) != nullptr; }
     const RecvEvent* First(ePacketType type, pedid_t pedid) const;
+    // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
+    const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
 
     playerid_t Id() const { return m_id; }
@@ -304,6 +310,19 @@ const RecvEvent* Bot::First(ePacketType type, pedid_t pedid) const
     return nullptr;
 }
 
+const RecvEvent* Bot::LastLock(int missionId) const
+{
+    const RecvEvent* last = nullptr;
+    for (const RecvEvent& event : m_events)
+    {
+        if (event.type == ePacketType::MISSION_LOCK_STATE && event.missionId == missionId)
+        {
+            last = &event;
+        }
+    }
+    return last;
+}
+
 std::string Bot::EventLog() const
 {
     if (m_events.empty())
@@ -425,6 +444,17 @@ void Bot::HandlePacket(const uint8_t* data, int size)
             event.pedid = pAssign->pedid;
             event.syncing = pAssign->syncing;
             event.takeover = pAssign->takeover;
+            m_events.push_back(event);
+            break;
+        }
+        case ePacketType::MISSION_LOCK_STATE:
+        {
+            auto* pState = static_cast<Packets::Scripts::MissionLockState*>(packet);
+            RecvEvent event;
+            event.type = type;
+            event.missionId = pState->missionId;
+            event.locked = pState->locked;
+            event.owner = pState->ownerId;
             m_events.push_back(event);
             break;
         }
@@ -651,10 +681,116 @@ bool ScenarioD(const char* host, uint16_t port)
     return ok;
 }
 
+// (e) bloqueo de misiones (mission-lock = 1): una mision, un jugador
+bool ScenarioE(const char* host, uint16_t port)
+{
+    printf("\n=== (e) mission-lock: A reserva la mision, B no puede, se libera, B la toma, el snapshot del recien llegado ===\n");
+
+    constexpr int MISSION = 15;
+
+    Bot a;
+    Bot b;
+    if (!OpenPair(a, b, host, port, "TBA5", "TBB5"))
+    {
+        return false;
+    }
+    a.ClearEvents();
+    b.ClearEvents();
+
+    // A reserva: el server lo avisa a todos
+    {
+        Packets::Scripts::MissionLockRequest request{};
+        request.missionId = MISSION;
+        a.Send(request);
+    }
+    a.Pump(300);
+    b.Pump(500);
+    bool ok = Expect(b.LastLock(MISSION) && b.LastLock(MISSION)->locked && b.LastLock(MISSION)->owner == a.Id(),
+        "(e) B supo que A tiene la mision");
+
+    // B intenta la misma: se le niega (solo a B le llega la respuesta con el dueno real)
+    a.ClearEvents();
+    b.ClearEvents();
+    {
+        Packets::Scripts::MissionLockRequest request{};
+        request.missionId = MISSION;
+        b.Send(request);
+    }
+    b.Pump(500);
+    a.Pump(300);
+    ok &= Expect(b.LastLock(MISSION) && b.LastLock(MISSION)->locked && b.LastLock(MISSION)->owner == a.Id(),
+        "(e) a B se le nego y el server le dijo que el dueno es A");
+    ok &= Expect(a.LastLock(MISSION) == nullptr, "(e) A no recibio nada por el intento de B");
+
+    // otra mision distinta sigue libre para B
+    a.ClearEvents();
+    {
+        Packets::Scripts::MissionLockRequest request{};
+        request.missionId = MISSION + 1;
+        b.Send(request);
+    }
+    b.Pump(300);
+    a.Pump(500);
+    ok &= Expect(a.LastLock(MISSION + 1) && a.LastLock(MISSION + 1)->locked && a.LastLock(MISSION + 1)->owner == b.Id(),
+        "(e) B pudo reservar otra mision mientras A tiene la suya");
+
+    // A la libera: B la puede tomar
+    b.ClearEvents();
+    a.ClearEvents();
+    {
+        Packets::Scripts::MissionLockRelease release{};
+        release.missionId = MISSION;
+        a.Send(release);
+    }
+    a.Pump(300);
+    b.Pump(500);
+    ok &= Expect(b.LastLock(MISSION) && !b.LastLock(MISSION)->locked, "(e) B recibio que la mision quedo libre");
+
+    {
+        Packets::Scripts::MissionLockRequest request{};
+        request.missionId = MISSION;
+        b.Send(request);
+    }
+    b.Pump(300);
+    a.Pump(500);
+    ok &= Expect(a.LastLock(MISSION) && a.LastLock(MISSION)->locked && a.LastLock(MISSION)->owner == b.Id(),
+        "(e) ahora B tiene la mision y A lo sabe");
+
+    // un jugador que entra despues recibe el estado actual
+    Bot c;
+    if (!c.Connect(host, port, "TBC5") || !c.Handshake())
+    {
+        a.Disconnect(false);
+        b.Disconnect(false);
+        return false;
+    }
+    c.Pump(500);
+    ok &= Expect(c.LastLock(MISSION) && c.LastLock(MISSION)->locked && c.LastLock(MISSION)->owner == b.Id(),
+        "(e) C (recien llegado) recibio el snapshot: B tiene la mision");
+
+    // B se desconecta: sus misiones quedan libres para todos
+    a.ClearEvents();
+    c.ClearEvents();
+    b.Disconnect(true);
+    a.Pump(1500);
+    c.Pump(300);
+    ok &= Expect(a.LastLock(MISSION) && !a.LastLock(MISSION)->locked && c.LastLock(MISSION) && !c.LastLock(MISSION)->locked,
+        "(e) al desconectarse B, su mision quedo libre para A y C");
+
+    if (!ok)
+    {
+        printf("[INFO] (e) paquetes de A: %s\n", a.EventLog().c_str());
+    }
+
+    a.Disconnect(false);
+    c.Disconnect(false);
+    return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c) | a | b | c | d   (a/b/c piden handover = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e) | a | b | c | d | e   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -693,6 +829,13 @@ int main(int argc, char* argv[])
     {
         bool pass = ScenarioC(host, port);
         printf(">>> escenario (c): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass;
+        ++nRun;
+    }
+    if (scenario == "all" || scenario == "e")
+    {
+        bool pass = ScenarioE(host, port);
+        printf(">>> escenario (e): %s\n", pass ? "PASS" : "FAIL");
         ok &= pass;
         ++nRun;
     }

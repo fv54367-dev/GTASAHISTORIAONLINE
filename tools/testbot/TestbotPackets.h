@@ -36,6 +36,7 @@ inline CTestbotPacketFactory& GetPacketFactory()
 #include <network/packets/system.h>
 #include <network/packets/players.h>  // peds.h usa Packets::Players::SHealthSnapshot / SWeaponSnapshot
 #include <network/packets/peds.h>
+#include <network/packets/scripts.h>  // MISSION_LOCK_* (escenario e)
 
 inline void CTestbotPacketFactory::RegisterPacket(Packet* pPacket)
 {
