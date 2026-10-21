@@ -1580,6 +1580,7 @@ $car = Char.StoreCarIsInNoSave($scplayer)
 Task.CarTempAction($scplayer, $car, TempAction.HandbrakeStraight, 2000000)
 
 :HOODS5_9668
+Coop.RemoveCheckpointForAllNetworkPlayers()
 127@ = 7
 148@ = 0
 
