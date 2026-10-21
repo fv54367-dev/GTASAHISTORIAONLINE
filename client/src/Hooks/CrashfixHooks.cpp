@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CrashfixHooks.h"
+#include "CMissionMirror.h"
 
 // TODO: find the cause of those crashes, cuz they dont appear in the vanilla game
 
@@ -180,6 +181,34 @@ static void __fastcall Fx_c__DestroyEntityFx_Hook(void* This, SKIP_EDX, void* en
     }
 }
 
+// diagnostics (2026-10-21, dump 16-47-32): the local player ped was freed from the pool while Players[0].m_pPed still pointed to it
+// (INTMAN GET_CHAR_AREA_VISIBLE on $scplayer crashed). Logs who deletes it, then deletes as the game does (CPed::operator delete)
+static void __cdecl CPed__operatorDelete_Hook(void* data)
+{
+    if (data != nullptr && data == (void*)CWorld::Players[0].m_pPed)
+    {
+        void* frames[16]{};
+        const int n = CaptureStackBackTrace(0, 16, frames, nullptr);
+        char line[400];
+        int len = sprintf_s(line, "local-player-ped-deleted bt=");
+        for (int i = 0; i < n && len < 360; i++)
+            len += sprintf_s(line + len, sizeof(line) - len, "%p ", frames[i]);
+        // raw scan of the stack for return addresses into the exe
+        const unsigned int* sp = (const unsigned int*)_AddressOfReturnAddress();
+        len += sprintf_s(line + len, sizeof(line) - len, "| raw=");
+        for (int i = 0, found = 0; i < 256 && found < 6 && len < 380; i++)
+        {
+            if (sp[i] >= 0x401000 && sp[i] < 0x858000)
+            {
+                len += sprintf_s(line + len, sizeof(line) - len, "%x ", sp[i]);
+                found++;
+            }
+        }
+        CMissionMirror::LogEvent(line);
+    }
+    CPools::ms_pPedPool->Delete((CPed*)data);
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectCall(0x533C5A, Fx_c__DestroyEntityFx_Hook);
@@ -190,4 +219,5 @@ void CrashfixHooks::InjectHooks()
     patch::RedirectJump(0x4D2B90, AnimFrameUpdateSkinned_Hook);
     patch::RedirectJump(0x4442D0, CPool__GetPedRef_Hook);
     patch::RedirectJump(0x5E57F0, CPed__PlayFootSteps_Hook);
+    patch::RedirectJump(0x5E4760, CPed__operatorDelete_Hook);
 }
