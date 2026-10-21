@@ -70,6 +70,7 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 		radius->x, radius->y, radius->z, 
 		showMarker);
 
+	const bool bLocalIn = result;
 	if (result && !bAlone)
 	{
 		for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
@@ -104,7 +105,7 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 	}
 
 	// somebody else plays the mission this marker would start (a story mission): it must not even start
-	const bool bInMarker = result;
+	const bool bInMarker = bLocalIn;
 	if (result && CMissionLock::IsLaunchBlocked(script, GetSweetMissionId(script)))
 		result = false;
 
@@ -114,7 +115,7 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 	{
 		lastLog = GetTickCount();
 		char line[160];
-		sprintf_s(line, "sweet-marker counter=%d alone=%d result=%d", sweetCounter, bAlone ? 1 : 0, result ? 1 : 0);
+		sprintf_s(line, "sweet-marker counter=%d alone=%d result=%d name=%.8s auth=%d", sweetCounter, bAlone ? 1 : 0, result ? 1 : 0, script->m_szName, CCoopMission::IsScriptAuthority() ? 1 : 0);
 		CMissionMirror::LogEvent(line);
 	}
 
