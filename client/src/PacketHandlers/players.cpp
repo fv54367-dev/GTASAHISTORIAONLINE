@@ -6,6 +6,9 @@
 #include <CProjectileInfo.h>
 #include "CTestMode.h"
 #include "CMissionMirror.h"
+#include "CCoopMission.h"
+#include "COpCodeSync.h"
+#include "UI/CChat.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate)
 {
@@ -176,6 +179,19 @@ PACKET_HANDLER(ePacketType::PLAYER_DEATH, Packets::Players::PlayerDeath* pPlayer
     }
 
     pNetworkPlayer->HandleDeath(*pPlayerDeath);
+
+    // a participant of a synced story mission that dies or is arrested fails it for everybody (docs/REQUISITOS.md 1): the
+    // script authority (the host) fails its script through the death path. Coop side missions do it through CCoopMission,
+    // individual players are not part of the mission
+    if (CCoopMission::IsScriptAuthority() && !CCoopMission::IsRunning() && COpCodeSync::IsSyncedMissionRunning() &&
+        CCoopMission::ShouldIncludeNetworkPlayer(pNetworkPlayer))
+    {
+        const bool bBusted = pPlayerDeath->deathState == Packets::Players::PlayerDeath::BUSTED;
+        CMissionMirror::LogEventf("guest-fell player=%d busted=%d", (int)pNetworkPlayer->m_playerId.value(), bBusted ? 1 : 0);
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + (bBusted ? " fue arrestado" : " murió") +
+                          ": la misión falló para todos.");
+        CCoopMission::RequestMissionFail();
+    }
 }
 
 PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletShot* pPlayerBulletShot)
