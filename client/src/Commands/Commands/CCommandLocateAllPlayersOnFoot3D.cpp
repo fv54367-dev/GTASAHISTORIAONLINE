@@ -81,6 +81,18 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 		showMarker);
 
 	const bool bLocalIn = result;
+	// the host standing in the marker is told as well when the progress differs, even if the others are not in it yet
+	if (bLocalIn && !bAlone && sweetCounter >= 0)
+	{
+		std::string name;
+		int theirCounter = 0;
+		if (CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
+		{
+			CMissionMode::ShowProgressMismatch(name, theirCounter, sweetCounter);
+			script->UpdateCompareFlag(false);
+			return;
+		}
+	}
 	if (result && !bAlone)
 	{
 		for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
