@@ -569,6 +569,12 @@ bool CMissionMirror::OnCommandSerialized(
 
     if (bMirrorOnly && !bFamily)
     {
+        // Sweet's marker starts Cesar Vialpando (counter 6), a mission only played alone: its title is not for the others
+        if (pScript && _strnicmp(pScript->m_szName, "SWEET", 5) == 0 &&
+            *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) == 6)
+        {
+            return false;
+        }
         // M-D4: a print_big outside the family goes out only as a mission title
         if (!MirrorPolicy::IsTitle(view))
         {
