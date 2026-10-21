@@ -2,6 +2,8 @@
 #include "CVsRace.h"
 #include "CMissionMirror.h"
 #include <mission_ids.h>
+#include <algorithm>
+#include <vector>
 
 // CCarCtrl::CarDensityMultiplier and CCarCtrl::bAllowEmergencyServicesToBeCreated (verified in gta-reversed CarCtrl.h), the same
 // the temporary patches of CPatch.cpp use. CPopulation::PedDensityMultiplier is in the sdk.
@@ -67,7 +69,9 @@ void CVsRace::Reassert()
 
 // the racers' cars of the script (mission vehicles with a driver that is not a player) are the NPC opponents: every game runs its
 // own and they overlap the other players' ones, so in a VS battle they are hidden and intangible. The cars the players drive stay.
-// A player who starts on the spot of a lower id player (every game places its player on the same grid slot) is moved back
+// Every game places its player on the same grid slot: a player that starts on the spot of a lower id player is moved to the
+// slot of one of the hidden NPC cars (the grid of the race, a valid place by construction). The slot depends on how many racers
+// have a lower id, so every game gives each player a different one
 void CVsRace::HideNpcRacersAndSeparate()
 {
     CPlayerPed* pLocal = FindPlayerPed(0);
@@ -76,7 +80,8 @@ void CVsRace::HideNpcRacersAndSeparate()
 
     CVehicle* pMine = pLocal->m_nPedFlags.bInVehicle ? pLocal->m_pVehicle : nullptr;
     const uint32_t myId = CNetworkPlayerManager::m_localPlayerId.value();
-    int nRank = 0;
+    bool bOverlap = false;
+    std::vector<CVehicle*> npcCars;
 
     for (auto pVehicle : CPools::ms_pVehiclePool)
     {
@@ -88,9 +93,13 @@ void CVsRace::HideNpcRacersAndSeparate()
 
         if (pDriverPlayer != nullptr)
         {
+            // the cars of the players are always seen and solid
+            pVehicle->m_bIsVisible = true;
+            pDriver->m_bIsVisible = true;
+
             if (pMine != nullptr && pMine->m_matrix != nullptr && pDriverPlayer->m_playerId.value() < myId &&
                 (pVehicle->GetPosition() - pMine->GetPosition()).Magnitude() < 2.0f)
-                nRank++;
+                bOverlap = true;
             continue;
         }
 
@@ -100,12 +109,85 @@ void CVsRace::HideNpcRacersAndSeparate()
         pVehicle->m_bIsVisible = false;
         pVehicle->m_bUsesCollision = false;
         pDriver->m_bIsVisible = false;
+        npcCars.push_back(pVehicle);
     }
 
-    if (nRank > 0)
+    // evidence for "the cars of the other players are not seen": what this client has of them, every 2 s
+    const uint32_t now = GetTickCount();
+    if (now - ms_nLastLogTick >= 2000)
     {
+        ms_nLastLogTick = now;
+        for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+        {
+            if (pNetworkPlayer == nullptr || pNetworkPlayer->m_pPed == nullptr)
+                continue;
+
+            CPed* pPed = pNetworkPlayer->m_pPed;
+            CVehicle* pCar = pPed->m_nPedFlags.bInVehicle ? pPed->m_pVehicle : nullptr;
+            if (pCar != nullptr && pCar->m_matrix != nullptr)
+                CMissionMirror::LogEventf("vs-remote-car player=%d car=%d pos=%.0f,%.0f,%.0f visible=%d area=%d localArea=%d npcCars=%d dist=%.0f",
+                    (int)pNetworkPlayer->m_playerId.value(), pCar->m_nModelIndex, pCar->GetPosition().x, pCar->GetPosition().y,
+                    pCar->GetPosition().z, pCar->m_bIsVisible ? 1 : 0, (int)pCar->m_nAreaCode, (int)pLocal->m_nAreaCode,
+                    (int)npcCars.size(), (pCar->GetPosition() - pLocal->GetPosition()).Magnitude());
+            else
+                CMissionMirror::LogEventf("vs-remote-car player=%d no-car ped-pos=%.0f,%.0f,%.0f area=%d localArea=%d",
+                    (int)pNetworkPlayer->m_playerId.value(), pPed->GetPosition().x, pPed->GetPosition().y, pPed->GetPosition().z,
+                    (int)pPed->m_nAreaCode, (int)pLocal->m_nAreaCode);
+        }
+    }
+
+    if (!bOverlap || pMine == nullptr)
+        return;
+
+    // how many racers go before me (lower id)
+    int nRank = 0;
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer && IsRaceMissionId(pNetworkPlayer->m_nRunningMission) && pNetworkPlayer->m_playerId.value() < myId)
+            nRank++;
+    }
+    if (nRank == 0)
+        return;
+
+    // the grid slots, nearest first
+    const CVector start = pMine->GetPosition();
+    std::sort(npcCars.begin(), npcCars.end(), [&start](CVehicle* a, CVehicle* b)
+        { return (a->GetPosition() - start).Magnitude() < (b->GetPosition() - start).Magnitude(); });
+
+    // the copies of the same slot (the NPC cars of the other games) count once
+    {
+        std::vector<CVehicle*> slots;
+        for (CVehicle* pCar : npcCars)
+        {
+            bool bDup = false;
+            for (CVehicle* pSlot : slots)
+            {
+                if ((pSlot->GetPosition() - pCar->GetPosition()).Magnitude() < 1.5f)
+                {
+                    bDup = true;
+                    break;
+                }
+            }
+            if (!bDup)
+                slots.push_back(pCar);
+        }
+        npcCars.swap(slots);
+    }
+
+    if ((size_t)nRank <= npcCars.size())
+    {
+        CVehicle* pSlot = npcCars[nRank - 1];
+        const CVector pos = pSlot->GetPosition();
+        const float heading = pSlot->GetHeading();
+        pMine->Teleport(pos, false);
+        pMine->SetHeading(heading);
+        CMissionMirror::LogEventf("vs-race-slot rank=%d npcCars=%d pos=%.0f,%.0f,%.0f", nRank, (int)npcCars.size(), pos.x, pos.y, pos.z);
+    }
+    else
+    {
+        // no free grid slot (more players than NPC cars): behind the others
         const CMatrix& m = *pMine->m_matrix;
-        CVector pos = pMine->GetPosition() - m.up * (7.0f * nRank) + m.right * ((nRank % 2) ? -3.0f : 3.0f);
+        CVector pos = start - m.up * (7.0f * nRank) + m.right * ((nRank % 2) ? -3.0f : 3.0f);
         pos.z += 0.5f;
         pMine->Teleport(pos, false);
     }

@@ -20,6 +20,7 @@ private:
 
     static inline bool ms_bActive = false;
     static inline uint32_t ms_nLastClearTick = 0;
+    static inline uint32_t ms_nLastLogTick = 0;
     static inline float ms_fPedDensity = 1.0f;
     static inline float ms_fCarDensity = 1.0f;
     static inline unsigned char ms_bEmergency = 1;
