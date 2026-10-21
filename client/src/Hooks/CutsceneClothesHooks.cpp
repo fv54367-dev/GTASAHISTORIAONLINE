@@ -1,0 +1,49 @@
+#include "stdafx.h"
+#include "CutsceneClothesHooks.h"
+#include "CCoopMission.h"
+#include <CPedClothesDesc.h>
+
+// the player whose script runs the mission: the owner of the coop mission that runs, the host otherwise (see
+// CCoopMission::IsScriptAuthority); null when it is this game
+static CNetworkPlayer* FindAuthorityPlayer()
+{
+    if (CCoopMission::IsScriptAuthority())
+        return nullptr;
+
+    if (CCoopMission::IsRunning())
+        return CNetworkPlayerManager::GetPlayer(CCoopMission::GetOwnerId());
+
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer && pNetworkPlayer->m_bIsHost)
+            return pNetworkPlayer;
+    }
+
+    return nullptr;
+}
+
+// CClothes::RebuildCutscenePlayer 0x5A8270 (cdecl: the player ped and the cutscene model id) is called at 0x4D5E43 and
+// 0x4D5EA3 by the cutscene manager. It builds the model from the player's clothes descriptor, so that one is swapped for the
+// authority's while it runs (it keeps the local fat and muscle stats) and put back after.
+static void __cdecl CClothes__RebuildCutscenePlayer_Hook(CPlayerPed* player, int modelId)
+{
+    CNetworkPlayer* pAuthority = FindAuthorityPlayer();
+
+    if (pAuthority && player && player->m_pPlayerData && player->m_pPlayerData->m_pPedClothesDesc)
+    {
+        CPedClothesDesc* pDesc = player->m_pPlayerData->m_pPedClothesDesc;
+        const CPedClothesDesc saved = *pDesc;
+        *pDesc = pAuthority->m_pPedClothesDesc;
+        plugin::Call<0x5A8270, CPlayerPed*, int>(player, modelId);
+        *pDesc = saved;
+        return;
+    }
+
+    plugin::Call<0x5A8270, CPlayerPed*, int>(player, modelId);
+}
+
+void CutsceneClothesHooks::InjectHooks()
+{
+    patch::RedirectCall(0x4D5E43, CClothes__RebuildCutscenePlayer_Hook);
+    patch::RedirectCall(0x4D5EA3, CClothes__RebuildCutscenePlayer_Hook);
+}
