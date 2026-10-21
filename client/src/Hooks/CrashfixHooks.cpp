@@ -164,8 +164,25 @@ static void __cdecl CStencilShadows__RenderForObject_Hook(void* object, void* ar
     }
 }
 
+// CEntity::DestroyEffects 0x533BF0 calls Fx_c::DestroyEntityFx 0x4A1280 (g_fx 0xA9AE00, one stack argument the callee pops) at
+// 0x533C5A for a building with a particle 2dfx. Loading a savegame from the menu in a coop session (2026-10-20, the three test
+// games) crashed right after the load, when the game streamed buildings out: an entry of g_fx's entity list pointed to an
+// FxSystem_c that was already gone and FxSystem_c::Kill/Stop (0x4AA3F0/0x4AA390) read it (backtrace: CBuilding destructor ->
+// DeleteRwObject -> DestroyEffects -> DestroyEntityFx). The entry is unlinked before the Kill, so skipping it only leaks it.
+static void __fastcall Fx_c__DestroyEntityFx_Hook(void* This, SKIP_EDX, void* entity)
+{
+    __try
+    {
+        plugin::CallMethod<0x4A1280, void*, void*>(This, entity);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
+    patch::RedirectCall(0x533C5A, Fx_c__DestroyEntityFx_Hook);
     patch::RedirectCall(0x711E41, CStencilShadows__RenderForObject_Hook);
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
