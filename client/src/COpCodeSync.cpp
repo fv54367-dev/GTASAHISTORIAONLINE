@@ -122,6 +122,7 @@ const SSyncedOpCode syncedOpcodes[] = {
 
     // World
     {COMMAND_SET_TAG_STATUS_IN_AREA},
+    {COMMAND_SET_WANTED_MULTIPLIER},  // missions slow the stars down (Sweet's Girl: 0.2); every player gets the same factor
 
     // Interiors
     {0x04BB},  // set_area_visible {areaId} [Interior]
