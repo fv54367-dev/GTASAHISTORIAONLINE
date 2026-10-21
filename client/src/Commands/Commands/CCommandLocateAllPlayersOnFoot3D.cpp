@@ -3,6 +3,7 @@
 #include <CCoopMission.h>
 #include <CMissionMode.h>
 #include <CMissionLock.h>
+#include <CMissionMirror.h>
 
 // SWEET (the launcher at Sweet's house, one marker for all his missions) picks the mission by $flag_sweet_mission_counter, the
 // global at byte offset 1808 of the compiled main.scm (SWEET_440: value 6 launches Cesar Vialpando, mission 19, individual
@@ -103,8 +104,19 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 	}
 
 	// somebody else plays the mission this marker would start (a story mission): it must not even start
+	const bool bInMarker = result;
 	if (result && CMissionLock::IsLaunchBlocked(script, GetSweetMissionId(script)))
 		result = false;
+
+	// diagnostics: why does the marker start (or not) the mission
+	static DWORD lastLog = 0;
+	if (bInMarker && sweetCounter >= 0 && GetTickCount() - lastLog > 2000)
+	{
+		lastLog = GetTickCount();
+		char line[160];
+		sprintf_s(line, "sweet-marker counter=%d alone=%d result=%d", sweetCounter, bAlone ? 1 : 0, result ? 1 : 0);
+		CMissionMirror::LogEvent(line);
+	}
 
 	script->UpdateCompareFlag(result);
 }
