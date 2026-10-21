@@ -12,7 +12,7 @@
 // it is another launcher or a later mission (then CMissionLock remembers it after the first blocked launch)
 static int GetSweetCounter(CRunningScript* script)
 {
-	if (strncmp(script->m_szName, "SWEET", 5) != 0)
+	if (_strnicmp(script->m_szName, "SWEET", 5) != 0)
 		return -1;
 
 	const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
@@ -27,7 +27,7 @@ static int GetSweetMissionId(CRunningScript* script)
 
 static bool IsIndividualOnlyStart(CRunningScript* script)
 {
-	return strncmp(script->m_szName, "SWEET", 5) == 0 && *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) == 6;
+	return _strnicmp(script->m_szName, "SWEET", 5) == 0 && *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) == 6;
 }
 
 void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
@@ -38,11 +38,11 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 	const int sweetCounter = GetSweetCounter(script);
 	{
 		static DWORD lastEntryLog = 0;
-		if (sweetCounter == 6 && GetTickCount() - lastEntryLog > 3000)
+		if (GetTickCount() - lastEntryLog > 3000 && (sweetCounter == 6 || _strnicmp(script->m_szName, "SW", 2) == 0))
 		{
 			lastEntryLog = GetTickCount();
 			char line[160];
-			sprintf_s(line, "sweet-entry counter=%d alone=%d auth=%d indiv=%d", sweetCounter, (CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script)) ? 1 : 0, CCoopMission::IsScriptAuthority() ? 1 : 0, CMissionMode::IsIndividual() ? 1 : 0);
+			sprintf_s(line, "sweet-entry name=%.8s counter=%d alone=%d auth=%d indiv=%d", script->m_szName, sweetCounter, (CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script)) ? 1 : 0, CCoopMission::IsScriptAuthority() ? 1 : 0, CMissionMode::IsIndividual() ? 1 : 0);
 			CMissionMirror::LogEvent(line);
 		}
 	}
