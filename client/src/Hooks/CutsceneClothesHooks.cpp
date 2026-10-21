@@ -44,6 +44,9 @@ static void __cdecl CClothes__RebuildCutscenePlayer_Hook(CPlayerPed* player, int
 
 void CutsceneClothesHooks::InjectHooks()
 {
-    patch::RedirectCall(0x4D5E43, CClothes__RebuildCutscenePlayer_Hook);
-    patch::RedirectCall(0x4D5EA3, CClothes__RebuildCutscenePlayer_Hook);
+    // disabled (2026-10-21, user decision): every player sees his own CJ and clothes in the cutscenes; wearing the
+    // authority's clothes showed the wrong textures. Re-enable with the two redirects below.
+    (void)&CClothes__RebuildCutscenePlayer_Hook;
+    // patch::RedirectCall(0x4D5E43, CClothes__RebuildCutscenePlayer_Hook);
+    // patch::RedirectCall(0x4D5EA3, CClothes__RebuildCutscenePlayer_Hook);
 }
