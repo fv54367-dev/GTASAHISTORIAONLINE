@@ -32,6 +32,7 @@ private:
     static void Reassert();
     static void HideNpcRacersAndSeparate();
     static void UpdateProgress();
+    static void DrawResults(struct ImDrawList* dl, struct ImFont* font, const struct ImVec2& size);
 
     struct SRacer
     {
@@ -40,6 +41,7 @@ private:
         uint8_t state = 0;  // 0 racing, 1 finished, 2 left
         uint32_t lastTick = 0;
         uint32_t finishTick = 0;
+        int finishSeconds = 0;
     };
     static inline std::vector<SRacer> ms_vRacers;
     static inline bool ms_bHudActive = false;
@@ -51,6 +53,7 @@ private:
     static inline int ms_nLocalScore = 0;
     static inline uint8_t ms_nLocalState = 0;
     static inline uint32_t ms_nLocalFinishTick = 0;
+    static inline int ms_nLocalFinishSeconds = 0;
     static inline uint32_t ms_nLastSendTick = 0;
 
     static inline bool ms_bActive = false;

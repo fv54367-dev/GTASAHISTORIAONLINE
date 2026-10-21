@@ -204,6 +204,8 @@ void CVsRace::HideNpcRacersAndSeparate()
     }
 }
 
+static constexpr int FINISH_SCORE_BASE = 90000000;
+
 // local variables of the running mission script (n@ is index n, see ESTADO.md)
 static int ScriptLvar(int n)
 {
@@ -260,7 +262,10 @@ void CVsRace::UpdateProgress()
     ms_nLocalScore = (lap * 100 + cp) * 10000 + (9999 - static_cast<int>(dist));
     const uint8_t state = lap >= laps ? 1 : 0;
     if (state == 1 && ms_nLocalState != 1)
+    {
         ms_nLocalFinishTick = now;
+        ms_nLocalFinishSeconds = ScriptLvar(451);
+    }
     ms_nLocalState = state;
 
     if (now - ms_nLastSendTick >= 250)
@@ -268,7 +273,8 @@ void CVsRace::UpdateProgress()
         ms_nLastSendTick = now;
         Packets::Scripts::MinigameVsScore packet{};
         packet.gameId = PROGRESS_GAME_ID;
-        packet.score = ms_nLocalScore;
+        // a finished racer sends his time instead of the progress (the receivers rank the finished ones by arrival)
+        packet.score = ms_nLocalState == 1 ? FINISH_SCORE_BASE + ms_nLocalFinishSeconds : ms_nLocalScore;
         packet.state = ms_nLocalState;
         GetPacketFactory().Send(packet);
     }
@@ -310,6 +316,8 @@ void CVsRace::OnProgress(const Packets::Scripts::MinigameVsScore& packet)
 
         if (packet.state == 1 && racer.state != 1)
             racer.finishTick = now;
+        if (packet.state == 1)
+            racer.finishSeconds = packet.score - FINISH_SCORE_BASE;
         racer.score = packet.score;
         racer.state = packet.state;
         racer.lastTick = now;
@@ -322,6 +330,7 @@ void CVsRace::OnProgress(const Packets::Scripts::MinigameVsScore& packet)
     racer.state = packet.state;
     racer.lastTick = now;
     racer.finishTick = packet.state == 1 ? now : 0;
+    racer.finishSeconds = packet.state == 1 ? packet.score - FINISH_SCORE_BASE : 0;
     ms_vRacers.push_back(racer);
 }
 
@@ -376,6 +385,76 @@ void CVsRace::DrawHud()
     snprintf(buf, sizeof(buf), "%d/%d", ms_nHudLap, ms_nHudLaps);
     const ImVec2 lapSize = font->CalcTextSizeA(fsm * 0.9f, FLT_MAX, 0.0f, buf);
     dl->AddText(font, fsm * 0.9f, ImVec2(x0 + (x1 - x0 - lapSize.x) * 0.5f, ySplit + pad * 1.2f + labelSize.y), white, buf);
+
+    DrawResults(dl, font, size);
+}
+
+// the results of the VS race: once the local player crossed the line, the players in the order they finish (the ones still
+// racing below, by progress)
+void CVsRace::DrawResults(ImDrawList* dl, ImFont* font, const ImVec2& size)
+{
+    if (ms_nLocalState != 1)
+        return;
+
+    struct SRow
+    {
+        std::string name;
+        bool finished;
+        int seconds;
+        uint32_t tick;
+        int score;
+        bool local;
+    };
+    std::vector<SRow> rows;
+
+    rows.push_back({CLocalPlayer::m_Name[0] != '\0' ? CLocalPlayer::m_Name : "Vos", true, ms_nLocalFinishSeconds,
+        ms_nLocalFinishTick, ms_nLocalScore, true});
+
+    const uint32_t now = GetTickCount();
+    for (const SRacer& racer : ms_vRacers)
+    {
+        if (racer.state == 2 || now - racer.lastTick > 5000)
+            continue;
+
+        std::string name = "Jugador " + std::to_string(racer.id);
+        for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+        {
+            if (pNetworkPlayer && pNetworkPlayer->m_playerId.value() == racer.id && !pNetworkPlayer->GetName().empty())
+                name = pNetworkPlayer->GetName();
+        }
+        rows.push_back({name, racer.state == 1, racer.finishSeconds, racer.finishTick, racer.score, false});
+    }
+
+    std::sort(rows.begin(), rows.end(), [](const SRow& a, const SRow& b)
+        {
+            if (a.finished != b.finished)
+                return a.finished;
+            return a.finished ? a.tick < b.tick : a.score > b.score;
+        });
+
+    const float lineH = size.y * 0.036f;
+    const float fs = size.y * 0.030f;
+    const float w = size.x * 0.24f;
+    const float x0 = size.x * 0.5f - w * 0.5f;
+    const float y0 = size.y * 0.16f;
+    const float h = lineH * (rows.size() + 1.6f);
+
+    dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), IM_COL32(0, 0, 0, 215));
+    dl->AddRect(ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), IM_COL32(134, 155, 184, 255), 0.0f, 0, 2.0f);
+    dl->AddText(font, fs, ImVec2(x0 + fs * 0.6f, y0 + lineH * 0.2f), IM_COL32(201, 166, 255, 255), "Resultados");
+
+    char buf[96];
+    for (size_t i = 0; i < rows.size(); i++)
+    {
+        const SRow& row = rows[i];
+        if (row.finished)
+            snprintf(buf, sizeof(buf), "%d. %s   %d:%02d", (int)i + 1, row.name.c_str(), row.seconds / 60, row.seconds % 60);
+        else
+            snprintf(buf, sizeof(buf), "%d. %s   corriendo...", (int)i + 1, row.name.c_str());
+
+        dl->AddText(font, fs, ImVec2(x0 + fs * 0.6f, y0 + lineH * (1.2f + i)),
+            row.local ? IM_COL32(201, 166, 255, 255) : IM_COL32(255, 255, 255, 255), buf);
+    }
 }
 
 void CVsRace::Process()
