@@ -65,6 +65,52 @@ void CVsRace::Reassert()
     Command<Commands::CLEAR_AREA_OF_CHARS>(pos.x - 250.0f, pos.y - 250.0f, pos.z - 100.0f, pos.x + 250.0f, pos.y + 250.0f, pos.z + 100.0f);
 }
 
+// the racers' cars of the script (mission vehicles with a driver that is not a player) are the NPC opponents: every game runs its
+// own and they overlap the other players' ones, so in a VS battle they are hidden and intangible. The cars the players drive stay.
+// A player who starts on the spot of a lower id player (every game places its player on the same grid slot) is moved back
+void CVsRace::HideNpcRacersAndSeparate()
+{
+    CPlayerPed* pLocal = FindPlayerPed(0);
+    if (pLocal == nullptr)
+        return;
+
+    CVehicle* pMine = pLocal->m_nPedFlags.bInVehicle ? pLocal->m_pVehicle : nullptr;
+    const uint32_t myId = CNetworkPlayerManager::m_localPlayerId.value();
+    int nRank = 0;
+
+    for (auto pVehicle : CPools::ms_pVehiclePool)
+    {
+        if (pVehicle == nullptr || pVehicle == pMine || pVehicle->m_matrix == nullptr)
+            continue;
+
+        CPed* pDriver = pVehicle->m_pDriver;
+        CNetworkPlayer* pDriverPlayer = pDriver ? CNetworkPlayerManager::GetPlayer(pDriver) : nullptr;
+
+        if (pDriverPlayer != nullptr)
+        {
+            if (pMine != nullptr && pMine->m_matrix != nullptr && pDriverPlayer->m_playerId.value() < myId &&
+                (pVehicle->GetPosition() - pMine->GetPosition()).Magnitude() < 2.0f)
+                nRank++;
+            continue;
+        }
+
+        if (pVehicle->m_nCreatedBy != MISSION_VEHICLE || pDriver == nullptr || pDriver == pLocal)
+            continue;
+
+        pVehicle->m_bIsVisible = false;
+        pVehicle->m_bUsesCollision = false;
+        pDriver->m_bIsVisible = false;
+    }
+
+    if (nRank > 0)
+    {
+        const CMatrix& m = *pMine->m_matrix;
+        CVector pos = pMine->GetPosition() - m.up * (7.0f * nRank) + m.right * ((nRank % 2) ? -3.0f : 3.0f);
+        pos.z += 0.5f;
+        pMine->Teleport(pos, false);
+    }
+}
+
 void CVsRace::Process()
 {
     bool bVs = false;
@@ -87,7 +133,10 @@ void CVsRace::Process()
         Exit();
 
     if (ms_bActive)
+    {
         Reassert();
+        HideNpcRacersAndSeparate();
+    }
 }
 
 void CVsRace::Init()

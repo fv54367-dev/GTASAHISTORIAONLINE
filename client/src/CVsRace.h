@@ -16,6 +16,7 @@ private:
     static void Enter();
     static void Exit();
     static void Reassert();
+    static void HideNpcRacersAndSeparate();
 
     static inline bool ms_bActive = false;
     static inline uint32_t ms_nLastClearTick = 0;
