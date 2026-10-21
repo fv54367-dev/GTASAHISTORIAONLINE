@@ -36,6 +36,16 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 
 	// every client tells the others which mission Sweet's marker would start for him next (progress is per player)
 	const int sweetCounter = GetSweetCounter(script);
+	{
+		static DWORD lastEntryLog = 0;
+		if (sweetCounter == 6 && GetTickCount() - lastEntryLog > 3000)
+		{
+			lastEntryLog = GetTickCount();
+			char line[160];
+			sprintf_s(line, "sweet-entry counter=%d alone=%d auth=%d indiv=%d", sweetCounter, (CMissionMode::IsPlayingAlone() || IsIndividualOnlyStart(script)) ? 1 : 0, CCoopMission::IsScriptAuthority() ? 1 : 0, CMissionMode::IsIndividual() ? 1 : 0);
+			CMissionMirror::LogEvent(line);
+		}
+	}
 	if (sweetCounter >= 0)
 		CMissionMode::UpdateSweetProgress(sweetCounter);
 
@@ -108,6 +118,10 @@ void CCommandLocateAllPlayersOnFoot3D::Process(CRunningScript* script)
 	const bool bInMarker = bLocalIn;
 	if (result && CMissionLock::IsLaunchBlocked(script, GetSweetMissionId(script)))
 		result = false;
+
+	// Cesar Vialpando is not played in coop: if he cannot start, tell him to switch to individual mode
+	if (bInMarker && !result && IsIndividualOnlyStart(script) && !CMissionMode::IsIndividual())
+		CMissionMode::ShowIndividualOnlyHint();
 
 	// diagnostics: why does the marker start (or not) the mission
 	static DWORD lastLog = 0;

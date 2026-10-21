@@ -111,6 +111,17 @@ void CMissionMode::ShowProgressMismatch(const std::string& otherName, int theirC
         " y vos por " + GetSweetMissionName(localCounter) + ". Para jugar juntos tienen que ir por la misma mision: alguno pasa a modo individual (F1).");
 }
 
+void CMissionMode::ShowIndividualOnlyHint()
+{
+    const uint32_t now = GetTickCount();
+    if (now - ms_nLastMismatchTick < 5000)
+        return;
+    ms_nLastMismatchTick = now;
+
+    CMessages::AddMessageJumpQ("Esta mision es solo individual. Cambia tu modo con F1 a individual para empezarla.", 5000, 0, false);
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esta mision no se juega en coop. Cambia tu modo a individual (F1) para empezarla.");
+}
+
 void CMissionMode::SetIndividual(bool bIndividual)
 {
     if (ms_bIndividual == bIndividual)

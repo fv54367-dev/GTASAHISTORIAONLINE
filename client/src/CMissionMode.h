@@ -38,6 +38,8 @@ public:
     static bool FindSweetMismatch(int localCounter, std::string& outName, int& outTheirCounter);
     // 5 seconds message + chat line: the coop mission can't start because the progress is not the same (every 5 s)
     static void ShowProgressMismatch(const std::string& otherName, int theirCounter, int localCounter);
+    // the marker's mission is only played alone (Cesar Vialpando) and he is in coop mode: tell him to switch with F1
+    static void ShowIndividualOnlyHint();
     // after connecting and when somebody joins: the others (re)learn the local mode
     static void SendLocal();
 };
