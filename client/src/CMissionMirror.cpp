@@ -467,6 +467,11 @@ bool CMissionMirror::IsHostMissionMirrored()
     return ms_mission.IsMirrored();
 }
 
+void CMissionMirror::LogEvent(const char* szEvent)
+{
+    LogLine("event=%s", szEvent);
+}
+
 int CMissionMirror::GetRunningMissionId()
 {
     return ms_mission.IsRunning() ? ms_mission.GetMissionId() : -1;

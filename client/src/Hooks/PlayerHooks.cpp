@@ -7,6 +7,7 @@
 #include <CServerTime.h>
 #include <CCoopMission.h>
 #include <COpCodeSync.h>
+#include <CMissionMirror.h>
 
 // C5: CReferences::RemoveReferencesToPlayer is called before the game (main.scm) moves the ped to the hospital or
 // the police station, so the respawn packet is sent a few frames later from the local player's ProcessControl with
@@ -465,7 +466,8 @@ void __fastcall CRunningScript__DoDeatharrestCheck_Hook(CRunningScript* This, SK
 
     // the coop owner fails the mission of a guest that fell or of his own will (CCoopMission); only the mission script
     // takes it, the other scripts with the check leave it for it
-    if (This->m_bIsMission && CCoopMission::TakeForcedFail())
+    const bool bForced = This->m_bIsMission && CCoopMission::TakeForcedFail();
+    if (bForced)
         wastedOrBusted = true;
 
     // Only the local player's own state fails a mission here (docs/REQUISITOS.md 1): an individual mission (story or side) is
@@ -476,6 +478,12 @@ void __fastcall CRunningScript__DoDeatharrestCheck_Hook(CRunningScript* This, SK
 
     if (wastedOrBusted)
     {
+        // why this mission is failed, for the logs: his own state, or the coop owner failing it for everybody
+        char szInfo[96];
+        snprintf(szInfo, sizeof(szInfo), "mission-fail-check script=%.8s playerState=%d forced=%d focus=%d", This->m_szName,
+            (int)playerInfo->m_nPlayerState, bForced ? 1 : 0, (int)CWorld::PlayerInFocus);
+        CMissionMirror::LogEvent(szInfo);
+
         CMessages::ClearSmallMessagesOnly();
         memset(&CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag], 0, sizeof(uint32_t));
 
