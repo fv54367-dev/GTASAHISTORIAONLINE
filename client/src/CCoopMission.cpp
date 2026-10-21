@@ -5,6 +5,7 @@
 #include "CTestMode.h"
 #include "CMissionMode.h"
 #include "CMissionMirror.h"
+#include "CVsLobby.h"
 #include <mission_ids.h>
 #include "UI/CChat.h"
 #include "UI/CCheatMenu.h"
@@ -215,6 +216,10 @@ bool CCoopMission::ChooseSideMissionMode(CRunningScript* pScript, const char* sz
     // switch off: the script keeps playing on its own, exactly as before
     if (!CConfigLoader::ms_bCoopSideMissions)
         return true;
+
+    // the races are not a synced coop mission: each player runs his own copy, the lobby only starts them together
+    if (_strnicmp(szScriptName, "CPRACE", 6) == 0)
+        return CVsLobby::Choose(pScript);
 
     SChoice* pChoice = FindChoice(pScript);
     if (pChoice == nullptr)

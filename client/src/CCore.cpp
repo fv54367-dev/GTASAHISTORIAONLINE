@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CMissionMode.h"
 #include "CVsRace.h"
+#include "CVsLobby.h"
 #include <CMissionMirror.h>
 #include "CNetworkPadSync.h"
 #include "CCrashLog.h"
@@ -80,6 +81,7 @@ void CCore::Init()
     CSaveMenu::Init();
     CMissionMode::Init();
     CVsRace::Init();
+    CVsLobby::Init();
     CGangSync::Init();
     CLaunchManager::CollectCommandLineArgs();
     WinMain_AfterWindowInit_ptr = injector::GetBranchDestination(0x748995).as_int();

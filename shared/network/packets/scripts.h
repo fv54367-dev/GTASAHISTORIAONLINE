@@ -522,6 +522,36 @@ private:
     }
 };
 
+// the lobby of a VS race (CVsLobby): the player that enters the race marker first invites the others, who accept and enter the
+// marker too; the race starts for everybody at once. The server only relays it to the other players.
+class RaceVsLobby : public Packet
+{
+    DEFINE_PACKET_TYPE(RaceVsLobby, ePacketType::RACE_VS_LOBBY, ePacketChannel::SCRIPT);
+
+public:
+    enum eAction : uint8_t
+    {
+        INVITE = 0,   // owner -> all
+        ACCEPT = 1,   // guest -> all
+        DECLINE = 2,  // guest -> all
+        ARRIVED = 3,  // guest -> all: he stands in the race marker and waits
+        GO = 4,       // owner -> all: everybody who arrived starts the race now
+        CANCEL = 5,   // owner -> all: no race
+    };
+
+    playerid_t playerid{};  // filled by the server with the sender
+    uint8_t action = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerid);
+        serialize_uint8(stream, action);
+        return true;
+    }
+};
+
 class MinigameVsScore : public Packet
 {
     DEFINE_PACKET_TYPE(MinigameVsScore, ePacketType::MINIGAME_VS_SCORE, ePacketChannel::SCRIPT);

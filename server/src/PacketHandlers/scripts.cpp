@@ -57,6 +57,12 @@ PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore
     GetPacketFactory().SendToAll(*pMinigameVsScore, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::RACE_VS_LOBBY, Packets::Scripts::RaceVsLobby* pRaceVsLobby, CNetworkPlayer* pNetworkPlayer)
+{
+    pRaceVsLobby->playerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pRaceVsLobby, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::ENEX_SYNC, Packets::Scripts::EnExSync* pEnExSync, CNetworkPlayer* pNetworkPlayer)
 {
     if (pNetworkPlayer->m_bIsHost)

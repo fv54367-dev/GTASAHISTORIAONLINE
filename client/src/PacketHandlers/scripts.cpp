@@ -11,6 +11,7 @@
 #include <CCutsceneSkipVote.h>
 #include <Hooks/MissionAudioHooks.h>
 #include <CMinigameVs.h>
+#include <CVsLobby.h>
 #include <CCoopMission.h>
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
@@ -401,4 +402,9 @@ PACKET_HANDLER(ePacketType::PERFORM_TASK_SEQUENCE, Packets::Scripts::PerformTask
 PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore* pMinigameVsScore)
 {
 	CMinigameVs::OnPacket(*pMinigameVsScore);
+}
+
+PACKET_HANDLER(ePacketType::RACE_VS_LOBBY, Packets::Scripts::RaceVsLobby* pRaceVsLobby)
+{
+	CVsLobby::OnPacket(*pRaceVsLobby);
 }
