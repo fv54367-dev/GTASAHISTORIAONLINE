@@ -96,6 +96,10 @@ void CVsRace::HideNpcRacersAndSeparate()
             // the cars of the players are always seen and solid
             pVehicle->m_bIsVisible = true;
             pDriver->m_bIsVisible = true;
+            // the stadium is its own area (the log showed the remote car in area 0 and the local player in area 7): the game only
+            // draws what is in the area of the camera, so the cars of the other players are put in ours
+            pVehicle->m_nAreaCode = pLocal->m_nAreaCode;
+            pDriver->m_nAreaCode = pLocal->m_nAreaCode;
 
             if (pMine != nullptr && pMine->m_matrix != nullptr && pDriverPlayer->m_playerId.value() < myId &&
                 (pVehicle->GetPosition() - pMine->GetPosition()).Magnitude() < 2.0f)
