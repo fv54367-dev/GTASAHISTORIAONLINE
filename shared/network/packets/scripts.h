@@ -508,6 +508,7 @@ public:
     playerid_t playerId{};  // filled by the server
     bool individual = false;
     int sweetProgress = -1;  // $flag_sweet_mission_counter of the sender (-1: unknown), see CMissionMode
+    int runningMission = -1;  // the id of the mission the sender runs (-1: none), see CVsRace
 
 private:
     template <typename Stream>
@@ -516,6 +517,7 @@ private:
         serialize_playerid(stream, playerId);
         serialize_bool(stream, individual);
         serialize_int(stream, sweetProgress, -1, 255);
+        serialize_int(stream, runningMission, -1, 255);
         return true;
     }
 };

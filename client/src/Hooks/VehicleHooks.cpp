@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CVsRace.h"
 #include "VehicleHooks.h"
 #include "CKeySync.h"
 #include "CAimSync.h"
@@ -485,6 +486,10 @@ static void GenerateTrafficAroundLocalPlayer(CPlayerPed* player, int numCarsInRa
 // to create traffic vehicles without conflicts
 void CCarCtrl__GenerateOneRandomCar_Hook()
 {
+    // a VS race has no traffic
+    if (CVsRace::IsActive())
+        return;
+
     // no local ped (loading / respawn): nothing to generate traffic around, and FindPlayerCoors would crash
     CPlayerPed* player = FindPlayerPed(0);
     if (player == nullptr)

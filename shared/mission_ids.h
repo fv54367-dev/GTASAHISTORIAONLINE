@@ -13,6 +13,13 @@ inline bool IsSideMissionId(int missionId)
         || (missionId >= 113 && missionId <= 134);  // shooting range, gyms, trucking .. sub-missions, courier, stunts
 }
 
+// the race tournament mission (CPRACE: street races, 8-track, dirt track). Several players can run it at the same time, each
+// in his own game: that is a VS battle (CVsRace)
+inline bool IsRaceMissionId(int missionId)
+{
+    return missionId == 35;
+}
+
 // docs/MISIONES_MODO.md: story missions that are only played alone (any player alone in the marker starts them)
 inline bool IsIndividualOnlyMissionId(int missionId)
 {

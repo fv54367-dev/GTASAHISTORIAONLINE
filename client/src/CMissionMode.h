@@ -10,6 +10,7 @@ class CMissionMode
 public:
     static inline bool ms_bIndividual = false;
     static inline int ms_nLocalSweetProgress = -1;
+    static inline int ms_nLocalRunningMission = -1;
     static inline uint32_t ms_nLastMismatchTick = 0;
     static inline uint32_t ms_nLastSendTick = 0;
     static inline playerid_t ms_equalizeTarget{};

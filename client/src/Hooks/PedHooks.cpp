@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CVsRace.h"
 #include "PedHooks.h"
 #include "CNetworkPed.h"
 #include "CStreamingSync.h"
@@ -36,6 +37,10 @@ static unsigned int CountNearbyNonPlayerPeds()
 
 static void __cdecl CPopulation__Update_Hook(bool generate)
 {
+    // a VS race has no pedestrians
+    if (CVsRace::IsActive())
+        generate = false;
+
     if (CNetwork::m_bAuthenticated)
     {
         if (CConfigLoader::ms_bZonePopulation)

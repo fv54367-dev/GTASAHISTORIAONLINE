@@ -2,6 +2,7 @@
 #include "CMissionMode.h"
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
+#include "CMissionMirror.h"
 #include <network/packets/scripts.h>
 
 bool CMissionMode::AnyOtherCoop()
@@ -30,6 +31,7 @@ void CMissionMode::SendLocal()
     Packets::Scripts::PlayerMissionMode packet{};
     packet.individual = ms_bIndividual;
     packet.sweetProgress = ms_nLocalSweetProgress;
+    packet.runningMission = ms_nLocalRunningMission;
     GetPacketFactory().Send(packet);
 }
 
@@ -46,7 +48,12 @@ void CMissionMode::Init()
         if (counter >= 0 && counter <= 255)
             ms_nLocalSweetProgress = counter;
 
-        if (GetTickCount() - ms_nLastSendTick > 5000)
+        // the mission this game runs: the others need it at once (a VS race starts when two players run the same)
+        const int missionId = CMissionMirror::GetRunningMissionId();
+        const bool bMissionChanged = missionId != ms_nLocalRunningMission;
+        ms_nLocalRunningMission = missionId;
+
+        if (bMissionChanged || GetTickCount() - ms_nLastSendTick > 5000)
             SendLocal();
     };
 }

@@ -10,6 +10,8 @@ public:
 	bool m_bIndividualMode = false;
 	// his $flag_sweet_mission_counter (the story mission Sweet's marker starts next), -1 until he tells (CMissionMode)
 	int m_nSweetProgress = -1;
+	// the id of the mission he runs, -1 when none (CVsRace: two players in the same race are a VS battle)
+	int m_nRunningMission = -1;
 
 	// reusable [0; MAX_SERVER_PLAYERS) index for the game player arrays, unlike `m_playerId`
 	int m_nSlot = -1;
