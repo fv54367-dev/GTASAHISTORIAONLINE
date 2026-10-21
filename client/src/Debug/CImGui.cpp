@@ -9,6 +9,7 @@
 #include "UI/CModeMenu.h"
 #include "CMinigameVs.h"
 #include "CVsLobby.h"
+#include "CVsRace.h"
 #include "CCoopMission.h"
 
 ImFont* pFont;
@@ -85,7 +86,7 @@ void CImGui::Init()
 
     Events::drawAfterFadeEvent += []
     {
-        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw() || CVsLobby::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive)
+        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw() || CVsLobby::ShouldDraw() || CVsRace::ShouldDrawHud()) && !FrontEndMenuManager.m_bMenuActive)
         {
             ImGui_ImplDX9_NewFrame();
             ImGui_ImplWin32_NewFrame();
@@ -105,6 +106,7 @@ void CImGui::Init()
             CMinigameVs::Draw();
             CCoopMission::Draw();
             CVsLobby::Draw();
+            CVsRace::DrawHud();
 
             if (CCheatMenu::ms_bOpen)
             {

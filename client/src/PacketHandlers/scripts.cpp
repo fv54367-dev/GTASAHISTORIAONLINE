@@ -12,6 +12,7 @@
 #include <Hooks/MissionAudioHooks.h>
 #include <CMinigameVs.h>
 #include <CVsLobby.h>
+#include <CVsRace.h>
 #include <CCoopMission.h>
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
@@ -401,6 +402,11 @@ PACKET_HANDLER(ePacketType::PERFORM_TASK_SEQUENCE, Packets::Scripts::PerformTask
 
 PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore* pMinigameVsScore)
 {
+	if (pMinigameVsScore->gameId == CVsRace::PROGRESS_GAME_ID)
+	{
+		CVsRace::OnProgress(*pMinigameVsScore);
+		return;
+	}
 	CMinigameVs::OnPacket(*pMinigameVsScore);
 }
 

@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "CVsRace.h"
 #include "CMissionMirror.h"
+#include "network/packets/scripts.h"
+#include "imgui.h"
 #include <mission_ids.h>
 #include <algorithm>
 #include <vector>
@@ -19,6 +21,9 @@ void CVsRace::Enter()
 {
     ms_bActive = true;
     ms_nLastClearTick = 0;
+    ms_vRacers.clear();
+    ms_bHudActive = false;
+    ms_nLocalState = 0;
 
     // what the race found, to give it back
     ms_fPedDensity = CPopulation::PedDensityMultiplier;
@@ -35,6 +40,8 @@ void CVsRace::Enter()
 void CVsRace::Exit()
 {
     ms_bActive = false;
+    ms_bHudActive = false;
+    ms_vRacers.clear();
 
     CPopulation::PedDensityMultiplier = ms_fPedDensity;
     *reinterpret_cast<float*>(ADDR_CAR_DENSITY) = ms_fCarDensity;
@@ -197,6 +204,180 @@ void CVsRace::HideNpcRacersAndSeparate()
     }
 }
 
+// local variables of the running mission script (n@ is index n, see ESTADO.md)
+static int ScriptLvar(int n)
+{
+    return reinterpret_cast<int*>(0xA48960)[n];
+}
+
+static float ScriptLvarFloat(int n)
+{
+    float f;
+    const int v = ScriptLvar(n);
+    memcpy(&f, &v, sizeof(f));
+    return f;
+}
+
+static CRunningScript* FindRaceScript()
+{
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (_strnicmp(script->m_szName, "CPRSOLO", 7) == 0 || _strnicmp(script->m_szName, "CPRACE", 6) == 0)
+            return script;
+    }
+    return nullptr;
+}
+
+// the race script keeps per racer slot (442@ is the slot of the local player): 273@ lap, 257@ checkpoint, 331@/347@/363@ position
+// of the next checkpoint; 224@ laps, 451@ seconds since the start, 49@ the stage (12 racing)
+void CVsRace::UpdateProgress()
+{
+    ms_bHudActive = false;
+
+    CRunningScript* pScript = FindRaceScript();
+    CPlayerPed* pLocal = FindPlayerPed(0);
+    if (pScript == nullptr || pLocal == nullptr)
+        return;
+
+    const int slot = ScriptLvar(442);
+    const int stage = ScriptLvar(49);
+    const int laps = ScriptLvar(224);
+    if (slot < 0 || slot > 15 || stage < 11 || stage > 30 || laps < 1 || laps > 50)
+        return;
+
+    const int lap = ScriptLvar(273 + slot);
+    const int cp = ScriptLvar(257 + slot);
+    if (lap < 0 || lap > 60 || cp < 0 || cp > 200)
+        return;
+
+    const CVector pos = pLocal->GetPosition();
+    const CVector next(ScriptLvarFloat(331 + slot), ScriptLvarFloat(347 + slot), ScriptLvarFloat(363 + slot));
+    float dist = (pos - next).Magnitude();
+    if (!(dist >= 0.0f) || dist > 9998.0f)
+        dist = 9998.0f;
+
+    const uint32_t now = GetTickCount();
+    ms_nLocalScore = (lap * 100 + cp) * 10000 + (9999 - static_cast<int>(dist));
+    const uint8_t state = lap >= laps ? 1 : 0;
+    if (state == 1 && ms_nLocalState != 1)
+        ms_nLocalFinishTick = now;
+    ms_nLocalState = state;
+
+    if (now - ms_nLastSendTick >= 250)
+    {
+        ms_nLastSendTick = now;
+        Packets::Scripts::MinigameVsScore packet{};
+        packet.gameId = PROGRESS_GAME_ID;
+        packet.score = ms_nLocalScore;
+        packet.state = ms_nLocalState;
+        GetPacketFactory().Send(packet);
+    }
+
+    // my place among the players
+    int place = 1, players = 1;
+    for (const SRacer& racer : ms_vRacers)
+    {
+        if (racer.state == 2 || now - racer.lastTick > 5000)
+            continue;
+
+        players++;
+        bool bAhead;
+        if (racer.state == 1 || ms_nLocalState == 1)
+            bAhead = racer.state == 1 && (ms_nLocalState != 1 || racer.finishTick < ms_nLocalFinishTick);
+        else
+            bAhead = racer.score > ms_nLocalScore;
+        if (bAhead)
+            place++;
+    }
+
+    ms_nHudPosition = place;
+    ms_nHudPlayers = players;
+    ms_nHudLap = (std::min)(lap + 1, laps);
+    ms_nHudLaps = laps;
+    ms_nHudSeconds = ScriptLvar(451);
+    ms_bHudActive = players > 1;
+}
+
+void CVsRace::OnProgress(const Packets::Scripts::MinigameVsScore& packet)
+{
+    const uint32_t id = packet.playerid.value();
+    const uint32_t now = GetTickCount();
+
+    for (SRacer& racer : ms_vRacers)
+    {
+        if (racer.id != id)
+            continue;
+
+        if (packet.state == 1 && racer.state != 1)
+            racer.finishTick = now;
+        racer.score = packet.score;
+        racer.state = packet.state;
+        racer.lastTick = now;
+        return;
+    }
+
+    SRacer racer;
+    racer.id = id;
+    racer.score = packet.score;
+    racer.state = packet.state;
+    racer.lastTick = now;
+    racer.finishTick = packet.state == 1 ? now : 0;
+    ms_vRacers.push_back(racer);
+}
+
+bool CVsRace::ShouldDrawHud()
+{
+    return ms_bActive && ms_bHudActive;
+}
+
+// the same panel as the game's (black box with a blue-grey frame: place, "/players", time and the lap), drawn over it
+void CVsRace::DrawHud()
+{
+    if (!ShouldDrawHud())
+        return;
+
+    const ImVec2 size = ImGui::GetIO().DisplaySize;
+    ImDrawList* dl = ImGui::GetForegroundDrawList();
+    const ImU32 black = IM_COL32(0, 0, 0, 255);
+    const ImU32 frame = IM_COL32(134, 155, 184, 255);
+    const ImU32 white = IM_COL32(255, 255, 255, 255);
+
+    const float x0 = size.x * 0.855f, x1 = size.x * 0.968f;
+    const float y0 = size.y * 0.715f, y1 = size.y * 0.940f;
+    const float ySplit = y0 + (y1 - y0) * 0.64f;
+    const float pad = size.y * 0.008f;
+
+    dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), black);
+    dl->AddRect(ImVec2(x0 + pad, y0 + pad), ImVec2(x1 - pad, ySplit - pad * 0.5f), frame, 0.0f, 0, 2.0f);
+    dl->AddRect(ImVec2(x0 + pad, ySplit + pad * 0.5f), ImVec2(x1 - pad, y1 - pad), frame, 0.0f, 0, 2.0f);
+
+    ImFont* font = ImGui::GetFont();
+    const float fbig = size.y * 0.085f, fsm = size.y * 0.030f;
+    char buf[32];
+
+    snprintf(buf, sizeof(buf), "%d", ms_nHudPosition);
+    const ImVec2 bigSize = font->CalcTextSizeA(fbig, FLT_MAX, 0.0f, buf);
+    const float bx = x0 + (x1 - x0) * 0.12f;
+    const float by = y0 + pad * 1.5f;
+    dl->AddText(font, fbig, ImVec2(bx, by), white, buf);
+    dl->AddText(font, fsm, ImVec2(bx + bigSize.x + pad * 0.5f, by), white, "\xC2\xB0");
+
+    snprintf(buf, sizeof(buf), "/%d", ms_nHudPlayers);
+    dl->AddText(font, fsm, ImVec2(x1 - (x1 - x0) * 0.36f, by + fbig * 0.45f), white, buf);
+
+    snprintf(buf, sizeof(buf), "%d:%02d", ms_nHudSeconds / 60, ms_nHudSeconds % 60);
+    const ImVec2 timeSize = font->CalcTextSizeA(fsm * 1.15f, FLT_MAX, 0.0f, buf);
+    dl->AddText(font, fsm * 1.15f, ImVec2(x0 + (x1 - x0 - timeSize.x) * 0.5f, ySplit - pad * 0.5f - timeSize.y - pad), white, buf);
+
+    const char* szLapLabel = "VUELTA";
+    const ImVec2 labelSize = font->CalcTextSizeA(fsm * 0.9f, FLT_MAX, 0.0f, szLapLabel);
+    dl->AddText(font, fsm * 0.9f, ImVec2(x0 + (x1 - x0 - labelSize.x) * 0.5f, ySplit + pad * 1.2f), white, szLapLabel);
+
+    snprintf(buf, sizeof(buf), "%d/%d", ms_nHudLap, ms_nHudLaps);
+    const ImVec2 lapSize = font->CalcTextSizeA(fsm * 0.9f, FLT_MAX, 0.0f, buf);
+    dl->AddText(font, fsm * 0.9f, ImVec2(x0 + (x1 - x0 - lapSize.x) * 0.5f, ySplit + pad * 1.2f + labelSize.y), white, buf);
+}
+
 void CVsRace::Process()
 {
     bool bVs = false;
@@ -222,6 +403,7 @@ void CVsRace::Process()
     {
         Reassert();
         HideNpcRacersAndSeparate();
+        UpdateProgress();
     }
 }
 
