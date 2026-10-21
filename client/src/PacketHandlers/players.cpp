@@ -5,6 +5,7 @@
 #include <CEntryExitTransitionSync.h>
 #include <CProjectileInfo.h>
 #include "CTestMode.h"
+#include "CMissionMirror.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate)
 {
@@ -338,6 +339,7 @@ PACKET_HANDLER(ePacketType::REBUILD_PLAYER, Packets::Players::RebuildPlayer* pRe
             *pPlayerPed->m_pPlayerData->m_pPedClothesDesc = pRebuildPlayer->clothesDesc;
             if (pPlayerPed->m_pRwClump)
             {
+                CMissionMirror::LogEventf("net-rebuild-packet cutsceneRunning=%d loadStatus=%d", CCutsceneMgr::ms_running ? 1 : 0, (int)CCutsceneMgr::ms_cutsceneLoadStatus);
                 CClothes::RebuildPlayer(pPlayerPed, false);
             }
         }

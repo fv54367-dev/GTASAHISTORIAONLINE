@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include <CTaskSimpleCarSetPedOut.h>
+#include "CMissionMirror.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CTaskComplexEnterCarAsPassenger.h>
@@ -90,6 +91,7 @@ bool CNetworkPlayer::CreatePed(CVector position)
         *m_pPed->m_pPlayerData->m_pPedClothesDesc = m_pPedClothesDesc;
     }
 
+    CMissionMirror::LogEventf("net-rebuild-create cutsceneRunning=%d loadStatus=%d", CCutsceneMgr::ms_running ? 1 : 0, (int)CCutsceneMgr::ms_cutsceneLoadStatus);
     CClothes::RebuildPlayer(m_pPed, false);
 
     // THIS IS AN EXPERIMENTAL SOLUTION FOR THE 0x4D68BA CRASH

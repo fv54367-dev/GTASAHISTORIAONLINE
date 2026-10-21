@@ -472,6 +472,16 @@ void CMissionMirror::LogEvent(const char* szEvent)
     LogLine("event=%s", szEvent);
 }
 
+void CMissionMirror::LogEventf(const char* szFormat, ...)
+{
+    char text[300];
+    va_list args;
+    va_start(args, szFormat);
+    std::vsnprintf(text, sizeof(text), szFormat, args);
+    va_end(args);
+    LogLine("event=%s", text);
+}
+
 int CMissionMirror::GetRunningMissionId()
 {
     return ms_mission.IsRunning() ? ms_mission.GetMissionId() : -1;

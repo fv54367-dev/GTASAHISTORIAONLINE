@@ -52,6 +52,7 @@ public:
     static int GetRunningMissionId();
     // one line in CoopAndreas_mirror.log (diagnostics from other files)
     static void LogEvent(const char* szEvent);
+    static void LogEventf(const char* szFormat, ...);
 
     // receivers (ADD_MESSAGE_GXT and the replayed prints): load the authority's mission table when key needs it
     static void PrepareTextKey(const char* key);
