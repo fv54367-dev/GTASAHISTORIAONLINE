@@ -401,7 +401,7 @@ Char.GiveWeapon(38@, WeaponType.Pistol, 99999)
 Task.ToggleDuck(38@, True)
 Task.ShootAtCoord(38@, 2753.15, -1949.642, 16.5866, -2)
 set_lvar_int_to_lvar_int 35@ = TIMERA
-35@ += 2000
+35@ += 500
 148@ = 3
 
 :HOODS5_2469
