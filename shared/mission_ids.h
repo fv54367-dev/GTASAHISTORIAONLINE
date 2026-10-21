@@ -27,10 +27,10 @@ inline bool IsIndividualOnlyMissionId(int missionId)
 }
 
 // the side-mission scripts (Coop.ChooseSideMissionMode) that are only played alone: taxi, pimping, the driving, bike, boat
-// and flying schools
+// and flying schools, and the races (each player runs his own: several at once are a VS battle, CVsRace)
 inline bool IsIndividualOnlyScript(const char* szScriptName)
 {
-    static const char* const aszNames[] = {"TAXIODD", "PIMP", "DSKOOL", "BSKOOL", "BOAT", "DESERT5"};
+    static const char* const aszNames[] = {"TAXIODD", "PIMP", "DSKOOL", "BSKOOL", "BOAT", "DESERT5", "CPRACE"};
     for (const char* szName : aszNames)
     {
         if (szScriptName && strncmp(szScriptName, szName, 7) == 0)
