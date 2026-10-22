@@ -123,30 +123,6 @@ void CVsRace::HideNpcRacersAndSeparate()
         npcCars.push_back(pVehicle);
     }
 
-    // evidence for "the cars of the other players are not seen": what this client has of them, every 2 s
-    const uint32_t now = GetTickCount();
-    if (now - ms_nLastLogTick >= 2000)
-    {
-        ms_nLastLogTick = now;
-        for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
-        {
-            if (pNetworkPlayer == nullptr || pNetworkPlayer->m_pPed == nullptr)
-                continue;
-
-            CPed* pPed = pNetworkPlayer->m_pPed;
-            CVehicle* pCar = pPed->m_nPedFlags.bInVehicle ? pPed->m_pVehicle : nullptr;
-            if (pCar != nullptr && pCar->m_matrix != nullptr)
-                CMissionMirror::LogEventf("vs-remote-car player=%d car=%d pos=%.0f,%.0f,%.0f visible=%d area=%d localArea=%d npcCars=%d dist=%.0f",
-                    (int)pNetworkPlayer->m_playerId.value(), pCar->m_nModelIndex, pCar->GetPosition().x, pCar->GetPosition().y,
-                    pCar->GetPosition().z, pCar->m_bIsVisible ? 1 : 0, (int)pCar->m_nAreaCode, (int)pLocal->m_nAreaCode,
-                    (int)npcCars.size(), (pCar->GetPosition() - pLocal->GetPosition()).Magnitude());
-            else
-                CMissionMirror::LogEventf("vs-remote-car player=%d no-car ped-pos=%.0f,%.0f,%.0f area=%d localArea=%d",
-                    (int)pNetworkPlayer->m_playerId.value(), pPed->GetPosition().x, pPed->GetPosition().y, pPed->GetPosition().z,
-                    (int)pPed->m_nAreaCode, (int)pLocal->m_nAreaCode);
-        }
-    }
-
     if (!bOverlap || pMine == nullptr)
         return;
 

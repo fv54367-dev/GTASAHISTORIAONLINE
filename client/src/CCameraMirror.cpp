@@ -45,23 +45,8 @@ bool CCameraMirror::IsScriptCameraActive()
            TheCamera.m_bCameraPersistTrack;
 }
 
-// evidence for "the guest has no black bars": every change of the bars on this client, with what drives them
-static void LogWideChange()
-{
-    static int s_nLast = -1;
-    const int now = TheCamera.m_bWideScreenOn ? 1 : 0;
-    if (now == s_nLast)
-        return;
-    s_nLast = now;
-    CMissionMirror::LogEventf("wide-change on=%d cutscene=%d authority=%d syncedMission=%d localMission=%d hostMirrored=%d", now,
-        CCutsceneMgr::ms_running ? 1 : 0, CCoopMission::IsScriptAuthority() ? 1 : 0, COpCodeSync::IsSyncedMissionRunning() ? 1 : 0,
-        COpCodeSync::IsLocalMissionRunning() ? 1 : 0, CMissionMirror::IsHostMissionMirrored() ? 1 : 0);
-}
-
 void CCameraMirror::Process()
 {
-    LogWideChange();
-
     if (!CConfigLoader::ms_bCameraMirror)
     {
         if (ms_bCameraTaken)
@@ -142,9 +127,6 @@ void CCameraMirror::HandlePacket(Packets::Scripts::CameraMirror* pPacket)
     if (CCoopMission::IsScriptAuthority())
         return;
 
-    if (pPacket->wide != ms_bHostWide)
-        CMissionMirror::LogEventf("wide-packet host=%d localWide=%d cutscene=%d", pPacket->wide ? 1 : 0, TheCamera.m_bWideScreenOn ? 1 : 0,
-            CCutsceneMgr::ms_running ? 1 : 0);
     ms_bHostWide = pPacket->wide;
     ms_nLastWideTick = GetTickCount();
 
