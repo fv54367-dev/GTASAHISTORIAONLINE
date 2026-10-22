@@ -209,9 +209,26 @@ static void __cdecl CPed__operatorDelete_Hook(void* data)
     CPools::ms_pPedPool->Delete((CPed*)data);
 }
 
+// AsciiToGxtChar (0x718600) copies a string byte by byte: the "Advanced" display settings page (CMenuManager::DrawStandardMenus)
+// passes it the name of the selected video mode, which is null when that mode is not in the list of exclusive modes (windowed
+// test mode, a mode saved for another display): access violation. A null source gives an empty text
+static void __cdecl AsciiToGxtChar_Hook(const char* src, char* dst)
+{
+    if (src == nullptr)
+    {
+        dst[0] = '\0';
+        return;
+    }
+
+    while ((*dst++ = *src++) != '\0')
+    {
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectCall(0x533C5A, Fx_c__DestroyEntityFx_Hook);
+    patch::RedirectJump(0x718600, AsciiToGxtChar_Hook);
     patch::RedirectCall(0x711E41, CStencilShadows__RenderForObject_Hook);
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
     patch::RedirectJump(0x4D4610, CAnimManager__BlendAnimation_Hook);
