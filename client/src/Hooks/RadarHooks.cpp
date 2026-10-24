@@ -110,6 +110,7 @@ void RadarHooks::InjectHooks()
 	patch::RedirectCall(0x47C744, CRadar__SetCoordBlip_Hook);
 	patch::RedirectCall(0x47CFE0, CRadar__SetCoordBlip_Hook);
 	patch::RedirectCall(0x47F74C, CRadar__SetCoordBlip_Hook);
+	patch::RedirectCall(0x47F7EF, CRadar__SetCoordBlip_Hook); // ADD_SPRITE_BLIP_FOR_COORD (02A8)
 	patch::RedirectCall(0x58394E, CRadar__SetCoordBlip_Hook);
 
 	patch::RedirectCall(0x446EC0, CRadar__ClearBlip_Hook);

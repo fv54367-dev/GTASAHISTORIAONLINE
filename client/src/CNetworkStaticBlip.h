@@ -7,8 +7,10 @@ public:
 	static inline bool ms_bNeedToSendAfterThisFrame = true;
 
 	// blips created by a mission script (`CRadar::ms_RadarTrace` index): they belong to one player's mission, so the
-	// host does not send them in the world snapshot and a received snapshot does not clear them (see RadarHooks)
-	static inline bool ms_abMissionBlip[MAX_RADAR_TRACES] = {};
+	// host does not send them in the world snapshot and a received snapshot does not clear them (see RadarHooks).
+	// Holds the blip counter of the slot when it was marked (0 = not a mission blip): every new blip in a slot gets a new
+	// counter (CRadar::GetNewUniqueBlipIndex 0x582820), so a blip created or cleared without our hooks drops the mark
+	static inline uint16_t ms_anMissionBlipCounter[MAX_RADAR_TRACES] = {};
 
 	static void Create(const Packets::Blips::StaticBlipsSnapshot& packet);
 	static void Send();
@@ -16,12 +18,13 @@ public:
 	static inline void MarkMissionBlip(int index, bool mission)
 	{
 		if (index >= 0 && index < MAX_RADAR_TRACES)
-			ms_abMissionBlip[index] = mission;
+			ms_anMissionBlipCounter[index] = mission ? CRadar::ms_RadarTrace[index].m_nCounter : 0;
 	}
 
 	static inline bool IsMissionBlip(int index)
 	{
-		return index >= 0 && index < MAX_RADAR_TRACES && ms_abMissionBlip[index];
+		return index >= 0 && index < MAX_RADAR_TRACES && ms_anMissionBlipCounter[index] != 0 &&
+			ms_anMissionBlipCounter[index] == CRadar::ms_RadarTrace[index].m_nCounter;
 	}
 
 	static inline bool IsAllowedSyncingRadarSprite(eRadarSprite sprite)
