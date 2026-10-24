@@ -43,9 +43,14 @@ void CheckAndMarkRadarSync(int blipHandle, bool created = false)
 	if (index == -1)
 		return;
 
-	// the blip belongs to the local player's own mission: it is kept out of the world snapshot (see CNetworkStaticBlip)
+	// the blip belongs to the local player's own mission: it is kept out of the world snapshot (see CNetworkStaticBlip).
+	// A contact point is a mission launcher (the next story mission's icon), world state every player must see even when a
+	// mission script leaves it: INTRO creates Big Smoke's icon on the host only
 	if (created && CConfigLoader::ms_bCoopSideMissions)
-		CNetworkStaticBlip::MarkMissionBlip(index, IsLocalMissionScriptRunning());
+	{
+		CNetworkStaticBlip::MarkMissionBlip(index,
+			CRadar::ms_RadarTrace[index].m_nBlipType != BLIP_CONTACTPOINT && IsLocalMissionScriptRunning());
+	}
 
 	if (CLocalPlayer::m_bIsHost &&
 		CNetworkStaticBlip::IsAllowedSyncingRadarSprite(static_cast<eRadarSprite>(CRadar::ms_RadarTrace[index].m_nRadarSprite)))

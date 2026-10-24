@@ -231,6 +231,9 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x01B4, true, {eSyncedParamType::PLAYER}},  // set_player_control[Player] {state}[bool]
     {COMMAND_ADD_SCORE, true, {eSyncedParamType::PLAYER}},
     {COMMAND_CLEAR_WANTED_LEVEL, true, {eSyncedParamType::PLAYER}},
+    // stars a coop mission gives (Drive-By: 2 after the Ballas): each player gets them on his own wanted level
+    {COMMAND_ALTER_WANTED_LEVEL, true, {eSyncedParamType::PLAYER}},
+    {COMMAND_ALTER_WANTED_LEVEL_NO_DROP, true, {eSyncedParamType::PLAYER}},
 
     // Scene extras (visual/audio only, collected from the coop mission scenes)
     {COMMAND_LOAD_SCENE},  // {x} {y} {z}
