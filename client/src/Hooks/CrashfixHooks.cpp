@@ -2,6 +2,8 @@
 #include "CrashfixHooks.h"
 #include "CMissionMirror.h"
 
+constexpr unsigned int COLMODEL_POOL_SIZE = 20000;
+
 // TODO: find the cause of those crashes, cuz they dont appear in the vanilla game
 
 // i hope it will work
@@ -237,4 +239,27 @@ void CrashfixHooks::InjectHooks()
     patch::RedirectJump(0x4442D0, CPool__GetPedRef_Hook);
     patch::RedirectJump(0x5E57F0, CPed__PlayFootSteps_Hook);
     patch::RedirectJump(0x5E4760, CPed__operatorDelete_Hook);
+
+    // CPools::Initialise (0x550F10) builds the ColModel pool with 10150 slots (gta-reversed Pools.cpp); the map alone keeps
+    // ~10050 in use, so the few vehicle/object models with a collision inside their dff (CCollisionPlugin) fill it and
+    // CFileLoader::LoadCollisionModelVer3 writes through the null new CColModel (crash 0x537D12, 2026-10-23). The pool
+    // constructor (0x5507C0) allocates from the pushed size, so raising the push is enough
+    patch::SetUInt(0x551107, COLMODEL_POOL_SIZE);
+}
+
+void CrashfixHooks::ProcessPoolWatch()
+{
+    static unsigned int s_nNextCheck = 0;
+    static int s_nPeak = 0;
+    if (!CPools::ms_pColModelPool || CTimer::m_snTimeInMilliseconds < s_nNextCheck)
+        return;
+    s_nNextCheck = CTimer::m_snTimeInMilliseconds + 5000;
+
+    // a steadily climbing peak across a session means col models leak; a flat one means the map just needs the room
+    const int nUsed = CPools::ms_pColModelPool->GetNoOfUsedSpaces();
+    if (nUsed >= s_nPeak + 100)
+    {
+        s_nPeak = nUsed;
+        CMissionMirror::LogEventf("colmodel-peak used=%d size=%d", nUsed, CPools::ms_pColModelPool->m_nSize);
+    }
 }

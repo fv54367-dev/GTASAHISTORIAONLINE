@@ -25,6 +25,7 @@
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CTaskSimpleCarSetPedOut.h>
 #include <Hooks/WorldHooks.h>
+#include <Hooks/CrashfixHooks.h>
 #include <game_sa/CTagManager.h>
 #include <semver.h>
 #include <CAimSync.h>
@@ -113,6 +114,7 @@ public:
             CDebugVehicleSpawner::Process();
 
             CCameraMirror::Process();
+            CrashfixHooks::ProcessPoolWatch();
 
             // these two check CNetwork::m_bAuthenticated themselves: they also clean up their remote-player state
             CParachuteSync::Process();
