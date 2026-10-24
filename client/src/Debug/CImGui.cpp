@@ -86,7 +86,22 @@ void CImGui::Init()
 
     Events::drawAfterFadeEvent += []
     {
-        if ((CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw() || CVsLobby::ShouldDraw() || CVsRace::ShouldDrawHud()) && !FrontEndMenuManager.m_bMenuActive)
+        const bool bDraw = (CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw() || CVsLobby::ShouldDraw() || CVsRace::ShouldDrawHud()) && !FrontEndMenuManager.m_bMenuActive;
+        if (bDraw && !ms_bFrameActive)
+        {
+            // drop whatever input arrived while no frame ran and start from the real cursor position, otherwise the
+            // trickled queue replays old mouse positions (the screen centre the game warps to) for a while
+            ImGuiIO& io = ImGui::GetIO();
+            io.ClearEventsQueue();
+            io.ClearInputKeys();
+            io.ClearInputMouse();
+            POINT pos;
+            if (GetCursorPos(&pos) && ScreenToClient(RsGlobal.ps->window, &pos))
+                io.AddMousePosEvent((float)pos.x, (float)pos.y);
+        }
+        ms_bFrameActive = bDraw;
+
+        if (bDraw)
         {
             ImGui_ImplDX9_NewFrame();
             ImGui_ImplWin32_NewFrame();
@@ -171,5 +186,8 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg
 
 LRESULT CImGui::WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
+    // ImGui queues every event until the next NewFrame: with no frame running the queue only grows
+    if (!ms_bFrameActive)
+        return 0;
     return ImGui_ImplWin32_WndProcHandler(hWnd, message, wParam, lParam);
 }
