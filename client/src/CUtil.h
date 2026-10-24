@@ -27,5 +27,15 @@ public:
 	static float SCREEN_SCALE_X(float a) { return SCREEN_SCALE_AR(HUD_X(a)); }
 	static float SCREEN_SCALE_Y(float a) { return HUD_Y(a); }
 
+	// a game car task built on the stack (CTaskSimpleCarSetPedIn*/Out): the game ctor RegisterReference's
+	// &m_pTargetVehicle, a stack address, and the plugin-sdk classes have no dtor to undo it (gta-reversed
+	// TaskSimpleCarSetPedOut.cpp). When the vehicle is deleted later the game writes null into that stack slot
+	// (crash 2026-10-24 in CPlaceable dtor, ESI zeroed by CEntity::ResolveReferences)
+	template <typename T>
+	static void ReleaseStackCarTask(T& task)
+	{
+		if (task.m_pTargetVehicle)
+			task.m_pTargetVehicle->CleanUpOldReference((CEntity**)&task.m_pTargetVehicle);
+	}
 };
 

@@ -317,6 +317,7 @@ void CNetworkPlayer::WarpIntoVehicleDriver(CVehicle* vehicle)
     auto task = CTaskSimpleCarSetPedInAsDriver(vehicle, nullptr);
     task.m_bWarpingInToCar = true;
     task.ProcessPed(m_pPed);
+    CUtil::ReleaseStackCarTask(task);
 
     m_onFootSnapshotInterpolated.vecPos = vehicle->GetPosition();
 }
@@ -349,6 +350,7 @@ void CNetworkPlayer::WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid)
     auto task = CTaskSimpleCarSetPedInAsPassenger(vehicle, doorId, nullptr);
     task.m_bWarpingInToCar = true;
     task.ProcessPed(m_pPed);
+    CUtil::ReleaseStackCarTask(task);
 
     m_onFootSnapshotInterpolated.vecPos = vehicle->GetPosition();
 }
@@ -398,6 +400,7 @@ void CNetworkPlayer::RemoveFromVehicle(CVehicle* vehicle)
     auto task = CTaskSimpleCarSetPedOut(vehicle, 1, false);
     task.m_bWarpingOutOfCar = true;
     task.ProcessPed(m_pPed);
+    CUtil::ReleaseStackCarTask(task);
 }
 
 void CNetworkPlayer::HandleTask(Packets::Players::SetPlayerTask& packet)

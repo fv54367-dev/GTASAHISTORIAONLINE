@@ -544,6 +544,7 @@ void CNetworkPed::WarpIntoVehicleDriver(CVehicle* vehicle)
     auto task = CTaskSimpleCarSetPedInAsDriver(vehicle, nullptr);
     task.m_bWarpingInToCar = true;
     task.ProcessPed(m_pPed);
+    CUtil::ReleaseStackCarTask(task);
 }
 
 void CNetworkPed::WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid)
@@ -571,6 +572,7 @@ void CNetworkPed::WarpIntoVehiclePassenger(CVehicle* vehicle, int seatid)
     auto task = CTaskSimpleCarSetPedInAsPassenger(vehicle, doorId, nullptr);
     task.m_bWarpingInToCar = true;
     task.ProcessPed(m_pPed);
+    CUtil::ReleaseStackCarTask(task);
 }
 
 void CNetworkPed::RemoveFromVehicle(CVehicle* vehicle, bool bWarpOut)
@@ -592,6 +594,7 @@ void CNetworkPed::RemoveFromVehicle(CVehicle* vehicle, bool bWarpOut)
     auto task = CTaskSimpleCarSetPedOut(vehicle, 1, false);
     task.m_bWarpingOutOfCar = bWarpOut;
     task.ProcessPed(m_pPed);
+    CUtil::ReleaseStackCarTask(task);
 
     // C2: when it is pulled out by a player the exit animation must run: no default task, no FlushImmediately
     if (bWarpOut)

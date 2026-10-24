@@ -554,6 +554,7 @@ void CJackSync::Process()
 
             auto task = CTaskSimpleCarSetPedOut(vehicle, ms_localJack.door, false);
             task.ProcessPed(localPlayer);
+            CUtil::ReleaseStackCarTask(task);
 
             Packets::Vehicles::VehicleExit exitPacket{};
             exitPacket.bForce = true;
