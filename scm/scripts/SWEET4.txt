@@ -1477,7 +1477,7 @@ for $temp_int = 0 to 2
     if
         Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
     then
-        if not Char.LocateAnyMeans3D($NETWORK_PLAYER[$temp_int], 54@, 55@, 56@, 12.0, 12.0, 6.0, False)
+        if not Char.LocateAnyMeans3D($NETWORK_PLAYER[$temp_int], False, 54@, 55@, 56@, 12.0, 12.0, 6.0)
         then
             555@ = 0
         end
