@@ -20,6 +20,7 @@
 #include <UI/CNetworkPlayerList.h>
 #include <CNetworkStaticBlip.h>
 #include <COpCodeSync.h>
+#include <CCollectibleSync.h>
 #include <CCameraMirror.h>
 #include <CPedPlacement.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
@@ -54,6 +55,7 @@ unsigned int lastWeatherTimeSyncTickRate = 0;
 unsigned int lastClothesSyncTickRate = 0;
 unsigned int lastOnscreenTimerSyncTickRate = 0;
 unsigned int lastPickupSyncTickRate = 0;
+unsigned int lastCollectibleSyncTickRate = 0;
 unsigned int lastStreamingSyncTickRate = 0;
 unsigned int lastFireSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
@@ -295,6 +297,12 @@ public:
                     CObjectSync::Process();
                     CPickupSync::Process();
                     lastPickupSyncTickRate = tickCount;
+                }
+
+                if (tickCount > lastCollectibleSyncTickRate + 250)
+                {
+                    CCollectibleSync::Process();
+                    lastCollectibleSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastOnscreenTimerSyncTickRate + 500)

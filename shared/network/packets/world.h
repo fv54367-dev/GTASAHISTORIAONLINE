@@ -119,6 +119,27 @@ private:
     }
 };
 
+// an oyster, horseshoe or snapshot the sender collected in coop mission mode (see CCollectibleSync)
+class CollectiblePicked : public Packet
+{
+    DEFINE_PACKET_TYPE(CollectiblePicked, ePacketType::COLLECTIBLE_PICKED, ePacketChannel::EVENT);
+
+public:
+    playerid_t playerid{};  // filled by the server with the sender
+    uint8_t kind = 0;       // 0 oyster, 1 horseshoe, 2 snapshot
+    WorldPositionCompressed pos{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerid);
+        serialize_int(stream, kind, 0, 7);
+        serialize_object(stream, pos);
+        return true;
+    }
+};
+
 class UpdateAllTags : public Packet
 {
     DEFINE_PACKET_TYPE(UpdateAllTags, ePacketType::UPDATE_ALL_TAGS, ePacketChannel::EVENT);

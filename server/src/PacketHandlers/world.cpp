@@ -65,6 +65,13 @@ PACKET_HANDLER(ePacketType::TAG_UPDATE, Packets::World::TagUpdate* pTagUpdate, C
 	GetPacketFactory().SendToAll(*pTagUpdate, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::COLLECTIBLE_PICKED, Packets::World::CollectiblePicked* pCollectiblePicked,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    pCollectiblePicked->playerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pCollectiblePicked, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::UPDATE_ALL_TAGS, Packets::World::UpdateAllTags* pUpdateAllTags, CNetworkPlayer* pNetworkPlayer)
 {
 	if (pNetworkPlayer->m_bIsHost)

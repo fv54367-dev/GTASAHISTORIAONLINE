@@ -634,26 +634,34 @@ Blip.Remove(34@)
 Blip.SetEntryExit(34@, 2073.042, -1794.563, 20.0)
 
 $flag_changed_hair_intro2 = 0
+230@ = 0
 
 
 :INTRO2_3298
 
-228@ = True // haircutsChanged
+228@ = True // everyoneOutside
 
+// coop: the outside cutscene waits until every player of the mission is out of the barber, on foot
 for $temp_int = 0 to 2
     if
         Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
     then
-        219@ = Coop.GetNetworkPlayerInternalId($NETWORK_PLAYER[$temp_int])
-        226@, 227@ = Player.GetClothesItem(219@, BodyPart.Head)
-        if and
-            003B: 220@($temp_int,3i) == 226@ 
-            003B: 223@($temp_int,3i) == 227@ 
-            not Char.LocateOnFoot3D($NETWORK_PLAYER[$temp_int], 0, 2072.11, -1793.8, 12.56, 20.0, 20.0, 20.0)
+        if
+            not Char.LocateOnFoot3D($NETWORK_PLAYER[$temp_int], 0, 2072.11, -1793.8, 12.56, 15.0, 15.0, 4.0)
         then
-            228@ = False // haircutsChanged = False
+            228@ = False // everyoneOutside = False
         end
     end
+end
+
+if and
+    228@ == False
+    230@ == 0
+    $flag_changed_hair_intro2 == 1
+    Char.LocateOnFoot3D($scplayer, 0, 2072.11, -1793.8, 12.56, 10.0, 10.0, 3.0)
+then
+    Coop.AddChatMessage("{c7a6ff}[Mision]{ffffff} Esperando a que todos salgan de la peluqueria")
+    230@ = 1
 end
 
 229@ = False
@@ -2217,7 +2225,7 @@ FOR $temp_int = 0 to 2
     if
         Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
     then
-        if not Char.LocateAnyMeans3D($NETWORK_PLAYER[$temp_int], 0, 2491.80, -1667.94, 13.34, 20.0, 20.0, 5.0)
+        if not Char.LocateAnyMeans3D($NETWORK_PLAYER[$temp_int], 0, 2473.88, -1692.81, 12.52, 20.0, 20.0, 6.0) // coop: the red marker, on foot or in any car
         then
             150@ = 0
             Break

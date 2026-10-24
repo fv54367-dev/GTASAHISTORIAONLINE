@@ -225,10 +225,6 @@ static bool __fastcall CEntryExit__TransitionFinished_Hook(CEntryExit* This, SKI
     return result;
 }
 
-static int calls = 0;
-static int SprayPaintWorld_LastCalled = 0;
-static uint8_t LastTagAlpha = 0;
-static CEntity* LastTagEntity = nullptr;
 int CWorld__SprayPaintWorld_Hook(CVector* posn, CVector* outDir, float radius, bool processTagAlphaState)
 {
     CShotInfo* shotInfo = (CShotInfo*)((uintptr_t)posn - 0x4);
@@ -243,47 +239,8 @@ int CWorld__SprayPaintWorld_Hook(CVector* posn, CVector* outDir, float radius, b
         }
     }
 
-    int result = CWorld::SprayPaintWorld(*posn, *outDir, radius, processTagAlphaState);
-    if (result == 1 && LastTagAlpha != 255)
-    {
-        /*CChat::AddMessage("CWorld__SprayPaintWorld_Hook posn {%f %f %f} outDir {%f %f %f} radius %f
-           processTagAlphaState %d", posn->x, posn->y, posn->y, outDir->x, outDir->y, outDir->y, radius,
-           processTagAlphaState);*/
-        int tickCount = GetTickCount();
-        if (tickCount > SprayPaintWorld_LastCalled + 150)
-        {
-            // CChat::AddMessage("1 %d %d", ++calls, LastTagAlpha);
-            SprayPaintWorld_LastCalled = tickCount;
-
-            Packets::World::TagUpdate packet{};
-            packet.payload.bFullySprayed = false;
-            packet.payload.alpha = LastTagAlpha;
-            packet.payload.pos_x = static_cast<int16_t>(floor(LastTagEntity->GetPosition().x));
-            packet.payload.pos_y = static_cast<int16_t>(floor(LastTagEntity->GetPosition().y));
-            packet.payload.pos_z = static_cast<int16_t>(floor(LastTagEntity->GetPosition().z));
-            GetPacketFactory().Send(packet);
-        }
-    }
-
-    if (result == 2)
-    {
-        // CChat::AddMessage("2 %d %d", ++calls, LastTagAlpha);
-        Packets::World::TagUpdate packet{};
-        packet.payload.bFullySprayed = true;
-        packet.payload.alpha = LastTagAlpha;
-        packet.payload.pos_x = static_cast<int16_t>(floor(LastTagEntity->GetPosition().x));
-        packet.payload.pos_y = static_cast<int16_t>(floor(LastTagEntity->GetPosition().y));
-        packet.payload.pos_z = static_cast<int16_t>(floor(LastTagEntity->GetPosition().z));
-        GetPacketFactory().Send(packet);
-    }
-    return result;
-}
-
-void CTagManager__SetAlpha_Hook(CEntity* entity, uint8_t alpha)
-{
-    LastTagEntity = entity;
-    LastTagAlpha = alpha;
-    CTagManager::SetAlpha(entity, alpha);
+    // the sprayed tags reach the others through CCollectibleSync (only in coop mission mode)
+    return CWorld::SprayPaintWorld(*posn, *outDir, radius, processTagAlphaState);
 }
 
 // disable paynspray if you are a passenger
@@ -385,8 +342,6 @@ void WorldHooks::InjectHooks()
     // patch::RedirectCall(0x47679F, CWeather__SetWeatherToAppropriateTypeNow_Hook);
 
     patch::RedirectCall(0x73A0FF, CWorld__SprayPaintWorld_Hook);
-
-    patch::RedirectCall(0x565C5E, CTagManager__SetAlpha_Hook);
 
     // patch::RedirectCall(0x533A8D, CEntryExitManager__AddOne_Hook);
     // patch::RedirectCall(0x5B812D, CEntryExitManager__AddOne_Hook);

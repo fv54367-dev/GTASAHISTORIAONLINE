@@ -5,6 +5,8 @@
 #include <CMoonSync.h>
 #include <game_sa/CTagManager.h>
 #include <CPickupSync.h>
+#include <CCollectibleSync.h>
+#include "CMissionMode.h"
 #include <CFireSync.h>
 #include <CObjectSync.h>
 #include <CCheatSync.h>
@@ -106,26 +108,20 @@ PACKET_HANDLER(ePacketType::DETONATE_PROJECTILES, Packets::World::DetonateProjec
 
 PACKET_HANDLER(ePacketType::TAG_UPDATE, Packets::World::TagUpdate* pTagUpdate)
 {
-    for (auto& tagDesc : CTagManager::ms_tagDesc)
-    {
-		if (!tagDesc.m_pEntity)
-		{
-			continue;
-		}
+    CCollectibleSync::HandleTag(pTagUpdate);
+}
 
-		auto& pos = tagDesc.m_pEntity->GetPosition();
-
-		if (static_cast<int16_t>(floor(pos.x)) == pTagUpdate->payload.pos_x &&
-			static_cast<int16_t>(floor(pos.y)) == pTagUpdate->payload.pos_y &&
-			static_cast<int16_t>(floor(pos.z)) == pTagUpdate->payload.pos_z)
-		{
-			CTagManager::SetAlpha(tagDesc.m_pEntity, pTagUpdate->payload.alpha);
-		}
-	}
+PACKET_HANDLER(ePacketType::COLLECTIBLE_PICKED, Packets::World::CollectiblePicked* pCollectiblePicked)
+{
+    CCollectibleSync::HandleCollectible(pCollectiblePicked);
 }
 
 PACKET_HANDLER(ePacketType::UPDATE_ALL_TAGS, Packets::World::UpdateAllTags* pUpdateAllTags)
 {
+	// tags are only shared between players in coop mission mode (CCollectibleSync)
+	if (CMissionMode::IsIndividual())
+		return;
+
 	// a hack to not draw "TAGS SPRAYED 1 of 100", look at 0x49CF4B
 	bool saved = TheCamera.m_bWideScreenOn;
 	TheCamera.m_bWideScreenOn = true;
