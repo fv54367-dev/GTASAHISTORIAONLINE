@@ -16,9 +16,12 @@ public:
     // called from `gameProcessEvent` every frame
     static void Process();
     static void HandlePacket(Packets::Scripts::CameraMirror* pPacket);
+    // after every command of every script (COpCodeSync's BuildAndSendOpcode): notes the scene the synced mission script
+    // itself directs, so a garage, a shop or an entry/exit that also moves the camera is not mirrored
+    static void OnCommandExecuted(CRunningScript* script, uint16_t opcode);
 
 private:
-    static bool IsScriptCameraActive();
+    static bool IsScriptCameraActive(bool bCountWide);
     static void SendHost();
     static void UpdateClientWide();
     static void UpdateClient();
@@ -27,6 +30,8 @@ private:
     static void ForgetCamera();
 
     // host
+    static inline bool ms_bScriptWide = false;    // the synced mission script switched the bars on
+    static inline bool ms_bScriptCamera = false;  // the synced mission script took the camera (fixed / attached / vector)
     static inline bool ms_bSentActive = false;
     static inline bool ms_bSentWide = false;
     static inline uint32_t ms_nLastWideSendTick = 0;

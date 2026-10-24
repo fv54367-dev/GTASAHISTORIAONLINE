@@ -25,10 +25,10 @@ static bool IsScriptControlledCamMode(eCamMode mode)
     }
 }
 
-bool CCameraMirror::IsScriptCameraActive()
+bool CCameraMirror::IsScriptCameraActive(bool bCountWide)
 {
     // widescreen bars = the SCM is running a scene
-    if (TheCamera.m_bWideScreenOn)
+    if (bCountWide && TheCamera.m_bWideScreenOn)
         return true;
 
     // a script camera alone is not enough (missions also use fixed cameras / camera vectors during playable moments):
@@ -43,6 +43,47 @@ bool CCameraMirror::IsScriptCameraActive()
     // camera_set_vector_move / camera_set_vector_track (the new scriptable cameras)
     return TheCamera.VectorMoveRunning() || TheCamera.VectorTrackRunning() || TheCamera.m_bCameraPersistPosition ||
            TheCamera.m_bCameraPersistTrack;
+}
+
+void CCameraMirror::OnCommandExecuted(CRunningScript* script, uint16_t opcode)
+{
+    // only the synced scripts (the coop mission and what it runs); a shop is another, unsynced script
+    if (!COpCodeSync::IsScriptSynced(script))
+        return;
+
+    switch (opcode & 0x7FFF)
+    {
+    case COMMAND_SWITCH_WIDESCREEN:
+        ms_bScriptWide = ScriptParams[0] != 0;
+        break;
+    case COMMAND_SET_FIXED_CAMERA_POSITION:
+    case COMMAND_POINT_CAMERA_AT_POINT:
+    case COMMAND_POINT_CAMERA_AT_CAR:
+    case COMMAND_POINT_CAMERA_AT_CHAR:
+    case COMMAND_CAMERA_SET_VECTOR_MOVE:
+    case COMMAND_CAMERA_SET_VECTOR_TRACK:
+    case COMMAND_CAMERA_PERSIST_TRACK:
+    case COMMAND_CAMERA_PERSIST_POS:
+    case COMMAND_ATTACH_CAMERA_TO_VEHICLE:
+    case COMMAND_ATTACH_CAMERA_TO_VEHICLE_LOOK_AT_VEHICLE:
+    case COMMAND_ATTACH_CAMERA_TO_VEHICLE_LOOK_AT_CHAR:
+    case COMMAND_ATTACH_CAMERA_TO_CHAR:
+    case COMMAND_ATTACH_CAMERA_TO_CHAR_LOOK_AT_VEHICLE:
+    case COMMAND_ATTACH_CAMERA_TO_CHAR_LOOK_AT_CHAR:
+    case COMMAND_ATTACH_CAMERA_TO_OBJECT:
+    case COMMAND_ATTACH_CAMERA_TO_OBJECT_LOOK_AT_VEHICLE:
+    case COMMAND_ATTACH_CAMERA_TO_OBJECT_LOOK_AT_CHAR:
+    case COMMAND_ATTACH_CAMERA_TO_OBJECT_LOOK_AT_OBJECT:
+    case COMMAND_ATTACH_CAMERA_TO_CHAR_LOOK_AT_OBJECT:
+    case COMMAND_ATTACH_CAMERA_TO_VEHICLE_LOOK_AT_OBJECT:
+        ms_bScriptCamera = true;
+        break;
+    case COMMAND_RESTORE_CAMERA:
+    case COMMAND_RESTORE_CAMERA_JUMPCUT:
+    case COMMAND_SET_CAMERA_BEHIND_PLAYER:
+        ms_bScriptCamera = false;
+        break;
+    }
 }
 
 void CCameraMirror::Process()
@@ -75,8 +116,15 @@ void CCameraMirror::SendHost()
     // a scene = a mirrored mission (not a shop or a gym that also moves the camera) + (widescreen, or no player control +
     // script camera); see IsScriptCameraActive
     const bool bMissionScene = COpCodeSync::IsSyncedMissionRunning() && CMissionMirror::IsHostMissionMirrored();
-    const bool bWide = bMissionScene && TheCamera.m_bWideScreenOn;
-    bool active = bMissionScene && !CCutsceneMgr::ms_running && IsScriptCameraActive();
+    if (!bMissionScene)
+    {
+        ms_bScriptWide = false;
+        ms_bScriptCamera = false;
+    }
+    // only what the mission script set: a garage, a shop script or an entry/exit also puts bars or a fixed camera on the
+    // host, and that is his own moment (the guests kept getting his camera there)
+    const bool bWide = bMissionScene && ms_bScriptWide && TheCamera.m_bWideScreenOn;
+    bool active = bMissionScene && !CCutsceneMgr::ms_running && (bWide || (ms_bScriptCamera && IsScriptCameraActive(false)));
 
     if (!active)
     {
