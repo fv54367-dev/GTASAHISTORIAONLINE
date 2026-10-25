@@ -116,6 +116,12 @@ void CConfigLoader::Load()
     ms_bMissionHunters = readBool("mission-hunters");
     ms_bMirrorBlips = readBool("mirror-blips");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
+    {
+        char value[6];
+        GetPrivateProfileString(CONFIG_SECTION.c_str(), "vanilla-scripts", "false", value, sizeof(value), ms_sDataPath.c_str());
+        value[5] = 0;
+        ms_bVanillaScripts = _strnicmp(value, "true", 5) == 0;
+    }
     ms_bMirrorPickups = readBool("mirror-pickups");
     ms_bPatientHandover = readBool("patient-handover");
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
@@ -210,6 +216,7 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "mirror-blips", ms_bMirrorBlips ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mission-sync-rules", ms_bMissionSyncRules ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "vanilla-scripts", ms_bVanillaScripts ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mirror-pickups", ms_bMirrorPickups ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

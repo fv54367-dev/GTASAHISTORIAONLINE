@@ -998,6 +998,10 @@ bool CMirrorBlips::IsEnabled()
 
 bool CMirrorBlips::IsPerPlayerMissionRunning()
 {
+    // the original scripts have no per-player logic: every mission goes through the C++ rules
+    if (CConfigLoader::ms_bVanillaScripts)
+        return false;
+
     // the scripts in scm/scripts that call Coop.Update/Remove(Char|Car)BlipForNetworkPlayer or
     // Coop.ClearAllEntityBlipsForNetworkPlayer (keep in line with them)
     static const char* const perPlayerScripts[] = {
