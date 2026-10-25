@@ -5,8 +5,16 @@ class CCommandPutNetworkPlayersInCar : public CCustomCommand
 {
 public:
     // every player of the mission into a free passenger seat of the car, or an equal car of his own behind it
-    // (also CMissionSyncRules, when the host gets into a mission vehicle with the original scripts)
     static void PutPlayersInCar(CVehicle* pVehicle);
+    // the authority: every player of the mission gets an equal vehicle parked next to this one (CMissionSyncRules, the
+    // objective bike of the original scripts); nobody is put in it. Returns how many were sent.
+    static int ParkCopiesNextTo(CVehicle* pVehicle);
+    // a receiver: the parked copy it made (PUT_IN_VEHICLE_SCRIPTED with seat PARKED_COPY_SEAT) keeps a blip until the
+    // local player gets on it, and is released then or when the authority's mission ends
+    static void AddParkedCopy(int vehicleHandle);
+    static void ProcessParkedCopies();
+
+    static constexpr int8_t PARKED_COPY_SEAT = -2;
 
 private:
     // Inherited via CCustomCommand

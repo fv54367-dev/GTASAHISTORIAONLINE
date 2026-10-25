@@ -16,6 +16,7 @@
 #include <CCoopMission.h>
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
+#include <Commands/Commands/CCommandPutNetworkPlayersInCar.h>
 
 void ClearNetworkMissionHud();
 
@@ -211,7 +212,29 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
 		return;
 
 	CPlayerPed* pPlayerPed = FindPlayerPed(0);
-	if (!pPlayerPed || pPlayerPed->m_nPedFlags.bInVehicle)
+	if (!pPlayerPed)
+		return;
+
+	// the authority's objective vehicle (a bike with no seat for us): an equal one parked where it says, we get on it
+	if (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::PARKED_COPY_SEAT)
+	{
+		const int model = pPutInVehicleScripted->model;
+		CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
+		CStreaming::LoadAllRequestedModels(false);
+
+		const CVector pos = pPutInVehicleScripted->pos;
+		int vehicleHandle = 0;
+		Command<Commands::CREATE_CAR>(model, pos.x, pos.y, pos.z, &vehicleHandle);
+		if (vehicleHandle == 0)
+			return;
+		Command<Commands::SET_CAR_HEADING>(vehicleHandle, pPutInVehicleScripted->heading);
+		Command<Commands::CHANGE_CAR_COLOUR>(vehicleHandle, pPutInVehicleScripted->color1, pPutInVehicleScripted->color2);
+		CCommandPutNetworkPlayersInCar::AddParkedCopy(vehicleHandle);
+		CMissionMirror::LogEventf("rx-parked-copy model=%d at=%.1f,%.1f,%.1f", model, pos.x, pos.y, pos.z);
+		return;
+	}
+
+	if (pPlayerPed->m_nPedFlags.bInVehicle)
 		return;
 
 	if (pPutInVehicleScripted->seat >= 0)

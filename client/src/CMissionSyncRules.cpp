@@ -250,9 +250,16 @@ bool CMissionSyncRules::MutesCheckpointCommands(CRunningScript* pScript)
     return IsEnabled() && IsStoryScript(pScript) && CConfigLoader::ms_bNativeMarkers && CMirrorBlips::MutesCoopBlipCommands();
 }
 
+static void OnCarBlipAdded(CRunningScript* pScript);
+
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (opcode == 0x0186 && IsEnabled())
+    {
+        OnCarBlipAdded(pScript);
+        return;
+    }
     if (opcode != 0x00A1 && opcode != 0x0362 && opcode != 0x036A && opcode != 0x0430)
         return;
 
@@ -279,25 +286,50 @@ static bool IsStoryMissionRunning()
     return false;
 }
 
-// Original scripts only (ours put each player in his car by hand in the missions that need it): when the authority
-// gets into a vehicle the mission created, the players of the mission that are on foot get a free passenger seat in it,
-// or an equal vehicle of their own behind it when it is full or a bike (Big Smoke's BMX, Drive-Thru's cars, Ryder's car
-// for the third player).
-static void ProcessVehicleObjective()
+// Original scripts only (ours give each player his own vehicle by hand in the missions that need it). A two-wheeler the
+// mission marks for the player (ADD_BLIP_FOR_CAR on a mission bike: Big Smoke's BMX) has no seat for the others, so each
+// player of the mission gets an equal one parked next to it, with his own blip, and gets on it by himself; the blip of
+// the authority's bike is not mirrored (each one has his own). Nobody is put in a vehicle: when the authority gets into
+// a mission car nothing happens, the others take its free seats or a car of their own.
+static constexpr int MAX_OBJECTIVE_VEHICLES = 8;
+static int aObjectiveVehicles[MAX_OBJECTIVE_VEHICLES];
+static int nObjectiveVehicles = 0;
+
+static bool IsTwoWheeler(CVehicle* pVehicle)
 {
-    static CVehicle* pLastVehicle = nullptr;
-    CPlayerPed* localPlayer = FindPlayerPed(0);
-    CVehicle* pVehicle = (localPlayer && localPlayer->m_nPedFlags.bInVehicle) ? localPlayer->m_pVehicle : nullptr;
-    if (pVehicle == pLastVehicle)
-        return;
-    pLastVehicle = pVehicle;
+    return pVehicle->m_nVehicleSubType == static_cast<unsigned int>(VEHICLE_BIKE) ||
+           pVehicle->m_nVehicleSubType == static_cast<unsigned int>(VEHICLE_BMX);
+}
 
-    if (!pVehicle || pVehicle->m_nCreatedBy != MISSION_VEHICLE || !CConfigLoader::ms_bVanillaScripts ||
-        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !IsStoryMissionRunning())
+// ADD_BLIP_FOR_CAR (0186) has run: ScriptParams[0] holds the new blip
+static void OnCarBlipAdded(CRunningScript* pScript)
+{
+    if (!CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !CMissionSyncRules::IsStoryScript(pScript) ||
+        !COpCodeSync::IsScriptSynced(pScript))
         return;
 
-    CCommandPutNetworkPlayersInCar::PutPlayersInCar(pVehicle);
-    CMissionMirror::LogEventf("rule-vehicle model=%d seats=%d", pVehicle->m_nModelIndex, pVehicle->m_nMaxPassengers);
+    const int blip = ScriptParams[0];
+    const int index = CRadar::GetActualBlipArrayIndex(blip);
+    if (index < 0)
+        return;
+    const int vehicleRef = static_cast<int>(CRadar::ms_RadarTrace[index].m_nEntityHandle);
+    CVehicle* pVehicle = CPools::GetVehicle(vehicleRef);
+    if (!pVehicle || pVehicle->m_nCreatedBy != MISSION_VEHICLE || !IsTwoWheeler(pVehicle))
+        return;
+
+    CMirrorBlips::Disown(static_cast<uint32_t>(blip));
+
+    for (int i = 0; i < nObjectiveVehicles; i++)
+    {
+        if (aObjectiveVehicles[i] == vehicleRef)
+            return;  // the blip again (the authority got off it): the copies are already there
+    }
+    if (nObjectiveVehicles < MAX_OBJECTIVE_VEHICLES)
+        aObjectiveVehicles[nObjectiveVehicles++] = vehicleRef;
+
+    const int copies = CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(pVehicle);
+    CMissionMirror::LogEventf("rule-objective-vehicle model=%d copies=%d", pVehicle->m_nModelIndex, copies);
 }
 
 void CMissionSyncRules::Process()
@@ -308,7 +340,9 @@ void CMissionSyncRules::Process()
     if (!bRegistered)
         RegisterSyncedScripts();
 
-    ProcessVehicleObjective();
+    CCommandPutNetworkPlayersInCar::ProcessParkedCopies();
+    if (nObjectiveVehicles > 0 && !IsStoryMissionRunning())
+        nObjectiveVehicles = 0;
 
     if (!bTeleportPending)
         return;

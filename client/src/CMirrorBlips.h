@@ -48,6 +48,9 @@ public:
     static void Process();
     // MISSION_MIRROR_BLIPS from the server
     static void HandlePacket(const Packets::Mirror::MirrorBlips& packet);
+    // the authority: a blip of its mission that each player gets on his own (the objective vehicle that every player of
+    // the mission gets a copy of, CMissionSyncRules) stops being mirrored; the receivers that have it remove it
+    static void Disown(uint32_t handle);
     // the authority: a player joined or went back to coop, send him the whole owned set
     static void OnPlayerJoined(playerid_t playerId);
 

@@ -447,7 +447,7 @@ void SendSnapshot(playerid_t target)
         SOwnedBlip& blip = ms_owned.At(i);
         const int index = CRadar::GetActualBlipArrayIndex(static_cast<int>(blip.handle));
         SBlipState state;
-        if (index < 0 || !CaptureBlip(index, state))
+        if (index < 0 || blip.bDisowned || !CaptureBlip(index, state))
         {
             continue;  // the next difference removes it, or sends it once its entity is there
         }
@@ -511,9 +511,9 @@ void ProcessHost(uint32_t now)
     {
         SOwnedBlip& blip = ms_owned.At(i);
         const int index = CRadar::GetActualBlipArrayIndex(static_cast<int>(blip.handle));
-        if (index < 0)
+        if (index < 0 || blip.bDisowned)
         {
-            // removed (remove_blip, the mission's clean-up, its entity destroyed)
+            // removed (remove_blip, the mission's clean-up, its entity destroyed) or disowned
             if (blip.bSent)
             {
                 Packets::Mirror::SMirrorBlipEntry& entry = batch.Next();
@@ -1133,6 +1133,28 @@ void CMirrorBlips::HandlePacket(const Packets::Mirror::MirrorBlips& packet)
     }
     CountForms();
     ms_counters.mirrored = static_cast<unsigned int>(ms_mirrored.Count());
+}
+
+void CMirrorBlips::Disown(uint32_t handle)
+{
+    for (int i = 0; i < ms_owned.Count(); i++)
+    {
+        SOwnedBlip& blip = ms_owned.At(i);
+        if (blip.handle != handle)
+        {
+            continue;
+        }
+        LogLine("disown handle=%08X sent=%d", handle, blip.bSent);
+        if (blip.bSent)
+        {
+            blip.bDisowned = true;  // ProcessHost sends its removal
+        }
+        else
+        {
+            ms_owned.RemoveAt(i);
+        }
+        return;
+    }
 }
 
 void CMirrorBlips::OnPlayerJoined(playerid_t playerId)

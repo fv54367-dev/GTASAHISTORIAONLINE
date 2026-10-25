@@ -14,8 +14,8 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 	const CVector right = pVehicle->GetRight();
 	const CVector origin = pVehicle->GetPosition();
 
-	CVector lastPos = origin - forward * 7.0f;
-	lastPos.z = origin.z;
+	// nothing better found: right next to the host car, at its level
+	CVector lastPos = origin + right * 3.0f;
 
 	for (int k = 0; k < 8; k++)
 	{
@@ -24,9 +24,12 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 		{
 			CVector pos = origin - forward * distance + right * ((float)side * 3.0f);
 
+			// the ground under the host car's level: searching from high above finds roofs
 			bool foundGround = false;
-			const float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, origin.z + 20.0f, &foundGround, nullptr);
-			pos.z = foundGround ? groundZ : origin.z;
+			const float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, origin.z + 3.0f, &foundGround, nullptr);
+			if (!foundGround || fabsf(groundZ - origin.z) > 3.0f)
+				continue;
+			pos.z = groundZ;
 			lastPos = pos;
 
 			bool bFree = true;
@@ -126,5 +129,122 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle)
 		}
 
 		GetPacketFactory().Send(packet);
+	}
+}
+
+// a free spot on the ground beside the vehicle, at its level: 1.4 m to the right, to the left, 2.8 m to the right...
+static CVector FindParkingSpot(CVehicle* pVehicle, const std::vector<CVector>& usedPositions)
+{
+	const CVector right = pVehicle->GetRight();
+	const CVector origin = pVehicle->GetPosition();
+
+	for (int k = 1; k <= 8; k++)
+	{
+		for (int side = 1; side >= -1; side -= 2)
+		{
+			CVector pos = origin + right * (1.4f * (float)k * (float)side);
+
+			bool foundGround = false;
+			const float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, origin.z + 2.0f, &foundGround, nullptr);
+			if (!foundGround || fabsf(groundZ - origin.z) > 2.5f)
+				continue;
+			pos.z = groundZ;
+
+			bool bFree = true;
+			for (const CVector& used : usedPositions)
+			{
+				if (DistanceBetweenPoints(pos, used) < 1.2f)
+				{
+					bFree = false;
+					break;
+				}
+			}
+			if (!bFree)
+				continue;
+
+			if (CWorld::TestSphereAgainstWorld(pos + CVector(0.0f, 0.0f, 0.8f), 0.6f, pVehicle, true, true, false, true, false, false))
+				continue;
+
+			return pos;
+		}
+	}
+
+	return origin + right * (1.4f * (float)(usedPositions.size() + 1));
+}
+
+int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
+{
+	if (!pVehicle)
+		return 0;
+
+	CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicle);
+	std::vector<CVector> usedPositions;
+	int sent = 0;
+	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+	{
+		if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+			continue;
+
+		Packets::Scripts::PutInVehicleScripted packet{};
+		packet.playerid = networkPlayer->m_playerId;
+		if (pNetworkVehicle)
+			packet.vehicleid = pNetworkVehicle->m_vehicleId;
+		packet.seat = PARKED_COPY_SEAT;
+		packet.model = (uint16_t)pVehicle->m_nModelIndex;
+		packet.pos = FindParkingSpot(pVehicle, usedPositions);
+		packet.heading = pVehicle->GetHeading();
+		packet.color1 = (uint8_t)pVehicle->m_nPrimaryColor;
+		packet.color2 = (uint8_t)pVehicle->m_nSecondaryColor;
+		usedPositions.push_back(packet.pos);
+		GetPacketFactory().Send(packet);
+		sent++;
+	}
+	return sent;
+}
+
+struct SParkedCopy
+{
+	int vehicleHandle;
+	int blipHandle;
+};
+static std::vector<SParkedCopy> aParkedCopies;
+
+void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle)
+{
+	// blue, as the game marks a vehicle to get on
+	const int blip = CRadar::SetEntityBlip(BLIP_CAR, vehicleHandle, 0, BLIP_DISPLAY_BOTH);
+	if (blip != -1)
+	{
+		CRadar::ChangeBlipColour(blip, BLIP_COLOUR_BLUE);
+		CRadar::SetBlipFriendly(blip, 1);
+	}
+	aParkedCopies.push_back({vehicleHandle, blip});
+}
+
+void CCommandPutNetworkPlayersInCar::ProcessParkedCopies()
+{
+	if (aParkedCopies.empty())
+		return;
+
+	CPlayerPed* pPlayerPed = FindPlayerPed(0);
+	// the authority's mission is over here (ON_MISSION_FLAG_SYNC)
+	const bool bMissionOver = !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag];
+	for (size_t i = 0; i < aParkedCopies.size();)
+	{
+		const SParkedCopy copy = aParkedCopies[i];
+		CVehicle* pVehicle = CPools::GetVehicle(copy.vehicleHandle);
+		const bool bOnIt = pVehicle && pPlayerPed && pPlayerPed->m_nPedFlags.bInVehicle && pPlayerPed->m_pVehicle == pVehicle;
+		if (pVehicle && !bOnIt && !bMissionOver && pVehicle->m_fHealth > 0.0f)
+		{
+			i++;
+			continue;
+		}
+
+		if (copy.blipHandle != -1)
+			CRadar::ClearBlip(copy.blipHandle);
+		// a random vehicle from now on: the population removes it once nobody uses it (see the handler)
+		if (pVehicle)
+			Command<Commands::MARK_CAR_AS_NO_LONGER_NEEDED>(copy.vehicleHandle);
+		aParkedCopies.erase(aParkedCopies.begin() + i);
 	}
 }

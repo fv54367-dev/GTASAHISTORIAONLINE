@@ -193,6 +193,7 @@ struct SOwnedBlip
     bool bSent = false;           // the receivers have it (a full state went out)
     SBlipState sent;              // what they have
     uint32_t positionSentAt = 0;  // GetTickCount when its position last went out
+    bool bDisowned = false;       // no longer mirrored (CMirrorBlips::Disown): the receivers remove it
 };
 
 class COwnedBlips
