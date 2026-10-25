@@ -3,6 +3,7 @@
 #include "CMirrorPolicy.h"
 #include "CMirrorBlips.h"
 #include "CMirrorPickups.h"
+#include "CMissionSyncRules.h"
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
@@ -535,6 +536,7 @@ void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
     // M2: a creating blip command of the family makes an owned blip
     CMirrorBlips::OnCommandExecuted(pScript, opcode);
     CMirrorPickups::OnCommandExecuted(pScript, opcode);
+    CMissionSyncRules::OnCommandExecuted(pScript, opcode);
 
     // every game: the mission its scripts launch, and the text table the mission loaded (its handler has just loaded it;
     // the name is empty for one the GXT doesn't have). Kept while this game isn't the host for the join snapshot it may
@@ -627,6 +629,7 @@ void CMissionMirror::OnScriptsProcessed()
     UpdateMission();
     CMirrorBlips::Process();  // M2: the owned blips' differences, the mirrored blips' reconciliation
     CMirrorPickups::Process();
+    CMissionSyncRules::Process();
 }
 
 bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)

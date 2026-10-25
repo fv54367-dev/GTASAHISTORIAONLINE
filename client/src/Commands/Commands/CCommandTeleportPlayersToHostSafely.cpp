@@ -4,6 +4,7 @@
 #include <CGeneral.h>
 #include <CPedPlacement.h>
 #include <CCoopMission.h>
+#include <CMissionSyncRules.h>
 
 static constexpr int MAX_TELEPORT_SLOTS = 3;
 static constexpr float MIN_DIST = 1.0f;
@@ -95,6 +96,10 @@ void CCommandTeleportAllNetworkPlayersToHost::Process(CRunningScript* script)
 {
 	if (!COpCodeSync::IsScriptSynced(script))
 		return;  // a side mission the host plays individually
+
+	// the C++ rule teleports them after the move of the host that comes right before (CMissionSyncRules)
+	if (CMissionSyncRules::MutesTeleportCommand())
+		return;
 
 	CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
 	int playerCount = 0;

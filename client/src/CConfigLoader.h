@@ -39,6 +39,7 @@ private:
 		{"native-markers", "true"},
 		{"mission-hunters", "true"},
 		{"mirror-blips", "true"},
+		{"mission-sync-rules", "true"},
 		{"mirror-pickups", "true"},
 		{"patient-handover", "true"}
 	};
@@ -96,6 +97,8 @@ public:
 	// the blips the script authority's mission creates reach the other players as they are (CMirrorBlips, mirror layer M2);
 	// the Coop.*Blip* commands then send nothing
 	static inline bool ms_bMirrorBlips = true;
+	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
+	static inline bool ms_bMissionSyncRules = true;
 	// the pickups the script authority's mission creates reach the other players; collecting one counts for the
 	// authority's script (CMirrorPickups)
 	static inline bool ms_bMirrorPickups = true;
