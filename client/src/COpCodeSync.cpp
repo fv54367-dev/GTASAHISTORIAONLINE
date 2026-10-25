@@ -1370,7 +1370,8 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     {
         scriptParamsBuffer[1].value = 1500;
     }
-    if (header.opcode == COMMAND_PRINT_NOW && scriptParamCount >= 1 && scriptParamsBuffer[0].value < 1500)
+    // (COMMAND_PRINT too: Drive-By reprints SWE4_12/SWE4_03 for 100 ms every frame at the end)
+    if ((header.opcode == COMMAND_PRINT_NOW || header.opcode == COMMAND_PRINT) && scriptParamCount >= 1 && scriptParamsBuffer[0].value < 1500)
     {
         scriptParamsBuffer[0].value = 1500;
     }
