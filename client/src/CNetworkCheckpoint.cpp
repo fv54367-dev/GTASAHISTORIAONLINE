@@ -1,11 +1,23 @@
 #include "stdafx.h"
 #include "CNetworkCheckpoint.h"
 #include <CNetworkStaticBlip.h>
+#include <CMissionMirror.h>
 
 void CNetworkCheckpoint::Process()
 {
 	if (ms_bEnabled)
 	{
+		// diagnostics: where the guest is in relation to the checkpoint he should see
+		static DWORD s_nLastLog = 0;
+		const DWORD now = GetTickCount();
+		if (now - s_nLastLog > 3000)
+		{
+			s_nLastLog = now;
+			CPlayerPed* pPlayer = FindPlayerPed(0);
+			CMissionMirror::LogEventf("checkpoint-active pos=%.1f,%.1f,%.1f radius=%.1f dist=%.1f blip=%d", ms_vecPosition.x,
+				ms_vecPosition.y, ms_vecPosition.z, ms_vecRadius.x,
+				pPlayer ? (pPlayer->GetPosition() - ms_vecPosition).Magnitude() : -1.0f, ms_nBlipHandle);
+		}
 		float fToY = ms_vecRadius.y + ms_vecPosition.y;
 		float fToX = ms_vecRadius.x + ms_vecPosition.x;
 		float fFromY = ms_vecPosition.y - ms_vecRadius.y;

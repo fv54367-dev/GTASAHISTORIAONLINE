@@ -227,8 +227,34 @@ static void __cdecl AsciiToGxtChar_Hook(const char* src, char* dst)
     }
 }
 
+// CTaskSimpleFight::FightHitPed (0x61CBA0, crash 0x61CBD9 twice on a friend's game, 2026-10-24 and 25) asks the victim's task
+// manager for its active task (CTaskManager::GetActiveTask 0x681720) and calls a virtual of the result at once: a victim with no
+// task at all (a network ped whose tasks were flushed) gives null. A stand-in task of type 0 makes the check fail as for any
+// other task
+static int __fastcall NoTaskGetTaskType_Stub(void*)
+{
+    return 0;
+}
+
+static void* ms_apNoTaskVTable[16] = {
+    nullptr, nullptr, nullptr, nullptr, (void*)NoTaskGetTaskType_Stub, nullptr, nullptr, nullptr,
+    nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
+static void* ms_pNoTask = ms_apNoTaskVTable;
+
+static void* __fastcall FightHitPed_GetActiveTask_Hook(void* taskManager)
+{
+    // the intelligence pointer of the victim can be null too: the manager arrives as 0x4
+    if ((uintptr_t)taskManager > 0x10000)
+    {
+        if (void* task = plugin::CallMethodAndReturn<void*, 0x681720>(taskManager))
+            return task;
+    }
+    return &ms_pNoTask;
+}
+
 void CrashfixHooks::InjectHooks()
 {
+    patch::RedirectCall(0x61CBD4, FightHitPed_GetActiveTask_Hook);
     patch::RedirectCall(0x533C5A, Fx_c__DestroyEntityFx_Hook);
     patch::RedirectJump(0x718600, AsciiToGxtChar_Hook);
     patch::RedirectCall(0x711E41, CStencilShadows__RenderForObject_Hook);
