@@ -45,6 +45,19 @@ void SendPedSpawn(CNetworkPed* pPed, CNetworkPlayer* pTarget)
 // tell the chosen player he syncs the ped from now on; takeover tells him to create it at pos if he doesn't have it
 void AssignPedTo(CNetworkPed* pPed, CNetworkPlayer* pNewSyncer, const CVector& vecPos, float heading)
 {
+    // the old syncer may still have it (MoveNearbyPedsTo: the occupants of a vehicle it released, it never released
+    // them): it must stop sending its updates, as ReassignSyncer / PED_TAKE_HOST already tell it
+    CNetworkPlayer* pOldSyncer = pPed->m_pSyncer;
+    if (pOldSyncer != nullptr && pOldSyncer != pNewSyncer &&
+        std::find(CNetworkPlayerManager::m_pPlayers.begin(), CNetworkPlayerManager::m_pPlayers.end(), pOldSyncer) !=
+            CNetworkPlayerManager::m_pPlayers.end())
+    {
+        Packets::Peds::AssignPedSyncer unassign{};
+        unassign.pedid = pPed->m_pedId;
+        unassign.syncing = false;
+        GetPacketFactory().Send(unassign, pOldSyncer);
+    }
+
     pPed->m_pSyncer = pNewSyncer;
     pPed->m_nLastHandoverTime = g_serverTime;
 

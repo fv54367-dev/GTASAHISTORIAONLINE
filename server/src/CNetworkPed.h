@@ -27,5 +27,6 @@ public:
     // B1 handover
     uint8_t m_nAreaCode = 0;                  // interior area of the syncer when the ped was created
     uint32_t m_nLastHandoverTime = 0;         // g_serverTime of the last handover (anti ping-pong)
+    uint32_t m_nLastWrongSyncerNotice = 0;    // g_serverTime of the last "you don't sync it" sent to a former syncer
     std::vector<CNetworkPlayer*> m_vTried;    // players that already refused/let go of this ped
 };

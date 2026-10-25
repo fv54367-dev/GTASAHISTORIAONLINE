@@ -145,14 +145,36 @@ PACKET_HANDLER(ePacketType::PED_RELEASE, Packets::Peds::PedRelease* pPedRelease,
         pPedRelease->reason);
 }
 
+// an update from a player that does not sync the ped (anymore): drop it and, at most once a second per ped, tell him
+// again that he doesn't sync it, so whatever path left two players thinking they own it heals by itself
+static bool RejectNotSyncer(CNetworkPed* pPed, CNetworkPlayer* pNetworkPlayer, const char* szWhat)
+{
+    if (pPed->m_pSyncer == pNetworkPlayer)
+        return false;
+
+    if (g_serverTime - pPed->m_nLastWrongSyncerNotice >= 1000)
+    {
+        pPed->m_nLastWrongSyncerNotice = g_serverTime;
+
+        Packets::Peds::AssignPedSyncer unassign{};
+        unassign.pedid = pPed->m_pedId;
+        unassign.syncing = false;
+        GetPacketFactory().Send(unassign, pNetworkPlayer);
+
+        logger::warn("%s tries to update (%s) someone else's ped %s (syncer %s): told him to stop",
+            pNetworkPlayer->GetName().c_str(), szWhat, to_string(pPed->m_pedId).c_str(),
+            pPed->m_pSyncer != nullptr ? pPed->m_pSyncer->GetName().c_str() : "none");
+    }
+    return true;
+}
+
 PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot, CNetworkPlayer* pNetworkPlayer)
 {
     CNetworkPed* pPed = CNetworkPedManager::GetPed(pPedOnFoot->pedid);
     if (pPed)
     {
-        if (pPed->m_pSyncer != pNetworkPlayer)
+        if (RejectNotSyncer(pPed, pNetworkPlayer, "on foot"))
         {
-            logger::warn("%s tries to update (on foot) someone else's ped", pNetworkPlayer->GetName().c_str());
             return;
         }
 
@@ -170,9 +192,8 @@ PACKET_HANDLER(
         return;
     }
 
-    if (pNetworkPed->m_pSyncer != pNetworkPlayer)
+    if (RejectNotSyncer(pNetworkPed, pNetworkPlayer, "driver"))
     {
-        logger::warn("%s tries to update (driver) someone else's ped", pNetworkPlayer->GetName().c_str());
         return;
     }
 
@@ -199,9 +220,8 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
         return;
     }
 
-    if (pNetworkPed->m_pSyncer != pNetworkPlayer)
+    if (RejectNotSyncer(pNetworkPed, pNetworkPlayer, "passenger"))
     {
-        logger::warn("%s tries to update (passenger) someone else's ped", pNetworkPlayer->GetName().c_str());
         return;
     }
 
@@ -238,9 +258,8 @@ PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotS
         return;
     }
 
-    if (pNetworkPed->m_pSyncer != pNetworkPlayer)
+    if (RejectNotSyncer(pNetworkPed, pNetworkPlayer, "shoot"))
     {
-        logger::warn("%s tries to update (shoot) someone else's ped", pNetworkPlayer->GetName().c_str());
         return;
     }
 
@@ -255,9 +274,8 @@ PACKET_HANDLER(ePacketType::PED_ADD_TASK, Packets::Peds::PedTaskState* pPedTaskS
         return;
     }
 
-    if (pNetworkPed->m_pSyncer != pNetworkPlayer)
+    if (RejectNotSyncer(pNetworkPed, pNetworkPlayer, "task"))
     {
-        logger::warn("%s tries to update (task) someone else's ped", pNetworkPlayer->GetName().c_str());
         return;
     }
 
