@@ -38,7 +38,8 @@ private:
 		{"clear-messages", "true"},
 		{"native-markers", "true"},
 		{"mission-hunters", "true"},
-		{"mirror-blips", "true"}
+		{"mirror-blips", "true"},
+		{"mirror-pickups", "true"}
 	};
 	
 public:
@@ -94,6 +95,9 @@ public:
 	// the blips the script authority's mission creates reach the other players as they are (CMirrorBlips, mirror layer M2);
 	// the Coop.*Blip* commands then send nothing
 	static inline bool ms_bMirrorBlips = true;
+	// the pickups the script authority's mission creates reach the other players; collecting one counts for the
+	// authority's script (CMirrorPickups)
+	static inline bool ms_bMirrorPickups = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();
