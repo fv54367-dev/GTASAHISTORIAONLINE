@@ -149,46 +149,166 @@ static bool FilterMissionStart(CRunningScript* script)
     return true;
 }
 
+// The locate and area conditions a mission checks the player (or his vehicle) with, read from the collected parameters
+// (sa_sbl order: self first, the drawSphere flag last)
+struct SLocate
+{
+    bool bCarSelf = false;  // the first parameter is a vehicle
+    bool b3D = false;
+    bool bSphere = false;   // drawSphere: the game draws a marker there
+    CVector center;
+    float radius = 0.0f;
+    float height = 0.0f;
+};
+
+static CVector EntityPosition(int ref, bool bCar)
+{
+    CEntity* pEntity = bCar ? static_cast<CEntity*>(CPools::GetVehicle(ref)) : static_cast<CEntity*>(CPools::GetPed(ref));
+    return pEntity ? pEntity->GetPosition() : CVector(0.0f, 0.0f, -1000.0f);
+}
+
+static bool ReadLocate(uint16_t opcode, SLocate& locate)
+{
+    const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
+    auto coord = [&](bool b3D, int sphere) {
+        locate.b3D = b3D;
+        locate.center = CVector(f[1], f[2], b3D ? f[3] : 0.0f);
+        locate.radius = (std::max)(f[b3D ? 4 : 3], f[b3D ? 5 : 4]);
+        locate.height = b3D ? f[6] : 0.0f;
+        locate.bSphere = ScriptParams[sphere] != 0;
+    };
+    auto entity = [&](bool b3D, bool bTargetCar, int sphere) {
+        locate.b3D = b3D;
+        locate.center = EntityPosition(ScriptParams[1], bTargetCar);
+        locate.radius = (std::max)(f[2], f[3]);
+        locate.height = b3D ? f[4] : 0.0f;
+        locate.bSphere = ScriptParams[sphere] != 0;
+    };
+    auto area = [&](bool b3D, int sphere) {
+        const int x2 = b3D ? 4 : 3;
+        locate.b3D = b3D;
+        locate.center = CVector((f[1] + f[x2]) * 0.5f, (f[2] + f[x2 + 1]) * 0.5f, b3D ? (f[3] + f[6]) * 0.5f : 0.0f);
+        locate.radius = (std::max)(fabsf(f[x2] - f[1]), fabsf(f[x2 + 1] - f[2])) * 0.5f;
+        locate.height = b3D ? fabsf(f[6] - f[3]) * 0.5f : 0.0f;
+        locate.bSphere = ScriptParams[sphere] != 0;
+    };
+
+    if (opcode >= 0x00EC && opcode <= 0x00F1)  // LOCATE_(STOPPED_)CHAR_*_2D
+        coord(false, 5);
+    else if (opcode >= 0x00FE && opcode <= 0x0103)  // LOCATE_(STOPPED_)CHAR_*_3D
+        coord(true, 7);
+    else if (opcode >= 0x00F2 && opcode <= 0x00F4)  // LOCATE_CHAR_*_CHAR_2D
+        entity(false, false, 4);
+    else if (opcode >= 0x0104 && opcode <= 0x0106)  // LOCATE_CHAR_*_CHAR_3D
+        entity(true, false, 5);
+    else if (opcode >= 0x0202 && opcode <= 0x0204)  // LOCATE_CHAR_*_CAR_2D
+        entity(false, true, 4);
+    else if (opcode >= 0x0205 && opcode <= 0x0207)  // LOCATE_CHAR_*_CAR_3D
+        entity(true, true, 5);
+    else if (opcode == 0x00A3 || (opcode >= 0x01A1 && opcode <= 0x01A5))  // IS_CHAR_(STOPPED_)IN_AREA_*_2D
+        area(false, 5);
+    else if (opcode == 0x00A4 || (opcode >= 0x01A6 && opcode <= 0x01AA))  // IS_CHAR_(STOPPED_)IN_AREA_*_3D
+        area(true, 7);
+    else if (opcode == 0x01AD || opcode == 0x01AE)  // LOCATE_(STOPPED_)CAR_2D
+    {
+        locate.bCarSelf = true;
+        coord(false, 5);
+    }
+    else if (opcode == 0x01AF || opcode == 0x01B0)  // LOCATE_(STOPPED_)CAR_3D
+    {
+        locate.bCarSelf = true;
+        coord(true, 7);
+    }
+    else if (opcode == 0x00B0 || opcode == 0x01AB)  // IS_CAR_(STOPPED_)IN_AREA_2D
+    {
+        locate.bCarSelf = true;
+        area(false, 5);
+    }
+    else if (opcode == 0x00B1 || opcode == 0x01AC)  // IS_CAR_(STOPPED_)IN_AREA_3D
+    {
+        locate.bCarSelf = true;
+        area(true, 7);
+    }
+    else
+        return false;
+    return true;
+}
+
+// the players of the mission still inside an interior (names for the chat)
+static bool FindPlayersInInterior(std::string& missing)
+{
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ||
+            networkPlayer->m_pPed->m_nAreaCode == 0)
+            continue;
+        if (!missing.empty())
+            missing += ", ";
+        missing += networkPlayer->GetName();
+    }
+    return !missing.empty();
+}
+
 static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 {
-    if (!state || script->m_bNotFlag || !CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
+    if (!state || !CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
     if (opcode == 0x03EE)
-        return (CNetwork::m_bConnected && IsStoryLauncher(script)) ? FilterMissionStart(script) : state;
+        return (CNetwork::m_bConnected && !script->m_bNotFlag && IsStoryLauncher(script)) ? FilterMissionStart(script)
+                                                                                              : state;
 
-    const bool b2D = opcode >= 0x00EC && opcode <= 0x00F1;
-    const bool b3D = opcode >= 0x00FE && opcode <= 0x0103;
-    if (!b2D && !b3D)
-        return state;
-
-    // 2D: char, x, y, radius x, radius y, sphere; 3D: char, x, y, z, radius x, y, z, sphere
-    const int sphereParam = b3D ? 7 : 5;
-    if (ScriptParams[sphereParam] == 0 || !script->m_bIsMission || !CNetwork::m_bConnected ||
+    SLocate locate;
+    if (!ReadLocate(opcode, locate) || !script->m_bIsMission || !CNetwork::m_bConnected ||
         !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
         !CMissionSyncRules::IsStoryScript(script) || CMirrorBlips::IsPerPlayerMissionRunning())
         return state;
 
+    // on the authority's player, or on the vehicle he is in
     CPlayerPed* localPlayer = FindPlayerPed(0);
-    if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer))
+    if (!localPlayer)
         return state;
-
-    const float* params = reinterpret_cast<const float*>(&ScriptParams[1]);
-    const CVector center(params[0], params[1], b3D ? params[2] : 0.0f);
-    const float radius = (std::max)(params[b3D ? 3 : 2], params[b3D ? 4 : 3]);
-    const float height = b3D ? params[5] : 0.0f;
+    if (locate.bCarSelf)
+    {
+        if (!localPlayer->m_nPedFlags.bInVehicle || !localPlayer->m_pVehicle ||
+            ScriptParams[0] != CPools::GetVehicleRef(localPlayer->m_pVehicle))
+            return state;
+    }
+    else if (ScriptParams[0] != CPools::GetPedRef(localPlayer))
+        return state;
 
     std::string missing;
-    if (AreMissionPlayersNear(center, radius, height, b3D, missing))
+    if (locate.bSphere)
+    {
+        // a marker of the mission (red cylinder, also for a car or around a char): everybody of the mission in it, the
+        // NOT form included (`not locate` loops until the player arrives)
+        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing))
+            return state;
+
+        static DWORD nLastMessage = 0;
+        if (GetTickCount() - nLastMessage > 5000)
+        {
+            nLastMessage = GetTickCount();
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", missing.c_str());
+            CMissionMirror::LogEventf("rule-wait opcode=%04X at=%.1f,%.1f missing=%s", opcode, locate.center.x,
+                locate.center.y, missing.c_str());
+        }
+        return false;
+    }
+
+    // no marker: a small place the authority walked out to (the door of the barber in Ryder) while players of the
+    // mission are still inside an interior; the scene it starts waits until they are out too
+    if (locate.radius > 20.0f || localPlayer->m_nAreaCode != 0 || !FindPlayersInInterior(missing))
         return state;
 
-    static DWORD nLastMessage = 0;
-    if (GetTickCount() - nLastMessage > 5000)
+    static DWORD nLastInteriorMessage = 0;
+    if (GetTickCount() - nLastInteriorMessage > 5000)
     {
-        nLastMessage = GetTickCount();
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", missing.c_str());
-        CMissionMirror::LogEventf("rule-wait opcode=%04X at=%.1f,%.1f missing=%s", opcode, center.x, center.y, missing.c_str());
+        nLastInteriorMessage = GetTickCount();
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s salga para seguir la mision.", missing.c_str());
+        CMissionMirror::LogEventf("rule-wait-interior opcode=%04X at=%.1f,%.1f missing=%s", opcode, locate.center.x,
+            locate.center.y, missing.c_str());
     }
     return false;
 }
