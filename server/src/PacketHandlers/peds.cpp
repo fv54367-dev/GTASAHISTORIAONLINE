@@ -82,6 +82,7 @@ PACKET_HANDLER(ePacketType::PED_REMOVE, Packets::Peds::PedRemove* pPedRemove, CN
         {
             // assign ped's syncer to this player
             pNetworkPed->m_pSyncer = p;
+            pNetworkPed->m_nSyncerChangedAt = g_serverTime;
 
             // send ASSIGN_PED packet to the new host player to notify them they now own the ped
             Packets::Peds::AssignPedSyncer assignPedPacket{};
@@ -161,9 +162,13 @@ static bool RejectNotSyncer(CNetworkPed* pPed, CNetworkPlayer* pNetworkPlayer, c
         unassign.syncing = false;
         GetPacketFactory().Send(unassign, pNetworkPlayer);
 
-        logger::warn("%s tries to update (%s) someone else's ped %s (syncer %s): told him to stop",
-            pNetworkPlayer->GetName().c_str(), szWhat, to_string(pPed->m_pedId).c_str(),
-            pPed->m_pSyncer != nullptr ? pPed->m_pSyncer->GetName().c_str() : "none");
+        // right after a syncer change the old one's updates still in flight are expected: only log the lasting ones
+        if (g_serverTime - pPed->m_nSyncerChangedAt >= 3000)
+        {
+            logger::warn("%s tries to update (%s) someone else's ped %s (syncer %s): told him to stop",
+                pNetworkPlayer->GetName().c_str(), szWhat, to_string(pPed->m_pedId).c_str(),
+                pPed->m_pSyncer != nullptr ? pPed->m_pSyncer->GetName().c_str() : "none");
+        }
     }
     return true;
 }
@@ -350,6 +355,7 @@ PACKET_HANDLER(ePacketType::PED_RESET_ALL_CLAIMS, Packets::Peds::PedResetAllClai
                 GetPacketFactory().Send(assignPedPacket, pNetworkPed->m_pSyncer);  // unassign old
 
                 pNetworkPed->m_pSyncer = pNetworkPlayer;
+                pNetworkPed->m_nSyncerChangedAt = g_serverTime;
             }
 
             for (auto p : CNetworkPlayerManager::m_pPlayers)
@@ -396,6 +402,7 @@ PACKET_HANDLER(ePacketType::PED_TAKE_HOST, Packets::Peds::PedTakeHost* pPedTakeH
             }
 
             pNetworkPed->m_pSyncer = pNetworkPlayer;
+            pNetworkPed->m_nSyncerChangedAt = g_serverTime;
         }
     }
 }

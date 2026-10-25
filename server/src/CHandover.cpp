@@ -60,6 +60,7 @@ void AssignPedTo(CNetworkPed* pPed, CNetworkPlayer* pNewSyncer, const CVector& v
 
     pPed->m_pSyncer = pNewSyncer;
     pPed->m_nLastHandoverTime = g_serverTime;
+    pPed->m_nSyncerChangedAt = g_serverTime;
 
     Packets::Peds::AssignPedSyncer packet{};
     packet.pedid = pPed->m_pedId;
