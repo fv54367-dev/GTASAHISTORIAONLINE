@@ -65103,6 +65103,44 @@
                         "is_condition": true
                     },
                     "short_desc": "coop_is_coop_mission"
+                },
+                {
+                    "input": [
+                        {
+                            "name": "posX",
+                            "type": "float"
+                        },
+                        {
+                            "name": "posY",
+                            "type": "float"
+                        },
+                        {
+                            "name": "posZ",
+                            "type": "float"
+                        },
+                        {
+                            "name": "radiusX",
+                            "type": "float"
+                        },
+                        {
+                            "name": "radiusY",
+                            "type": "float"
+                        },
+                        {
+                            "name": "radiusZ",
+                            "type": "float"
+                        }
+                    ],
+                    "id": "1D2B",
+                    "name": "coop_is_any_network_player_in_area_3d",
+                    "num_params": 6,
+                    "class": "Coop",
+                    "member": "IsAnyNetworkPlayerInArea3D",
+                    "attrs": {
+                        "is_static": true,
+                        "is_condition": true
+                    },
+                    "short_desc": "another player (not the local one) is inside the box"
                 }
             ]
         }

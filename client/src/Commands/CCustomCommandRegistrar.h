@@ -35,6 +35,7 @@
 #include "Commands/CCommandsForAllNetworkPlayers.h"
 #include "Commands/CCommandChooseSideMissionMode.h"
 #include "Commands/CCommandIsCoopMission.h"
+#include "Commands/CCommandIsAnyNetworkPlayerInArea3D.h"
 
 class CCustomCommandRegistrar
 {
@@ -82,5 +83,6 @@ public:
 		CCustomCommandMgr::RegisterCommand(0x1D28, new CCommandPutNetworkPlayersInCar());
 		CCustomCommandMgr::RegisterCommand(0x1D29, new CCommandChooseSideMissionMode());
 		CCustomCommandMgr::RegisterCommand(0x1D2A, new CCommandIsCoopMission());
+		CCustomCommandMgr::RegisterCommand(0x1D2B, new CCommandIsAnyNetworkPlayerInArea3D());
 	}
 };

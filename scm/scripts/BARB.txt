@@ -310,6 +310,19 @@ goto_if_false @BARB_2335
 if 
   Player.CanStartMission($player1)
 goto_if_false @BARB_2335
+// coop: one player at a time in the chair; another one on it (seated or waiting) makes this one wait
+if
+  Coop.IsAnyNetworkPlayerInArea3D($keep_offX, $keep_offY, $keep_offZ, 1.2, 1.2, 3.0)
+then
+  if
+    30@ == 0
+  then
+    Coop.AddChatMessage("{c7a6ff}[Peluqueria]{ffffff} Silla ocupada: uno a la vez, espera tu turno")
+    30@ = 1
+  end
+  goto @BARB_2335
+end
+30@ = 0
 Char.ClearLookAt($shop_keep_barbers)
 $control_flag_barbers = 0
 $flag_barber = 3

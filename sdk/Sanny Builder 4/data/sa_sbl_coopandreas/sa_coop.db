@@ -3416,6 +3416,7 @@ MinigameVsReport,1D27,0,0,("gameId: int" "score: int" "state: int")
 PutNetworkPlayersInCar,1D28,0,0,("vehicle: Car")
 ChooseSideMissionMode,1D29,1,0,("coopName: gxt_key" "title: string")
 IsCoopMission,1D2A,1,0,()
+IsAnyNetworkPlayerInArea3D,1D2B,1,0,("posX%f" "posY%f" "posZ%f" "radiusX%f" "radiusY%f" "radiusZ%f")
 $END
 
 #EOF
