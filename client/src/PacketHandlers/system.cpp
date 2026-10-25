@@ -24,6 +24,15 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
 
     pNetworkPlayer->m_bHasBeenConnectedBeforeMe = pPlayerConnected->payload.isAlreadyConnected;
 
+    // a mission already in progress is not joined (docs/REQUISITOS.md 1): the server relays none of it to him and the
+    // local mission doesn't wait for him nor fails with him
+    if (!pNetworkPlayer->m_bHasBeenConnectedBeforeMe && CCoopMission::IsScriptAuthority() && CTheScripts::OnAMissionFlag &&
+        CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] && COpCodeSync::IsSyncedMissionRunning())
+    {
+        pNetworkPlayer->m_bLateForMission = true;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + " entra en la proxima mision.");
+    }
+
     if (!pNetworkPlayer->m_bHasBeenConnectedBeforeMe && !CConfigLoader::ms_bClearMessages)
     {
         CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + pNetworkPlayer->GetName() + " se conectó");

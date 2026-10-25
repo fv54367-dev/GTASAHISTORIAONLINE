@@ -30,6 +30,9 @@ PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFla
 
         // F: with a coop mission running only its participants get the mission state
         CCoopMission::Relay(*pOnMissionFlagSync, pNetworkPlayer, pNetworkPlayer);
+
+        if (!pOnMissionFlagSync->bOnMission)
+            CCoopMission::ClearLatePlayers();
     }
 }
 

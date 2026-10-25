@@ -102,9 +102,9 @@ bool CCoopMission::CanReceiveMissionPacket(CNetworkPlayer* pNetworkPlayer)
     if (pNetworkPlayer == nullptr)
         return false;
 
-    // outside a running coop mission the mission packets go to everyone, as they always did
+    // outside a running coop mission the mission packets go to everyone but the players that connected in the middle of it
     if (!IsRunning())
-        return true;
+        return !pNetworkPlayer->m_bLateForMission;
 
     return IsParticipant(pNetworkPlayer);
 }
@@ -114,9 +114,32 @@ void CCoopMission::Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer
     // only the owner of a running coop mission is filtered; anything else (the host's story missions, world state)
     // goes to everyone, as today
     if (IsRunning() && IsOwner(pSender))
+    {
         SendToParticipants(packet, pNetworkPlayerToIgnore);
-    else
-        GetPacketFactory().SendToAll(packet, pNetworkPlayerToIgnore);
+        return;
+    }
+
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer != pNetworkPlayerToIgnore && !pNetworkPlayer->m_bLateForMission)
+            GetPacketFactory().Send(packet, pNetworkPlayer);
+    }
+}
+
+bool CCoopMission::IsAuthorityOnMission()
+{
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer->m_bOnMission && IsScriptAuthority(pNetworkPlayer))
+            return true;
+    }
+    return false;
+}
+
+void CCoopMission::ClearLatePlayers()
+{
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+        pNetworkPlayer->m_bLateForMission = false;
 }
 
 void CCoopMission::SendToParticipants(Packet& packet, CNetworkPlayer* pNetworkPlayerToIgnore)

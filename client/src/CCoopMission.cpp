@@ -164,7 +164,7 @@ bool CCoopMission::IsLocalIndividualMission()
 
 bool CCoopMission::ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer == nullptr)
+    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_bLateForMission)
         return false;
 
     // outside a running coop mission every network player is part of the mission, as before, except the ones that play
@@ -479,6 +479,14 @@ void CCoopMission::ProcessEnd()
 
 void CCoopMission::Process()
 {
+    // the players that connected during the mission take part in the next one
+    if (!CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] ||
+        !COpCodeSync::IsSyncedMissionRunning())
+    {
+        for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+            pNetworkPlayer->m_bLateForMission = false;
+    }
+
     if (!CConfigLoader::ms_bCoopSideMissions)
         return;
 

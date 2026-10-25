@@ -61,6 +61,10 @@ public:
     static bool IsParticipant(playerid_t playerid);
     // while a coop mission runs, only its participants receive the mission packets
     static bool CanReceiveMissionPacket(CNetworkPlayer* pNetworkPlayer);
+    // the script authority is on a mission right now (a player connecting now is late for it)
+    static bool IsAuthorityOnMission();
+    // the authority's mission is over: the late players get the next one
+    static void ClearLatePlayers();
 
     // a mission packet from the authority: to the participants while a coop mission runs, to everyone otherwise
     static void Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer* pNetworkPlayerToIgnore = nullptr);

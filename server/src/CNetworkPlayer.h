@@ -23,6 +23,9 @@ public:
     // E: whether the host has a coop mission running (from ON_MISSION_FLAG_SYNC); a host that leaves with it active
     // aborts the mission for everyone
     bool m_bOnMission = false;
+    // connected while the script authority was already on a mission: that mission is not his, its packets don't reach
+    // him until it ends (docs/REQUISITOS.md 1)
+    bool m_bLateForMission = false;
     int8_t m_nSeatId = -1;
     vehicleid_t m_vehicleId{};
     bool m_bCorrectVersion = false;

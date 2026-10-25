@@ -8,6 +8,8 @@ public:
 
 	// plays the missions alone (F1 menu, CMissionMode)
 	bool m_bIndividualMode = false;
+	// connected while the local mission (the script authority's) was already running: not part of it until it ends
+	bool m_bLateForMission = false;
 	// his $flag_sweet_mission_counter (the story mission Sweet's marker starts next), -1 until he tells (CMissionMode)
 	int m_nSweetProgress = -1;
 	// the id of the mission he runs, -1 when none (CVsRace: two players in the same race are a VS battle)

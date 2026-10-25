@@ -5,6 +5,7 @@
 #include <CNetworkCheckpoint.h>
 #include <CNetworkStaticBlip.h>
 #include <CCoopMission.h>
+#include <CMissionMirror.h>
 
 PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip* pUpdateEntityBlip)
 {
@@ -32,6 +33,8 @@ PACKET_HANDLER(ePacketType::UPDATE_CHECKPOINT, Packets::Blips::UpdateCheckpoint*
 	if (CCoopMission::IsScriptAuthority())
 		return;
 
+	CMissionMirror::LogEventf("rx-checkpoint pos=%.1f,%.1f,%.1f radius=%.1f", pUpdateCheckpoint->position.x,
+		pUpdateCheckpoint->position.y, pUpdateCheckpoint->position.z, pUpdateCheckpoint->radius.x);
 	CNetworkCheckpoint::Update(pUpdateCheckpoint->position, pUpdateCheckpoint->radius);
 }
 
@@ -40,6 +43,7 @@ PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint*
 	if (CCoopMission::IsScriptAuthority())
 		return;
 
+	CMissionMirror::LogEventf("rx-checkpoint-remove");
 	CNetworkCheckpoint::Remove();
 }
 
@@ -49,6 +53,25 @@ PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnaps
 	{
 		return;
 	}
+
+	// the coordinate blips (the mission's targets) of the host's snapshot, to compare with what the guest shows
+	char coords[160]{};
+	int nCoords = 0;
+	for (size_t i = 0; i < pCreateStaticBlip->countBlips; i++)
+	{
+		const auto& blip = pCreateStaticBlip->blips[i];
+		if (!blip.type)
+			continue;
+
+		if (nCoords < 6)
+		{
+			const size_t len = strlen(coords);
+			sprintf_s(coords + len, sizeof(coords) - len, "%.0f,%.0f/c%u ", blip.position.x, blip.position.y,
+				(unsigned)blip.color);
+		}
+		++nCoords;
+	}
+	CMissionMirror::LogEventf("rx-static-blips n=%u coords=%d %s", (unsigned)pCreateStaticBlip->countBlips, nCoords, coords);
 
 	CNetworkStaticBlip::Create(*pCreateStaticBlip);
 }

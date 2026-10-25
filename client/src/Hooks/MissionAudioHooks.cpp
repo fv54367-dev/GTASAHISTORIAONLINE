@@ -6,12 +6,11 @@
 static int aiLoadedAudioId[4];
 static int aiNetworkPreloadedAudioId[4] = {-1, -1, -1, -1};
 
-// only the dialogues of the coop mission and of the phone calls of the host go to the others,
-// not the ones of a mission the host plays alone
+// only the dialogues of the coop mission go to the others, not the ones of a mission the host plays alone nor his phone
+// calls (each player gets his own)
 static bool ShouldSendMissionAudio()
 {
-	return CCoopMission::IsScriptAuthority() && CNetwork::m_bAuthenticated &&
-		(COpCodeSync::IsSyncedMissionRunning() || COpCodeSync::IsLocalPlayerOnPhone());
+	return CCoopMission::IsScriptAuthority() && CNetwork::m_bAuthenticated && COpCodeSync::IsSyncedMissionRunning();
 }
 
 void __fastcall CAudioEngine__PreloadMissionAudio_Hook(CAudioEngine* This, SKIP_EDX, uint8_t slot, int audioid)

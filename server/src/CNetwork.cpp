@@ -283,6 +283,8 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
         missionAborted.reason = Packets::Scripts::MissionAborted::HOST_LEFT;
         GetPacketFactory().SendToAll(missionAborted);
     }
+    if (bHostLeftOnMission)
+        CCoopMission::ClearLatePlayers();
 
     CNetworkPlayerManager::AssignHostToFirstPlayer();
 }
@@ -344,6 +346,8 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     playerid_t newPlayerId = CNetworkPlayerManager::AllocatePlayerId();
     CNetworkPlayer* pNewNetworkPlayer = new CNetworkPlayer(pENetPeer, newPlayerId);
     strcpy_s(pNewNetworkPlayer->m_Name, playerConnected.payload.name);
+    // a mission already in progress is not joined (docs/REQUISITOS.md 1): he gets none of it and plays the next one
+    pNewNetworkPlayer->m_bLateForMission = CCoopMission::IsAuthorityOnMission();
     CNetworkPlayerManager::Add(pNewNetworkPlayer);
 
     logger::info("playerid %s name %s version %s", to_string(newPlayerId).c_str(), playerConnected.payload.name, buffer);
@@ -489,6 +493,13 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
         const std::string text = std::string(pNewNetworkPlayer->m_Name) + " se conectó";
         ServerTextToWide(text.c_str(), chat.message, ARRAY_SIZE(chat.message));
         GetPacketFactory().SendToAll(chat);
+    }
+
+    if (pNewNetworkPlayer->m_bLateForMission)
+    {
+        Packets::System::ServerChat chat{};
+        ServerTextToWide("[Coop] Hay una mision en curso: vas a entrar en la proxima.", chat.message, ARRAY_SIZE(chat.message));
+        GetPacketFactory().Send(chat, pNewNetworkPlayer);
     }
 }
 

@@ -440,12 +440,10 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
         }
     }
 
-    // the story calls the host receives (Sweet, Smoke, Cesar...) are made by scripts that are not synced,
-    // so only their texts are forwarded while the host is the one on the phone
-    const bool bPhoneText = CCoopMission::IsScriptAuthority() && IsPhoneTextOpcode(opcode) && IsLocalPlayerOnPhone();
-
+    // the story calls (Sweet, Smoke, Ryder...) are made by the MOB_* scripts of each player's own main.scm: every player gets
+    // his own call and nobody hears the others' (their texts and voice are not forwarded)
     const bool bGeneral = ((CCoopMission::IsScriptAuthority() && ms_bSyncingEnabled) && bScriptSynced) || ignoreOpCodeSync ||
-        CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode) || bPhoneText;
+        CTaskSequenceSync::IsOpCodeTaskSynced((eScriptCommands)opcode);
     // the mission mirror layer adds the texts of the authority's mission family and the mission titles
     const bool bMirror = !bGeneral && CMissionMirror::WantsCommand(lastProcessedScript, static_cast<uint16_t>(opcode));
     if (pbMirrorOnly)
@@ -1311,7 +1309,15 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
                 break;
         }
         if (kind != -1 && !COpCodeSync::ShouldShowNetworkText(textParamBuffer[0], kind, NETWORK_TEXT_FROM_OPCODE))
+        {
+            CMissionMirror::LogEventf("rx-text op=%04X key=%.8s dropped=dup", header.opcode, textParamBuffer[0]);
             return;
+        }
+        if (kind != -1 || header.opcode == COMMAND_CLEAR_THIS_PRINT)
+        {
+            CMissionMirror::LogEventf("rx-text op=%04X key=%.8s time=%d", header.opcode, textParamBuffer[0],
+                scriptParamCount >= 1 ? scriptParamsBuffer[0].value : -1);
+        }
     }
 
     static CRunningScript script;
