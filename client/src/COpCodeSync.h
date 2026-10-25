@@ -106,4 +106,7 @@ public:
 	static constexpr int NETWORK_TEXT_FROM_OPCODE = 0;
 	static constexpr int NETWORK_TEXT_FROM_PACKET = 1;
 	static bool ShouldShowNetworkText(const char* key, int kind, int source);
+	// a key the mission sends to each player itself (Coop.Print*/RemoveTextForNetworkPlayer): the host's own print or clear
+	// of it depends on the host's state ("get on the bike", "follow Sweet") and is not synced to the others
+	static void MarkPerPlayerText(CRunningScript* script, const char* key);
 };

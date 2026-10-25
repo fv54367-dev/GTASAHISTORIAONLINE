@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "COpCodeSync.h"
 #include "CCommandShowTextStyledForNetworkPlayer.h"
 
 void CCommandShowTextStyledForNetworkPlayer::Process(CRunningScript* script)
@@ -6,6 +7,7 @@ void CCommandShowTextStyledForNetworkPlayer::Process(CRunningScript* script)
 	char gxt[8];
 	script->ReadTextLabelFromScript(gxt, 8);
 	gxt[7] = '\0';
+	COpCodeSync::MarkPerPlayerText(script, gxt);
 
 	script->CollectParameters(3);
 

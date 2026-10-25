@@ -507,6 +507,37 @@ bool COpCodeSync::ShouldShowNetworkText(const char* key, int kind, int source)
     return true;
 }
 
+// key -> name of the mission that sends it per player (a new mission has another name, so old keys stop counting)
+static std::unordered_map<std::string, std::string> perPlayerTexts;
+
+static std::string TextKeyOf(const char* key)
+{
+    std::string id(key, strnlen(key, 8));
+    for (char& c : id)
+        c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+    return id;
+}
+
+void COpCodeSync::MarkPerPlayerText(CRunningScript* script, const char* key)
+{
+    if (script == nullptr || !script->m_bIsMission)
+        return;
+
+    if (perPlayerTexts.size() > 256)
+        perPlayerTexts.clear();
+
+    perPlayerTexts[TextKeyOf(key)] = std::string(script->m_szName, strnlen(script->m_szName, 8));
+}
+
+static bool IsPerPlayerText(CRunningScript* script, const char* key)
+{
+    if (script == nullptr || !script->m_bIsMission)
+        return false;
+
+    auto it = perPlayerTexts.find(TextKeyOf(key));
+    return it != perPlayerTexts.end() && it->second == std::string(script->m_szName, strnlen(script->m_szName, 8));
+}
+
 static bool IsValidGlobalVarOffset(unsigned int offset)
 {
     return offset != 0 && offset <= 200000 - sizeof(int);
@@ -931,6 +962,37 @@ void BuildAndSendOpcode()
     bool bMirrorOnly = false;
     if (!COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed, &idx, false, &bMirrorOnly))
         return;
+
+    // the mission already sends this text to each player for his own state: the host's copy would cover the guest's
+    // dialogue subtitles with the host's objective (PRINT_NOW replaces the shown text, CMessages::AddMessage2 0x69E360)
+    if (textParamCount >= 1 && IsPerPlayerText(lastProcessedScript, textParamBuffer[0]))
+    {
+        switch (lastOpCodeProcessed)
+        {
+            case COMMAND_PRINT:
+            case COMMAND_PRINT_NOW:
+            case COMMAND_PRINT_WITH_NUMBER_NOW:
+            case COMMAND_PRINT_STRING_IN_STRING_NOW:
+            case COMMAND_CLEAR_THIS_PRINT:
+            case 0x00BA:  // print_big
+            case 0x03D6:  // clear_this_big_print
+            case 0x03E5:  // print_help
+            {
+                static DWORD lastLog = 0;
+                if (GetTickCount() - lastLog > 5000)
+                {
+                    lastLog = GetTickCount();
+                    CMissionMirror::LogEventf("tx-text op=%04X key=%.8s dropped=per-player", lastOpCodeProcessed,
+                        textParamBuffer[0]);
+                }
+                memset(textParamBuffer, 0, sizeof textParamBuffer);
+                memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+                scriptParamCount = 0;
+                textParamCount = 0;
+                return;
+            }
+        }
+    }
 
     int dataSize = 0;
     std::vector<uint8_t> buffer = COpCodeSync::SerializeOpcode(idx, dataSize);
