@@ -21,6 +21,7 @@
 #include <CNetworkStaticBlip.h>
 #include <COpCodeSync.h>
 #include <CCollectibleSync.h>
+#include <CHangWatchdog.h>
 #include <CCameraMirror.h>
 #include <CPedPlacement.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
@@ -75,6 +76,8 @@ public:
 			};
         Events::gameProcessEvent.before += []
         {
+            CHangWatchdog::Start();
+
             if (CNetwork::m_bSessionResetPending.exchange(false))
             {
                 CNetwork::ResetSessionState();
