@@ -675,7 +675,9 @@ void CNetworkPed::EnsureBaseAnimation()
         return;
 
     ped->field_538 = PEDMOVE_NONE;
-    ped->SetMoveAnim();
+    // plugin-sdk CPed::SetMoveAnim calls vtable slot 24, which in 1.0 US is CPed::Save (0x5D5730): it wrote a save
+    // block into the null work buffer and crashed. SetMoveAnim (0x5E4A00) is slot 23 (gta-reversed Ped.cpp).
+    ((void(__thiscall*)(CPed*))(*reinterpret_cast<void***>(ped))[23])(ped);
     if (!HasLastingFullBodyAnimation(ped->m_pRwClump))
         CAnimManager::BlendAnimation(ped->m_pRwClump, (int)ped->m_nAnimGroup, 3 /* ANIM_ID_IDLE */, 4.0f);
 
