@@ -1,9 +1,13 @@
 #include "stdafx.h"
+#include "CMirrorBlips.h"
 #include "CCommandUpdateCarBlipForNetworkPlayer.h"
 
 void CCommandUpdateCarBlipForNetworkPlayer::Process(CRunningScript* script)
 {
 	script->CollectParameters(6);
+	// the mission mirror layer sends the authority's blips as they are (CMirrorBlips): nothing to send here
+	if (CMirrorBlips::MutesCoopBlipCommands())
+		return;
 
 	Packets::Blips::UpdateEntityBlip packet{};
 	auto networkPlayer = CNetworkPlayerManager::GetPlayer(CPools::GetPed(ScriptParams[0]));

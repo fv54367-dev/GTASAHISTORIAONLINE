@@ -2,6 +2,7 @@
 #include "CNetworkStaticBlip.h"
 #include "CEntryExit.h"
 #include <CEntryExitManager.h>
+#include "CMirrorBlips.h"
 
 void CNetworkStaticBlip::Create(const Packets::Blips::StaticBlipsSnapshot& packet)
 {
@@ -17,6 +18,10 @@ void CNetworkStaticBlip::Create(const Packets::Blips::StaticBlipsSnapshot& packe
 
         // a blip of the local player's own mission is not part of the world snapshot: keep it
         if (CConfigLoader::ms_bCoopSideMissions && IsMissionBlip(i))
+            continue;
+
+        // a blip of the authority's mission that the mission mirror layer made stays (M2, M-D1)
+        if (CMirrorBlips::IsMirrorTrace(i))
             continue;
 
         if ((trace.m_nBlipType == BLIP_CONTACTPOINT || trace.m_nBlipType == BLIP_COORD) &&
@@ -78,6 +83,10 @@ void CNetworkStaticBlip::Send()
         {
             continue;
         }
+
+        // a blip of the authority's mission goes through the mission mirror layer instead (M2, M-D1)
+        if (CMirrorBlips::IsOwnedTrace(i))
+            continue;
 
         Packets::Blips::_StaticBlipPayload& blipState = packet.blips[packet.countBlips];
 

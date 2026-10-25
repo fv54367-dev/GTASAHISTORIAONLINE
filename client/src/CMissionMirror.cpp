@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CMissionMirror.h"
 #include "CMirrorPolicy.h"
+#include "CMirrorBlips.h"
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
@@ -452,6 +453,7 @@ bool CMissionMirror::IsFamilyScript(CRunningScript* pScript)
 void CMissionMirror::OnPlayerJoined(playerid_t playerId)
 {
     SendJoinSnapshot(playerId, false);
+    CMirrorBlips::OnPlayerJoined(playerId);  // M2: the owned blips
 }
 
 void CMissionMirror::OnHostMissionEnded(bool bHostLost)
@@ -528,6 +530,8 @@ void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
     {
         return;
     }
+    // M2: a creating blip command of the family makes an owned blip
+    CMirrorBlips::OnCommandExecuted(pScript, opcode);
 
     // every game: the mission its scripts launch, and the text table the mission loaded (its handler has just loaded it;
     // the name is empty for one the GXT doesn't have). Kept while this game isn't the host for the join snapshot it may
@@ -618,6 +622,7 @@ bool CMissionMirror::OnCommandSerialized(
 void CMissionMirror::OnScriptsProcessed()
 {
     UpdateMission();
+    CMirrorBlips::Process();  // M2: the owned blips' differences, the mirrored blips' reconciliation
 }
 
 bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)
@@ -711,4 +716,5 @@ void CMissionMirror::WriteDiagSummary(FILE* file)
         ms_mission.GetMissionId(), ms_mission.IsMirrored(), ms_szMissionName, c.textsMirrored, c.textsRegistered, c.titles,
         c.bigPrintsKept, c.textsPeakPerSecond, c.snapshots, c.sentOpcodeSync, c.sentAddMessage, c.sentMissionFlag, c.replays,
         ms_szHostTable[0] ? ms_szHostTable : "-", c.tableLoads, c.tableSkips, c.helpClears);
+    CMirrorBlips::WriteDiagSummary(file);
 }

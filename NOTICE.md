@@ -35,3 +35,5 @@ Proyecto sin fines comerciales; como máximo se aceptan donaciones voluntarias q
 ## Código portado de project_gta_sa_coop (GPL-3.0)
 
 La capa "mission mirror" (`client/src/CMissionMirror.*`, `CMirrorPolicy.h` y las que se vayan agregando: blips, áreas, HUD) está portada y adaptada de `sametozbalkan/project_gta_sa_coop` (GPL-3.0), diseño en su `docs/design/mirror-layer.md`. Adaptaciones: el "host" es `CCoopMission::IsScriptAuthority()` y las recompensas (dinero/respeto) no se espejan.
+
+Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirrorBlipsPolicy.h`, `client/src/PacketHandlers/mirror_blips.cpp`, `server/src/PacketHandlers/mirror_blips.cpp` y `shared/network/packets/mirror_blips.h`, portados de sus homónimos en `project_gta_sa_coop` y adaptados: ids de red de 64 bits (`pedid_t`/`vehicleid_t`/`playerid_t`), reenvío del server con `CCoopMission::Relay`, sin objetos ni trenes por id (no hay `CMirrorObjects`/`CTrainSync`: siguen la posición de la autoridad), eventos de sesión sondeados por frame en vez de `CSessionLifecycle`, interruptor `mirror-blips`.

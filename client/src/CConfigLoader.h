@@ -37,7 +37,8 @@ private:
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
 		{"native-markers", "true"},
-		{"mission-hunters", "true"}
+		{"mission-hunters", "true"},
+		{"mirror-blips", "true"}
 	};
 	
 public:
@@ -90,6 +91,9 @@ public:
 	static inline bool ms_bNativeMarkers = true;
 	// mission enemies sent after a player go after the nearest player of the mission (CMissionHunters)
 	static inline bool ms_bMissionHunters = true;
+	// the blips the script authority's mission creates reach the other players as they are (CMirrorBlips, mirror layer M2);
+	// the Coop.*Blip* commands then send nothing
+	static inline bool ms_bMirrorBlips = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

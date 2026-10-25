@@ -2,6 +2,7 @@
 #include "network/packets/scripts.h"
 #include "stdafx.h"
 #include "CStoryProgress.h"
+#include "CMirrorBlips.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMissionMode* pMode)
 {
@@ -16,6 +17,10 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
         return;
 
     pNetworkPlayer->m_bIndividualMode = pMode->individual;
+
+    // back to coop: the script authority sends him its mission's blips again (he dropped them, CMirrorBlips)
+    if (!pMode->individual)
+        CMirrorBlips::OnPlayerJoined(pNetworkPlayer->m_playerId);
 
     CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() +
                       (pMode->individual ? " juega las misiones en modo individual." : " juega las misiones en modo coop."));

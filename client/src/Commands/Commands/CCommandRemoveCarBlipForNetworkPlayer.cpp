@@ -1,9 +1,13 @@
 #include "stdafx.h"
+#include "CMirrorBlips.h"
 #include "CCommandRemoveCarBlipForNetworkPlayer.h"
 
 void CCommandRemoveCarBlipForNetworkPlayer::Process(CRunningScript* script)
 {
 	script->CollectParameters(2);
+	// the mission mirror layer sends the authority's blips as they are (CMirrorBlips): nothing to send here
+	if (CMirrorBlips::MutesCoopBlipCommands())
+		return;
 
 	auto ped = CPools::GetPed(ScriptParams[0]);
 	assert(ped && "opcode 0xF05: invalid CPed*");

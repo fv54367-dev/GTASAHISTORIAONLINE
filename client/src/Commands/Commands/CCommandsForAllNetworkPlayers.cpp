@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CMirrorBlips.h"
 #include "CCommandsForAllNetworkPlayers.h"
 #include "COpCodeSync.h"
 #include <CCoopMission.h>
@@ -9,6 +10,11 @@ static void SendToParticipants(Fill fill);
 template <typename PacketT, typename Fill>
 static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
 {
+    // (the checkpoint commands use it too: only the blip packets are left to the mirror layer)
+    if (CMirrorBlips::MutesCoopBlipCommands() && !std::is_same_v<PacketT, Packets::Blips::UpdateCheckpoint> &&
+        !std::is_same_v<PacketT, Packets::Blips::RemoveCheckpoint>)
+        return;
+
     // only the coop owner's missions: not a mission the local player runs alone (not the authority, or a side mission
     // the authority chose to play individually, whose script isn't synced)
     if (!CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
@@ -88,6 +94,10 @@ static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int frien
     if (!pEntity)
         return;
 
+    // the mission mirror layer sends the authority's blips as they are (CMirrorBlips): the parameters are collected, nothing is sent
+    if (CMirrorBlips::MutesCoopBlipCommands())
+        return;
+
     if (!CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
         return;
 
@@ -104,6 +114,11 @@ static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int frien
 
 void ProcessDeferredEntityBlips()
 {
+    if (CMirrorBlips::MutesCoopBlipCommands())
+    {
+        s_deferredBlips.clear();
+        return;
+    }
     for (auto it = s_deferredBlips.begin(); it != s_deferredBlips.end();)
     {
         CEntity* pEntity = it->bPed ? (CEntity*)CPools::GetPed(it->handle) : (CEntity*)CPools::GetVehicle(it->handle);
