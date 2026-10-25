@@ -203,7 +203,13 @@ bool StartNativeDraggedOut(CNetworkPed* networkPed, CVehicle* vehicle, int seati
     if (seatid >= 0)
         door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
 
-    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, SanitizeDoor(door));
+    // the native task only takes doors 8-11 (gta-reversed TaskSimpleCarSlowBeDraggedOut.cpp ComputeAnimID 0x648330):
+    // with 0 it reads an uninitialized anim id and crashes in BlendAnimation 0x4D4610
+    door = SanitizeDoor(door);
+    if (door == TARGET_DOOR_FRONT_LEFT)
+        door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
+
+    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
     if (task == nullptr)
         return false;
 
