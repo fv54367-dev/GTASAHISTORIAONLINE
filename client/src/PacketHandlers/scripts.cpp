@@ -114,7 +114,11 @@ PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pA
 	           : pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT_HELP ? 2
 	                                                                                                           : 0;
 	if (!COpCodeSync::ShouldShowNetworkText(gxt, kind, COpCodeSync::NETWORK_TEXT_FROM_PACKET))
+	{
+		CMissionMirror::LogEventf("rx-message type=%d key=%.8s dropped=dup", (int)pAddMessageGXT->type, gxt);
 		return;
+	}
+	CMissionMirror::LogEventf("rx-message type=%d key=%.8s time=%u", (int)pAddMessageGXT->type, gxt, pAddMessageGXT->time);
 
 	if (pAddMessageGXT->type == Packets::Scripts::AddMessageGXT::eGXTMsgType::sync_COMMAND_PRINT)
 	{
