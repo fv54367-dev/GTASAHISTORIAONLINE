@@ -20,10 +20,15 @@ call :bajar LaunchCoopAndreas.exe.manifest "%GTA%LaunchCoopAndreas.exe.manifest"
 call :bajar main.scm "%GTA%CoopAndreas\main.scm" || goto error
 call :bajar script.img "%GTA%CoopAndreas\script.img" || goto error
 call :bajar server.exe "%GTA%SERVIDOR\server.exe" || goto error
+call :bajar MODO_SCRIPTS_ORIGINALES.bat "%GTA%MODO_SCRIPTS_ORIGINALES.bat" || goto error
+call :bajar MODO_SCRIPTS_COOP.bat "%GTA%MODO_SCRIPTS_COOP.bat" || goto error
+curl.exe -fsSL -H "Authorization: Bearer %TOKEN%" -H "Accept: application/vnd.github.raw" -o "%GTA%ACTUALIZAR.bat.new" "%API%/ACTUALIZAR.bat"
 
 echo.
 echo Listo: CoopAndreas actualizado a la ultima version.
 pause
+rem replace this updater last, on one line: cmd keeps reading the file after it changes
+if exist "%GTA%ACTUALIZAR.bat.new" (move /Y "%GTA%ACTUALIZAR.bat.new" "%~f0" >nul & exit /b 0)
 exit /b 0
 
 :bajar
