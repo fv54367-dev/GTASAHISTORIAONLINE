@@ -82,6 +82,13 @@ PACKET_HANDLER(ePacketType::MISSION_AREA_MARKER, Packets::Blips::MissionAreaMark
         CCoopMission::Relay(*pMissionAreaMarker, pNetworkPlayer, pNetworkPlayer);
 }
 
+// the race checkpoints of a mission: from the script authority to the players of its mission
+PACKET_HANDLER(ePacketType::MISSION_RACE_CHECKPOINTS, Packets::Blips::MissionRaceCheckpoints* pRaceCheckpoints, CNetworkPlayer* pNetworkPlayer)
+{
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
+        CCoopMission::Relay(*pRaceCheckpoints, pNetworkPlayer, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnapshot* pCreateStaticBlip, CNetworkPlayer* pNetworkPlayer)
 {
     // the world blips stay with the host

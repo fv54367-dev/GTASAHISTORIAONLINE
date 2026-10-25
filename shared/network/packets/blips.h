@@ -128,6 +128,46 @@ private:
     }
 };
 
+// the race checkpoints of the script authority's synced mission (CMirrorRaceCheckpoints), the whole table each time
+class MissionRaceCheckpoints : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionRaceCheckpoints, ePacketType::MISSION_RACE_CHECKPOINTS, ePacketChannel::EVENT);
+
+public:
+    static constexpr int MAX_CHECKPOINTS = 20; // CTheScripts::ScriptCheckpointArray
+
+    struct Entry
+    {
+        bool used = false;
+        uint8_t type = 0; // eCheckpointType 0..8
+        CVector pos{};
+        CVector dir{};
+        float size = 0.0f;
+    };
+    Entry entries[MAX_CHECKPOINTS]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        for (Entry& entry : entries)
+        {
+            serialize_bool(stream, entry.used);
+            if (!entry.used)
+                continue;
+            serialize_int(stream, entry.type, 0, 15);
+            serialize_float(stream, entry.pos.x);
+            serialize_float(stream, entry.pos.y);
+            serialize_float(stream, entry.pos.z);
+            serialize_float(stream, entry.dir.x);
+            serialize_float(stream, entry.dir.y);
+            serialize_float(stream, entry.dir.z);
+            serialize_float(stream, entry.size);
+        }
+        return true;
+    }
+};
+
 struct _StaticBlipPayload
 {
     WorldPositionCompressed position{};

@@ -5,6 +5,7 @@
 #include "CMirrorPickups.h"
 #include "CMissionSyncRules.h"
 #include "CSideMissionRules.h"
+#include "CMirrorRaceCheckpoints.h"
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
@@ -633,6 +634,7 @@ void CMissionMirror::OnScriptsProcessed()
     CMirrorPickups::Process();
     CMissionSyncRules::Process();
     CSideMissionRules::Process();
+    CMirrorRaceCheckpoints::Process();
 }
 
 bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)

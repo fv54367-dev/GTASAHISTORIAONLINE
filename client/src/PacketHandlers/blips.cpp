@@ -7,6 +7,7 @@
 #include <CCoopMission.h>
 #include <CMissionMirror.h>
 #include <CMissionAreaMarkers.h>
+#include <CMirrorRaceCheckpoints.h>
 
 PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip* pUpdateEntityBlip)
 {
@@ -51,6 +52,11 @@ PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint*
 PACKET_HANDLER(ePacketType::MISSION_AREA_MARKER, Packets::Blips::MissionAreaMarker* pMissionAreaMarker)
 {
 	CMissionAreaMarkers::Handle(pMissionAreaMarker);
+}
+
+PACKET_HANDLER(ePacketType::MISSION_RACE_CHECKPOINTS, Packets::Blips::MissionRaceCheckpoints* pRaceCheckpoints)
+{
+	CMirrorRaceCheckpoints::Handle(pRaceCheckpoints);
 }
 
 PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnapshot* pCreateStaticBlip)
