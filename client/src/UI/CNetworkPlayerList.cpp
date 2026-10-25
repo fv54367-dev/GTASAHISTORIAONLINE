@@ -237,8 +237,12 @@ void CNetworkPlayerList::Draw()
 
         DrawPing(pNetworkPlayer, fBoxX, fColumnY);
         DrawName(pNetworkPlayer, fBoxX, fColumnY);
-        DrawBars(pPlayerPed, fBoxX, fColumnY);
-        DrawWeaponIcon(pPlayerPed, fBoxX, fColumnY);
+        // remote ped may not exist yet (joining, separated by script mode)
+        if (pPlayerPed != nullptr)
+        {
+            DrawBars(pPlayerPed, fBoxX, fColumnY);
+            DrawWeaponIcon(pPlayerPed, fBoxX, fColumnY);
+        }
 
         if (i == nPlayerCount)
         {
