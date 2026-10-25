@@ -36,7 +36,8 @@ private:
 		{"coop-side-missions", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
-		{"native-markers", "true"}
+		{"native-markers", "true"},
+		{"mission-hunters", "true"}
 	};
 	
 public:
@@ -87,6 +88,8 @@ public:
 	static inline bool ms_bClearMessages = true;
 	// the guests draw the mission's red cylinders exactly as the script authority's game draws them (CMissionAreaMarkers)
 	static inline bool ms_bNativeMarkers = true;
+	// mission enemies sent after a player go after the nearest player of the mission (CMissionHunters)
+	static inline bool ms_bMissionHunters = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();
