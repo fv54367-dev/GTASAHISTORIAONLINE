@@ -40,7 +40,6 @@ private:
 		{"mission-hunters", "true"},
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
-		{"vanilla-scripts", "false"},
 		{"mirror-pickups", "true"},
 		{"patient-handover", "true"}
 	};
@@ -100,7 +99,8 @@ public:
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
-	// phase 6: the installed main.scm is the original one (no Coop.* lines): the C++ rules do what the scripts did
+	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by
+	// CPatch from <game>\CoopAndreas\coopandreas.ini (vanilla-scripts), before any script loads
 	static inline bool ms_bVanillaScripts = false;
 	// the pickups the script authority's mission creates reach the other players; collecting one counts for the
 	// authority's script (CMirrorPickups)

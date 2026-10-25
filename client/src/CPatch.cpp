@@ -419,12 +419,37 @@ uint32_t CStreaming__AddImageToList_Hook(const char* fileName, bool notPlayerFil
     return plugin::CallAndReturnDyn<uint32_t>(CStreaming__AddImageToList_ptr, fileName, notPlayerFile);
 }
 
+// phase 6 (docs/PLAN_CPP.md): `vanilla-scripts = true` in <game>\CoopAndreas\coopandreas.ini (read here, before the game
+// loads any script; the user-dir ini is read later) keeps the game's own data\script\main.scm and script.img, and the
+// C++ rules (CMissionSyncRules, CSideMissionRules) do what our scripts' Coop.* lines did. No Rockstar file is shipped.
+static bool ReadVanillaScriptsSwitch()
+{
+    char exePath[MAX_PATH];
+    if (!GetModuleFileNameA(NULL, exePath, MAX_PATH))
+        return false;
+    char* lastSlash = strrchr(exePath, '\\');
+    if (!lastSlash)
+        return false;
+    *lastSlash = '\0';
+
+    char iniPath[MAX_PATH];
+    snprintf(iniPath, MAX_PATH, "%s\\CoopAndreas\\coopandreas.ini", exePath);
+    char value[6]{};
+    GetPrivateProfileStringA("config", "vanilla-scripts", "false", value, sizeof(value), iniPath);
+    value[5] = 0;
+    return _strnicmp(value, "true", 5) == 0;
+}
+
 void PatchSCM()
 {
     // fix modloader compatibility
     patch::RedirectCall(0x53BC95, (void*)0x5B9030);
     patch::RedirectCall(0x53BC9B, (void*)0x5B9030);
     patch::RedirectCall(0x748CFB, (void*)0x53E580);
+
+    CConfigLoader::ms_bVanillaScripts = ReadVanillaScriptsSwitch();
+    if (CConfigLoader::ms_bVanillaScripts)
+        return;  // the game's own main.scm and script.img
 
     if (!IsFileExistsInModuleDir(aScriptPath))
     {
