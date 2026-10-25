@@ -67,7 +67,9 @@ public:
     static void ClearLatePlayers();
 
     // a mission packet from the authority: to the participants while a coop mission runs, to everyone otherwise
-    static void Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer* pNetworkPlayerToIgnore = nullptr);
+    // bWorldState: objects and vehicle flags, which also reach the players in individual mode
+    static void Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer* pNetworkPlayerToIgnore = nullptr,
+        bool bWorldState = false);
     static void SendToParticipants(Packet& packet, CNetworkPlayer* pNetworkPlayerToIgnore = nullptr);
 
     // packet handlers (COOP_MISSION_OFFER / REPLY / LEAVE / END)

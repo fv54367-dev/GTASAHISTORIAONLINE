@@ -336,7 +336,7 @@ PACKET_HANDLER(ePacketType::SET_VEHICLE_CREATED_BY, Packets::Vehicles::SetVehicl
         if (auto pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pSetVehicleCreatedBy->vehicleid))
         {
             pNetworkVehicle->m_nCreatedBy = pSetVehicleCreatedBy->createdBy;
-            CCoopMission::Relay(*pSetVehicleCreatedBy, pNetworkPlayer, pNetworkPlayer);
+            CCoopMission::Relay(*pSetVehicleCreatedBy, pNetworkPlayer, pNetworkPlayer, true);
         }
     }
 }

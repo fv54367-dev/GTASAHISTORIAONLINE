@@ -18,13 +18,13 @@ PACKET_HANDLER(ePacketType::FIRE_REMOVE, Packets::World::FireRemove* pFireRemove
 PACKET_HANDLER(ePacketType::OBJECT_SYNC, Packets::World::ObjectSync* pObjectSync, CNetworkPlayer* pNetworkPlayer)
 {
     if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
-        CCoopMission::Relay(*pObjectSync, pNetworkPlayer, pNetworkPlayer);
+        CCoopMission::Relay(*pObjectSync, pNetworkPlayer, pNetworkPlayer, true);
 }
 
 PACKET_HANDLER(ePacketType::OBJECT_REMOVE, Packets::World::ObjectRemove* pObjectRemove, CNetworkPlayer* pNetworkPlayer)
 {
     if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
-        CCoopMission::Relay(*pObjectRemove, pNetworkPlayer, pNetworkPlayer);
+        CCoopMission::Relay(*pObjectRemove, pNetworkPlayer, pNetworkPlayer, true);
 }
 
 PACKET_HANDLER(ePacketType::PICKUP_SPAWN, Packets::World::PickupSpawn* pPickupSpawn, CNetworkPlayer* pNetworkPlayer)

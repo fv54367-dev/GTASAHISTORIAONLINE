@@ -102,14 +102,15 @@ bool CCoopMission::CanReceiveMissionPacket(CNetworkPlayer* pNetworkPlayer)
     if (pNetworkPlayer == nullptr)
         return false;
 
-    // outside a running coop mission the mission packets go to everyone but the players that connected in the middle of it
+    // outside a running coop mission the mission packets go to everyone but the players that connected in the middle of
+    // it and the ones that play alone (F1 individual: none of the authority's mission reaches them)
     if (!IsRunning())
-        return !pNetworkPlayer->m_bLateForMission;
+        return !pNetworkPlayer->m_bLateForMission && !pNetworkPlayer->m_bIndividualMode;
 
     return IsParticipant(pNetworkPlayer);
 }
 
-void CCoopMission::Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer* pNetworkPlayerToIgnore)
+void CCoopMission::Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer* pNetworkPlayerToIgnore, bool bWorldState)
 {
     // only the owner of a running coop mission is filtered; anything else (the host's story missions, world state)
     // goes to everyone, as today
@@ -121,8 +122,13 @@ void CCoopMission::Relay(Packet& packet, CNetworkPlayer* pSender, CNetworkPlayer
 
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
-        if (pNetworkPlayer != pNetworkPlayerToIgnore && !pNetworkPlayer->m_bLateForMission)
-            GetPacketFactory().Send(packet, pNetworkPlayer);
+        if (pNetworkPlayer == pNetworkPlayerToIgnore || pNetworkPlayer->m_bLateForMission)
+            continue;
+        // the host's mission (texts, cutscenes, camera, blips, opcodes) doesn't reach a player in individual mode;
+        // the world state of its objects and vehicles does
+        if (!bWorldState && pNetworkPlayer->m_bIndividualMode)
+            continue;
+        GetPacketFactory().Send(packet, pNetworkPlayer);
     }
 }
 

@@ -26,6 +26,8 @@ public:
     // connected while the script authority was already on a mission: that mission is not his, its packets don't reach
     // him until it ends (docs/REQUISITOS.md 1)
     bool m_bLateForMission = false;
+    // plays the missions alone (F1, PLAYER_MISSION_MODE): no packet of the authority's mission reaches him
+    bool m_bIndividualMode = false;
     int8_t m_nSeatId = -1;
     vehicleid_t m_vehicleId{};
     bool m_bCorrectVersion = false;

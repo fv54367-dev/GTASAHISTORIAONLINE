@@ -8,6 +8,7 @@
 #include <CMissionMirror.h>
 #include <CMissionAreaMarkers.h>
 #include <CMirrorRaceCheckpoints.h>
+#include <CMissionMode.h>
 
 PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip* pUpdateEntityBlip)
 {
@@ -51,11 +52,15 @@ PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint*
 
 PACKET_HANDLER(ePacketType::MISSION_AREA_MARKER, Packets::Blips::MissionAreaMarker* pMissionAreaMarker)
 {
+	if (CMissionMode::IsIndividual() && !CCoopMission::IsScriptAuthority())
+		return;
 	CMissionAreaMarkers::Handle(pMissionAreaMarker);
 }
 
 PACKET_HANDLER(ePacketType::MISSION_RACE_CHECKPOINTS, Packets::Blips::MissionRaceCheckpoints* pRaceCheckpoints)
 {
+	if (CMissionMode::IsIndividual() && !CCoopMission::IsScriptAuthority())
+		return;
 	CMirrorRaceCheckpoints::Handle(pRaceCheckpoints);
 }
 

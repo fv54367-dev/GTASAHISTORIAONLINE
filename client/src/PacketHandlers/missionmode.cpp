@@ -3,6 +3,8 @@
 #include "stdafx.h"
 #include "CStoryProgress.h"
 #include "CMirrorBlips.h"
+#include "CCoopMission.h"
+#include "COpCodeSync.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMissionMode* pMode)
 {
@@ -18,6 +20,15 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
         return;
 
     pNetworkPlayer->m_bIndividualMode = pMode->individual;
+
+    // back to coop in the middle of the authority's mission: the server relays none of it to him (as one that connected
+    // during it), so it doesn't wait for him nor fails with him until the next one
+    if (!pMode->individual && CCoopMission::IsScriptAuthority() && CTheScripts::OnAMissionFlag &&
+        CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] && COpCodeSync::IsSyncedMissionRunning())
+    {
+        pNetworkPlayer->m_bLateForMission = true;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + " entra en la proxima mision.");
+    }
 
     // back to coop: the script authority sends him its mission's blips again (he dropped them, CMirrorBlips)
     if (!pMode->individual)

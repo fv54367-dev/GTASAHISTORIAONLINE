@@ -19,6 +19,13 @@
 
 void ClearNetworkMissionHud();
 
+// F1 individual: nothing of the authority's mission is shown here (the server doesn't relay it either; this covers the
+// packets already on their way when the mode changed)
+static bool IsOutOfHostMission()
+{
+	return CMissionMode::IsIndividual() && !CCoopMission::IsScriptAuthority();
+}
+
 // the state the host's coop mission mirrors on us (the OnAMissionFlag and what he sent for the mission): used both
 // when the host ends the mission normally and when he leaves in the middle of it (MISSION_ABORTED)
 static void ClearHostMissionState()
@@ -57,7 +64,7 @@ PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFla
 {
 	CSaveMenu::ms_bHostOnMission = pOnMissionFlagSync->bOnMission;
 
-	if (CCoopMission::IsScriptAuthority())
+	if (CCoopMission::IsScriptAuthority() || IsOutOfHostMission())
 		return;
 
 	if (COpCodeSync::IsLocalMissionRunning())
@@ -102,7 +109,7 @@ PACKET_HANDLER(ePacketType::ENEX_SYNC, Packets::Scripts::EnExSync* pEnExSync)
 
 PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pAddMessageGXT)
 {
-	if (CCoopMission::IsScriptAuthority())
+	if (CCoopMission::IsScriptAuthority() || IsOutOfHostMission())
 		return;
 
 	char gxt[8];
@@ -141,7 +148,7 @@ PACKET_HANDLER(ePacketType::ADD_MESSAGE_GXT, Packets::Scripts::AddMessageGXT* pA
 
 PACKET_HANDLER(ePacketType::REMOVE_MESSAGE_GXT, Packets::Scripts::RemoveMessageGXT* pRemoveMessageGXT)
 {
-	if (CCoopMission::IsScriptAuthority())
+	if (CCoopMission::IsScriptAuthority() || IsOutOfHostMission())
 		return;
 
 	char gxt[8];
@@ -172,12 +179,15 @@ PACKET_HANDLER(ePacketType::START_CUTSCENE, Packets::Scripts::StartCutscene* pSt
 
 PACKET_HANDLER(ePacketType::SKIP_CUTSCENE, Packets::Scripts::SkipCutscene* pSkipCutscene)
 {
+	if (IsOutOfHostMission())
+		return;
+
 	CCutsceneSkipVote::HandlePacket(pSkipCutscene);
 }
 
 PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAudio* pPlayMissionAudio)
 {	
-	if (CCoopMission::IsScriptAuthority())
+	if (CCoopMission::IsScriptAuthority() || IsOutOfHostMission())
 		return;
 
 	MissionAudioHooks::HandleNetworkAudio(pPlayMissionAudio->slotid, pPlayMissionAudio->audioid, pPlayMissionAudio->preloadOnly);
@@ -186,7 +196,7 @@ PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAud
 PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::TeleportPlayerScripted* pTeleportPlayerScripted)
 {
 	auto pPlayerPed = FindPlayerPed(0);
-	if (pPlayerPed == nullptr)
+	if (pPlayerPed == nullptr || IsOutOfHostMission())
 		return;
 	pPlayerPed->Teleport(pTeleportPlayerScripted->pos, false);
 	pPlayerPed->m_fCurrentRotation = pTeleportPlayerScripted->heading.m_angle;
@@ -197,7 +207,7 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
 
 PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
 {
-	if (pPutInVehicleScripted->playerid != CNetworkPlayerManager::m_localPlayerId)
+	if (pPutInVehicleScripted->playerid != CNetworkPlayerManager::m_localPlayerId || IsOutOfHostMission())
 		return;
 
 	CPlayerPed* pPlayerPed = FindPlayerPed(0);
@@ -365,7 +375,7 @@ void ClearNetworkMissionHud()
 
 PACKET_HANDLER(ePacketType::ONSCREEN_TIMER_SYNC, Packets::Scripts::OnscreenTimerSync* pOnscreenTimerSync)
 {
-    if (CCoopMission::IsScriptAuthority())
+    if (CCoopMission::IsScriptAuthority() || IsOutOfHostMission())
         return;
 
     // playing an individual mission, don't touch its globals or HUD
@@ -392,8 +402,8 @@ PACKET_HANDLER(ePacketType::ODDJOB_REWARD, Packets::Scripts::OddjobReward* pOddj
 
 PACKET_HANDLER(ePacketType::OPCODE_SYNC, Packets::Scripts::OpCodeSync* pOpCodeSync)
 {
-	/*if (CLocalPlayer::m_bIsHost)
-		return;*/
+	if (IsOutOfHostMission())
+		return;
 
 	COpCodeSync::HandlePacket(pOpCodeSync->buffer, pOpCodeSync->size);
 }

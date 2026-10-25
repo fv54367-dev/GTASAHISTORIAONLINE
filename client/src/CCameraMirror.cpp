@@ -3,6 +3,7 @@
 #include <COpCodeSync.h>
 #include <CCoopMission.h>
 #include <CMissionMirror.h>
+#include <CMissionMode.h>
 
 static constexpr uint32_t CAMERA_MIRROR_SEND_INTERVAL = 33;   // ~30 Hz
 static constexpr uint32_t CAMERA_MIRROR_PACKET_TIMEOUT = 500;  // no packets for this long: give the camera back
@@ -334,5 +335,8 @@ void CCameraMirror::RestoreCamera()
 
 PACKET_HANDLER(ePacketType::CAMERA_MIRROR, Packets::Scripts::CameraMirror* pCameraMirror)
 {
+    // F1 individual: the authority's scenes don't reach this game (the server doesn't relay them either)
+    if (CMissionMode::IsIndividual() && !CCoopMission::IsScriptAuthority())
+        return;
     CCameraMirror::HandlePacket(pCameraMirror);
 }

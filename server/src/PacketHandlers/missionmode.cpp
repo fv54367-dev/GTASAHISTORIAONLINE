@@ -8,6 +8,14 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
     if (pNetworkPlayer == nullptr)
         return;
 
+    // back to coop in the middle of the authority's mission: that mission is not his any more, he gets the next one
+    if (pNetworkPlayer->m_bIndividualMode && !pMode->individual && CCoopMission::IsAuthorityOnMission() &&
+        !CCoopMission::IsScriptAuthority(pNetworkPlayer))
+    {
+        pNetworkPlayer->m_bLateForMission = true;
+    }
+    pNetworkPlayer->m_bIndividualMode = pMode->individual;
+
     // everybody learns how this player plays the missions (the client sends it again when somebody joins)
     pMode->playerId = pNetworkPlayer->m_playerId;
     GetPacketFactory().SendToAll(*pMode, pNetworkPlayer);

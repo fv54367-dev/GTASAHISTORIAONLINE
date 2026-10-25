@@ -250,8 +250,23 @@ void CMissionMode::SetIndividual(bool bIndividual)
     if (ms_bIndividual == bIndividual)
         return;
 
+    // from now on none of the authority's mission reaches this game: a scene it started here would never get its end
+    const bool bGuest = !CCoopMission::IsScriptAuthority() && !COpCodeSync::IsLocalMissionRunning();
+    if (bIndividual && bGuest && CCutsceneMgr::ms_running)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Espera a que termine la cinematica para pasar a modo individual.");
+        return;
+    }
+
     ms_bIndividual = bIndividual;
     SendLocal();
+
+    // the host's mission leaves this game: its flag, markers, blips, widescreen and texts go
+    if (bIndividual && bGuest)
+    {
+        CCoopMission::LocalCleanup();
+        CMessages::ClearMessages(false);
+    }
 
     CChat::AddMessage(bIndividual ? "{c7a6ff}[Coop]{d6dce8} Misiones en modo INDIVIDUAL: las jugas solo, sin esperar a nadie."
                                   : "{c7a6ff}[Coop]{d6dce8} Misiones en modo COOPERATIVO: las jugas con los demas jugadores en coop.");
