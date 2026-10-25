@@ -551,23 +551,12 @@ end
 if
     208@ == 0
 then
-    209@ = 1 // everyone is in a car
+    // coop: only the host has to be in Sweet's car; the others may reach the Cluckin' Bell on foot
+    209@ = 1
     if
         not Char.IsInCar($scplayer, $sweet_car)
     then
         209@ = 0
-    end
-
-    for $temp_int = 0 to 2
-        if
-            Coop.IsNetworkPlayerActorValid($NETWORK_PLAYER[$temp_int])
-        then
-            if
-                not Char.IsInAnyCar($NETWORK_PLAYER[$temp_int])
-            then
-                209@ = 0
-            end
-        end
     end
 
     if
