@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CMirrorBlips.h"
+#include "CMissionSyncRules.h"
 #include "CCommandsForAllNetworkPlayers.h"
 #include "COpCodeSync.h"
 #include <CCoopMission.h>
@@ -13,6 +14,11 @@ static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
     // (the checkpoint commands use it too: only the blip packets are left to the mirror layer)
     if (CMirrorBlips::MutesCoopBlipCommands() && !std::is_same_v<PacketT, Packets::Blips::UpdateCheckpoint> &&
         !std::is_same_v<PacketT, Packets::Blips::RemoveCheckpoint>)
+        return;
+
+    // the checkpoints: the mirrored coordinate blip and the native cylinder take their place (CMissionSyncRules)
+    if ((std::is_same_v<PacketT, Packets::Blips::UpdateCheckpoint> || std::is_same_v<PacketT, Packets::Blips::RemoveCheckpoint>) &&
+        CMissionSyncRules::MutesCheckpointCommands())
         return;
 
     // only the coop owner's missions: not a mission the local player runs alone (not the authority, or a side mission

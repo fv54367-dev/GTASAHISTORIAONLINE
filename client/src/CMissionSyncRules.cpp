@@ -57,6 +57,11 @@ bool CMissionSyncRules::MutesTeleportCommand()
     return IsEnabled() && !CMirrorBlips::IsPerPlayerMissionRunning();
 }
 
+bool CMissionSyncRules::MutesCheckpointCommands()
+{
+    return IsEnabled() && CConfigLoader::ms_bNativeMarkers && CMirrorBlips::MutesCoopBlipCommands();
+}
+
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;

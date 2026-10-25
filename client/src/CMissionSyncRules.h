@@ -25,4 +25,7 @@ public:
     static void Process();
     // Coop.TeleportAllNetworkPlayersToHost does nothing: the rule above does it
     static bool MutesTeleportCommand();
+    // Coop.Update/RemoveCheckpointForAllNetworkPlayers do nothing: 534 of the 545 updates come with Blip.AddForCoord at
+    // the same place (mirrored by CMirrorBlips) and the cylinder is the host's own LOCATE one (CMissionAreaMarkers)
+    static bool MutesCheckpointCommands();
 };
