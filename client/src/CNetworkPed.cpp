@@ -251,7 +251,23 @@ bool CNetworkPed::CreateGamePed(CVector pos)
         return false;
 
     if (modelId >= 290 && modelId <= 299)
+    {
+        // RequestSpecialModel (0x409D10) does not check that the name exists in the extra objects dir: a missing or
+        // unknown name leaves the slot with size 0 and LoadAllRequestedModels spins forever in
+        // CStreaming::RetryLoadFile (0x4076C0) -> the game hangs (gta-reversed Streaming.cpp)
+        unsigned int offset = 0, size = 0;
+        if (!specialModelName[0] || !CStreaming::ms_pExtraObjectsDir
+            || !CStreaming::ms_pExtraObjectsDir->FindItem(specialModelName, offset, size) || !size)
+            return false;
+
+        // a different special char in this slot that is still in use (local mission ped): swapping it would
+        // delete those peds (RequestSpecialModel removes every ped/object using the slot)
+        CBaseModelInfo* specialInfo = CModelInfo::ms_modelInfoPtrs[modelId];
+        if (CKeyGen::GetUppercaseKey(specialModelName) != specialInfo->m_nKey && specialInfo->m_nRefCount > 0)
+            return false;
+
         CStreaming::RequestSpecialModel(modelId, specialModelName, 0);
+    }
     else
         CStreaming::RequestModel(modelId, 0);
 
