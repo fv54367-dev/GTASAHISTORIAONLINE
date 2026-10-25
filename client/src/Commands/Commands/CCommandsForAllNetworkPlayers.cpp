@@ -63,6 +63,7 @@ struct SDeferredBlip
     bool bPed;
     int friendly, display, color, scale;
     uint32_t startTick;
+    playerid_t forWho;  // a *ForNetworkPlayer command; invalid: every participant
 };
 static std::vector<SDeferredBlip> s_deferredBlips;
 
@@ -77,16 +78,54 @@ static bool HasNetworkId(CEntity* pEntity)
     return true;
 }
 
-static void SendEntityBlip(CEntity* pEntity, int friendly, int display, int color, int scale)
+static void SendEntityBlip(playerid_t forWho, CEntity* pEntity, int friendly, int display, int color, int scale)
 {
-    SendToParticipants<Packets::Blips::UpdateEntityBlip>([&](auto& packet)
+    auto fill = [&](auto& packet)
     {
         packet.entity.SetEntity(pEntity);
         packet.isFriendly = friendly != 0;
         packet.display = static_cast<eBlipDisplay>(display);
         packet.color = static_cast<eBlipColour>(color);
         packet.scale = scale;
-    });
+    };
+    if (!forWho.valid())
+    {
+        SendToParticipants<Packets::Blips::UpdateEntityBlip>(fill);
+        return;
+    }
+
+    Packets::Blips::UpdateEntityBlip packet{};
+    packet.forWhoPlayerId = forWho;
+    fill(packet);
+    GetPacketFactory().Send(packet);
+}
+
+static int GetEntityRef(CEntity* pEntity)
+{
+    return pEntity->m_nType == ENTITY_TYPE_PED ? CPools::GetPedRef((CPed*)pEntity) : CPools::GetVehicleRef((CVehicle*)pEntity);
+}
+
+void SendOrDeferEntityBlip(playerid_t forWho, CEntity* pEntity, int friendly, int display, int color, int scale)
+{
+    if (!HasNetworkId(pEntity))
+    {
+        DropDeferredEntityBlip(forWho, pEntity);
+        s_deferredBlips.push_back({GetEntityRef(pEntity), pEntity->m_nType == ENTITY_TYPE_PED, friendly, display, color, scale,
+            GetTickCount(), forWho});
+        return;
+    }
+
+    SendEntityBlip(forWho, pEntity, friendly, display, color, scale);
+}
+
+void DropDeferredEntityBlip(playerid_t forWho, CEntity* pEntity)
+{
+    const int handle = GetEntityRef(pEntity);
+    const bool bPed = pEntity->m_nType == ENTITY_TYPE_PED;
+    s_deferredBlips.erase(std::remove_if(s_deferredBlips.begin(), s_deferredBlips.end(),
+                              [&](const SDeferredBlip& blip)
+                              { return blip.handle == handle && blip.bPed == bPed && (!forWho.valid() || blip.forWho == forWho); }),
+        s_deferredBlips.end());
 }
 
 static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int friendly, int display, int color, int scale)
@@ -101,15 +140,7 @@ static void UpdateEntityBlip(CRunningScript* script, CEntity* pEntity, int frien
     if (!CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
         return;
 
-    if (!HasNetworkId(pEntity))
-    {
-        const bool bPed = pEntity->m_nType == ENTITY_TYPE_PED;
-        s_deferredBlips.push_back({bPed ? CPools::GetPedRef((CPed*)pEntity) : CPools::GetVehicleRef((CVehicle*)pEntity), bPed,
-            friendly, display, color, scale, GetTickCount()});
-        return;
-    }
-
-    SendEntityBlip(pEntity, friendly, display, color, scale);
+    SendOrDeferEntityBlip(playerid_t{}, pEntity, friendly, display, color, scale);
 }
 
 void ProcessDeferredEntityBlips()
@@ -130,8 +161,8 @@ void ProcessDeferredEntityBlips()
 
         if (HasNetworkId(pEntity))
         {
-            if (CCoopMission::IsScriptAuthority())
-                SendEntityBlip(pEntity, it->friendly, it->display, it->color, it->scale);
+            if (it->forWho.valid() || CCoopMission::IsScriptAuthority())
+                SendEntityBlip(it->forWho, pEntity, it->friendly, it->display, it->color, it->scale);
             it = s_deferredBlips.erase(it);
             continue;
         }
@@ -145,6 +176,7 @@ static void RemoveEntityBlip(CRunningScript* script, CEntity* pEntity)
     if (!pEntity)
         return;
 
+    DropDeferredEntityBlip(playerid_t{}, pEntity);
     SendToEveryNetworkPlayer<Packets::Blips::RemoveEntityBlip>(script, [&](auto& packet) { packet.entity.SetEntity(pEntity); });
 }
 

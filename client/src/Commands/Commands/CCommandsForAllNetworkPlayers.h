@@ -14,3 +14,6 @@ class CCommandClearAllEntityBlipsForAllNetworkPlayers : public CCustomCommand { 
 // the blips the script asked for on an entity that had no network id yet (a char or car created in the same frame) are sent
 // once it has one; called every frame
 void ProcessDeferredEntityBlips();
+// forWho: one player (the *ForNetworkPlayer commands); invalid: every participant
+void SendOrDeferEntityBlip(playerid_t forWho, CEntity* pEntity, int friendly, int display, int color, int scale);
+void DropDeferredEntityBlip(playerid_t forWho, CEntity* pEntity);

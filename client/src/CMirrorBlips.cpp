@@ -942,6 +942,7 @@ void ApplyEntry(const Packets::Mirror::SMirrorBlipEntry& entry)
         }
         default:
         {
+            const bool bNew = ms_mirrored.Find(entry.hostHandle) == nullptr;
             SMirroredBlip* pBlip = ms_mirrored.Upsert(entry.hostHandle, ReadState(entry));
             if (pBlip == nullptr)
             {
@@ -949,6 +950,11 @@ void ApplyEntry(const Packets::Mirror::SMirrorBlipEntry& entry)
                 return;
             }
             Reconcile(*pBlip, true);
+            if (bNew)
+            {
+                LogLine("rx-new handle=%08X type=%u kind=%u display=%u form=%s local=%d", entry.hostHandle, entry.type,
+                    entry.entityKind, entry.display, FormName(pBlip->form), pBlip->localHandle);
+            }
             ++ms_counters.recvFull;
             return;
         }

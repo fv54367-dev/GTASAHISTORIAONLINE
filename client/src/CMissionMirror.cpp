@@ -93,13 +93,14 @@ char ms_szMissionName[8]{};
 unsigned int ms_nTextsThisSecond = 0;
 uint32_t ms_nTextSecondStart = 0;
 
-// --coopdiag: CoopAndreas_mirror.log next to gta_sa.exe, at most 512 records and 1 MB (as CoopAndreas_session.log)
+// --coopdiag: CoopAndreas_mirror.log next to gta_sa.exe, at most 20000 records and 4 MB (512 filled up before the
+// mission the player reported)
 void LogLine(const char* format, ...)
 {
     // always on for now (2026-10-20): the guests do not see the dialogue texts and this log says why
     static const bool enabled = true; // was: strstr(GetCommandLineA(), "--coopdiag") != nullptr
     static unsigned int records = 0;
-    if (!enabled || records >= 512)
+    if (!enabled || records >= 20000)
     {
         return;
     }
@@ -121,7 +122,7 @@ void LogLine(const char* format, ...)
         return;
     }
     fseek(file, 0, SEEK_END);
-    if (ftell(file) < 1024 * 1024)
+    if (ftell(file) < 4 * 1024 * 1024)
     {
         char text[512];
         va_list args;

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CMirrorBlips.h"
+#include "CCommandsForAllNetworkPlayers.h"
 #include "CCommandRemoveCarBlipForNetworkPlayer.h"
 
 void CCommandRemoveCarBlipForNetworkPlayer::Process(CRunningScript* script)
@@ -25,6 +26,8 @@ void CCommandRemoveCarBlipForNetworkPlayer::Process(CRunningScript* script)
 
 	Packets::Blips::RemoveEntityBlip packet{};
 	packet.forWhoPlayerId = networkPlayer->m_playerId;
+	if (vehicle)
+		DropDeferredEntityBlip(networkPlayer->m_playerId, vehicle);
 	packet.entity.SetEntity(vehicle);
 
 	GetPacketFactory().Send(packet);

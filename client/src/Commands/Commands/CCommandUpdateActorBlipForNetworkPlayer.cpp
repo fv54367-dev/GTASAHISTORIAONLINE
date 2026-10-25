@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CMirrorBlips.h"
 #include "CCommandUpdateActorBlipForNetworkPlayer.h"
+#include "CCommandsForAllNetworkPlayers.h"
 
 void CCommandUpdateActorBlipForNetworkPlayer::Process(CRunningScript* script)
 {
@@ -9,17 +10,11 @@ void CCommandUpdateActorBlipForNetworkPlayer::Process(CRunningScript* script)
 	if (CMirrorBlips::MutesCoopBlipCommands())
 		return;
 
-	Packets::Blips::UpdateEntityBlip packet{};
 	auto networkPlayer = CNetworkPlayerManager::GetPlayer(CPools::GetPed(ScriptParams[0]));
-	if (!networkPlayer)
+	CPed* pPed = CPools::GetPed(ScriptParams[1]);
+	if (!networkPlayer || !pPed)
 		return;
-	packet.forWhoPlayerId = networkPlayer->m_playerId;
-	packet.entity.SetEntity(CPools::GetPed(ScriptParams[1]));
-	packet.isFriendly = ScriptParams[2] != 0;
-	packet.display = static_cast<eBlipDisplay>(ScriptParams[3]);
-	packet.color = static_cast<eBlipColour>(ScriptParams[4]);
-	packet.scale = ScriptParams[5];
-	//CChat::AddMessage("%d, %d", packet.color, ScriptParams[4]);
 
-	GetPacketFactory().Send(packet);
+	// a char created this frame has no network id yet: the blip waits for it (it was lost before, SWEET4's Ballas)
+	SendOrDeferEntityBlip(networkPlayer->m_playerId, pPed, ScriptParams[2], ScriptParams[3], ScriptParams[4], ScriptParams[5]);
 }
