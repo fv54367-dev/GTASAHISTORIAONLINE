@@ -85,8 +85,23 @@ PACKET_HANDLER(ePacketType::MISSION_AREA_MARKER, Packets::Blips::MissionAreaMark
 PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnapshot* pCreateStaticBlip, CNetworkPlayer* pNetworkPlayer)
 {
     // the world blips stay with the host
-    if (pNetworkPlayer->m_bIsHost)
+    if (!pNetworkPlayer->m_bIsHost)
+        return;
+
+    // the blips of the host's synced mission only go to the players of that mission: one that connected in the middle
+    // of it (or plays individual) gets the snapshot without them
+    Packets::Blips::StaticBlipsSnapshot worldOnly = *pCreateStaticBlip;
+    worldOnly.countBlips = 0;
+    for (uint32_t i = 0; i < pCreateStaticBlip->countBlips; i++)
     {
-        GetPacketFactory().SendToAll(*pCreateStaticBlip, pNetworkPlayer);
+        if (!pCreateStaticBlip->blips[i].missionBlip)
+            worldOnly.blips[worldOnly.countBlips++] = pCreateStaticBlip->blips[i];
+    }
+
+    for (CNetworkPlayer* pPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pPlayer == pNetworkPlayer)
+            continue;
+        GetPacketFactory().Send(CCoopMission::CanReceiveMissionPacket(pPlayer) ? *pCreateStaticBlip : worldOnly, pPlayer);
     }
 }

@@ -104,7 +104,7 @@ void CNetworkStaticBlip::Send()
         blipState.display = trace.m_nBlipDisplay;
         blipState.sprite = trace.m_nRadarSprite;
         blipState.type = trace.m_nBlipType == eBlipType::BLIP_COORD;
-        blipState.trackingBlip = trace.m_bInUse;
+        blipState.missionBlip = IsSyncedMissionBlip(i);
         blipState.shortRange = trace.m_bShortRange;
         blipState.friendly = trace.m_bFriendly;
         blipState.coordBlipAppearance = trace.m_nCoordBlipAppearance;

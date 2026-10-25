@@ -8,8 +8,11 @@
 
 // The blip hooks only receive the blip, not the script that created it. `GetCurrentScript` is the script running the
 // opcode being processed, so it is the one that created the blip (see `CommandHooks`).
-static bool IsLocalMissionScriptRunning()
+static bool IsLocalMissionScriptRunning(bool* pSyncedMission = nullptr)
 {
+	if (pSyncedMission)
+		*pSyncedMission = false;
+
 	// the opcodes a client receives from the host run in the fake `coopand` script: their blips are not ours
 	if (COpCodeSync::bProcessingNetworkOpcode)
 		return false;
@@ -26,7 +29,11 @@ static bool IsLocalMissionScriptRunning()
 		{
 			// a mission synced to the other players (story mission) shows its blips to all of them: they travel in the snapshot
 			if (COpCodeSync::IsScriptSynced(current) && CCoopMission::IsScriptAuthority())
+			{
+				if (pSyncedMission)
+					*pSyncedMission = current->m_bIsMission;
 				return false;
+			}
 
 			return current->m_bIsMission;
 		}
@@ -48,8 +55,11 @@ void CheckAndMarkRadarSync(int blipHandle, bool created = false)
 	// mission script leaves it: INTRO creates Big Smoke's icon on the host only
 	if (created && CConfigLoader::ms_bCoopSideMissions)
 	{
-		CNetworkStaticBlip::MarkMissionBlip(index,
-			CRadar::ms_RadarTrace[index].m_nBlipType != BLIP_CONTACTPOINT && IsLocalMissionScriptRunning());
+		bool syncedMission = false;
+		const bool missionBlip = IsLocalMissionScriptRunning(&syncedMission);
+		const bool contactPoint = CRadar::ms_RadarTrace[index].m_nBlipType == BLIP_CONTACTPOINT;
+		CNetworkStaticBlip::MarkMissionBlip(index, !contactPoint && missionBlip);
+		CNetworkStaticBlip::MarkSyncedMissionBlip(index, !contactPoint && syncedMission);
 	}
 
 	if (CLocalPlayer::m_bIsHost &&

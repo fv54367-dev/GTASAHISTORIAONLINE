@@ -134,7 +134,7 @@ struct _StaticBlipPayload
     uint8_t sprite : 6; // eRadarSprite
     uint8_t display : 2; // eBlipDisplay
     uint8_t type : 1;  // 0 - BLIP_CONTACT_POINT, 1 - BLIP_COORD
-    uint8_t trackingBlip : 1; // bool
+    uint8_t missionBlip : 1; // bool: created by the host's synced mission (not sent to late/individual players)
     uint8_t shortRange : 1; // bool
     uint8_t friendly : 1;   // bool
     uint8_t coordBlipAppearance : 2;  // eCoordBlipAppearance
@@ -148,7 +148,7 @@ struct _StaticBlipPayload
         serialize_int(stream, sprite, RADAR_SPRITE_NONE, RADAR_SPRITE_COUNT - 1);
         serialize_int(stream, display, BLIP_DISPLAY_NEITHER, BLIP_DISPLAY_BOTH);
         serialize_int(stream, type, 0, 1);
-        serialize_bool(stream, trackingBlip);
+        serialize_bool(stream, missionBlip);
         serialize_bool(stream, shortRange);
         serialize_bool(stream, friendly);
         serialize_int(stream, coordBlipAppearance, COORD_BLIP_APPEARANCE_NORMAL, COORD_BLIP_APPEARANCE_ENEMY);

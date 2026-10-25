@@ -12,6 +12,10 @@ public:
 	// counter (CRadar::GetNewUniqueBlipIndex 0x582820), so a blip created or cleared without our hooks drops the mark
 	static inline uint16_t ms_anMissionBlipCounter[MAX_RADAR_TRACES] = {};
 
+	// blips created by the host's synced mission script: they travel in the snapshot (the players of the mission see them)
+	// but the server leaves them out for the players outside the mission (connected in the middle of it, individual)
+	static inline uint16_t ms_anSyncedMissionBlipCounter[MAX_RADAR_TRACES] = {};
+
 	static void Create(const Packets::Blips::StaticBlipsSnapshot& packet);
 	static void Send();
 
@@ -25,6 +29,18 @@ public:
 	{
 		return index >= 0 && index < MAX_RADAR_TRACES && ms_anMissionBlipCounter[index] != 0 &&
 			ms_anMissionBlipCounter[index] == CRadar::ms_RadarTrace[index].m_nCounter;
+	}
+
+	static inline void MarkSyncedMissionBlip(int index, bool mission)
+	{
+		if (index >= 0 && index < MAX_RADAR_TRACES)
+			ms_anSyncedMissionBlipCounter[index] = mission ? CRadar::ms_RadarTrace[index].m_nCounter : 0;
+	}
+
+	static inline bool IsSyncedMissionBlip(int index)
+	{
+		return index >= 0 && index < MAX_RADAR_TRACES && ms_anSyncedMissionBlipCounter[index] != 0 &&
+			ms_anSyncedMissionBlipCounter[index] == CRadar::ms_RadarTrace[index].m_nCounter;
 	}
 
 	static inline bool IsAllowedSyncingRadarSprite(eRadarSprite sprite)
