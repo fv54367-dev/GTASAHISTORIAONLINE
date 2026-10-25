@@ -75,6 +75,13 @@ PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint*
     }
 }
 
+// the mission's red cylinders: from the script authority to the players of its mission
+PACKET_HANDLER(ePacketType::MISSION_AREA_MARKER, Packets::Blips::MissionAreaMarker* pMissionAreaMarker, CNetworkPlayer* pNetworkPlayer)
+{
+    if (CCoopMission::IsScriptAuthority(pNetworkPlayer))
+        CCoopMission::Relay(*pMissionAreaMarker, pNetworkPlayer, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnapshot* pCreateStaticBlip, CNetworkPlayer* pNetworkPlayer)
 {
     // the world blips stay with the host

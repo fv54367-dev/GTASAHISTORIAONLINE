@@ -22,6 +22,7 @@
 #include <COpCodeSync.h>
 #include <CCollectibleSync.h>
 #include <CHangWatchdog.h>
+#include <CMissionAreaMarkers.h>
 #include <CCameraMirror.h>
 #include <CPedPlacement.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
@@ -360,7 +361,11 @@ public:
         // the guest's checkpoint marker is placed where the scripts place theirs (a locate's red cylinder,
         // CTheScripts::HighlightImportantArea 0x485E00 -> C3dMarkers), before CSpecialFX::Update turns the frame's
         // markers on; placed while drawing, after C3dMarkers::Render, the friend's game didn't show it
-        Events::processScriptsEvent.after += [] { CNetworkCheckpoint::Process(); };
+        Events::processScriptsEvent.after += []
+        {
+            CMissionAreaMarkers::Process();
+            CNetworkCheckpoint::Process();
+        };
         Events::drawBlipsEvent += []
         {
             CNetworkPlayerMapPin::Process();

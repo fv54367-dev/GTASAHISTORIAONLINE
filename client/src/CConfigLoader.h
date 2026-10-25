@@ -35,7 +35,8 @@ private:
 		{"police-per-player", "true"},
 		{"coop-side-missions", "true"},
 		{"auto-reconnect", "true"},
-		{"clear-messages", "true"}
+		{"clear-messages", "true"},
+		{"native-markers", "true"}
 	};
 	
 public:
@@ -84,6 +85,8 @@ public:
 	// G: the server already announces the connects in the chat of everyone: when on, the client does not print its
 	// own (duplicated) connect line
 	static inline bool ms_bClearMessages = true;
+	// the guests draw the mission's red cylinders exactly as the script authority's game draws them (CMissionAreaMarkers)
+	static inline bool ms_bNativeMarkers = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

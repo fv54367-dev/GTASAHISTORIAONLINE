@@ -6,6 +6,7 @@
 #include <CNetworkStaticBlip.h>
 #include <CCoopMission.h>
 #include <CMissionMirror.h>
+#include <CMissionAreaMarkers.h>
 
 PACKET_HANDLER(ePacketType::UPDATE_ENTITY_BLIP, Packets::Blips::UpdateEntityBlip* pUpdateEntityBlip)
 {
@@ -45,6 +46,11 @@ PACKET_HANDLER(ePacketType::REMOVE_CHECKPOINT, Packets::Blips::RemoveCheckpoint*
 
 	CMissionMirror::LogEventf("rx-checkpoint-remove");
 	CNetworkCheckpoint::Remove();
+}
+
+PACKET_HANDLER(ePacketType::MISSION_AREA_MARKER, Packets::Blips::MissionAreaMarker* pMissionAreaMarker)
+{
+	CMissionAreaMarkers::Handle(pMissionAreaMarker);
 }
 
 PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnapshot* pCreateStaticBlip)

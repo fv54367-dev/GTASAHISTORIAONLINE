@@ -2,6 +2,7 @@
 #include "CNetworkCheckpoint.h"
 #include <CNetworkStaticBlip.h>
 #include <CMissionMirror.h>
+#include <CMissionAreaMarkers.h>
 
 void CNetworkCheckpoint::Process()
 {
@@ -22,7 +23,9 @@ void CNetworkCheckpoint::Process()
 		float fToX = ms_vecRadius.x + ms_vecPosition.x;
 		float fFromY = ms_vecPosition.y - ms_vecRadius.y;
 		float fFromX = ms_vecPosition.x - ms_vecRadius.x;
-		CTheScripts::HighlightImportantArea(*(int*)&ms_vecRadius.x, fFromX, fFromY, fToX, fToY, ms_vecPosition.z); // TODO(v0.3.1-alpha): is this height calculation correct?
+		// the host's own cylinder already comes through CMissionAreaMarkers: not drawn twice
+		if (!CMissionAreaMarkers::IsDrawnNear(ms_vecPosition))
+			CTheScripts::HighlightImportantArea(*(int*)&ms_vecRadius.x, fFromX, fFromY, fToX, fToY, ms_vecPosition.z); // TODO(v0.3.1-alpha): is this height calculation correct?
 	}
 }
 

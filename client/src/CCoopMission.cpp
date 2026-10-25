@@ -11,6 +11,7 @@
 #include "UI/CCheatMenu.h"
 #include "network/packets/scripts.h"
 #include <CNetworkCheckpoint.h>
+#include <CMissionAreaMarkers.h>
 #include <CNetworkEntityBlip.h>
 
 #include "imgui.h"
@@ -716,6 +717,7 @@ void CCoopMission::LocalCleanup()
         CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] = 0;
 
     CNetworkCheckpoint::Remove();
+    CMissionAreaMarkers::Clear();
     CNetworkEntityBlip::ClearEntityBlips();
     TheCamera.SetWideScreenOff();
     CPad::GetPad(0)->SetDrunkInputDelay(0);

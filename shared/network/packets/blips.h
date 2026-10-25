@@ -100,6 +100,34 @@ private:
     }
 };
 
+// the area a mission script highlights this frame (CTheScripts::HighlightImportantArea 0x485E00: the red cylinder of
+// LOCATE_* / IS_CHAR_IN_AREA_* with the sphere flag), sent by the script authority while it is drawn (CMissionAreaMarkers)
+class MissionAreaMarker : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionAreaMarker, ePacketType::MISSION_AREA_MARKER, ePacketChannel::SYNC);
+
+public:
+    uint32_t id = 0; // script + IP on the sender: only a key
+    float fromX = 0.0f;
+    float fromY = 0.0f;
+    float toX = 0.0f;
+    float toY = 0.0f;
+    float z = 0.0f; // -100: on the ground
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_uint32(stream, id);
+        serialize_float(stream, fromX);
+        serialize_float(stream, fromY);
+        serialize_float(stream, toX);
+        serialize_float(stream, toY);
+        serialize_float(stream, z);
+        return true;
+    }
+};
+
 struct _StaticBlipPayload
 {
     WorldPositionCompressed position{};
