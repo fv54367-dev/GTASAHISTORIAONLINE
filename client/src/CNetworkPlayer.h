@@ -12,6 +12,8 @@ public:
 	bool m_bLateForMission = false;
 	// his $flag_sweet_mission_counter (the story mission Sweet's marker starts next), -1 until he tells (CMissionMode)
 	int m_nSweetProgress = -1;
+	// his counter of every story chain (CMissionMode, Sweet first), 255 until he tells
+	uint8_t m_anChainProgress[Packets::Scripts::PlayerMissionMode::STORY_CHAIN_COUNT];
 	// the id of the mission he runs, -1 when none (CVsRace: two players in the same race are a VS battle)
 	int m_nRunningMission = -1;
 

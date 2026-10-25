@@ -510,6 +510,10 @@ public:
     int sweetProgress = -1;  // $flag_sweet_mission_counter of the sender (-1: unknown), see CMissionMode
     int runningMission = -1;  // the id of the mission the sender runs (-1: none), see CVsRace
 
+    static constexpr int STORY_CHAIN_COUNT = 24;
+    static constexpr uint8_t CHAIN_UNKNOWN = 255;
+    uint8_t chainProgress[STORY_CHAIN_COUNT]{};  // the counter of each story chain (CMissionMode), CHAIN_UNKNOWN: unknown
+
 private:
     template <typename Stream>
     bool Serialize(Stream& stream)
@@ -518,6 +522,8 @@ private:
         serialize_bool(stream, individual);
         serialize_int(stream, sweetProgress, -1, 255);
         serialize_int(stream, runningMission, -1, 255);
+        for (int i = 0; i < STORY_CHAIN_COUNT; i++)
+            serialize_int(stream, chainProgress[i], 0, 255);
         return true;
     }
 };

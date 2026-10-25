@@ -153,8 +153,8 @@ static void ExecuteCommand(const std::wstring& text)
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardar - abre el menu de guardado del juego (elegis el slot).");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardarsv - guarda ya el estado de todos los jugadores en el servidor.");
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /igualar <jugador> - tu progreso de Sweet pasa a ser el suyo.");
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - muestra cual es tu siguiente mision y la de los demas jugadores.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /igualar <jugador> - tu progreso de todas las cadenas de historia pasa a ser el suyo.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - tus siguientes misiones de cada cadena y en cuales difieren los demas.");
         if (CTestMode::ms_bEnabled)
             CChat::AddMessage(CTestMode::GetHelpText());
     }

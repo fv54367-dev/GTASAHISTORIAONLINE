@@ -12,6 +12,7 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
 
     pNetworkPlayer->m_nSweetProgress = pMode->sweetProgress;
     pNetworkPlayer->m_nRunningMission = pMode->runningMission;
+    memcpy(pNetworkPlayer->m_anChainProgress, pMode->chainProgress, sizeof(pNetworkPlayer->m_anChainProgress));
 
     if (pNetworkPlayer->m_bIndividualMode == pMode->individual)
         return;

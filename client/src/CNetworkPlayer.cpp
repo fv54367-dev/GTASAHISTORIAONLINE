@@ -19,6 +19,7 @@ CNetworkPlayer::~CNetworkPlayer()
 CNetworkPlayer::CNetworkPlayer(playerid_t id, CVector position)
 {
     m_playerId = id;
+    memset(m_anChainProgress, Packets::Scripts::PlayerMissionMode::CHAIN_UNKNOWN, sizeof(m_anChainProgress));
     m_nSlot = CNetworkPlayerManager::GetFreeSlot();
     assert(m_nSlot != -1);
 

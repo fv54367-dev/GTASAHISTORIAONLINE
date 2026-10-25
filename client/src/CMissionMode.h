@@ -8,6 +8,10 @@
 class CMissionMode
 {
 public:
+    // the story chains of main.scm (Sweet first), see s_aChains in CMissionMode.cpp
+    static constexpr int STORY_CHAIN_COUNT = Packets::Scripts::PlayerMissionMode::STORY_CHAIN_COUNT;
+    static constexpr uint8_t CHAIN_UNKNOWN = Packets::Scripts::PlayerMissionMode::CHAIN_UNKNOWN;
+
     static inline bool ms_bIndividual = false;
     static inline int ms_nLocalSweetProgress = -1;
     static inline int ms_nLocalRunningMission = -1;
@@ -15,6 +19,8 @@ public:
     static inline uint32_t ms_nLastSendTick = 0;
     static inline playerid_t ms_equalizeTarget{};
     static inline uint32_t ms_nEqualizeTick = 0;
+    // the chain counters last sent to the others
+    static inline uint8_t ms_anLocalChainProgress[STORY_CHAIN_COUNT]{};
 
     static bool IsIndividual() { return ms_bIndividual; }
     // true when the local player plays alone: he chose it, or every other player did
@@ -28,9 +34,16 @@ public:
     static void Init();
     // the story mission Sweet's marker starts for a $flag_sweet_mission_counter value ("otra mision" past Cesar Vialpando)
     static std::string GetSweetMissionName(int counter);
-    // chat command /mision: which story mission is next for the local player and for the others
+    // the local counter of every story chain (CHAIN_UNKNOWN when out of 0..254)
+    static void ReadLocalChains(uint8_t* pOut);
+    // short name of a chain ("Sweet", "Ryder", ...)
+    static const char* GetChainName(int chain);
+    // the mission a chain starts next for a counter value, "terminada" once over, "?" when unknown
+    static std::string GetChainStateName(int chain, int value);
+    static bool IsChainFinished(int chain, int value);
+    // chat command /mision: the next mission of every story chain for the local player, and where the others differ
     static void ShowNextMissions();
-    // chat command /igualar <name>: the local progress of Sweet's missions becomes the one of that player (asks to repeat it)
+    // chat command /igualar <name>: every story chain counter he told becomes the local one (asks to repeat it)
     static void EqualizeWith(const std::string& playerName);
     // the local $flag_sweet_mission_counter: the others learn it when it changes (read where Sweet's marker is asked)
     static void UpdateSweetProgress(int counter);
