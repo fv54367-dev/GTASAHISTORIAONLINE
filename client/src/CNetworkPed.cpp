@@ -8,6 +8,7 @@
 #include <eAnimations.h>
 #include <CAnimBlendHierarchy.h>
 #include <Hooks/PedHooks.h>
+#include "CMissionMirror.h"
 
 // npc-task-sync: games are 50 ms long
 static const uint32_t TASK_SYNC_DURATION = 5000;
@@ -637,6 +638,53 @@ void CNetworkPed::ApplyWeaponSnapshot(Packets::Players::SWeaponSnapshot& weaponS
     // TODO refactor CUtil
     CUtil::GiveWeaponByPacket(this, weaponSnapshot.iWeaponType, weaponSnapshot.nAmmo);
     m_pPed->m_aWeapons[m_pPed->m_nActiveWeaponSlot].m_nState = static_cast<eWeaponState>(weaponSnapshot.iWeaponState);
+}
+
+// a full-body animation that stays: not one fading out to be removed (0x4, ANIMATION_IS_BLEND_AUTO_REMOVE in gta-reversed)
+// nor a one-shot about to remove itself at its end (0x8, ANIMATION_IS_FINISH_AUTO_REMOVE)
+static bool HasLastingFullBodyAnimation(RpClump* clump)
+{
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(clump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        const unsigned short flags = assoc->m_nFlags;
+        if (flags & ANIMATION_PARTIAL)
+            continue;
+        if ((flags & ANIMATION_FREEZE_LAST_FRAME) && assoc->m_fBlendDelta < 0.0f)
+            continue;
+        if ((flags & ANIMATION_UNLOCK_LAST_FRAME) && !(flags & ANIMATION_LOOPED) && assoc->m_pHierarchy &&
+            assoc->m_fCurrentTime >= assoc->m_pHierarchy->m_fTotalTime - 0.1f)
+            continue;
+        return true;
+    }
+    return false;
+}
+
+// The game never leaves a ped without a full-body animation: CPed::SetModelIndex adds the idle, and when another one is
+// blended CAnimManager::BlendAnimation marks the rest to remove themselves once faded (gta-reversed Ped.cpp,
+// AnimManager.cpp). On the game's own peds the next one comes from a task through CPed::SetMoveAnim, which only blends
+// when the move state changed (the last one is kept in m_nSwimmingMoveState, +0x538, plugin-sdk field_538). A copy has
+// no task to do it: once its synced animation ended or was faded out its list was empty, and CPed::PlayFootSteps and
+// the RpAnimBlend callbacks read the first animation unchecked (the crashes guarded in CrashfixHooks). The copy gets its
+// move animation back the same way the game's tasks give it.
+void CNetworkPed::EnsureBaseAnimation()
+{
+    CPed* ped = m_pPed;
+    if (ped == nullptr || ped->m_pRwClump == nullptr || !ped->IsAlive() || ped->m_nPedFlags.bInVehicle ||
+        HasLastingFullBodyAnimation(ped->m_pRwClump))
+        return;
+
+    ped->field_538 = PEDMOVE_NONE;
+    ped->SetMoveAnim();
+    if (!HasLastingFullBodyAnimation(ped->m_pRwClump))
+        CAnimManager::BlendAnimation(ped->m_pRwClump, (int)ped->m_nAnimGroup, 3 /* ANIM_ID_IDLE */, 4.0f);
+
+    static int nLogged = 0;
+    if (nLogged < 20)
+    {
+        nLogged++;
+        CMissionMirror::LogEventf("ped-base-anim model=%d move=%d", ped->m_nModelIndex, ped->m_nMoveState);
+    }
 }
 
 // the association can be destroyed by the game (damage, task changes) at any time

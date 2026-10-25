@@ -108,6 +108,8 @@ public:
 	bool IsPosSyncSkipped();
 	void StopSyncedAnimation();
 	void ReleaseSyncedAnimBlock();
+	// a copy always keeps one full-body animation, given back the game's way (CNetworkPedManager::Process)
+	void EnsureBaseAnimation();
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);

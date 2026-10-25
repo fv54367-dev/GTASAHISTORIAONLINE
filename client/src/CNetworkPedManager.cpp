@@ -261,6 +261,10 @@ void CNetworkPedManager::Process()
             bTaskSync = false;
         }
 
+        // the enter / leave car tasks play their own animations
+        if (!bTaskSync)
+            networkPed->EnsureBaseAnimation();
+
         if (networkPed->m_bHasPosError)
         {
             if (CConfigLoader::ms_bSmoothOnFoot && !ped->m_nPedFlags.bInVehicle && !bTaskSync)
