@@ -60,10 +60,11 @@ static void EngageIdleHostile(CPed* ped, CPlayerPed* localPlayer)
     if (ped->m_nPedFlags.bInVehicle || !HatesPlayers(ped))
         return;
 
-    // already fighting or fleeing: the game (or the retarget above) handles it
+    // only a ped left to its default behaviour: a task the script gave it (sequence, ambush, stay put, duck...) or an
+    // event response in progress (fighting, fleeing) is left alone
     auto& taskMgr = ped->m_pIntelligence->m_TaskMgr;
-    if (taskMgr.FindActiveTaskByType(TASK_COMPLEX_KILL_PED_ON_FOOT) || taskMgr.FindActiveTaskByType(TASK_COMPLEX_KILL_PED_ON_FOOT_ARMED) ||
-        taskMgr.FindActiveTaskByType(TASK_COMPLEX_FLEE_ENTITY) || taskMgr.FindActiveTaskByType(TASK_COMPLEX_SMART_FLEE_ENTITY))
+    if (taskMgr.m_aPrimaryTasks[TASK_PRIMARY_PRIMARY] || taskMgr.m_aPrimaryTasks[TASK_PRIMARY_EVENT_RESPONSE_TEMP] ||
+        taskMgr.m_aPrimaryTasks[TASK_PRIMARY_EVENT_RESPONSE_NONTEMP] || taskMgr.m_aPrimaryTasks[TASK_PRIMARY_PHYSICAL_RESPONSE])
         return;
 
     float guestDistance;

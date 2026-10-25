@@ -162,6 +162,15 @@ bool AssignPedIfPossible(
     pPed->m_nAreaCode = areaCode;
     MarkTried(pPed->m_vTried, pOwner);
 
+    // a paramedic patient another player let go (culled it, or could not create it) goes back to the player whose
+    // mission owns it: removing it would fail his mission
+    if (pPed->m_pMissionOwner != nullptr && pPed->m_pMissionOwner != pOwner)
+    {
+        AssignPedTo(pPed, pPed->m_pMissionOwner, vecPos, heading);
+        SendPedSpawn(pPed, pOwner);  // the one that let it go keeps a streamed out copy, as the claims path does
+        return true;
+    }
+
     // a player that claimed the ped gets it, exactly like the PED_REMOVE handler does today
     for (CNetworkPlayer* pPlayer : CNetworkPlayerManager::m_pPlayers)
     {

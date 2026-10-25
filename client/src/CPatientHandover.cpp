@@ -161,6 +161,10 @@ static bool Apply(const PatientTask& packet)
         CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(packet.vehicleid);
         if (!networkVehicle || !networkVehicle->m_pVehicle)
             return true;
+        // the owner's script asks again while its copy is not seated: a boarding in progress is not restarted
+        if (ped->m_nPedFlags.bInVehicle ||
+            ped->m_pIntelligence->m_TaskMgr.FindActiveTaskByType(TASK_COMPLEX_ENTER_CAR_AS_PASSENGER))
+            return true;
         Command<Commands::TASK_ENTER_CAR_AS_PASSENGER>(
             pedRef, CPools::GetVehicleRef(networkVehicle->m_pVehicle), -1, static_cast<int>(packet.param));
         if (std::find(ms_vTaken.begin(), ms_vTaken.end(), packet.pedid) == ms_vTaken.end())

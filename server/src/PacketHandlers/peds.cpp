@@ -164,7 +164,8 @@ PACKET_HANDLER(ePacketType::PED_PATIENT_TASK, Packets::Peds::PedPatientTask* pPa
         if (pTarget == nullptr)
             return;
 
-        pPed->m_pMissionOwner = pNetworkPlayer;
+        // back to the owner: an ordinary mission ped of his again
+        pPed->m_pMissionOwner = pTarget != pNetworkPlayer ? pNetworkPlayer : nullptr;
         if (pPed->m_pSyncer != pTarget)
         {
             CHandover::AssignPed(pPed, pTarget);
