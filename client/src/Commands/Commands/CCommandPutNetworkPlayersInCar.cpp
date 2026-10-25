@@ -59,7 +59,11 @@ void CCommandPutNetworkPlayersInCar::Process(CRunningScript* script)
 	if (!CCoopMission::IsScriptAuthority())
 		return;
 
-	CVehicle* pVehicle = CPools::GetVehicle(ScriptParams[0]);
+	PutPlayersInCar(CPools::GetVehicle(ScriptParams[0]));
+}
+
+void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle)
+{
 	CNetworkVehicle* pNetworkVehicle = pVehicle ? CNetworkVehicleManager::GetVehicle(pVehicle) : nullptr;
 
 	// no usable networked car: same as the old teleport next to the host

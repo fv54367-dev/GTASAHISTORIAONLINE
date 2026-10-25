@@ -6,6 +6,7 @@
 #include "CCoopMission.h"
 #include "CConfigLoader.h"
 #include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
+#include "Commands/Commands/CCommandPutNetworkPlayersInCar.h"
 #include "Commands/CommandHooks.h"
 #include "UI/CChat.h"
 #include "CMissionMode.h"
@@ -267,6 +268,38 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     bTeleportPending = true;
 }
 
+// a synced story mission runs here (this game is its authority)
+static bool IsStoryMissionRunning()
+{
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script->m_bIsMission && CMissionSyncRules::IsStoryScript(script) && COpCodeSync::IsScriptSynced(script))
+            return true;
+    }
+    return false;
+}
+
+// Original scripts only (ours put each player in his car by hand in the missions that need it): when the authority
+// gets into a vehicle the mission created, the players of the mission that are on foot get a free passenger seat in it,
+// or an equal vehicle of their own behind it when it is full or a bike (Big Smoke's BMX, Drive-Thru's cars, Ryder's car
+// for the third player).
+static void ProcessVehicleObjective()
+{
+    static CVehicle* pLastVehicle = nullptr;
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    CVehicle* pVehicle = (localPlayer && localPlayer->m_nPedFlags.bInVehicle) ? localPlayer->m_pVehicle : nullptr;
+    if (pVehicle == pLastVehicle)
+        return;
+    pLastVehicle = pVehicle;
+
+    if (!pVehicle || pVehicle->m_nCreatedBy != MISSION_VEHICLE || !CConfigLoader::ms_bVanillaScripts ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !IsStoryMissionRunning())
+        return;
+
+    CCommandPutNetworkPlayersInCar::PutPlayersInCar(pVehicle);
+    CMissionMirror::LogEventf("rule-vehicle model=%d seats=%d", pVehicle->m_nModelIndex, pVehicle->m_nMaxPassengers);
+}
+
 void CMissionSyncRules::Process()
 {
     if (!IsEnabled())
@@ -274,6 +307,8 @@ void CMissionSyncRules::Process()
 
     if (!bRegistered)
         RegisterSyncedScripts();
+
+    ProcessVehicleObjective();
 
     if (!bTeleportPending)
         return;
