@@ -20,6 +20,9 @@ class CRunningScript;
 //    (what SWEET4, INTRO2 and TWAR7 do by hand). The raw result is corrected in CRunningScript::UpdateCompareFlag
 //    (0x4859D0, gta-reversed RunningScript.cpp), before NOT and AND/OR; a check with NOT ("he left the area") is not
 //    touched. The host is told in the chat who he is waiting for.
+//  - Story mission start: CAN_PLAYER_START_MISSION (03EE) of a story launcher (SWEET, SMOKE, RYDER...) follows the coop
+//    start rules of Coop.LocateAllPlayersOnFoot3D: in coop only the authority starts it, with every player of the
+//    mission next to him; alone it starts as in the game; the story lock and Sweet's progress check apply.
 class CMissionSyncRules
 {
 public:

@@ -8,6 +8,8 @@
 #include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
 #include "Commands/CommandHooks.h"
 #include "UI/CChat.h"
+#include "CMissionMode.h"
+#include "CMissionLock.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -50,10 +52,11 @@ static void RegisterSyncedScripts()
 }
 
 // the players of the mission that are not near the area of a LOCATE on the local player (names for the chat)
-static bool AreMissionPlayersNear(const CVector& center, float radius, float height, bool b3D, std::string& missing)
+static bool AreMissionPlayersNear(const CVector& center, float radius, float height, bool b3D, std::string& missing,
+    float minReach = 12.0f)
 {
     CPlayerPed* localPlayer = FindPlayerPed(0);
-    const float reach = (std::max)(radius * 3.0f, 12.0f);
+    const float reach = (std::max)(radius * 3.0f, minReach);
     const float reachZ = (std::max)(height * 3.0f, 10.0f);
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
@@ -73,12 +76,87 @@ static bool AreMissionPlayersNear(const CVector& center, float radius, float hei
     return missing.empty();
 }
 
+// the MAIN scripts that start story missions (each one's LOAD_AND_LAUNCH_MISSION ids, checked in the compiled main.scm,
+// ours and the original: same global counters). CESAR and BCESAR also start the race tournament (35), a VS battle
+// where each player runs his own copy: not here.
+static const char* const aszStoryLaunchers[] = {"INT", "SWEET", "CRASH", "RYDER", "SMOKE", "STRAP", "LA1FIN", "BCRASH", "CAT",
+    "TRU", "GARAGE", "SCRASH", "WUZI", "SYND", "STEAL", "ZERO", "DESERT", "CASINO", "VCRASH", "DOC", "HEIST", "MANSION",
+    "GROVE", "RIOT"};
+
+static bool IsStoryLauncher(CRunningScript* script)
+{
+    if (script->m_bIsMission)
+        return false;
+    for (const char* szName : aszStoryLaunchers)
+    {
+        if (_strnicmp(script->m_szName, szName, 8) == 0)
+            return true;
+    }
+    return false;
+}
+
+// CAN_PLAYER_START_MISSION (03EE), which every launcher checks right after its start marker: the coop start rules the
+// Coop.LocateAllPlayersOnFoot3D of SWEET and INT apply, for every story launcher. In coop only the script authority
+// starts the mission and only with every player of the mission next to him; alone (F1 individual, everybody else
+// individual, Cesar Vialpando) he starts it as in the original game. The story mission lock is checked as well.
+static bool FilterMissionStart(CRunningScript* script)
+{
+    // ours: SWEET and INT already did all of this in Coop.LocateAllPlayersOnFoot3D
+    const bool bSweet = _strnicmp(script->m_szName, "SWEET", 8) == 0;
+    if (!CConfigLoader::ms_bVanillaScripts && (bSweet || _strnicmp(script->m_szName, "INT", 8) == 0))
+        return true;
+
+    // the Sweet counter ($flag_sweet_mission_counter, ScriptSpace+1808 in both main.scm): 6 launches Cesar Vialpando
+    const int sweetCounter = bSweet ? *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) : -1;
+    if (bSweet && sweetCounter >= 0 && sweetCounter <= 255)
+        CMissionMode::UpdateSweetProgress(sweetCounter);
+    const bool bIndividualOnly = bSweet && sweetCounter == 6;
+    const int missionId = (bSweet && sweetCounter >= 0 && sweetCounter <= 6) ? 13 + sweetCounter : -1;
+
+    if (CMissionLock::IsLaunchBlocked(script, missionId))
+        return false;
+
+    const bool bAlone = CMissionMode::IsPlayingAlone() || bIndividualOnly || CCoopMission::IsLocalIndividualMission();
+    if (bAlone)
+        return true;
+
+    std::string name;
+    int theirCounter = 0;
+    if (bSweet && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
+    {
+        CMissionMode::ShowProgressMismatch(name, theirCounter, sweetCounter);
+        return false;
+    }
+
+    // a coop guest never starts it: the authority runs it for everybody
+    if (!CCoopMission::IsScriptAuthority())
+        return false;
+
+    std::string missing;
+    // the start marker is small: everybody within a few metres of him
+    if (!AreMissionPlayersNear(FindPlayerCoors(0), 1.0f, 1.0f, true, missing, 4.0f))
+    {
+        static DWORD nLastMessage = 0;
+        if (GetTickCount() - nLastMessage > 5000)
+        {
+            nLastMessage = GetTickCount();
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s en el marcador para empezar la mision.", missing.c_str());
+            CMissionMirror::LogEventf("rule-start-wait launcher=%.8s missing=%s", script->m_szName, missing.c_str());
+        }
+        return false;
+    }
+    return true;
+}
+
 static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 {
     if (!state || script->m_bNotFlag || !CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    if (opcode == 0x03EE)
+        return (CNetwork::m_bConnected && IsStoryLauncher(script)) ? FilterMissionStart(script) : state;
+
     const bool b2D = opcode >= 0x00EC && opcode <= 0x00F1;
     const bool b3D = opcode >= 0x00FE && opcode <= 0x0103;
     if (!b2D && !b3D)
