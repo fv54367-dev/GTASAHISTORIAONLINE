@@ -183,6 +183,26 @@ static void __fastcall Fx_c__DestroyEntityFx_Hook(void* This, SKIP_EDX, void* en
     }
 }
 
+// The root cause of the entry above (gta-reversed Fx.cpp, Game.cpp:307): CGame::ShutDownForRestart calls Fx_c::Reset (0x49EAE0,
+// its only call at 0x53C61B), which destroys every FxSystem_c (FxManager_c::DestroyAllFxSystems 0x4A98B0) but leaves g_fx's
+// entity list (+0x44) as it is: an entity that kept its RW object through the restart (not streamed out by
+// CStreaming::DeleteAllRwObjects, e.g. a big building or one being rendered) keeps a node to a destroyed system, and its later
+// DeleteRwObject crashed. Empty the list first with the game's own Fx_c::ExitEntitySystems (0x4A12D0, what Fx_c::Exit does):
+// such an entity only loses its particle until its RW object is created again.
+static void __fastcall Fx_c__Reset_Hook(void* This)
+{
+    int nNodes = 0;
+    for (void* node = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(This) + 0x44); node != nullptr && nNodes < 100000;
+         node = *reinterpret_cast<void**>(reinterpret_cast<uint8_t*>(node) + 4))
+    {
+        nNodes++;
+    }
+
+    plugin::CallMethod<0x4A12D0, void*>(This);
+    plugin::CallMethod<0x49EAE0, void*>(This);
+    CMissionMirror::LogEventf("fx-reset entity-systems=%d", nNodes);
+}
+
 // diagnostics (2026-10-21, dump 16-47-32): the local player ped was freed from the pool while Players[0].m_pPed still pointed to it
 // (INTMAN GET_CHAR_AREA_VISIBLE on $scplayer crashed). Logs who deletes it, then deletes as the game does (CPed::operator delete)
 static void __cdecl CPed__operatorDelete_Hook(void* data)
@@ -256,6 +276,7 @@ void CrashfixHooks::InjectHooks()
 {
     patch::RedirectCall(0x61CBD4, FightHitPed_GetActiveTask_Hook);
     patch::RedirectCall(0x533C5A, Fx_c__DestroyEntityFx_Hook);
+    patch::RedirectCall(0x53C61B, Fx_c__Reset_Hook);
     patch::RedirectJump(0x718600, AsciiToGxtChar_Hook);
     patch::RedirectCall(0x711E41, CStencilShadows__RenderForObject_Hook);
     patch::RedirectJump(0x6E3D10, CVehicleAnimGroup__ComputeAnimDoorOffsets_Hook);
