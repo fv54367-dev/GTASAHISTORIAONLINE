@@ -25,13 +25,16 @@ class CMissionSyncRules
 public:
     static void InjectHooks();
     static bool IsEnabled();
+    // the rules only apply to the story missions (the table below); side missions keep their own behaviour: the
+    // paramedic's hospital or a courier race must not wait for players doing their own part elsewhere
+    static bool IsStoryScript(CRunningScript* pScript);
     // CMissionMirror::OnCommandExecuted, after every command a script ran
     static void OnCommandExecuted(CRunningScript* pScript, uint16_t opcode);
     // CMissionMirror::OnScriptsProcessed, once per script frame
     static void Process();
     // Coop.TeleportAllNetworkPlayersToHost does nothing: the rule above does it
-    static bool MutesTeleportCommand();
+    static bool MutesTeleportCommand(CRunningScript* pScript);
     // Coop.Update/RemoveCheckpointForAllNetworkPlayers do nothing: 534 of the 545 updates come with Blip.AddForCoord at
     // the same place (mirrored by CMirrorBlips) and the cylinder is the host's own LOCATE one (CMissionAreaMarkers)
-    static bool MutesCheckpointCommands();
+    static bool MutesCheckpointCommands(CRunningScript* pScript);
 };

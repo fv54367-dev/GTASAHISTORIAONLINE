@@ -88,7 +88,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     const int sphereParam = b3D ? 7 : 5;
     if (ScriptParams[sphereParam] == 0 || !script->m_bIsMission || !CNetwork::m_bConnected ||
         !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
-        CMirrorBlips::IsPerPlayerMissionRunning())
+        !CMissionSyncRules::IsStoryScript(script) || CMirrorBlips::IsPerPlayerMissionRunning())
         return state;
 
     CPlayerPed* localPlayer = FindPlayerPed(0);
@@ -149,14 +149,26 @@ bool CMissionSyncRules::IsEnabled()
     return CConfigLoader::ms_bMissionSyncRules;
 }
 
-bool CMissionSyncRules::MutesTeleportCommand()
+bool CMissionSyncRules::IsStoryScript(CRunningScript* pScript)
 {
-    return IsEnabled() && !CMirrorBlips::IsPerPlayerMissionRunning();
+    if (pScript == nullptr)
+        return false;
+    for (const char* szName : aszSyncedScripts)
+    {
+        if (_strnicmp(pScript->m_szName, szName, 7) == 0)
+            return true;
+    }
+    return false;
 }
 
-bool CMissionSyncRules::MutesCheckpointCommands()
+bool CMissionSyncRules::MutesTeleportCommand(CRunningScript* pScript)
 {
-    return IsEnabled() && CConfigLoader::ms_bNativeMarkers && CMirrorBlips::MutesCoopBlipCommands();
+    return IsEnabled() && IsStoryScript(pScript) && !CMirrorBlips::IsPerPlayerMissionRunning();
+}
+
+bool CMissionSyncRules::MutesCheckpointCommands(CRunningScript* pScript)
+{
+    return IsEnabled() && IsStoryScript(pScript) && CConfigLoader::ms_bNativeMarkers && CMirrorBlips::MutesCoopBlipCommands();
 }
 
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
@@ -165,7 +177,7 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     if (opcode != 0x00A1 && opcode != 0x0362 && opcode != 0x036A && opcode != 0x0430)
         return;
 
-    if (!MutesTeleportCommand() || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+    if (!MutesTeleportCommand(pScript) || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
         !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript))
         return;
 

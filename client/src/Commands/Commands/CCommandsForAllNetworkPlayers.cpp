@@ -18,7 +18,7 @@ static void SendToEveryNetworkPlayer(CRunningScript* script, Fill fill)
 
     // the checkpoints: the mirrored coordinate blip and the native cylinder take their place (CMissionSyncRules)
     if ((std::is_same_v<PacketT, Packets::Blips::UpdateCheckpoint> || std::is_same_v<PacketT, Packets::Blips::RemoveCheckpoint>) &&
-        CMissionSyncRules::MutesCheckpointCommands())
+        CMissionSyncRules::MutesCheckpointCommands(script))
         return;
 
     // only the coop owner's missions: not a mission the local player runs alone (not the authority, or a side mission

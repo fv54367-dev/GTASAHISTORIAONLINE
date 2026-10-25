@@ -98,7 +98,7 @@ void CCommandTeleportAllNetworkPlayersToHost::Process(CRunningScript* script)
 		return;  // a side mission the host plays individually
 
 	// the C++ rule teleports them after the move of the host that comes right before (CMissionSyncRules)
-	if (CMissionSyncRules::MutesTeleportCommand())
+	if (CMissionSyncRules::MutesTeleportCommand(script))
 		return;
 
 	CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
