@@ -142,6 +142,7 @@ PACKET_HANDLER(ePacketType::PLAYER_HANDSHAKE, Packets::System::PlayerHandshake* 
         CNetworkPedManager::ResetIdAllocator();
     }
 
+    CNetwork::m_nAuthenticatedSessionId = CNetwork::m_nSessionId;
     CNetwork::m_bAuthenticated = true;
     CStatsSync::NotifyChanged();
     CStatsSync::ResetClothes();

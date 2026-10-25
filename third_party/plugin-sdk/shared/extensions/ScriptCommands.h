@@ -105,6 +105,15 @@ public:
 
 public:
 
+#ifndef RAGE
+// coop fork: a game command wrote past the 0xE0 bytes of the fake script and zeroed the next static
+// (CNetwork::m_bAuthenticated, 2026-10-25). The script now has a guard area behind it; when the guard
+// changes this is called with the command that broke it (where = 0 during the call, 1 found at the next call)
+static const unsigned int GUARD_SIZE = 0x40;
+static const unsigned char GUARD_BYTE = 0xCD;
+inline static void (*ms_pfnGuardBroken)(unsigned int commandId, unsigned int offset, int where) = nullptr;
+#endif
+
 #ifdef RAGE
 template<typename Ret, typename... ArgTypes>
 static Ret CallCommandById(unsigned int commandId, ArgTypes... arguments) {
@@ -123,8 +132,27 @@ static bool CallCommandById(unsigned int commandId, ArgTypes... arguments) {
         return *reinterpret_cast<Ret*>(info.ResultPtr);
 
 #else
-    // create our 'script' object
-    static CRunningScript script;
+    // create our 'script' object (with a guard area behind it, see ms_pfnGuardBroken)
+    struct GuardedScript {
+        CRunningScript script;
+        unsigned char guard[GUARD_SIZE];
+    };
+    static GuardedScript guarded;
+    static unsigned int lastCommandId = 0;
+    static bool bGuardReady = false;
+    CRunningScript& script = guarded.script;
+    if (bGuardReady) {
+        for (unsigned int i = 0; i < GUARD_SIZE; i++) {
+            if (guarded.guard[i] != GUARD_BYTE) {
+                if (ms_pfnGuardBroken)
+                    ms_pfnGuardBroken(lastCommandId, i, 1);
+                break;
+            }
+        }
+    }
+    memset(guarded.guard, GUARD_BYTE, GUARD_SIZE);
+    bGuardReady = true;
+    lastCommandId = commandId;
     memset(&script, 0, sizeof(CRunningScript));
 #ifdef GTASA
     script.Init();
@@ -146,6 +174,14 @@ static bool CallCommandById(unsigned int commandId, ArgTypes... arguments) {
 #endif
     script.ProcessOneCommand();
     code.SaveResultVariables(&script);
+    for (unsigned int i = 0; i < GUARD_SIZE; i++) {
+        if (guarded.guard[i] != GUARD_BYTE) {
+            if (ms_pfnGuardBroken)
+                ms_pfnGuardBroken(commandId, i, 0);
+            memset(guarded.guard, GUARD_BYTE, GUARD_SIZE);
+            break;
+        }
+    }
     return script.m_bCondResult ? true : false;
 #endif
 }

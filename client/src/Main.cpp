@@ -48,6 +48,7 @@
 #include <CParachuteSync.h>
 #include <CSniperLaser.h>
 #include <CJackSync.h>
+#include "CMissionMirror.h"
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -73,6 +74,13 @@ class CoopAndreas
 public:
     CoopAndreas()
     {
+        // a game command wrote past plugin-sdk's fake script (it zeroed CNetwork::m_bAuthenticated, 2026-10-25)
+        plugin::scripting::ms_pfnGuardBroken = [](unsigned int commandId, unsigned int offset, int where)
+        {
+            CMissionMirror::LogEventf("script-guard-broken cmd=%04X offset=0x%X when=%s", commandId,
+                0xE0 + offset, where == 0 ? "during" : "after");
+        };
+
         Events::shutdownRwEvent += []
 			{
 				
@@ -89,6 +97,16 @@ public:
             if (CNetwork::m_bConnected)
             {
                 bBeenConnected = true;
+
+                // the flag only drops together with m_bConnected (or on a new session): alone it was overwritten, and
+                // the client stopped sending everything while still receiving (frozen for the others, 2026-10-25)
+                if (!CNetwork::m_bAuthenticated && !CNetwork::IsHandshakePending() &&
+                    CNetwork::m_nAuthenticatedSessionId != 0 &&
+                    CNetwork::m_nAuthenticatedSessionId == CNetwork::m_nSessionId)
+                {
+                    CNetwork::m_bAuthenticated = true;
+                    CMissionMirror::LogEventf("net-auth-restored session=%u", CNetwork::m_nSessionId.load());
+                }
 
                 CServerTime::Process();
                 CNetwork::ProcessReceive();

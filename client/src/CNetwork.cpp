@@ -83,6 +83,7 @@ DWORD WINAPI CNetwork::InitAsync(LPVOID)
         {
             if (enet_host_service(m_pENetHost, &event, 100) > 0 && event.type == ENET_EVENT_TYPE_CONNECT)
             {
+                ++m_nSessionId;  // before m_bConnected: the game thread must never pair the new session with the old id
                 m_bConnected = true;
                 m_bAuthenticated = false;
                 m_bHandshakePending = true;

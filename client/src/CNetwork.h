@@ -15,6 +15,9 @@ public:
     inline static std::atomic<bool> m_bAutoReconnecting = false;
     // auto-reconnect: the game thread must drop the entities of the dead session before the new handshake
     inline static std::atomic<bool> m_bSessionResetPending = false;
+    // a new id per established connection; the handshake records the session it authenticated
+    inline static std::atomic<uint32_t> m_nSessionId = 0;
+    inline static uint32_t m_nAuthenticatedSessionId = 0;
     inline static char m_IpAddress[128 + 1]{};
     inline static unsigned short m_nPort = Config::DEFAULT_PORT;
     inline static std::atomic<uint32_t> ms_nBytesReceivedThisSecond = 0;
@@ -39,6 +42,7 @@ public:
         return enet_address_set_host_ip(&temp, ip) >= 0;
     }
 
+    static bool IsHandshakePending() { return m_bHandshakePending; }
     static uint32_t GetSentCount() { return m_nSentPackets; }
     static uint32_t GetReceivedCount() { return m_nReceivedPackets; }
     static uint32_t GetRTT() { return m_nRTT; }
