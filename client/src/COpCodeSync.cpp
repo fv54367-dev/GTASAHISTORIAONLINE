@@ -45,6 +45,7 @@
 #include "CPatientHandover.h"
 #include <CCoopMission.h>
 #include <CMissionMirror.h>
+#include <map>
 
 // Keep sorted!
 const SSyncedOpCode syncedOpcodes[] = {
@@ -948,8 +949,26 @@ void BuildAndSendOpcode()
 
     // missions print the same text every frame (countdowns, "get back in the car"...); only send it again when it
     // changes or after a second (the receiver keeps short texts on screen longer, see HandlePacket)
+    static uint32_t textsSent = 0;
     switch (lastOpCodeProcessed)
     {
+        case COMMAND_CLEAR_THIS_PRINT:
+        {
+            // INTRO2 clears its texts every frame while on the bike: only send a clear when a text went out since the
+            // last one for this key (thousands per second dropped the guest's fps)
+            static std::map<std::vector<uint8_t>, uint32_t> lastClears;
+            auto it = lastClears.find(buffer);
+            if (it != lastClears.end() && it->second == textsSent)
+            {
+                memset(textParamBuffer, 0, sizeof textParamBuffer);
+                memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+                scriptParamCount = 0;
+                textParamCount = 0;
+                return;
+            }
+            lastClears[buffer] = textsSent;
+            break;
+        }
         case COMMAND_PRINT:
         case COMMAND_PRINT_NOW:
         case COMMAND_PRINT_WITH_NUMBER_NOW:
@@ -971,6 +990,7 @@ void BuildAndSendOpcode()
             }
             last.first = buffer;
             last.second = now;
+            textsSent++;
             break;
         }
     }
