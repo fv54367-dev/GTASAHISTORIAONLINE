@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CJackSync.h"
+#include "CMissionMirror.h"
 
 #include <algorithm>
 #include <CCarEnterExit.h>
@@ -16,8 +17,8 @@ namespace
 // how long the in-car jacked animation plays before the local victim is actually placed outside
 constexpr uint32_t LOCAL_JACK_ANIM_MS = 900;
 
-// C2: if the dragged out ped is still inside this long after the animation, fall back to the old raw warp
-constexpr uint32_t JACK_WARP_FALLBACK_MS = 2000;
+// if a dragged out ped is still inside this long after the jack started, fall back to the old raw warp
+constexpr uint32_t PED_JACK_TIMEOUT_MS = 6000;
 
 // C3: the STDCARAMIMS block is requested as streaming model 25575 + block index (same as CParachuteSync)
 constexpr int ANIM_BLOCK_MODEL_BASE = 25575;
@@ -36,10 +37,10 @@ struct SLocalJack
 
 struct SPedJack
 {
-    uint32_t leaveAt = 0;
+    uint32_t startedAt = 0;
     vehicleid_t vehicleid{};
     playerid_t thiefPlayerId{};
-    bool bDragging = false;  // the animation exit was already requested (C2)
+    bool bReacted = false;  // the game already got the dragged out event (its decision maker reacts by itself)
 };
 
 SLocalJack ms_localJack;
@@ -60,6 +61,9 @@ int ms_lastDoor = 0;
 
 bool ms_bSentBeingJacked = false;
 CTask* ms_lastPassengerJackTask = nullptr;
+
+// the ped the local player's enter car task is dragging out (PED_JACKED is sent once per drag)
+CPed* ms_pLastDraggedPed = nullptr;
 
 bool IsBeingDraggedOutTask(int taskType)
 {
@@ -151,7 +155,82 @@ void PlayJackedTask(CPed* ped, CVehicle* vehicle, int seatid, int door)
         new CTaskSimpleRunAnim(ANIM_GROUP_STDCARAMIMS, animId, 8.0f, false), TASK_PRIMARY_PRIMARY, false);
 }
 
-// C4: once the ped is out of the car, give it back its normal AI and an explicit reaction towards its thief
+bool IsPedBeingDraggedOut(CPed* ped)
+{
+    if (ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr)
+        return false;
+
+    CTaskManager& taskManager = ped->m_pIntelligence->m_TaskMgr;
+    return taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT_AND_STAND_UP) != nullptr ||
+           taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT) != nullptr ||
+           taskManager.FindActiveTaskByType(TASK_SIMPLE_CAR_SLOW_BE_DRAGGED_OUT) != nullptr ||
+           taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_QUICK_BE_DRAGGED_OUT) != nullptr;
+}
+
+// gta-reversed TaskComplexCarSlowBeDraggedOutAndStandUp.cpp: ctor 0x648620 (vehicle, target door), 0x14 bytes
+CTask* CreateSlowBeDraggedOutAndStandUpTask(CVehicle* vehicle, int door)
+{
+    void* task = CTask::operator new(0x14);
+    if (task == nullptr)
+        return nullptr;
+
+    plugin::CallMethod<0x648620, void*, CVehicle*, int>(task, vehicle, door);
+    return static_cast<CTask*>(task);
+}
+
+// gta-reversed EventDraggedOutCar.cpp (ctor 0x4AD250, dtor 0x4AD330, 0x20 bytes) and EventGroup.cpp (Add 0x4AB420
+// clones it): the event the victim's decision maker answers with flee, fight or stealing the car back
+void AddDraggedOutCarEvent(CPed* ped, CVehicle* vehicle, CPed* jacker)
+{
+    alignas(4) uint8_t event[0x20]{};
+    plugin::CallMethod<0x4AD250, void*, CVehicle*, CPed*, bool>(event, vehicle, jacker, vehicle->m_pDriver == ped);
+    plugin::CallMethodAndReturn<void*, 0x4AB420, CEventGroup*, void*, bool>(
+        &ped->m_pIntelligence->m_eventGroup, event, false);
+    plugin::CallMethod<0x4AD330, void*>(event);
+}
+
+// what the jacker's CTaskComplexEnterCar::CreateDragPedOutSubTask does to its victim (gta-reversed
+// TaskComplexEnterCar.cpp:801): the game itself takes the ped out with its animation and stands it up. Only its
+// syncer gets the event (the copies have no AI). Returns whether the game got the event.
+bool StartNativeDraggedOut(CNetworkPed* networkPed, CVehicle* vehicle, int seatid, int door, playerid_t thiefPlayerId)
+{
+    CPed* ped = networkPed->m_pPed;
+
+    // the thief's copy here already ran its own enter car task on it (with the event, on the syncer)
+    if (IsPedBeingDraggedOut(ped))
+        return true;
+
+    if (seatid >= 0)
+        door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
+
+    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, SanitizeDoor(door));
+    if (task == nullptr)
+        return false;
+
+    ped->m_pIntelligence->AddTaskPrimaryMaybeInGroup(task, true);
+
+    if (!networkPed->m_bSyncing)
+        return false;
+
+    CNetworkPlayer* thief = CNetworkPlayerManager::GetPlayer(thiefPlayerId);
+    CPed* thiefPed = thief != nullptr ? thief->m_pPed : nullptr;
+    if (thiefPed == nullptr || !thiefPed->IsVTableValid())
+        return false;
+
+    // a copy taken over earlier may still have the AI CreateGamePed neutralizes
+    if (static_cast<int>(ped->m_pIntelligence->m_nDecisionMakerType) < 0)
+    {
+        ped->SetPedDefaultDecisionMaker();
+        ped->m_pIntelligence->SetSeeingRange(30.0);
+        ped->m_pIntelligence->SetHearingRange(30.0);
+    }
+
+    AddDraggedOutCarEvent(ped, vehicle, thiefPed);
+    return true;
+}
+
+// C4 fallback (no event could be given): once the ped is out of the car, give it back its normal AI and make it
+// flee from its thief
 void ApplyJackReaction(CNetworkPed* networkPed, playerid_t thiefPlayerId, CVehicle* vehicle)
 {
     if (networkPed == nullptr)
@@ -263,6 +342,17 @@ void CJackSync::NotifyPedJacked(CNetworkPed* ped, vehicleid_t vehicleid, int sea
     // the copy locally dragged out must not be warped back while its syncer reacts
     SuppressPedWarp(ped->m_pedId);
 
+    // our own game is dragging it out right now (the enter car task): keep it seated until it is out
+    if (ms_pendingPedJacks.find(ped->m_pedId) == ms_pendingPedJacks.end())
+    {
+        SPedJack pending{};
+        pending.startedAt = GetTickCount();
+        pending.vehicleid = vehicleid;
+        pending.thiefPlayerId = CNetworkPlayerManager::m_localPlayerId;
+        pending.bReacted = true;  // the enter car task gave it the event already
+        ms_pendingPedJacks[ped->m_pedId] = pending;
+    }
+
     Packets::Peds::PedJacked packet{};
     packet.pedid = ped->m_pedId;
     packet.vehicleid = vehicleid;
@@ -291,17 +381,17 @@ void CJackSync::ApplyPedJacked(pedid_t pedid, vehicleid_t vehicleid, int seatid,
     if (it != ms_pendingPedJacks.end())
         return;
 
-    PlayJackedTask(ped, vehicle, seatid, door);
+    // C2: the game's own dragged out task everywhere (the same animation on every screen); on its syncer also the
+    // event, so it flees / fights like in the normal game. The copies stay seated (IsPedJackInProgress) until out.
+    SPedJack pending{};
+    pending.startedAt = GetTickCount();
+    pending.vehicleid = vehicleid;
+    pending.thiefPlayerId = thiefPlayerId;
+    pending.bReacted = StartNativeDraggedOut(networkPed, vehicle, seatid, door, thiefPlayerId);
+    ms_pendingPedJacks[pedid] = pending;
 
-    // only its syncer simulates it: the copy leaves when the PED_ONFOOT of the exit arrives
-    if (networkPed->m_bSyncing)
-    {
-        SPedJack pending{};
-        pending.leaveAt = GetTickCount() + LOCAL_JACK_ANIM_MS;
-        pending.vehicleid = vehicleid;
-        pending.thiefPlayerId = thiefPlayerId;
-        ms_pendingPedJacks[pedid] = pending;
-    }
+    CMissionMirror::LogEventf("ped-jacked rx syncer=%d seat=%d door=%d event=%d", networkPed->m_bSyncing ? 1 : 0, seatid,
+        door, pending.bReacted ? 1 : 0);
 }
 
 void CJackSync::ApplyLocalJacked(vehicleid_t vehicleid, int seatid, int door)
@@ -381,55 +471,40 @@ void CJackSync::Process()
         }
     }
 
-    // the animation of an NPC being pulled out is over: its syncer takes it out (its PED_ONFOOT follows)
+    // an NPC being dragged out by the game's task: done once it is out and standing (or stuck: warp it out)
     for (auto it = ms_pendingPedJacks.begin(); it != ms_pendingPedJacks.end();)
     {
-        // first wait the animation window, then the dragged out exit itself (C2)
-        if (!it->second.bDragging && static_cast<int32_t>(now - it->second.leaveAt) < 0)
+        CNetworkPed* networkPed = CNetworkPedManager::GetPed(it->first);
+        if (networkPed == nullptr || networkPed->m_pPed == nullptr)
         {
-            ++it;
+            it = ms_pendingPedJacks.erase(it);
             continue;
         }
 
-        CNetworkPed* networkPed = CNetworkPedManager::GetPed(it->first);
         CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(it->second.vehicleid);
         CVehicle* vehicle = networkVehicle != nullptr ? networkVehicle->m_pVehicle : nullptr;
 
-        bool inCar = networkPed != nullptr && networkPed->m_pPed != nullptr && vehicle != nullptr &&
-                     networkPed->m_pPed->m_nPedFlags.bInVehicle && networkPed->m_pPed->m_pVehicle == vehicle;
+        CPed* ped = networkPed->m_pPed;
+        bool inCar = vehicle != nullptr && ped->m_nPedFlags.bInVehicle && ped->m_pVehicle == vehicle;
+        bool timedOut = static_cast<int32_t>(now - (it->second.startedAt + PED_JACK_TIMEOUT_MS)) >= 0;
 
-        if (!it->second.bDragging)
+        if ((inCar || IsPedBeingDraggedOut(ped)) && !timedOut)
         {
-            if (!inCar)
-            {
-                // it already left by itself: only give it the reaction
-                ApplyJackReaction(networkPed, it->second.thiefPlayerId, vehicle);
-                it = ms_pendingPedJacks.erase(it);
-                continue;
-            }
-
-            // C2: take it out with the game's own animation instead of the raw warp (no FlushImmediately)
-            networkPed->RemoveFromVehicle(vehicle, false);
-            it->second.bDragging = true;
-            it->second.leaveAt = now + JACK_WARP_FALLBACK_MS;
             ++it;
             continue;
         }
 
+        // the dragged out task got stuck: warp like before
         if (inCar)
         {
-            // fallback: the dragged out task got stuck, warp like before once the timeout is over
-            if (static_cast<int32_t>(now - it->second.leaveAt) < 0)
-            {
-                ++it;
-                continue;
-            }
-
+            CMissionMirror::LogEventf("ped-jacked timeout: warp out");
             networkPed->RemoveFromVehicle(vehicle, true);
         }
 
-        // it is out: restore its normal AI and make it flee from its thief
-        ApplyJackReaction(networkPed, it->second.thiefPlayerId, vehicle);
+        // no event could be given (thief not here): explicit flee
+        if (networkPed->m_bSyncing && !it->second.bReacted)
+            ApplyJackReaction(networkPed, it->second.thiefPlayerId, vehicle);
+
         it = ms_pendingPedJacks.erase(it);
     }
 
@@ -528,14 +603,46 @@ void CJackSync::Process()
                     if (victim != nullptr && networkVehicle != nullptr)
                         CJackSync::NotifyRemoteJacked(
                             victim, networkVehicle->m_vehicleId, seatid, enterTask->m_nTargetDoor);
-                    else if (CNetworkPed* victimPed = CNetworkPedManager::GetPed(occupant))
-                    {
-                        if (networkVehicle != nullptr)
-                            CJackSync::NotifyPedJacked(
-                                victimPed, networkVehicle->m_vehicleId, seatid, enterTask->m_nTargetDoor);
-                    }
                 }
             }
+        }
+    }
+
+    // C5: an NPC is told it was jacked when our enter car task really starts dragging it out (CreateDragPedOutSubTask
+    // gave it the dragged out task), not when the player only started walking to the door
+    CTask* enterTask = primaryTask != nullptr && (primaryTask->GetTaskType() == TASK_COMPLEX_ENTER_CAR_AS_DRIVER ||
+                                                     primaryTask->GetTaskType() == TASK_COMPLEX_ENTER_CAR_AS_PASSENGER)
+                           ? primaryTask
+                           : nullptr;
+    CPed* draggedPed = enterTask != nullptr ? reinterpret_cast<CTaskComplexEnterCar*>(enterTask)->m_pDraggedPed : nullptr;
+
+    if (draggedPed == nullptr)
+    {
+        ms_pLastDraggedPed = nullptr;
+    }
+    else if (draggedPed != ms_pLastDraggedPed && IsPedBeingDraggedOut(draggedPed))
+    {
+        ms_pLastDraggedPed = draggedPed;
+
+        CTaskComplexEnterCar* enterCar = reinterpret_cast<CTaskComplexEnterCar*>(enterTask);
+        CVehicle* vehicle = enterCar->m_pTargetVehicle;
+        CNetworkPed* victimPed = CNetworkPedManager::GetPed(draggedPed);
+        CNetworkVehicle* networkVehicle = vehicle != nullptr ? CNetworkVehicleManager::GetVehicle(vehicle) : nullptr;
+
+        if (victimPed != nullptr && networkVehicle != nullptr)
+        {
+            int seatid = -1;
+            for (int i = 0; i < 8; i++)
+            {
+                if (vehicle->m_apPassengers[i] == draggedPed)
+                {
+                    seatid = i;
+                    break;
+                }
+            }
+
+            CJackSync::NotifyPedJacked(victimPed, networkVehicle->m_vehicleId, seatid, enterCar->m_nTargetDoor);
+            CMissionMirror::LogEventf("ped-jacked tx seat=%d door=%d", seatid, enterCar->m_nTargetDoor);
         }
     }
 

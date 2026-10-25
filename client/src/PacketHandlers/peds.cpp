@@ -353,7 +353,7 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
 
     // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
-    if (!bTaskSync && !CJackSync::IsPedWarpSuppressed(pNetworkPed->m_pedId) &&
+    if (!bTaskSync && !CJackSync::IsPedJackInProgress(pNetworkPed->m_pedId) &&
         (pPed->m_pVehicle != pVehicle || !pPed->m_nPedFlags.bInVehicle))
     {
         pNetworkPed->WarpIntoVehicleDriver(pVehicle);
@@ -447,7 +447,7 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
 
     // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
-    if (!bTaskSync && !CJackSync::IsPedWarpSuppressed(pNetworkPed->m_pedId) && !inRightSeat)
+    if (!bTaskSync && !CJackSync::IsPedJackInProgress(pNetworkPed->m_pedId) && !inRightSeat)
     {
         pNetworkPed->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pPedPassengerSync->seatid);
     }
