@@ -30,4 +30,6 @@ public:
     uint32_t m_nSyncerChangedAt = 0;          // g_serverTime of the last syncer change (any path)
     uint32_t m_nLastWrongSyncerNotice = 0;    // g_serverTime of the last "you don't sync it" sent to a former syncer
     std::vector<CNetworkPlayer*> m_vTried;    // players that already refused/let go of this ped
+    // paramedic coop: the player whose mission script owns the patient while another player simulates it
+    CNetworkPlayer* m_pMissionOwner = nullptr;
 };

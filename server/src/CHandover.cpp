@@ -275,6 +275,11 @@ void CHandover::ReleaseVehicle(
     RemoveVehicle(pVehicle, CConfigManager::GetConfigHandover() ? nullptr : pSender);
 }
 
+void CHandover::AssignPed(CNetworkPed* pPed, CNetworkPlayer* pNewSyncer)
+{
+    AssignPedTo(pPed, pNewSyncer, pPed->m_vecPos, 0.0f);
+}
+
 void CHandover::HandoverPedsFrom(CNetworkPlayer* pPlayer)
 {
     bool handover = CConfigManager::GetConfigHandover();
@@ -285,6 +290,14 @@ void CHandover::HandoverPedsFrom(CNetworkPlayer* pPlayer)
         CNetworkPed* pPed = CNetworkPedManager::m_pPeds[i];
         if (pPed->m_pSyncer != pPlayer)
         {
+            ++i;
+            continue;
+        }
+
+        // a paramedic patient goes back to the player whose mission owns it (removing it would fail his mission)
+        if (pPed->m_pMissionOwner != nullptr && pPed->m_pMissionOwner != pPlayer)
+        {
+            AssignPedTo(pPed, pPed->m_pMissionOwner, pPed->m_vecPos, 0.0f);
             ++i;
             continue;
         }
@@ -356,6 +369,8 @@ void CHandover::ForgetPlayer(CNetworkPlayer* pPlayer)
     for (CNetworkPed* pPed : CNetworkPedManager::m_pPeds)
     {
         ErasePointer(pPed->m_vTried, pPlayer);
+        if (pPed->m_pMissionOwner == pPlayer)
+            pPed->m_pMissionOwner = nullptr;
     }
 
     for (CNetworkVehicle* pVehicle : CNetworkVehicleManager::m_pVehicles)

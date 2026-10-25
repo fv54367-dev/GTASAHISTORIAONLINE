@@ -25,6 +25,7 @@
 #include <CMissionAreaMarkers.h>
 #include <CMissionHunters.h>
 #include <CCameraMirror.h>
+#include <CPatientHandover.h>
 #include <CPedPlacement.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CTaskSimpleCarSetPedOut.h>
@@ -307,6 +308,7 @@ public:
                 if (tickCount > lastCollectibleSyncTickRate + 250)
                 {
                     CCollectibleSync::Process();
+                    CPatientHandover::Process();
                     if ((tickCount / 250) % 2 == 0)
                         CMissionHunters::Process();
                     lastCollectibleSyncTickRate = tickCount;

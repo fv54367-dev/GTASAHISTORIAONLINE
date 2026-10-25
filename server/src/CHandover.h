@@ -28,6 +28,9 @@ void ReleasePed(CNetworkPed* pPed, CNetworkPlayer* pSender, const CVector& vecPo
 void ReleaseVehicle(CNetworkVehicle* pVehicle, CNetworkPlayer* pSender, const CVector& vecPos, uint8_t areaCode,
     uint8_t reason);
 
+// give the ped to pNewSyncer (unassigns the old one); used by the paramedic coop patients
+void AssignPed(CNetworkPed* pPed, CNetworkPlayer* pNewSyncer);
+
 // disconnect: hand every entity hosted by the leaving player to someone else (or remove it, as before)
 void HandoverPedsFrom(CNetworkPlayer* pPlayer);
 void HandoverVehiclesFrom(CNetworkPlayer* pPlayer);

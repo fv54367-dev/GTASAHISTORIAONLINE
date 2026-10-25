@@ -2,6 +2,7 @@
 #include "network/packet_types.h"
 #include "stdafx.h"
 #include "CJackSync.h"
+#include "CPatientHandover.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CBulletTraces.h>
@@ -46,6 +47,12 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
     }
 
     CNetworkPedManager::Add(pNetworkPed);
+}
+
+// paramedic coop: a command of the owner's AMBULAN on a patient we simulate (CPatientHandover)
+PACKET_HANDLER(ePacketType::PED_PATIENT_TASK, Packets::Peds::PedPatientTask* pPatientTask)
+{
+    CPatientHandover::HandlePacket(*pPatientTask);
 }
 
 PACKET_HANDLER(ePacketType::PED_REMOVE, Packets::Peds::PedRemove* pPedRemove)

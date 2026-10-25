@@ -146,6 +146,45 @@ PACKET_HANDLER(ePacketType::PED_RELEASE, Packets::Peds::PedRelease* pPedRelease,
         pPedRelease->reason);
 }
 
+// paramedic coop (CPatientHandover on the clients): only the mission owner of the patient (or its syncer, the first
+// time) moves it; ENTER hands it to the player driving the ambulance, the rest runs on whoever simulates it now
+PACKET_HANDLER(ePacketType::PED_PATIENT_TASK, Packets::Peds::PedPatientTask* pPatientTask, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pPed = CNetworkPedManager::GetPed(pPatientTask->pedid);
+    if (pPed == nullptr || pPed->m_nCreatedBy != MISSION_CHAR)
+        return;
+
+    CNetworkPlayer* pOwner = pPed->m_pMissionOwner != nullptr ? pPed->m_pMissionOwner : pPed->m_pSyncer;
+    if (pNetworkPlayer != pOwner)
+        return;
+
+    if (pPatientTask->action == Packets::Peds::PedPatientTask::ENTER)
+    {
+        CNetworkPlayer* pTarget = CNetworkPlayerManager::GetPlayer(pPatientTask->targetPlayerId);
+        if (pTarget == nullptr)
+            return;
+
+        pPed->m_pMissionOwner = pNetworkPlayer;
+        if (pPed->m_pSyncer != pTarget)
+        {
+            CHandover::AssignPed(pPed, pTarget);
+            logger::info("patient %s handed to %s", to_string(pPed->m_pedId).c_str(), pTarget->GetName().c_str());
+        }
+
+        // the owner runs its own command; another player gets it to run on the ped he simulates now
+        if (pTarget != pNetworkPlayer)
+            GetPacketFactory().Send(*pPatientTask, pTarget);
+        return;
+    }
+
+    if (pPed->m_pSyncer != nullptr && pPed->m_pSyncer != pNetworkPlayer)
+        GetPacketFactory().Send(*pPatientTask, pPed->m_pSyncer);
+
+    if (pPatientTask->action == Packets::Peds::PedPatientTask::RELEASE ||
+        pPatientTask->action == Packets::Peds::PedPatientTask::EXPLODE)
+        pPed->m_pMissionOwner = nullptr;
+}
+
 // an update from a player that does not sync the ped (anymore): drop it and, at most once a second per ped, tell him
 // again that he doesn't sync it, so whatever path left two players thinking they own it heals by itself
 static bool RejectNotSyncer(CNetworkPed* pPed, CNetworkPlayer* pNetworkPlayer, const char* szWhat)

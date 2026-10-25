@@ -538,4 +538,43 @@ private:
     }
 };
 
+// Paramedic coop: the script (on the mission owner) gives the patient a command that must run where the patient is
+// simulated. ENTER: hand the patient to the player driving the ambulance and make it board it there; GOTO / EXPLODE /
+// RELEASE: run that command on the patient's current syncer (see CPatientHandover).
+class PedPatientTask : public Packet
+{
+    DEFINE_PACKET_TYPE(PedPatientTask, ePacketType::PED_PATIENT_TASK, ePacketChannel::EVENT);
+
+public:
+    enum eAction : uint8_t
+    {
+        ENTER = 0,    // board vehicleid as passenger (seat -2: any)
+        GOTO = 1,     // run to pos (leaves the vehicle first)
+        EXPLODE = 2,  // time out: explode head and remove elegantly
+        RELEASE = 3,  // delivered: keep its task and mark it as no longer needed
+    };
+
+    pedid_t pedid{};
+    vehicleid_t vehicleid{};
+    playerid_t targetPlayerId{};  // ENTER: the player that takes the patient
+    uint8_t action = ENTER;
+    CVector pos{};
+    uint32_t param = 0;  // ENTER: seat (as int, -2 any), GOTO: move state
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_vehicleid(stream, vehicleid);
+        serialize_playerid(stream, targetPlayerId);
+        serialize_int(stream, action, 0, 3);
+        serialize_float(stream, pos.x);
+        serialize_float(stream, pos.y);
+        serialize_float(stream, pos.z);
+        serialize_uint32(stream, param);
+        return true;
+    }
+};
+
 }  // namespace Packets::Peds

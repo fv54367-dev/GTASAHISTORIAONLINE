@@ -39,7 +39,8 @@ private:
 		{"native-markers", "true"},
 		{"mission-hunters", "true"},
 		{"mirror-blips", "true"},
-		{"mirror-pickups", "true"}
+		{"mirror-pickups", "true"},
+		{"patient-handover", "true"}
 	};
 	
 public:
@@ -98,6 +99,8 @@ public:
 	// the pickups the script authority's mission creates reach the other players; collecting one counts for the
 	// authority's script (CMirrorPickups)
 	static inline bool ms_bMirrorPickups = true;
+	// paramedic coop: a patient boards the ambulance of whichever player of the mission gets it (CPatientHandover)
+	static inline bool ms_bPatientHandover = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

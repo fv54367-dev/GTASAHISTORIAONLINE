@@ -42,6 +42,7 @@
 #include <CCutsceneSkipVote.h>
 #include <Hooks/MissionAudioHooks.h>
 #include "CCameraMirror.h"
+#include "CPatientHandover.h"
 #include <CCoopMission.h>
 #include <CMissionMirror.h>
 
@@ -901,6 +902,7 @@ void BuildAndSendOpcode()
     // the mission mirror layer's post-command call, after every command of every script
     CMissionMirror::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
     CCameraMirror::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
+    CPatientHandover::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
 
     if (!CTaskSequenceSync::OnOpCodeExecuted((eScriptCommands)lastOpCodeProcessed))
     {
