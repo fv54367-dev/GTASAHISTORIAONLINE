@@ -3,6 +3,7 @@
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
 #include "CMissionMirror.h"
+#include "CConfigLoader.h"
 #include <network/packets/scripts.h>
 
 namespace
@@ -91,7 +92,7 @@ bool CMissionMode::AnyOtherCoop()
 {
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
-        if (pNetworkPlayer && !pNetworkPlayer->m_bIndividualMode)
+        if (pNetworkPlayer && !pNetworkPlayer->m_bIndividualMode && !pNetworkPlayer->m_bOtherScripts)
             return true;
     }
 
@@ -149,6 +150,7 @@ void CMissionMode::SendLocal()
     packet.individual = ms_bIndividual;
     packet.sweetProgress = ms_nLocalSweetProgress;
     packet.runningMission = ms_nLocalRunningMission;
+    packet.vanillaScripts = CConfigLoader::ms_bVanillaScripts;
     ReadLocalChains(packet.chainProgress);
     memcpy(ms_anLocalChainProgress, packet.chainProgress, sizeof(ms_anLocalChainProgress));
     GetPacketFactory().Send(packet);

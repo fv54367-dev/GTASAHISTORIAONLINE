@@ -61,6 +61,8 @@ public:
     static bool IsParticipant(playerid_t playerid);
     // while a coop mission runs, only its participants receive the mission packets
     static bool CanReceiveMissionPacket(CNetworkPlayer* pNetworkPlayer);
+    // plays the missions alone (F1 individual) or with the other scripts than the host: the host's mission isn't his
+    static bool IsOutOfHostMission(CNetworkPlayer* pNetworkPlayer);
     // the script authority is on a mission right now (a player connecting now is late for it)
     static bool IsAuthorityOnMission();
     // the authority's mission is over: the late players get the next one

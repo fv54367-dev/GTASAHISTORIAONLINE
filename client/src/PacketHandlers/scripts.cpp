@@ -20,11 +20,21 @@
 
 void ClearNetworkMissionHud();
 
-// F1 individual: nothing of the authority's mission is shown here (the server doesn't relay it either; this covers the
+// F1 individual (or another scripts mode than the host): nothing of the authority's mission is shown here (the server doesn't relay it either; this covers the
 // packets already on their way when the mode changed)
 static bool IsOutOfHostMission()
 {
-	return CMissionMode::IsIndividual() && !CCoopMission::IsScriptAuthority();
+	if (CCoopMission::IsScriptAuthority())
+		return false;
+	if (CMissionMode::IsIndividual())
+		return true;
+	// the host plays with the other scripts (original vs ours): his missions aren't ours
+	for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+	{
+		if (pNetworkPlayer->m_bIsHost)
+			return pNetworkPlayer->m_bOtherScripts;
+	}
+	return false;
 }
 
 // the state the host's coop mission mirrors on us (the OnAMissionFlag and what he sent for the mission): used both

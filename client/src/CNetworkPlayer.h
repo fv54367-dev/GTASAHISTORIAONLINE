@@ -8,6 +8,8 @@ public:
 
 	// plays the missions alone (F1 menu, CMissionMode)
 	bool m_bIndividualMode = false;
+	// plays with the other scripts than the local game (original vs ours, vanilla-scripts): no mission in coop with him
+	bool m_bOtherScripts = false;
 	// connected while the local mission (the script authority's) was already running: not part of it until it ends
 	bool m_bLateForMission = false;
 	// his $flag_sweet_mission_counter (the story mission Sweet's marker starts next), -1 until he tells (CMissionMode)

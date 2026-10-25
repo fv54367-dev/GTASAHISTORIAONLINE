@@ -5,6 +5,7 @@
 #include "CMirrorBlips.h"
 #include "CCoopMission.h"
 #include "COpCodeSync.h"
+#include "CConfigLoader.h"
 
 PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMissionMode* pMode)
 {
@@ -15,6 +16,19 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
     pNetworkPlayer->m_nSweetProgress = pMode->sweetProgress;
     pNetworkPlayer->m_nRunningMission = pMode->runningMission;
     memcpy(pNetworkPlayer->m_anChainProgress, pMode->chainProgress, sizeof(pNetworkPlayer->m_anChainProgress));
+
+    // the original scripts and ours run other missions: neither waits for the other nor shares one with him
+    const bool bOtherScripts = pMode->vanillaScripts != CConfigLoader::ms_bVanillaScripts;
+    if (bOtherScripts != pNetworkPlayer->m_bOtherScripts)
+    {
+        pNetworkPlayer->m_bOtherScripts = bOtherScripts;
+        if (bOtherScripts)
+        {
+            CChat::AddMessage("{ff6666}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + " usa " +
+                              (pMode->vanillaScripts ? "los scripts ORIGINALES" : "los scripts COOP") +
+                              " y vos no: no pueden jugar misiones juntos. Usen el mismo MODO_SCRIPTS_*.bat.");
+        }
+    }
 
     if (pNetworkPlayer->m_bIndividualMode == pMode->individual)
         return;

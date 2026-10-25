@@ -166,7 +166,7 @@ bool CCoopMission::IsLocalIndividualMission()
 
 bool CCoopMission::ShouldIncludeNetworkPlayer(const CNetworkPlayer* pNetworkPlayer)
 {
-    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_bLateForMission)
+    if (pNetworkPlayer == nullptr || pNetworkPlayer->m_bLateForMission || pNetworkPlayer->m_bOtherScripts)
         return false;
 
     // outside a running coop mission every network player is part of the mission, as before, except the ones that play

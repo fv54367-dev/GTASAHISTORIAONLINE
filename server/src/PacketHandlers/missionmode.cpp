@@ -15,6 +15,7 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
         pNetworkPlayer->m_bLateForMission = true;
     }
     pNetworkPlayer->m_bIndividualMode = pMode->individual;
+    pNetworkPlayer->m_bVanillaScripts = pMode->vanillaScripts;
 
     // everybody learns how this player plays the missions (the client sends it again when somebody joins)
     pMode->playerId = pNetworkPlayer->m_playerId;
