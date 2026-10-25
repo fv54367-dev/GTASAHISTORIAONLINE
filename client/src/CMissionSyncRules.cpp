@@ -156,6 +156,7 @@ struct SLocate
     bool bCarSelf = false;  // the first parameter is a vehicle
     bool b3D = false;
     bool bSphere = false;   // drawSphere: the game draws a marker there
+    bool bFixedPlace = false;  // a coordinate or an area, not around another entity
     CVector center;
     float radius = 0.0f;
     float height = 0.0f;
@@ -172,6 +173,7 @@ static bool ReadLocate(uint16_t opcode, SLocate& locate)
     const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
     auto coord = [&](bool b3D, int sphere) {
         locate.b3D = b3D;
+        locate.bFixedPlace = true;
         locate.center = CVector(f[1], f[2], b3D ? f[3] : 0.0f);
         locate.radius = (std::max)(f[b3D ? 4 : 3], f[b3D ? 5 : 4]);
         locate.height = b3D ? f[6] : 0.0f;
@@ -186,6 +188,7 @@ static bool ReadLocate(uint16_t opcode, SLocate& locate)
     };
     auto area = [&](bool b3D, int sphere) {
         const int x2 = b3D ? 4 : 3;
+        locate.bFixedPlace = true;
         locate.b3D = b3D;
         locate.center = CVector((f[1] + f[x2]) * 0.5f, (f[2] + f[x2 + 1]) * 0.5f, b3D ? (f[3] + f[6]) * 0.5f : 0.0f);
         locate.radius = (std::max)(fabsf(f[x2] - f[1]), fabsf(f[x2 + 1] - f[2])) * 0.5f;
@@ -297,9 +300,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return false;
     }
 
-    // no marker: a small place the authority walked out to (the door of the barber in Ryder) while players of the
+    // no marker: a small fixed place the authority walked out to (the door of the barber in Ryder) while players of the
     // mission are still inside an interior; the scene it starts waits until they are out too
-    if (locate.radius > 20.0f || localPlayer->m_nAreaCode != 0 || !FindPlayersInInterior(missing))
+    if (!locate.bFixedPlace || locate.radius > 20.0f || localPlayer->m_nAreaCode != 0 || !FindPlayersInInterior(missing))
         return state;
 
     static DWORD nLastInteriorMessage = 0;
