@@ -100,3 +100,8 @@ CRunningScript* CommandHooks::GetCurrentScript()
 {
 	return pScript;
 }
+
+uint16_t CommandHooks::GetCurrentCommand()
+{
+	return nCommand;
+}

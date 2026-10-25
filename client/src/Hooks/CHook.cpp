@@ -17,6 +17,7 @@
 #include "CCarPedGenHooks.h"
 #include "CutsceneClothesHooks.h"
 #include "CMissionAreaMarkers.h"
+#include "CMissionSyncRules.h"
 
 void CHook::Init()
 {
@@ -40,4 +41,5 @@ void CHook::Init()
     CutsceneClothesHooks::InjectHooks();
     CPickupSync::InjectHooks();
     CMissionAreaMarkers::InjectHooks();
+    CMissionSyncRules::InjectHooks();
 }

@@ -15,9 +15,15 @@ class CRunningScript;
 //    script teleports the mission's players behind him once the scripts of the frame ran (the heading and interior the
 //    script sets right after are taken). The missions that place each player by hand (CMirrorBlips per-player list)
 //    keep their own Coop lines.
+//  - Wait for everybody at a red cylinder: a LOCATE_CHAR_* (2D 00EC-00F1, 3D 00FE-0103) with the sphere flag on the
+//    authority's own player in a synced mission script is only true once every player of the mission is near it too
+//    (what SWEET4, INTRO2 and TWAR7 do by hand). The raw result is corrected in CRunningScript::UpdateCompareFlag
+//    (0x4859D0, gta-reversed RunningScript.cpp), before NOT and AND/OR; a check with NOT ("he left the area") is not
+//    touched. The host is told in the chat who he is waiting for.
 class CMissionSyncRules
 {
 public:
+    static void InjectHooks();
     static bool IsEnabled();
     // CMissionMirror::OnCommandExecuted, after every command a script ran
     static void OnCommandExecuted(CRunningScript* pScript, uint16_t opcode);

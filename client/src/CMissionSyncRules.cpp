@@ -6,6 +6,8 @@
 #include "CCoopMission.h"
 #include "CConfigLoader.h"
 #include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
+#include "Commands/CommandHooks.h"
+#include "UI/CChat.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -45,6 +47,101 @@ static void RegisterSyncedScripts()
         ++COpCodeSync::ms_iFreeSyncedScript;
     }
     bRegistered = true;
+}
+
+// the players of the mission that are not near the area of a LOCATE on the local player (names for the chat)
+static bool AreMissionPlayersNear(const CVector& center, float radius, float height, bool b3D, std::string& missing)
+{
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    const float reach = (std::max)(radius * 3.0f, 12.0f);
+    const float reachZ = (std::max)(height * 3.0f, 10.0f);
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+            continue;
+        const CVector pos = networkPlayer->m_pPed->GetPosition();
+        const float dx = pos.x - center.x, dy = pos.y - center.y;
+        const bool bNear = dx * dx + dy * dy <= reach * reach && (!b3D || fabsf(pos.z - center.z) <= reachZ) &&
+                           networkPlayer->m_pPed->m_nAreaCode == localPlayer->m_nAreaCode;
+        if (!bNear)
+        {
+            if (!missing.empty())
+                missing += ", ";
+            missing += networkPlayer->GetName();
+        }
+    }
+    return missing.empty();
+}
+
+static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
+{
+    if (!state || script->m_bNotFlag || !CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
+        return state;
+
+    const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    const bool b2D = opcode >= 0x00EC && opcode <= 0x00F1;
+    const bool b3D = opcode >= 0x00FE && opcode <= 0x0103;
+    if (!b2D && !b3D)
+        return state;
+
+    // 2D: char, x, y, radius x, radius y, sphere; 3D: char, x, y, z, radius x, y, z, sphere
+    const int sphereParam = b3D ? 7 : 5;
+    if (ScriptParams[sphereParam] == 0 || !script->m_bIsMission || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
+        CMirrorBlips::IsPerPlayerMissionRunning())
+        return state;
+
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer))
+        return state;
+
+    const float* params = reinterpret_cast<const float*>(&ScriptParams[1]);
+    const CVector center(params[0], params[1], b3D ? params[2] : 0.0f);
+    const float radius = (std::max)(params[b3D ? 3 : 2], params[b3D ? 4 : 3]);
+    const float height = b3D ? params[5] : 0.0f;
+
+    std::string missing;
+    if (AreMissionPlayersNear(center, radius, height, b3D, missing))
+        return state;
+
+    static DWORD nLastMessage = 0;
+    if (GetTickCount() - nLastMessage > 5000)
+    {
+        nLastMessage = GetTickCount();
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", missing.c_str());
+        CMissionMirror::LogEventf("rule-wait opcode=%04X at=%.1f,%.1f missing=%s", opcode, center.x, center.y, missing.c_str());
+    }
+    return false;
+}
+
+static void __declspec(naked) CRunningScript__UpdateCompareFlag_Hook()
+{
+    __asm
+    {
+        push ecx
+        push dword ptr [esp + 8]
+        push ecx
+        call FilterCompareFlag
+        add esp, 8
+        pop ecx
+        mov byte ptr [esp + 4], al
+
+        // the instruction the jump replaced, then the rest of the function
+        mov al, byte ptr [ecx + 0xD2]
+        push 0x4859D6
+        ret
+    }
+}
+
+void CMissionSyncRules::InjectHooks()
+{
+    // mov al, [ecx + 0xD2]: only patched while the 1.0 US bytes are there
+    const uint8_t expected[] = {0x8A, 0x81, 0xD2, 0x00, 0x00, 0x00};
+    if (memcmp(reinterpret_cast<const void*>(0x4859D0), expected, sizeof(expected)) == 0)
+    {
+        patch::RedirectJump(0x4859D0, CRunningScript__UpdateCompareFlag_Hook);
+        patch::Nop(0x4859D5, 1);
+    }
 }
 
 bool CMissionSyncRules::IsEnabled()
