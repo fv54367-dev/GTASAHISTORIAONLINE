@@ -254,6 +254,7 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
 
     pNetworkPed->m_fHealth = pPed->m_fHealth = pPedOnFoot->healthSnapshot.iHealth;
     pPed->m_fArmour = pPedOnFoot->healthSnapshot.iArmour;
+    pNetworkPed->ApplyRemoteDeath();
 
     pNetworkPed->m_vecVelocity = pPedOnFoot->velocity;
     pNetworkPed->m_nMoveState = pPedOnFoot->moveState;

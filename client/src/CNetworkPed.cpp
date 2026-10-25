@@ -9,6 +9,7 @@
 #include <CAnimBlendHierarchy.h>
 #include <Hooks/PedHooks.h>
 #include "CMissionMirror.h"
+#include <CTaskComplexDie.h>
 
 // npc-task-sync: games are 50 ms long
 static const uint32_t TASK_SYNC_DURATION = 5000;
@@ -335,6 +336,9 @@ bool CNetworkPed::CreateGamePed(CVector pos)
 
     m_pPed->m_fHealth = m_fHealth;
     m_bStreamedOut = false;
+
+    // a copy that died while streamed out falls again instead of coming back standing
+    ApplyRemoteDeath();
     return true;
 }
 
@@ -670,8 +674,8 @@ static bool HasLastingFullBodyAnimation(RpClump* clump)
 void CNetworkPed::EnsureBaseAnimation()
 {
     CPed* ped = m_pPed;
-    if (ped == nullptr || ped->m_pRwClump == nullptr || !ped->IsAlive() || ped->m_nPedFlags.bInVehicle ||
-        HasLastingFullBodyAnimation(ped->m_pRwClump))
+    if (ped == nullptr || ped->m_pRwClump == nullptr || !ped->IsAlive() || ped->m_fHealth < 1.0f ||
+        ped->m_nPedFlags.bInVehicle || HasLastingFullBodyAnimation(ped->m_pRwClump))
         return;
 
     ped->field_538 = PEDMOVE_NONE;
@@ -686,6 +690,32 @@ void CNetworkPed::EnsureBaseAnimation()
     {
         nLogged++;
         CMissionMirror::LogEventf("ped-base-anim model=%d move=%d", ped->m_nModelIndex, ped->m_nMoveState);
+    }
+}
+
+// Health alone does not kill a ped: CPed::IsAlive reads the ped state, and only the death task (CTaskComplexDie ->
+// CTaskSimpleDie::StartAnim 0x637520: StopNonPartialAnims, PEDSTATE_DIE, then CTaskSimpleDead) makes it fall and stay
+// down (gta-reversed Ped.cpp, TaskSimpleDie.cpp). A copy only received health 0 and kept standing, and
+// EnsureBaseAnimation gave it its walk back. Same task the game gives on SET_CHAR_HEALTH 0 and that CNetworkPlayer uses.
+void CNetworkPed::ApplyRemoteDeath()
+{
+    CPed* ped = m_pPed;
+    if (m_bSyncing || m_bStreamedOut || ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr ||
+        m_fHealth >= 1.0f || !ped->IsAlive() || ped->m_nPedFlags.bInVehicle ||
+        ped->m_pIntelligence->m_TaskMgr.FindActiveTaskByType(TASK_COMPLEX_DIE))
+        return;
+
+    StopSyncedAnimation();
+    ped->m_fHealth = 0.0f;
+    auto task = new CTaskComplexDie(WEAPON_UNARMED, ANIM_GROUP_DEFAULT, ANIM_DEFAULT_KO_SHOT_FRONT_0, 4.0f, 0.0f, false,
+        false, 0, false);
+    ped->m_pIntelligence->m_TaskMgr.SetTask(task, TASK_PRIMARY_PRIMARY, true);
+
+    static int nLogged = 0;
+    if (nLogged < 20)
+    {
+        nLogged++;
+        CMissionMirror::LogEventf("ped-remote-death model=%d", ped->m_nModelIndex);
     }
 }
 
@@ -909,6 +939,10 @@ bool CNetworkPed::ApplyTaskStateInternal(Packets::Peds::PedTaskState& packet, bo
 {
     CPed* ped = m_pPed;
     uint32_t now = CConfigLoader::GetSyncTime();
+
+    // a dead copy keeps its death task and animation: no synced task or animation stands it up again
+    if (ped != nullptr && (ped->m_fHealth < 1.0f || !ped->IsAlive()) && !ped->m_nPedFlags.bInVehicle)
+        return true;
 
     if (applyTask && packet.hasVehicle)
     {

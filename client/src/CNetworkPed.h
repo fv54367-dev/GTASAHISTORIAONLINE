@@ -110,6 +110,8 @@ public:
 	void ReleaseSyncedAnimBlock();
 	// a copy always keeps one full-body animation, given back the game's way (CNetworkPedManager::Process)
 	void EnsureBaseAnimation();
+	// the syncer sent health 0: the copy dies the game's way (CTaskComplexDie) instead of standing with no health
+	void ApplyRemoteDeath();
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);
