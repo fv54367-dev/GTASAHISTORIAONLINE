@@ -484,6 +484,14 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     }
 
     CNetworkPlayerManager::AssignHostToFirstPlayer();
+    // AssignHostToFirstPlayer only announces a change: a late joiner must learn who the host already is (without it his
+    // client knew no authority and dropped every mirrored mission blip: Ryder's and Sweet's blips and arrows)
+    if (CNetworkPlayer* pHost = CNetworkPlayerManager::GetHost(); pHost && pHost != pNewNetworkPlayer)
+    {
+        Packets::System::PlayerAssignHost playerAssignHost{};
+        playerAssignHost.playerid = pHost->m_playerId;
+        GetPacketFactory().Send(playerAssignHost, pNewNetworkPlayer);
+    }
 
     // G5: the new player is announced in everyone's chat, him included ("<nick> se conectó"); the client does not
     // print its own line anymore when `clear-messages` is on (coopandreas.ini)
