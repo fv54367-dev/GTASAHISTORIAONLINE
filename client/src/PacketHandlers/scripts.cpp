@@ -14,6 +14,8 @@
 #include <CVsLobby.h>
 #include <CVsRace.h>
 #include <CCoopMission.h>
+#include <CEntryExitManager.h>
+#include <CTimeCycle.h>
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
 #include <Commands/Commands/CCommandPutNetworkPlayersInCar.h>
@@ -204,6 +206,35 @@ PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAud
 	MissionAudioHooks::HandleNetworkAudio(pPlayMissionAudio->slotid, pPlayMissionAudio->audioid, pPlayMissionAudio->preloadOnly);
 }
 
+// The teleport puts us next to the authority, in his interior: the packet carries no area, so it comes from his synced
+// ped (the move that triggered it ran a frame and an interval before, with his SET_CHAR_AREA_VISIBLE). Leaving the
+// pizzeria in Ryder's mission the guest kept area 5 outside and fell through the world (exterior has no collision then).
+// Same steps as SET_CHAR_AREA_VISIBLE (gta-reversed CharacterCommands.cpp SetCharAreaVisible).
+static void ApplyAuthorityArea(CPlayerPed* pPlayerPed)
+{
+	playerid_t authorityId = CCoopMission::IsRunning() ? CCoopMission::GetOwnerId() : playerid_t{};
+	CNetworkPlayer* pAuthority = nullptr;
+	for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+	{
+		if (authorityId.valid() ? pNetworkPlayer->m_playerId == authorityId : pNetworkPlayer->m_bIsHost)
+			pAuthority = pNetworkPlayer;
+	}
+	if (!pAuthority || !pAuthority->m_pPed)
+		return;
+
+	const unsigned char area = pAuthority->m_pPed->m_nAreaCode;
+	if (pPlayerPed->m_nAreaCode == area)
+		return;
+
+	CMissionMirror::LogEventf("teleport-area from=%d to=%d", (int)pPlayerPed->m_nAreaCode, (int)area);
+	pPlayerPed->m_nAreaCode = area;
+	if (area != 0)
+		return;
+	pPlayerPed->m_pEnex = nullptr;
+	CEntryExitManager::ms_entryExitStackPosn = 0;
+	CTimeCycle::StopExtraColour(false);
+}
+
 PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::TeleportPlayerScripted* pTeleportPlayerScripted)
 {
 	auto pPlayerPed = FindPlayerPed(0);
@@ -214,6 +245,7 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
 	pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;
 	pPlayerPed->SetHeading(pTeleportPlayerScripted->heading.m_angle);
 	pPlayerPed->UpdateRwMatrix();
+	ApplyAuthorityArea(pPlayerPed);
 }
 
 PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
