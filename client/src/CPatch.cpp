@@ -121,6 +121,13 @@ void PatchStreaming()
     patch::SetUInt(0x8A5A80, 536870912);  // 512 megabytes
     patch::SetUInt(0x5B8E6A, 536870912);  // hardcoded value
 
+    // CStreaming::ms_rwObjectInstances holds 1000 links (12000 bytes, inlined Init in CStreaming::Init2). When it is full,
+    // CStreaming::AddEntity (0x409650) evicts the oldest entity; if that is a building with an escalator, its
+    // DeleteRwObject -> RemoveEscalatorsForEntity -> CEscalator::SwitchOff deletes the step whose CreateRwObject is
+    // running -> crash at 0x533EA9. Coop fills the list faster: 12000 links (12 bytes each)
+    patch::SetUInt(0x5B8E55, 12000 * 12);  // push size for operator new
+    patch::SetUInt(0x5B8EB0, 12000 * 12);  // link init loop counter
+
     // patch game freezeing if inactive
     // never pause the world: CTimer::StartUserPause (sets m_UserPause, called when the pause menu opens) does nothing. In a
     // coop session a player opening the menu or alt-tabbing must not freeze the NPCs / vehicles he hosts for the others
