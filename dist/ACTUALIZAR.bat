@@ -5,7 +5,7 @@ rem No hace falta instalar nada.
 
 set "GTA=%~dp0"
 set "TOKEN="
-if not exist "%GTA%token.txt" (echo Falta token.txt junto a este .bat. Pedile el archivo a quien te paso el mod. ^& goto error)
+if not exist "%GTA%token.txt" (echo Falta token.txt junto a este .bat. Pedile el archivo a quien te paso el mod. & goto error)
 set /p TOKEN=<"%GTA%token.txt"
 set "API=https://api.github.com/repos/fv54367-dev/GTASAHISTORIAONLINE/contents/dist"
 
@@ -33,7 +33,7 @@ exit /b 0
 
 :bajar
 curl.exe -fsSL -H "Authorization: Bearer %TOKEN%" -H "Accept: application/vnd.github.raw" -o "%~2.tmp" "%API%/%~1"
-if errorlevel 1 (echo Fallo la descarga de %~1 & del "%~2.tmp" 2>nul & exit /b 1)
+if errorlevel 1 (echo Fallo la descarga de %~1. Si dice 401 o 404, el token.txt esta vencido: pedi uno nuevo. & del "%~2.tmp" 2>nul & exit /b 1)
 move /Y "%~2.tmp" "%~2" >nul
 exit /b 0
 
