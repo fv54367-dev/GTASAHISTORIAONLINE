@@ -40,6 +40,8 @@ Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`
 - [ ] **T10 F8**: spawn en exterior crea el vehiculo; en interior o si el juego rechaza el spawn hay aviso. Hotring crea un Hotring. Reparar a pie avisa; dentro repara. Gordo/flaco/musculo conduciendo avisan que las estadisticas cambiaron y se debe repetir a pie para ver el aspecto. Vida/dinero/estrellas/armas siguen personales. Clima F8 del host se replica; tecleado en invitado lo vuelve a imponer el host en hasta 2 s. Si falla otro: anotar boton/codigo exacto, quien lo activo/quien no lo vio, pantalla, vehiculo/interior y aviso/efecto observado (el cartel nativo aparece antes de ejecutar y no prueba exito).
 - [ ] **T11 subida caminando, SIN REVISAR / SIN PROBAR, sin instalar**: alejar o borrar el auto durante la subida cancela solo la tarea de pasajero activa; una tarea que la reemplazo no se borra. Orden de bajar o ClearPendingBoarding mientras camina cancela la tarea nativa. Probar muerte, F1 individual, desconexion, 3-4 jugadores, interiores y scripts originales/Coop; esperar mas de 12 s y comprobar que no borra tareas posteriores. Comparar con mission-scripted-boarding=false. Los tiempos de subida usan el reloj del juego.
 
+- [ ] **Big Smoke (primera misión)**: cada invitado tiene su bici al lado de la del host. En las demás misiones no aparece ningún vehículo copia.
+
 ## Crash de sesión larga arreglado (2026-11-07, 22:28) — solo DLL
 - [ ] **Sesión larga sin crash**: jugar una hora o más, con misiones con muchos textos y teletransportes (ej. Drive-By): nadie debe crashear con write AV en `CoopAndreasSA.dll+0x14271A`. Los textos de misión tienen que seguir llegando igual al invitado. Si vuelve, dejar el `.log` y el `.dmp`.
 

@@ -850,7 +850,9 @@ static bool IsTwoWheeler(CVehicle* pVehicle)
 // ADD_BLIP_FOR_CAR (0186) has run: ScriptParams[0] holds the new blip
 static void OnCarBlipAdded(CRunningScript* pScript)
 {
-    if (!CConfigLoader::ms_bMissionGuestCarCopies || !CConfigLoader::ms_bVanillaScripts ||
+    // Big Smoke: every guest needs a bike to follow him, with or without the other car copies
+    if (!pScript || (!CConfigLoader::ms_bMissionGuestCarCopies && _strnicmp(pScript->m_szName, "INTRO1", 8) != 0) ||
+        !CConfigLoader::ms_bVanillaScripts ||
         COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
         !CCoopMission::IsScriptAuthority() || !CMissionSyncRules::IsStoryScript(pScript) ||
         !COpCodeSync::IsScriptSynced(pScript))
