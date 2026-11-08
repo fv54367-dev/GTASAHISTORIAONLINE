@@ -1,6 +1,6 @@
 # ESTADO — gtasacoopnuevo
 
-> **Actualizado:** 2026-11-07 (documentación movida dentro del repo; sin cambios de código desde el 2026-10-25 salvo `ACTUALIZAR.bat` del 2026-11-07). Único doc de estado; el historial está en `git log` (`origin` = GitHub `fv54367-dev/GTASAHISTORIAONLINE`, privado, tag `probada-2026-10-25b`). Protocolo **0.4.16-alpha**. Todo compilado e instalado en `GTA_JUGADOR1/2/3` y `server\` (último commit en `git log`). Los GTA de prueba quedaron en modo scripts originales (`vanilla-scripts=true`, `UserFilesOriginal`). Hacia dónde va: `docs/PLAN_CPP.md`. **Qué hacer ahora: `tareas/TANDA_2026-10-25.md` punto 6.**
+> **Actualizado:** 2026-11-08 (tanda 2026-11-08b sin probar en juego). Único doc de estado; el historial está en `git log` (`origin` = GitHub `fv54367-dev/GTASAHISTORIAONLINE`, privado, tag `probada-2026-10-25b`). Protocolo **0.4.17-alpha** (`dist\` sigue en la última versión probada hasta confirmar la tanda). Todo compilado e instalado en `GTA_JUGADOR1/2/3` y `server\` (último commit en `git log`). Los GTA de prueba quedaron en modo scripts originales (`vanilla-scripts=true`, `UserFilesOriginal`). Hacia dónde va: `docs/PLAN_CPP.md`. **Qué hacer ahora: probar `TESTEAR_HOY.md`, tanda 2026-11-08b.**
 
 ## Cómo se prueba
 - `PROBAR_SOLO.bat`: server + `GTA_JUGADOR1` (izquierda, host) + `GTA_JUGADOR2` (derecha). Con `JUGADORES=3` arriba del `.bat` abre también `GTA_JUGADOR3` (centro; copia de la 2). El usuario prueba con 2; después habrá una comunidad en Discord para probar con más jugadores.
@@ -62,7 +62,7 @@
 4. Peds sin animación, robo de autos, partículas al cargar y aviso del server: causas de fondo arregladas el 2026-10-25, sin probar (ver tabla).
 5. Otras escenas de misiones con ventanas de tiempo como la del teléfono (otras misiones de Sweet): si algo se traba en coop, muestrear las variables del script.
 6. Pendientes de la auditoría (informes en `tareas\AUDIT_*_informe.md`; el `AUDITORIA_NOCHE.md` original ya no existe): ped de interior entregado con `interior-handover` apagado queda de pie o atraviesa paredes.
-7. **NPC muertos en el invitado**: marcado [N] en `TESTEAR_HOY.md` (2026-10-25): el arreglo con `CTaskComplexDie` (`CNetworkPed::ApplyRemoteDeath`) no funcionó o el resultado fue ambiguo. Confirmar qué se vio y retomar.
+7. **NPC muertos en el invitado**: probado [N] (2026-10-25): el arreglo con `CTaskComplexDie` (`CNetworkPed::ApplyRemoteDeath`) no funcionó o el resultado fue ambiguo. Confirmar qué se vio y retomar.
 8. **Enemigos ociosos que van por el invitado** (`CMissionHunters`, log `hunter-engage`): probado [N] y el usuario pidió **eliminarlo** ("eliminar nomas, no importa por ahora", 2026-10-25). Hoy sigue activo con `mission-hunters = true`. Pendiente: quitar la conducta o apagarla por defecto.
 
 ## Lecciones (para no repetir)

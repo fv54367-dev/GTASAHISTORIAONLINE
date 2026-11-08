@@ -1,9 +1,0 @@
-# Tarea F1-cliente — Misión coop con dueño (cliente + opcode 1D29)
-
-Repo: `E:\juegos\gtasacoopnuevo\coopandreas-server` (mod coop GTA SA: cliente `client/src`, server `server/src`, paquetes `shared/network`).
-Diseño (LEER las secciones indicadas antes de tocar): `E:\juegos\gtasacoopnuevo\docs\DISENO_F_SECUNDARIAS.md`.
-Reglas: solo dentro del repo; CRLF preservado; estilo existente; paquetes nuevos al FINAL del enum de `shared/network/packet_types.h` (y en su tabla de nombres si existe); sin commit. Interruptor de cliente/server `coop-side-missions` (default true): apagado = comportamiento de hoy.
-Verificación obligatoria: `xmake build client` y `xmake build server` sin errores (si tarda ~1 s, `-r`).
-Respuesta: ≤12 líneas con qué hiciste, TODOs y compilación.
-
-La parte server ya está hecha (mirá `git log -3`, `server/src/CCoopMission.*`). Implementá las secciones **2.1**, **2.3** y **2.4** (salvo blips estáticos, ya hechos en F0): `client/src/CCoopMission.{h,cpp}` (estado espejo, `IsScriptAuthority`, teclas Y/N con `CPad` ignoradas con chat/menú abierto, mantener 2 durante 1,5 s para abandonar, detección de fin, limpieza local `LocalCleanup()`, UI ImGui copiando la estructura de `client/src/CMinigameVs.cpp`), el opcode `1D29 Coop.ChooseSideMissionMode(coopName, title)` (clase en `client/src/Commands/Commands/`, registrado en `CCustomCommandRegistrar.h`, y la entrada en `sa_coop.json` y `sa_coop.db` de las DOS carpetas: `E:\juegos\gtasacoopnuevo\tools\sb4\data\sa_sbl_coopandreas\` y `sdk\Sanny Builder 4\data\sa_sbl_coopandreas\` del repo; mirá cómo están definidos 1D26/1D27 en esos archivos y copiá el formato exacto), los filtros por participante, y el reemplazo de `m_bIsHost` por `CCoopMission::IsScriptAuthority()` SOLO en la lista de la 2.4. Textos en español rioplatense: "¿Querés unirte a la misión cooperativa <título> de <nick>? Y (Sí) / N (No)", "Y = cooperativa / N = individual", "Mantené 2 para abandonar la misión".
