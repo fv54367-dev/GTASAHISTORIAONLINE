@@ -1,0 +1,79 @@
+# Interruptores
+
+> Cada sistema nuevo se apaga desde un archivo. Con el interruptor apagado el comportamiento es el de antes.
+> Cliente: `GTA_JUGADORx\UserFiles\coopandreas.ini` (`[config]`). Server: `server\server-config.ini`.
+
+## A — Modo prueba
+Archivo aparte: `<carpeta del GTA>\CoopAndreas\coopandreas.ini` (se lee antes de que arranque el juego; el de User Files es justo lo que este modo cambia).
+| Clave | Default | Qué hace |
+|---|---|---|
+| `test-mode` | `false` | User Files propia, entrada solo en la ventana con foco, `/traer /ir /tp /caminar`, la ventana sin foco no se frena. |
+| `user-dir` | `UserFiles` con test-mode | Carpeta de partidas, `gta_sa.set` y `coopandreas.ini` (relativa o absoluta, máx. 200 letras). |
+| `windowed` | igual a `test-mode` | Modo ventana (D3D9). El tamaño es la resolución elegida en el menú. |
+| `window-pos` | `center` | `left`, `right`, `center` o `x,y`. |
+
+Argumentos (pisan el archivo): `-testmode`, `-userdir <ruta>`, `-windowed`, `-winpos <valor>`, `-connect ip[:puerto]`, `-nick <nombre>`, `-autoload new|slot1..slot8`.
+Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-ms`, `sim-loss-percent` (con los tres en 0 el envío es el de antes; el server imprime `LAG SIMULATOR ON` si están activos).
+
+## B — Traspaso de NPCs y autos
+- Server: `handover = 1`, `handover-ped-radius = 100`, `handover-vehicle-radius = 200` (metros).
+- Cliente: `handover = true`.
+- Con cualquiera de los dos apagado, comportamiento anterior. Nunca se traspasan NPCs/autos de misión ni autos con un jugador adentro.
+
+## C — Población por zonas y policía por jugador (cliente)
+- `zone-population = true`: cada jugador genera en los puntos que le quedan más cerca. `false` = regla vieja de 300 m (solo genera el de id más bajo).
+- `zone-ped-budget = 25`: máximo de NPCs (propios + de otros) a <80 m antes de dejar de generar.
+- `police-per-player = true`: cada jugador con estrellas genera su propia policía aunque haya otro cerca; los policías nunca se traspasan. `false` = como antes.
+
+## D — Interiores (cliente)
+- `npc-named-anim-sync = true`: animaciones con nombre (bailar, barra, casino...), pide los bloques que falten y reenvía el estado cada 3 s.
+- `interior-handover = true`: al salir el dueño, sus NPCs pasan al que queda (3 s de gracia antes de mostrar los propios).
+
+## E — Host y guardado (server)
+- `host-leave-abort = 1`: si el host se va con una misión coop activa, se cancela para todos con aviso.
+- `autosave-minutes = 10` (0 = sin guardado automático). También se guarda al terminar una misión.
+- `save-backups = 5`: copias `.1`…`.5` de cada archivo de `server\saves`, máximo una nueva cada 10 minutos.
+- Chat: `/guardar` (o `/save`). Consola: `help`, `status`, `players`, `save`, `say <texto>`, `kick <id>`.
+
+## F — Secundarias coop
+- `coop-side-missions = true/1`: cualquiera puede iniciar una secundaria como cooperativa e invitar a los demás. Apagado = solo el host.
+
+## G — Robustez
+- Cliente `auto-reconnect = true`: al perderse la sesión reintenta cada 5 s durante 2 minutos (24 intentos).
+- Cliente `clear-messages = true`: no duplica en el chat los avisos de conexión que manda el server.
+- Server `server-log-file = 1`: escribe `server\logs\server_AAAA-MM-DD.log`.
+- Server `packet-validation = 1`: valida tipo, tamaño y deserialización; cuenta los inválidos y desconecta al jugador si manda más de 50 en 10 s.
+- Server `clear-messages = 1`: manda al chat los avisos de conexión/desconexión de todos.
+
+## Notas técnicas (gta_sa.exe 1.0 US)
+- `0x744FB0` `psGetUserFilesFolder`: se reemplaza entera con `RedirectJump` (lee `Shell Folders\Personal` y devuelve `0xC92368`).
+- `0x53BEE6` / `0x53E78B` (`CPad::UpdatePads` 0x541DD0): tras leer los pads, la copia sin foco borra `TempKeyState`, `NewKeyState`, mouse y `Pad(0).NewState`.
+- `0x747FB6`: `ForegroundApp = 0` en WM_ACTIVATE(WA_INACTIVE); al perder el foco no se abre el menú (solo se pausa el audio de esa copia).
+- `0x8E3ED4`: IAT de `d3d9!Direct3DCreate9`; se envuelve para enganchar `IDirect3D9::CreateDevice` y `IDirect3DDevice9::Reset`.
+
+## Bloqueo de misiones (`mission-lock`, server-config.ini, 0.4.1-alpha)
+`mission-lock = 1` (por defecto): un jugador que inicia una mision la reserva; nadie mas puede iniciar esa misma mision hasta que el primero la termine, falle o se desconecte (el segundo ve el mensaje "Esa mision ya la esta jugando X" y su mision se cierra). Con esto el server ya no reenvia el lanzamiento individual del host a los invitados (cada uno juega solo las que inicia). Poner `mission-lock = 0` y reiniciar el server para volver a lo anterior (el lanzamiento del host va a todos y no hay bloqueo). Codigo: `server/src/CMissionLock.*`, `client/src/CMissionLock.*`.
+
+## Diagnóstico — vigilante de congelamientos (`CHangWatchdog`, 2026-10-25)
+- Siempre activo, no cambia el juego: si el juego no avanza un cuadro en 15 s escribe `CoopAndreas_crashes\hang_<fecha>.log` (dónde quedó trabado).
+- Vigilancia de escritura (cazar memoria pisada): crear `<carpeta del GTA>\CoopAndreas_watch.txt` con una dirección en hex (múltiplo de 4, ej. `0xB7CD98`). Cada escritura a esos 4 bytes queda en `CoopAndreas_watch.log` (primeras 500). Borrar el archivo = apagado.
+
+## Marcadores nativos en el invitado (`CMissionAreaMarkers`, 2026-10-25)
+- Cliente: `native-markers = true`. Apagado: el invitado solo ve el cilindro de `Coop.UpdateCheckpoint...` (lo de antes).
+
+## Enemigos sobre los invitados y blips por espejo (2026-10-25)
+- Cliente: `mission-hunters = true` (`CMissionHunters`). Apagado: los enemigos de misión solo persiguen al jugador que el script nombra.
+- Cliente: `mirror-blips = true` (`CMirrorBlips`). Apagado: los blips vuelven a ir solo por los `Coop.*Blip*` de los scripts (lo de antes).
+
+## Pickups de misión espejados (`CMirrorPickups`, tanda 2026-10-25)
+- Cliente: `mirror-pickups = true`. Apagado: los pickups de misión existen solo en el host (lo de antes).
+
+## Paramédico coop: pacientes al jugador con ambulancia (`CPatientHandover`, 2026-10-25)
+- Cliente: `patient-handover = true`. Apagado: el paciente es siempre del dueño de la misión y la subida a la ambulancia de un invitado corre en el juego del dueño (lo de antes: con el dueño lejos no sube).
+- `mission-hunters = false` también apaga que los enemigos ociosos vayan por el invitado cercano.
+
+## Fase 4: reglas de misión en C++ (`CMissionSyncRules`, 2026-10-25)
+- Cliente: `mission-sync-rules = true`. Apagado: scripts sincronizados, teletransportes al host y checkpoints vuelven a depender de los `Coop.*` de los scripts, los cilindros (y el auto en el marcador, la salida de un interior) no esperan a todos y las bicis de misión no dejan copias estacionadas.
+
+## Scripts originales (`vanilla-scripts`, fase 5/6)
+- `vanilla-scripts = false` (por defecto) en `<GTA>\CoopAndreas\coopandreas.ini` (el de modo prueba, NO el de User Files). En `true` el juego usa su `main.scm`/`script.img` originales y el C++ hace el coop (secundarias, vehículos, checkpoints de carrera; las 11 misiones por jugador pasan a las reglas generales). Cambiarlo con `MODO_SCRIPTS_ORIGINALES.bat` / `MODO_SCRIPTS_COOP.bat` (también separan las partidas: `UserFilesOriginal`).

@@ -1,7 +1,11 @@
-# coopandreas-server
+# CLAUDE.md — coopandreas-server (específico de Claude Code)
 
-Instrucciones del proyecto: `E:\juegos\gtasacoopnuevo\CLAUDE.md` (leerlo). Estado y qué sigue: `E:\juegos\gtasacoopnuevo\ESTADO.md`.
+> **Las reglas canónicas del proyecto están en `AGENTS.md` (este mismo directorio): leelo primero.**
+> Después: `ESTADO.md` (estado y bugs), `docs/REQUISITOS.md` (lo que quiere el usuario), `docs/PLAN_CPP.md` (hacia dónde va) y la tanda más nueva (`tareas/TANDA_*.md`). El prompt de arranque que trae el usuario es `PROMPT_NUEVA_SESION.md` (este directorio).
 
-**Regla de oro (actualizada 2026-10-20):** Claude dirige y verifica. El trabajo pesado (código, SCM, leer archivos largos, escribir `.md`/`.txt`) puede ir a DeepSeek con `opencode run -m opencode/deepseek-v4.1-flash-free --auto "<tarea>"` **y también a subagentes de Claude** (Agent), en paralelo cuando las tareas son independientes. Revisar siempre el resultado. **Usar mucho `_refs\gta-reversed`** para entender y arreglar el motor (ver `CLAUDE.md` de la raíz, punto 0 de "Cómo trabajar").
-
-Contexto: este repo es la copia evolucionada del fork de CoopAndreas. Compilar con `xmake build client` / `xmake build server`; las misiones SCM se compilan con `E:\juegos\gtasacoopnuevo\tools\sb4_compile.py` (ver `WORKFLOW.md`).
+Específico de Claude Code en esta PC:
+- **Hook de lectura** (`.claude/settings.json` en la raíz del proyecto, fuera del repo): un `Read` entero de un archivo de más de 350 líneas del proyecto devuelve un resumen hecho por opencode gratis (cacheado). Para código exacto: `Read` con `offset`/`limit`. **Este hook no existe para Codex**: él debe aplicar a mano las reglas de contexto de `AGENTS.md`.
+- **MCP** (`.mcp.json` en la raíz): `satk` (análisis de crashes/opcodes) y `gta-sa` (observación de instancias del juego).
+- **Rol:** orquestador (ver "Quién hace qué" en `AGENTS.md`). Puede desplegar subagentes (Explore para buscar en el repo/`_refs`, general-purpose para tareas paralelas); revisar siempre lo que devuelven.
+- El usuario habla español rioplatense: responder en español, corto (qué hiciste, qué falta, qué le toca a él).
+- Historial de decisiones y lecciones: `ESTADO.md` + `git log` (tags `probada-*`).
