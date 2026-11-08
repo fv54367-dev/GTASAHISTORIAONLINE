@@ -64,7 +64,6 @@ unsigned int lastCollectibleSyncTickRate = 0;
 unsigned int lastStreamingSyncTickRate = 0;
 unsigned int lastFireSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
-unsigned int lastCheatSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
 uint32_t startTime;
@@ -144,9 +143,10 @@ public:
             CCameraMirror::Process();
             CrashfixHooks::ProcessPoolWatch();
 
-            // these two check CNetwork::m_bAuthenticated themselves: they also clean up their remote-player state
+            // These check authentication themselves and reset their state outside a session.
             CParachuteSync::Process();
             CSniperLaser::Process();
+            CCheatSync::Process();
 
             if (/*CNetwork::m_bConnected*/ CNetwork::m_bAuthenticated)
             {
@@ -304,12 +304,6 @@ public:
                 {
                     CFireSync::Process();
                     lastFireSyncTickRate = tickCount;
-                }
-
-                if (tickCount > lastCheatSyncTickRate + 250)
-                {
-                    CCheatSync::Process();
-                    lastCheatSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastStreamingSyncTickRate + 500)

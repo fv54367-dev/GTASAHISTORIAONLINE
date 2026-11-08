@@ -75,7 +75,7 @@ bool IsSynced(uint8_t index)
     return false;
 }
 
-// remember the current state so changes we did not cause (or that a received packet caused) are not resent
+// Establish a baseline outside a session or acknowledge the full state we sent.
 void Snapshot()
 {
     for (uint8_t index : SYNCED_CHEATS)
@@ -96,7 +96,7 @@ void SendState(uint8_t index, bool active)
 
 void CCheatSync::Process()
 {
-    if (!s_bInitialized)
+    if (!CNetwork::m_bAuthenticated || !s_bInitialized)
     {
         Snapshot();
         return;
@@ -129,14 +129,26 @@ void CCheatSync::HandlePacket(Packets::World::CheatSync* pCheatSync)
     if (index >= CHEAT_COUNT || !IsSynced(index))
         return;
 
+    if (!s_bInitialized)
+        Snapshot();
+
     bool active = pCheatSync->active;
     if (CCheat::m_aCheatsActive[index] != active)
     {
-        // toggle functions (themes, traffic colours, riot...) do the side effects and flip the slot themselves;
-        // they may also switch off a conflicting cheat, exactly like on the sender
+        // Each packet is an absolute slot state. The sender sends related slots separately.
+        bool before[CHEAT_COUNT]{};
+        for (uint8_t synced : SYNCED_CHEATS)
+            before[synced] = CCheat::m_aCheatsActive[synced];
+
+        // Keep native side effects, but do not toggle other slots a second time on receipt.
         if (auto pfnToggle = CCheat::m_aCheatFunctions[index])
         {
             pfnToggle();
+            for (uint8_t synced : SYNCED_CHEATS)
+            {
+                if (synced != index)
+                    CCheat::m_aCheatsActive[synced] = before[synced];
+            }
         }
         else
         {
@@ -145,6 +157,6 @@ void CCheatSync::HandlePacket(Packets::World::CheatSync* pCheatSync)
         }
     }
 
-    // the changes caused by this packet are not ours to resend (no echo loop)
-    Snapshot();
+    // Acknowledge only this slot; unrelated local changes still need to be sent.
+    s_abLastState[index] = CCheat::m_aCheatsActive[index];
 }

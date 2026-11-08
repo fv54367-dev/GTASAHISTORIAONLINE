@@ -47,11 +47,21 @@ static bool ms_bInfiniteHealth = false;
 static bool ms_bInfiniteAmmo = false;
 static bool ms_bWasKeyDown = false;
 
+static void SpawnCheatVehicle(int model)
+{
+    // VehicleCheat rejects interiors, failed streaming and a crowded vehicle pool.
+    if (!CCheat::VehicleCheat(model))
+        CChat::AddMessage("{c7a6ff}[Trucos]{d6dce8} No se pudo crear el vehiculo (interior, modelos o demasiados autos).");
+}
+
 static void RunCheat(eCheatAction action)
 {
     CPlayerPed* player = FindPlayerPed(0);
     if (!player)
+    {
+        CChat::AddMessage("{c7a6ff}[Trucos]{d6dce8} No se pudo aplicar: el jugador no esta disponible.");
         return;
+    }
 
     switch (action)
     {
@@ -75,18 +85,20 @@ static void RunCheat(eCheatAction action)
                 player->m_pVehicle->Fix();
                 player->m_pVehicle->m_fHealth = 1000.0f;
             }
+            else
+                CChat::AddMessage("{c7a6ff}[Trucos]{d6dce8} Subite a un vehiculo para repararlo.");
             break;
-        case CHEAT_TANK: CCheat::TankCheat(); break;
-        case CHEAT_HUNTER: CCheat::ApacheCheat(); break;
-        case CHEAT_MONSTER: CCheat::MonsterTruckCheat(); break;
-        case CHEAT_QUAD: CCheat::QuadCheat(); break;
-        case CHEAT_STUNTPLANE: CCheat::StuntPlaneCheat(); break;
-        case CHEAT_HOTRING: CCheat::StockCarCheat(); break;
-        case CHEAT_DOZER: CCheat::DozerCheat(); break;
-        case CHEAT_VORTEX: CCheat::VortexCheat(); break;
-        case CHEAT_CADDY: CCheat::GolfcartCheat(); break;
-        case CHEAT_HEARSE: CCheat::HearseCheat(); break;
-        case CHEAT_TRASHMASTER: CCheat::TrashmasterCheat(); break;
+        case CHEAT_TANK: SpawnCheatVehicle(432); break;
+        case CHEAT_HUNTER: SpawnCheatVehicle(425); break;
+        case CHEAT_MONSTER: SpawnCheatVehicle(556); break;
+        case CHEAT_QUAD: SpawnCheatVehicle(471); break;
+        case CHEAT_STUNTPLANE: SpawnCheatVehicle(513); break;
+        case CHEAT_HOTRING: SpawnCheatVehicle(494); break;
+        case CHEAT_DOZER: SpawnCheatVehicle(486); break;
+        case CHEAT_VORTEX: SpawnCheatVehicle(539); break;
+        case CHEAT_CADDY: SpawnCheatVehicle(457); break;
+        case CHEAT_HEARSE: SpawnCheatVehicle(442); break;
+        case CHEAT_TRASHMASTER: SpawnCheatVehicle(408); break;
         case CHEAT_SUNNY: CCheat::SunnyWeatherCheat(); break;
         case CHEAT_EXTRA_SUNNY: CCheat::ExtraSunnyWeatherCheat(); break;
         case CHEAT_CLOUDY: CCheat::CloudyWeatherCheat(); break;
@@ -96,6 +108,10 @@ static void RunCheat(eCheatAction action)
         case CHEAT_SANDSTORM: CCheat::SandstormCheat(); break;
         default: break;
     }
+
+    if ((action == CHEAT_MUSCLE || action == CHEAT_FAT || action == CHEAT_SKINNY) &&
+        player->m_ePedState == PEDSTATE_DRIVING)
+        CChat::AddMessage("{c7a6ff}[Trucos]{d6dce8} Estadisticas aplicadas; baja del vehiculo y repeti para actualizar el aspecto.");
 }
 
 static void ProcessToggles()
@@ -171,7 +187,7 @@ void CCheatMenu::Draw()
     ImGui::SetNextWindowPos(ImVec2(40.0f, 120.0f), ImGuiCond_FirstUseEver);
     ImGui::Begin("Trucos", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse);
 
-    ImGui::TextUnformatted("Solo te afectan a vos. F8 cierra el menu.");
+    ImGui::TextUnformatted("Personaje: solo vos. Clima del host: todos. F8 cierra.");
     ImGui::Separator();
 
     if (ImGui::CollapsingHeader("Personaje", ImGuiTreeNodeFlags_DefaultOpen))
