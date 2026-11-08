@@ -677,9 +677,10 @@ static void OnPlayerEquipment(CRunningScript* pScript, uint16_t opcode)
         packet.weaponType = static_cast<uint8_t>(weaponType);
         packet.ammo = ammo;
         packet.equip = opcode == 0x01B9;
+        packet.remove = opcode == 0x0555;
         GetPacketFactory().Send(packet);
-        CMissionMirror::LogEventf("rule-equipment player=%u weapon=%d ammo=%d equip=%d", packet.playerid.value(),
-            weaponType, ammo, packet.equip ? 1 : 0);
+        CMissionMirror::LogEventf("rule-equipment player=%u weapon=%d ammo=%d equip=%d remove=%d", packet.playerid.value(),
+            weaponType, ammo, packet.equip ? 1 : 0, packet.remove ? 1 : 0);
     }
 }
 
@@ -714,7 +715,7 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     opcode &= 0x7FFF;
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
         OnScriptedExit(pScript, opcode);
-    if (opcode == 0x01B2 || opcode == 0x01B9)
+    if (opcode == 0x01B2 || opcode == 0x01B9 || opcode == 0x0555)
     {
         OnPlayerEquipment(pScript, opcode);
         return;

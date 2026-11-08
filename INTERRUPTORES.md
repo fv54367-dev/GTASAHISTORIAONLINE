@@ -96,7 +96,8 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## T1 — equipo del jugador de misión (2026-11-08)
 - Cliente `[config]`: `mission-player-equipment = true` (default). Requiere `mission-sync-rules` en la autoridad.
-- Replica dar/equipar armas sobre CJ a los participantes de historia sincronizada. Dar usa GiveWeapon nativo; equipar solo selecciona un arma que el jugador ya tenga. No restaura inventario ni sincroniza ADD_AMMO/SET_CHAR_AMMO.
+- Replica dar/equipar/retirar (0555) armas sobre CJ a los participantes de historia sincronizada. Dar usa GiveWeapon nativo; equipar solo selecciona un arma que el jugador ya tenga; retirar usa ClearWeapon nativo y solo borra ese tipo exacto, aunque fuera previo a la mision. Si falta, no cambia nada. No replica REMOVE_ALL_CHAR_WEAPONS ni restaura inventario ni sincroniza ADD_AMMO/SET_CHAR_AMMO.
+- T14 conserva 0.4.17-alpha por indicacion expresa, pero agrega remove al paquete: recompilar cliente, server y testbot juntos; dar/equipar/retirar mantienen el orden en SCRIPT. false tambien desactiva retirar.
 - `false` en autoridad impide los envíos; `false` en receptor descarta las entregas. La réplica visual al ped remoto del host sigue igual.
 - Scripts coop con lógica por jugador conservan sus entregas explícitas. Cliente y servidor requieren protocolo 0.4.17-alpha; aún sin instalar ni probar en juego.
 
