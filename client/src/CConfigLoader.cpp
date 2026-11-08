@@ -91,10 +91,10 @@ void CConfigLoader::Load()
     // CoopAndreas_crashes), whatever the file says
     CCrashReporter::ms_bReportingEnabled = false;
 
-    auto readBool = [](const char* key)
+    auto readBool = [](const char* key, const char* defaultValue = "true")
     {
         char value[6];
-        GetPrivateProfileString(CONFIG_SECTION.c_str(), key, "true", value, sizeof(value), ms_sDataPath.c_str());
+        GetPrivateProfileString(CONFIG_SECTION.c_str(), key, defaultValue, value, sizeof(value), ms_sDataPath.c_str());
         value[5] = 0;
         return _strnicmp(value, "true", 5) == 0;
     };
@@ -123,6 +123,7 @@ void CConfigLoader::Load()
     ms_bMissionPlayerEquipment = readBool("mission-player-equipment");
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
+    ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
     ms_bMirrorPickups = readBool("mirror-pickups");
     ms_bPatientHandover = readBool("patient-handover");
@@ -231,6 +232,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-shared-on-screen", ms_bMissionSharedOnScreen ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-boarding", ms_bMissionScriptedBoarding ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-car-copies", ms_bMissionGuestCarCopies ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-exit", ms_bMissionScriptedExit ? "true" : "false",
         ms_sDataPath.c_str());

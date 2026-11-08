@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-guest-car-copies = false` (por defecto; configurar en la autoridad, `UserFiles\coopandreas.ini`). Sin asiento en la subida de mision no envia copia ni blip al invitado; las bicis/motos objetivo de scripts originales tampoco crean copias y conservan el blip del host. Los invitados buscan su propio vehiculo. `true` restaura exactamente las copias anteriores en ambos caminos. No cambia la subida caminando a asientos libres ni `Coop.PutNetworkPlayersInCar` de los scripts Coop. No borra copias ya creadas. SIN REVISAR / SIN PROBAR.
+
 - Cliente `[config]`: `mission-any-player-in-car = true` (requiere `mission-sync-rules`). En misiones de historia de la autoridad, el invitado coop vivo en el auto concreto puede cumplir ?estar/sentarse en ese auto? y recordar su handle. Solo despues de esa consulta, su posicion sirve para LOCATE en auto o ANY_MEANS, contra coordenadas/char/auto/objeto, y areas 2D/3D. STOPPED exige estar parado; conserva la espera existente. No cambia ON_FOOT, ANY_CAR ni IN_MODEL. Se excluyen misiones que necesitan el auto o la cercania del host (lista y evidencia T12 en `tareas/TANDA_2026-11-08c.md`). Bajarse el ultimo ocupante, morir, salir de coop, desconectarse o terminar la mision invalida el recuerdo; otra area no cuenta. Log `rule-any-player-in-car` cada 5 s como maximo. `false` vuelve al comportamiento anterior. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `mission-interior-safety = true`. Invitado coop conserva peds de misión creados por la autoridad presente, con participación válida y mismo modo de scripts; streaming recupera los ya suprimidos. Log `interior-mission-ped-keep` como máximo cada 5 s. ENEX conserva solo el bit de acceso ya abierto de puertas del área interior ocupada o su enlace; al exterior aplica el último paquete. Desconexión descarta pendiente. `false` conserva ambos comportamientos anteriores. SIN REVISAR / SIN PROBAR.
@@ -9,7 +11,7 @@
 
 - Cliente `[config]`: `mission-scripted-exit = true` (requiere `mission-sync-rules`). Salidas de CJ ordenadas por historia sincronizada: cada participante sale de su propio vehiculo; animada para TASK_LEAVE_CAR/ANY_CAR, inmediata para IMMEDIATELY/WARP. WARP limpia nativamente antes del teleport existente. Cancela subidas pendientes de T3. `false` en autoridad o receptor conserva el comportamiento anterior de salida; apagar en todos para comparar. SIN REVISAR / SIN PROBAR.
 
-- Cliente `[config]`: `mission-scripted-boarding = true` (requiere `mission-sync-rules`). Autoridad: entrada a auto con NPC de historia sincronizada, espera 3 s y reparte invitados a pie entre pasajeros y copias estacionadas con blip. Receptor: espera hasta 1,5 s por el auto remoto; sin asiento crea copia con blip. Otra area/interior excluida. `false` conserva el camino anterior; para comparar, apagar en todos los clientes. Sin cambios de protocolo. SIN REVISAR / SIN PROBAR.
+- Cliente `[config]`: `mission-scripted-boarding = true` (requiere `mission-sync-rules`). Autoridad: entrada a auto con NPC de historia sincronizada, espera 3 s y reparte los asientos libres entre invitados a pie. Sin asiento no manda nada; las copias estacionadas con blip requieren `mission-guest-car-copies=true`. Receptor: espera hasta 1,5 s por el auto remoto; si el asiento ya no esta libre cancela la subida. Otra area/interior excluida. `false` conserva el camino anterior; para comparar, apagar en todos los clientes. Sin cambios de protocolo. SIN REVISAR / SIN PROBAR.
 
 
 > Cada sistema nuevo se apaga desde un archivo. Con el interruptor apagado el comportamiento es el de antes.
@@ -85,7 +87,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - `mission-hunters = false` también apaga que los enemigos ociosos vayan por el invitado cercano.
 
 ## Fase 4: reglas de misión en C++ (`CMissionSyncRules`, 2026-10-25)
-- Cliente: `mission-sync-rules = true`. Apagado: scripts sincronizados, teletransportes al host y checkpoints vuelven a depender de los `Coop.*` de los scripts, los cilindros (y el auto en el marcador, la salida de un interior) no esperan a todos y las bicis de misión no dejan copias estacionadas.
+- Cliente: `mission-sync-rules = true`. Apagado: scripts sincronizados, teletransportes al host y checkpoints vuelven a depender de los `Coop.*` de los scripts, los cilindros (y el auto en el marcador, la salida de un interior) no esperan a todos y se desactiva tambien el camino de copias de bicis de mision (que requiere `mission-guest-car-copies=true`).
 
 - Cliente: `mission-wait-same-place = true` (2026-11-08). Un "parate quieto ahí" de la misión sin cilindro adentro de un interior (`LOCATE_STOPPED_CHAR_*`, el mostrador de la pizzería en Ryder) espera a que todos los de la misión estén en el mismo interior que el host (o afuera con él). Apagado: solo espera al salir de un interior (como la peluquería), y la escena de la pizzería arranca aunque los demás sigan afuera.
 

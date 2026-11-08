@@ -225,6 +225,8 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		}
 		else
 		{
+			if (bMissionBoarding && !CConfigLoader::ms_bMissionGuestCarCopies)
+				continue;
 			packet.seat = bMissionBoarding ? PARKED_COPY_SEAT : -1;
 			copies++;
 			packet.pos = FindFreeCarPosition(pVehicle, createdCarPositions);
