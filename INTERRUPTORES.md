@@ -79,3 +79,9 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## Scripts originales (`vanilla-scripts`, fase 5/6)
 - `vanilla-scripts = false` (por defecto) en `<GTA>\CoopAndreas\coopandreas.ini` (el de modo prueba, NO el de User Files). En `true` el juego usa su `main.scm`/`script.img` originales y el C++ hace el coop (secundarias, vehículos, checkpoints de carrera; las 11 misiones por jugador pasan a las reglas generales). Cambiarlo con `MODO_SCRIPTS_ORIGINALES.bat` / `MODO_SCRIPTS_COOP.bat` (también separan las partidas: `UserFilesOriginal`).
+
+## T1 — equipo del jugador de misión (2026-11-08)
+- Cliente `[config]`: `mission-player-equipment = true` (default). Requiere `mission-sync-rules` en la autoridad.
+- Replica dar/equipar armas sobre CJ a los participantes de historia sincronizada. Dar usa GiveWeapon nativo; equipar solo selecciona un arma que el jugador ya tenga. No restaura inventario ni sincroniza ADD_AMMO/SET_CHAR_AMMO.
+- `false` en autoridad impide los envíos; `false` en receptor descarta las entregas. La réplica visual al ped remoto del host sigue igual.
+- Scripts coop con lógica por jugador conservan sus entregas explícitas. Cliente y servidor requieren protocolo 0.4.17-alpha; aún sin instalar ni probar en juego.

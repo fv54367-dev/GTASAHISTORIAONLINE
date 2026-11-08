@@ -18,6 +18,7 @@
 #include <CTimeCycle.h>
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
+#include <CConfigLoader.h>
 #include <Commands/Commands/CCommandPutNetworkPlayersInCar.h>
 
 void ClearNetworkMissionHud();
@@ -37,6 +38,45 @@ static bool IsOutOfHostMission()
 			return pNetworkPlayer->m_bOtherScripts;
 	}
 	return false;
+}
+
+PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionPlayerEquipment* packet)
+{
+    if (!CConfigLoader::ms_bMissionPlayerEquipment || packet->playerid != CNetworkPlayerManager::m_localPlayerId ||
+        CCoopMission::IsScriptAuthority() || IsOutOfHostMission() || CCoopMission::HasLocalLeft() ||
+        COpCodeSync::IsLocalMissionRunning() ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()))
+        return;
+
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer)
+        return;
+    const auto weaponType = static_cast<eWeaponType>(packet->weaponType);
+    const auto info = CWeaponInfo::GetWeaponInfo(weaponType, 1);
+    if (!info || info->m_nSlot < 0 || info->m_nSlot >= 13)
+        return;
+
+    if (packet->equip)
+    {
+        // SET_CURRENT_CHAR_WEAPON chooses the player's slot only if he owns that weapon.
+        if (localPlayer->m_aWeapons[info->m_nSlot].m_eWeaponType != weaponType)
+            return;
+        localPlayer->m_pPlayerData->m_nChosenWeapon = info->m_nSlot;
+    }
+    else
+    {
+        for (int model : {info->m_nModelId1, info->m_nModelId2})
+        {
+            if (model > 0 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
+            {
+                CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
+                CStreaming::LoadAllRequestedModels(false);
+            }
+        }
+        localPlayer->GiveWeapon(weaponType, packet->ammo, false);
+    }
+    CMissionMirror::LogEventf("rx-equipment weapon=%d ammo=%d equip=%d", (int)packet->weaponType, packet->ammo,
+        packet->equip ? 1 : 0);
 }
 
 // the state the host's coop mission mirrors on us (the OnAMissionFlag and what he sent for the mission): used both

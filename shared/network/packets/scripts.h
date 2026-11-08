@@ -763,4 +763,27 @@ private:
     }
 };
 
+// A single story-script operation on each participant's own CJ; never a join snapshot.
+class MissionPlayerEquipment : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionPlayerEquipment, ePacketType::MISSION_PLAYER_EQUIPMENT, ePacketChannel::SCRIPT);
+
+public:
+    playerid_t playerid{};
+    uint8_t weaponType = 0;
+    int32_t ammo = 0;
+    bool equip = false;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerid);
+        serialize_int(stream, weaponType, 0, 46);
+        serialize_int(stream, ammo, 0, INT32_MAX);
+        serialize_bool(stream, equip);
+        return weaponType < 19 || weaponType > 21;
+    }
+};
+
 }  // namespace Packets::Scripts

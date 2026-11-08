@@ -11,6 +11,7 @@
 #include "UI/CChat.h"
 #include "CMissionMode.h"
 #include "CMissionLock.h"
+#include "network/packets/scripts.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -384,11 +385,48 @@ bool CMissionSyncRules::MutesCheckpointCommands(CRunningScript* pScript)
     return IsEnabled() && IsStoryScript(pScript) && CConfigLoader::ms_bNativeMarkers && CMirrorBlips::MutesCoopBlipCommands();
 }
 
+static void OnPlayerEquipment(CRunningScript* pScript, uint16_t opcode)
+{
+    if (!CMissionSyncRules::IsEnabled() || !CConfigLoader::ms_bMissionPlayerEquipment || !pScript ||
+        !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript) ||
+        !CMissionSyncRules::IsStoryScript(pScript) || CMirrorBlips::IsPerPlayerMissionRunning())
+        return;
+
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer))
+        return;
+
+    const int weaponType = ScriptParams[1];
+    const int ammo = opcode == 0x01B2 ? ScriptParams[2] : 0;
+    if (weaponType < 0 || weaponType > 46 || (weaponType >= 19 && weaponType <= 21) || ammo < 0)
+        return;
+
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+            continue;
+        Packets::Scripts::MissionPlayerEquipment packet{};
+        packet.playerid = networkPlayer->m_playerId;
+        packet.weaponType = static_cast<uint8_t>(weaponType);
+        packet.ammo = ammo;
+        packet.equip = opcode == 0x01B9;
+        GetPacketFactory().Send(packet);
+        CMissionMirror::LogEventf("rule-equipment player=%u weapon=%d ammo=%d equip=%d", packet.playerid.value(),
+            weaponType, ammo, packet.equip ? 1 : 0);
+    }
+}
+
 static void OnCarBlipAdded(CRunningScript* pScript);
 
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (opcode == 0x01B2 || opcode == 0x01B9)
+    {
+        OnPlayerEquipment(pScript, opcode);
+        return;
+    }
     if (opcode == 0x0186 && IsEnabled())
     {
         OnCarBlipAdded(pScript);
