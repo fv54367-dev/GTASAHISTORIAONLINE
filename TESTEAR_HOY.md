@@ -2,6 +2,14 @@
 
 > Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha + fix del 2026-11-07 22:28**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
 
+## T3: subida con NPC (2026-11-08) — SIN REVISAR; pendiente instalar DLL
+
+- [ ] Nines and AKs (SWEET2), scripts originales, 2–4 jugadores: regreso con Smoke; esperar su subida, invitados a pie a plazas libres; con tres invitados, dos pasajeros y una copia estacionada con blip. Autoridad: `rule-boarding vehicle=<modelo> seats=<n> copies=<n>` una vez por subida, sin `rule-teleport` de esa subida.
+- [ ] Drive-Thru (SWEET3): Greenwood lleno con Smoke, Sweet y Ryder, una copia por invitado a pie, separadas y con blip; subir a mano a cada copia. Invitado conduciendo otro auto conserva el suyo. Si el auto remoto tarda, espera hasta 1,5 s antes de crear copia.
+- [ ] Host baja y vuelve a subir: nuevo reparto; quedarse dentro no lo repite. Auto sin NPC de mision y bici de Big Smoke conservan su conducta. NPC aun entrando mantiene su plaza; repetir con scripts coop sin duplicar el reparto del opcode Coop.PutNetworkPlayersInCar.
+- [ ] F1 individual, tardios, otros scripts, abandono, desconexion, muerte/fallo y fin durante la espera: sin ordenes pendientes ni copias posteriores. Invitados en otra area/interior quedan excluidos; los lejanos de la misma area siguen incluidos.
+- [ ] `mission-scripted-boarding=false` en los clientes restaura la conducta anterior; comprobar tambien `mission-sync-rules=false`. Blip/copia se liberan al subir o terminar la mision. No se probo en juego.
+
 ## T2: visibilidad compartida (2026-11-08) — pendiente instalar DLL
 - [ ] Big Smoke (INTRO1), scripts originales, 2–4 participantes: mirar el Voodoo Ballas con el invitado mientras queda fuera de pantalla y lejos del host; no debe reacomodarse mientras algún participante esté a menos de 120 m. Autoridad: log `rule-on-screen opcode=02CA near=<nombre>` como máximo cada 5 s.
 - [ ] Sin participantes cercanos vuelve el resultado nativo. Probar F1 individual, tardío, otros scripts, abandono/desconexión y otro interior: no cuentan. Repetir con scripts coop.

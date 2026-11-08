@@ -43,6 +43,7 @@ private:
 		{"mission-wait-same-place", "true"},
 		{"mission-player-equipment", "true"},
 		{"mission-shared-on-screen", "true"},
+		{"mission-scripted-boarding", "true"},
 		{"mirror-pickups", "true"},
 		{"patient-handover", "true"}
 	};
@@ -109,6 +110,7 @@ public:
 	static inline bool ms_bMissionPlayerEquipment = true;
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
+	static inline bool ms_bMissionScriptedBoarding = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by
 	// CPatch from <game>\CoopAndreas\coopandreas.ini (vanilla-scripts), before any script loads
 	static inline bool ms_bVanillaScripts = false;

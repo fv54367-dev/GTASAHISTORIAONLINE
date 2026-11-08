@@ -484,6 +484,14 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer))
         return;
 
+    // Boarding owns the passenger distribution for this warp; never also gather on foot.
+    if (opcode == 0x036A && CConfigLoader::ms_bMissionScriptedBoarding && pScript->m_bIsMission &&
+        localPlayer->m_nPedFlags.bInVehicle &&
+        CCommandPutNetworkPlayersInCar::HasMissionPassenger(localPlayer->m_pVehicle, true))
+    {
+        bTeleportPending = false;
+        return;
+    }
     bTeleportPending = true;
 }
 
@@ -501,8 +509,8 @@ static bool IsStoryMissionRunning()
 // Original scripts only (ours give each player his own vehicle by hand in the missions that need it). A two-wheeler the
 // mission marks for the player (ADD_BLIP_FOR_CAR on a mission bike: Big Smoke's BMX) has no seat for the others, so each
 // player of the mission gets an equal one parked next to it, with his own blip, and gets on it by himself; the blip of
-// the authority's bike is not mirrored (each one has his own). Nobody is put in a vehicle: when the authority gets into
-// a mission car nothing happens, the others take its free seats or a car of their own.
+// the authority's bike is not mirrored (each one has his own). Entering an empty mission car does nothing;
+// NPC boarding is handled separately.
 static constexpr int MAX_OBJECTIVE_VEHICLES = 8;
 static int aObjectiveVehicles[MAX_OBJECTIVE_VEHICLES];
 static int nObjectiveVehicles = 0;
@@ -544,8 +552,44 @@ static void OnCarBlipAdded(CRunningScript* pScript)
     CMissionMirror::LogEventf("rule-objective-vehicle model=%d copies=%d", pVehicle->m_nModelIndex, copies);
 }
 
+static void ProcessMissionBoarding()
+{
+    static int vehicleRef = -1;
+    static DWORD enteredAt = 0;
+    static bool distributed = false;
+    CPlayerPed* player = FindPlayerPed(0);
+    const bool eligible = CConfigLoader::ms_bMissionScriptedBoarding && CMissionSyncRules::IsEnabled() &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
+        !CMirrorBlips::IsPerPlayerMissionRunning() && IsStoryMissionRunning() && player && player->m_fHealth > 0.0f;
+    if (!eligible || !player->m_nPedFlags.bInVehicle || !player->m_pVehicle)
+    {
+        vehicleRef = -1;
+        distributed = false;
+        return;
+    }
+    CVehicle* vehicle = player->m_pVehicle;
+    const int currentRef = CPools::GetVehicleRef(vehicle);
+    if (vehicleRef != currentRef)
+    {
+        vehicleRef = currentRef;
+        enteredAt = GetTickCount();
+        distributed = false;
+    }
+    const bool missionNpc = CCommandPutNetworkPlayersInCar::HasMissionPassenger(vehicle);
+    if (!distributed && CCommandPutNetworkPlayersInCar::HasMissionPassenger(vehicle, true))
+        bTeleportPending = false;
+    if (distributed || !missionNpc || GetTickCount() - enteredAt < 3000 || vehicle->m_fHealth <= 0.0f ||
+        !CNetworkVehicleManager::GetVehicle(vehicle))
+        return;
+    distributed = true;
+    bTeleportPending = false;
+    CCommandPutNetworkPlayersInCar::PutPlayersInCar(vehicle, true);
+}
+
 void CMissionSyncRules::Process()
 {
+    CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
+    ProcessMissionBoarding();
     if (!IsEnabled())
         return;
 

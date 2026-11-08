@@ -1,5 +1,8 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-scripted-boarding = true` (requiere `mission-sync-rules`). Autoridad: entrada a auto con NPC de historia sincronizada, espera 3 s y reparte invitados a pie entre pasajeros y copias estacionadas con blip. Receptor: espera hasta 1,5 s por el auto remoto; sin asiento crea copia con blip. Otra area/interior excluida. `false` conserva el camino anterior; para comparar, apagar en todos los clientes. Sin cambios de protocolo. SIN REVISAR / SIN PROBAR.
+
+
 > Cada sistema nuevo se apaga desde un archivo. Con el interruptor apagado el comportamiento es el de antes.
 > Cliente: `GTA_JUGADORx\UserFiles\coopandreas.ini` (`[config]`). Server: `server\server-config.ini`.
 

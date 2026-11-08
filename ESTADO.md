@@ -8,6 +8,9 @@
 - Chat: **T** o F6. `/mision` (siguiente misión de Sweet propia y de los demás), `/igualar <jugador>` (pasa tu progreso de Sweet al suyo; repetir para confirmar), `/guardar` (menú de guardado del juego), `/guardarsv` (guardado del estado en el server), `/municion`, `/ayuda`. **F1**: modo de misiones (coop / individual). F8: trucos.
 
 ## Hecho SIN PROBAR
+
+- **T3 subida con NPC de mision (2026-11-08), SIN REVISAR / SIN PROBAR:** sondeo de entrada manual o por script en historia sincronizada; espera 3 s, reserva tareas de NPC, pasajeros a pie y copias estacionadas con blip si faltan plazas. Sin doble rule-teleport; receptor espera hasta 1,5 s por el auto y cancela por fin/fallo, muerte, abandono, desconexion o cambio de autoridad. Se excluyen invitados en otra area para evitar warps entre interiores. `mission-scripted-boarding=true` (cliente). Client y server compilados; sin protocolo/SCM/dist ni instalacion. Referencias: gta-reversed TaskComplexEnterCarAsPassenger.cpp (0x640340), TaskComplexEnterCar.h y CarEnterExit.cpp (0x64F1E0). Ver tareas/TANDA_2026-11-08_codex_T3.md.
+
 | Qué | Dónde |
 |---|---|
 | **T2: visibilidad compartida** (2026-11-08): IS_CAR/CHAR/OBJECT_ON_SCREEN cuenta participantes a menos de 120 m en 3D y mismo interior, antes del NOT nativo. Solo autoridad de historia sincronizada, interruptor `mission-shared-on-screen=true`. Client y server compilados. SIN REVISAR/SIN PROBAR, sin instalar. Referencias gta-reversed: `Enums/eScriptCommands.h` (02CA–02CC), `Scripts/RunningScript.cpp:843` (UpdateCompareFlag). | `CMissionSyncRules`, `CConfigLoader`; tanda `TANDA_2026-11-08_codex_T2.md` |

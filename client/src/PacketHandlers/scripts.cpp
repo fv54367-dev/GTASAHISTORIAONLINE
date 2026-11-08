@@ -83,6 +83,7 @@ PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionP
 // when the host ends the mission normally and when he leaves in the middle of it (MISSION_ABORTED)
 static void ClearHostMissionState()
 {
+    CCommandPutNetworkPlayersInCar::ClearPendingBoarding();
 	CCoopMission::LocalCleanup();
 }
 
@@ -288,6 +289,66 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
 	ApplyAuthorityArea(pPlayerPed);
 }
 
+static bool bBoardingPending = false;
+static DWORD nBoardingReceived = 0;
+static playerid_t boardingOwner;
+static Packets::Scripts::PutInVehicleScripted pendingBoarding{};
+
+void CCommandPutNetworkPlayersInCar::ClearPendingBoarding()
+{
+    bBoardingPending = false;
+}
+
+void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
+{
+    if (!bBoardingPending)
+        return;
+    CPlayerPed* player = FindPlayerPed(0);
+    bool authorityPresent = false;
+    for (auto remote : CNetworkPlayerManager::m_pPlayers)
+        if (boardingOwner.valid() ? remote->m_playerId == boardingOwner : remote->m_bIsHost)
+            authorityPresent = remote->m_pPed != nullptr;
+    if (!authorityPresent || COpCodeSync::IsLocalMissionRunning() || !CConfigLoader::ms_bMissionSyncRules ||
+        !CConfigLoader::ms_bMissionScriptedBoarding ||
+        !CNetwork::m_bConnected || IsOutOfHostMission() || CCoopMission::HasLocalLeft() ||
+        CCoopMission::IsScriptAuthority() || boardingOwner != CCoopMission::GetOwnerId() ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+        !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] ||
+        !player || player->m_fHealth <= 0.0f || player->m_nPedFlags.bInVehicle)
+    {
+        bBoardingPending = false;
+        return;
+    }
+    CNetworkVehicle* network = CNetworkVehicleManager::GetVehicle(pendingBoarding.vehicleid);
+    CVehicle* vehicle = network ? network->m_pVehicle : nullptr;
+    const int seat = pendingBoarding.seat;
+    if (vehicle && vehicle->m_fHealth > 0.0f && vehicle->m_nAreaCode == player->m_nAreaCode &&
+        seat >= 0 && seat < vehicle->m_nMaxPassengers && seat < 8 && !vehicle->m_apPassengers[seat])
+    {
+        bBoardingPending = false;
+        Command<Commands::WARP_CHAR_INTO_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), seat);
+        return;
+    }
+    if (vehicle && vehicle->m_nAreaCode != player->m_nAreaCode)
+    {
+        bBoardingPending = false;
+        return;
+    }
+    if (GetTickCount() - nBoardingReceived < 1500)
+        return;
+    bBoardingPending = false;
+    CStreaming::RequestModel(pendingBoarding.model, eStreamingFlags::GAME_REQUIRED);
+    CStreaming::LoadAllRequestedModels(false);
+    int handle = 0;
+    const CVector pos = pendingBoarding.pos;
+    Command<Commands::CREATE_CAR>(pendingBoarding.model, pos.x, pos.y, pos.z, &handle);
+    if (!handle)
+        return;
+    Command<Commands::SET_CAR_HEADING>(handle, pendingBoarding.heading);
+    Command<Commands::CHANGE_CAR_COLOUR>(handle, pendingBoarding.color1, pendingBoarding.color2);
+    AddParkedCopy(handle);
+}
+
 PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
 {
 	if (pPutInVehicleScripted->playerid != CNetworkPlayerManager::m_localPlayerId || IsOutOfHostMission())
@@ -296,6 +357,20 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
 	CPlayerPed* pPlayerPed = FindPlayerPed(0);
 	if (!pPlayerPed)
 		return;
+    if (CConfigLoader::ms_bMissionSyncRules && CConfigLoader::ms_bMissionScriptedBoarding &&
+        (CCoopMission::HasLocalLeft() || COpCodeSync::IsLocalMissionRunning() ||
+         (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) || pPlayerPed->m_fHealth <= 0.0f ||
+         (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::PARKED_COPY_SEAT && pPlayerPed->m_nPedFlags.bInVehicle)))
+        return;
+
+    if (CConfigLoader::ms_bMissionSyncRules && CConfigLoader::ms_bMissionScriptedBoarding && pPutInVehicleScripted->seat >= 0)
+    {
+        pendingBoarding = *pPutInVehicleScripted;
+        boardingOwner = CCoopMission::GetOwnerId();
+        nBoardingReceived = GetTickCount();
+        bBoardingPending = true;
+        return;
+    }
 
 	// the authority's objective vehicle (a bike with no seat for us): an equal one parked where it says, we get on it
 	if (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::PARKED_COPY_SEAT)

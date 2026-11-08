@@ -2,6 +2,12 @@
 #include "CCommandPutNetworkPlayersInCar.h"
 #include "CCommandTeleportPlayersToHostSafely.h"
 #include <CCoopMission.h>
+#include <CConfigLoader.h>
+#include <CMissionMirror.h>
+#include <CCarEnterExit.h>
+#include <CMissionSyncRules.h>
+#include <CMirrorBlips.h>
+#include <COpCodeSync.h>
 
 static constexpr int FALLBACK_MAX_PLAYERS = 3;
 static constexpr int MAX_PASSENGER_SEATS = 8;
@@ -55,6 +61,61 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 	return lastPos;
 }
 
+// PED_MISSION = 2; also exclude network players represented by ordinary peds.
+static bool IsMissionNpc(CPed* ped)
+{
+	return ped && !ped->IsPlayer() && !CNetworkPlayerManager::GetPlayer(ped) && ped->m_nCreatedBy == 2;
+}
+
+static bool ReserveMissionPassengers(CVehicle* pVehicle, bool (&reservedSeats)[MAX_PASSENGER_SEATS])
+{
+	bool found = false;
+	if (CPools::ms_pPedPool)
+	{
+		// Native target seats are door IDs (gta-reversed, 0x640340 / 0x64F1E0).
+		for (int i = 0; i < CPools::ms_pPedPool->m_nSize; i++)
+		{
+			CPed* ped = CPools::ms_pPedPool->GetAt(i);
+			if (!IsMissionNpc(ped) ||
+				ped->m_nPedFlags.bInVehicle || !ped->m_pIntelligence)
+				continue;
+			for (auto primary : ped->m_pIntelligence->m_TaskMgr.m_aPrimaryTasks)
+			{
+				for (CTask* task = primary; task; task = task->GetSubTask())
+				{
+					if (task->GetTaskType() != TASK_COMPLEX_ENTER_CAR_AS_PASSENGER)
+						continue;
+					auto enter = static_cast<CTaskComplexEnterCar*>(task);
+					if (enter->m_pTargetVehicle != pVehicle)
+						continue;
+					found = true;
+					const int seat = CCarEnterExit::ComputePassengerIndexFromCarDoor(pVehicle,
+						enter->m_nTargetSeat ? enter->m_nTargetSeat : enter->m_nTargetDoor);
+					if (seat >= 0 && seat < MAX_PASSENGER_SEATS)
+						reservedSeats[seat] = true;
+					else
+						for (bool& reserved : reservedSeats) reserved = true;
+				}
+			}
+		}
+	}
+
+	return found;
+}
+
+bool CCommandPutNetworkPlayersInCar::HasMissionPassenger(CVehicle* vehicle, bool includeEntering)
+{
+    if (!vehicle)
+        return false;
+    if (IsMissionNpc(vehicle->m_pDriver))
+        return true;
+    for (auto passenger : vehicle->m_apPassengers)
+        if (IsMissionNpc(passenger))
+            return true;
+    bool reserved[MAX_PASSENGER_SEATS] = {};
+    return includeEntering && ReserveMissionPassengers(vehicle, reserved);
+}
+
 void CCommandPutNetworkPlayersInCar::Process(CRunningScript* script)
 {
 	script->CollectParameters(1);
@@ -62,16 +123,29 @@ void CCommandPutNetworkPlayersInCar::Process(CRunningScript* script)
 	if (!CCoopMission::IsScriptAuthority())
 		return;
 
-	PutPlayersInCar(CPools::GetVehicle(ScriptParams[0]));
+	// The polling rule owns this entry, including the script's backup warp.
+	CVehicle* vehicle = CPools::GetVehicle(ScriptParams[0]);
+	CPlayerPed* player = FindPlayerPed(0);
+	if (CConfigLoader::ms_bMissionSyncRules && CConfigLoader::ms_bMissionScriptedBoarding &&
+		CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && script->m_bIsMission &&
+		CMissionSyncRules::IsStoryScript(script) && COpCodeSync::IsScriptSynced(script) &&
+		!CMirrorBlips::IsPerPlayerMissionRunning() && player && player->m_nPedFlags.bInVehicle && player->m_pVehicle == vehicle && vehicle)
+	{
+		if (HasMissionPassenger(vehicle, true))
+			return;
+	}
+	PutPlayersInCar(vehicle);
 }
 
-void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle)
+void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bMissionBoarding)
 {
 	CNetworkVehicle* pNetworkVehicle = pVehicle ? CNetworkVehicleManager::GetVehicle(pVehicle) : nullptr;
 
 	// no usable networked car: same as the old teleport next to the host
 	if (!pVehicle || pVehicle->m_fHealth <= 0.0f || !pNetworkVehicle)
 	{
+		if (bMissionBoarding)
+			return;
 		CNetworkPlayer* networkPlayers[FALLBACK_MAX_PLAYERS];
 		int playerCount = 0;
 		for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
@@ -91,10 +165,17 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle)
 
 	bool reservedSeats[MAX_PASSENGER_SEATS] = {};
 	std::vector<CVector> createdCarPositions;
+	int seats = 0, copies = 0;
+	if (bMissionBoarding)
+		ReserveMissionPassengers(pVehicle, reservedSeats);
 
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
 		if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+			continue;
+
+		if (bMissionBoarding && (networkPlayer->m_pPed->m_nPedFlags.bInVehicle ||
+			networkPlayer->m_pPed->m_fHealth <= 0.0f || networkPlayer->m_pPed->m_nAreaCode != pVehicle->m_nAreaCode))
 			continue;
 
 		Packets::Scripts::PutInVehicleScripted packet{};
@@ -119,17 +200,23 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle)
 		{
 			reservedSeats[seat] = true;
 			packet.seat = (int8_t)seat;
-			packet.pos = pVehicle->GetPosition();
+			packet.pos = bMissionBoarding ? FindFreeCarPosition(pVehicle, createdCarPositions) : pVehicle->GetPosition();
+			if (bMissionBoarding)
+				createdCarPositions.push_back(packet.pos);
+			seats++;
 		}
 		else
 		{
-			packet.seat = -1;
+			packet.seat = bMissionBoarding ? PARKED_COPY_SEAT : -1;
+			copies++;
 			packet.pos = FindFreeCarPosition(pVehicle, createdCarPositions);
 			createdCarPositions.push_back(packet.pos);
 		}
 
 		GetPacketFactory().Send(packet);
 	}
+	if (bMissionBoarding)
+		CMissionMirror::LogEventf("rule-boarding vehicle=%d seats=%d copies=%d", model, seats, copies);
 }
 
 // a free spot on the ground beside the vehicle, at its level: 1.4 m to the right, to the left, 2.8 m to the right...

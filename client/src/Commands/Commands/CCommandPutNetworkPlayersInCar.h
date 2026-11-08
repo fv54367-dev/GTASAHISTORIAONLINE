@@ -5,7 +5,10 @@ class CCommandPutNetworkPlayersInCar : public CCustomCommand
 {
 public:
     // every player of the mission into a free passenger seat of the car, or an equal car of his own behind it
-    static void PutPlayersInCar(CVehicle* pVehicle);
+    static void PutPlayersInCar(CVehicle* pVehicle, bool bMissionBoarding = false);
+    static bool HasMissionPassenger(CVehicle* vehicle, bool includeEntering = false);
+    static void ProcessPendingBoarding();
+    static void ClearPendingBoarding();
     // the authority: every player of the mission gets an equal vehicle parked next to this one (CMissionSyncRules, the
     // objective bike of the original scripts); nobody is put in it. Returns how many were sent.
     static int ParkCopiesNextTo(CVehicle* pVehicle);
