@@ -14,3 +14,7 @@ output/
 compile_commands.json
 scm/sanny.stdout.txt
 scm/sanny.stderr.txt
+
+# Runtime de tareas (log y salidas de Codex/opencode)
+tareas/cadena.log
+tareas/*_salida.txt

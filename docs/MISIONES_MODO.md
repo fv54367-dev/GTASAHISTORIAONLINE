@@ -1,0 +1,41 @@
+# MISIONES_MODO — qué modos permite cada misión
+
+> Fuente: pedidos del usuario (`prompts\misionescoopynocoop.txt`, 2026-10-20) y `docs/REQUISITOS.md`. Los ids son los de `DEFINE MISSION` en `scm/main.txt`; el código los clasifica en `shared/mission_ids.h` (`IsSideMissionId`).
+
+## Reglas generales
+- **Historia** (ids no secundarios): modo individual o coop. Bloqueo por id: nadie más inicia la misma hasta que termine/falle/se vaya el dueño (`CMissionLock`).
+- **Secundarias** (ids 3–9, 35, 71, 83, 113–134): **no se bloquean**; cada jugador puede hacer la misma a la vez en individual. Al iniciar en coop, la juegan los que aceptan.
+- **Coop**: si un participante muere o lo arrestan falla para todos; si abandona (mantener `2`) se va solo él; si el dueño cancela, termina para todos y se avisa en el chat.
+- **Individual**: solo afecta a quien la juega; el resto no ve textos ni "misión iniciada/terminada".
+- Valor por defecto de una misión nueva: individual y coop.
+
+## Tabla de modos
+| Misión | Script (id) | Modos permitidos | Notas |
+|---|---|---|---|
+| Paramédico | AMBULAN (122) | coop e individual | el paciente sube a la ambulancia de cualquier jugador de la misión |
+| Vigilante | COPCAR (124) | coop e individual | |
+| Taxi | TAXIODD (121) | **solo individual** | |
+| Chulo (Proxeneta) | PIMP (127) | **solo individual** | |
+| Autoescuela de coches | DSKOOL (71) | **solo individual** | 360, 180, derrape y parada, pinchazo y control, vuelta rápida, esquiva los conos, el 90, a dos ruedas, gira y sigue, técnica de detención, alley oop, paseo por la ciudad |
+| Autoescuela de motos | BSKOOL (120) | **solo individual** | |
+| Autoescuela náutica | BOAT (119) | **solo individual** | |
+| Autoescuela de aviación | DESERT5 (83) | **solo individual** | despegue, aterrizaje, vuelta a la pista, destruir objetivos, rizo, túnel, paracaídas |
+| Carreras (LS, SF, LV, aeropuerto) | CPRACE (35) | individual **o batalla VS** (lobby con invitación) | en VS solo participan los que aceptan, **sin NPCs**; cada uno corre su copia (`CVsLobby`, `CVsRace`) |
+| Cesar Vialpando | SWEET6 (19) | **solo individual** | si Jugador1 va solo al punto rojo, inicia; Jugador2 igual; no hace falta que estén los dos |
+| Resto de la historia | — | coop e individual | revisar caso por caso las que no se puedan en coop |
+
+## Estado por misión en coop (completar con lo que confirme el usuario)
+| Misión | Coop | Individual | Notas |
+|---|---|---|---|
+| Sweet's Girl (HOODS5) | OK (2026-10-21) | | wanted 0,2 sincronizado |
+| Cesar Vialpando | — | OK | siempre individual |
+| Taxi | — | OK (2026-10-21) | siempre individual |
+| Vigilante | OK (iniciado por el host) | OK | |
+| Paramédico | OK (falta la recompensa de salud del invitado) | OK | |
+| Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
+| Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
+| Resto de misiones de historia | sin probar (el usuario las está probando) | | anotar acá nombre y resultado |
+
+Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.
+
+**Lista completa de las 135 misiones (id, nombre, script, si está adaptada y columnas Coop/Individual para ir anotando): `docs/MISIONES_COOP_CHECKLIST.md` (pendiente de crear; anotar por ahora en la tabla de arriba).** 99 scripts están adaptados (sincronizan opcodes); de historia faltan Initial 1/2, Intro, Beefy Baron (ZERO5) y Cesar Vialpando (individual).
