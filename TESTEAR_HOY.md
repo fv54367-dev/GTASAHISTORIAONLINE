@@ -1,6 +1,9 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-07)
 
-> Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
+> Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha + fix del 2026-11-07 22:28**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
+
+## Crash de sesión larga arreglado (2026-11-07, 22:28) — solo DLL
+- [ ] **Sesión larga sin crash**: jugar una sesión larga (una hora o más, con misiones con muchos textos y teletransportes, ej. Drive-By): nadie debe crashear con write AV en `CoopAndreasSA.dll+0x14271A` (antes: `textParamCount` creía llegar a 18516 y el `strncpy_s` escribía fuera del buffer). Los textos de misión tienen que seguir llegando igual al invitado (no se perdió ningún envío: solo se arregla la fuga del contador). Si vuelve, dejar el `.log` y el `.dmp`.
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`, quedaron así desde el 2026-10-25) → lo que corresponde probar ahora es la sección **"Scripts ORIGINALES del juego (fase 6)"**, de acá abajo. Las demás secciones son del **modo scripts coop**: para probarlas hay que volver con `MODO_SCRIPTS_COOP.bat`. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir. Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`); última depuración 2026-11-07 (borró lo probado el 2026-10-25, incluida la prueba grande de fase 6).
 
