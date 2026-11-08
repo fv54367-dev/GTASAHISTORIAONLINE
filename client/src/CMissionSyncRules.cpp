@@ -578,6 +578,26 @@ static void OnCarBlipAdded(CRunningScript* pScript)
     CMissionMirror::LogEventf("rule-objective-vehicle model=%d copies=%d", pVehicle->m_nModelIndex, copies);
 }
 
+static bool IsMissionNpcEnteringVehicle(CVehicle* vehicle)
+{
+    if (!CPools::ms_pPedPool)
+        return false;
+    for (int i = 0; i < CPools::ms_pPedPool->m_nSize; i++)
+    {
+        CPed* ped = CPools::ms_pPedPool->GetAt(i);
+        if (!ped || ped->IsPlayer() || CNetworkPlayerManager::GetPlayer(ped) || ped->m_nCreatedBy != 2 ||
+            ped->m_nPedFlags.bInVehicle || !ped->m_pIntelligence)
+            continue;
+        for (auto primary : ped->m_pIntelligence->m_TaskMgr.m_aPrimaryTasks)
+            for (CTask* task = primary; task; task = task->GetSubTask())
+                if ((task->GetTaskType() == TASK_COMPLEX_ENTER_CAR_AS_PASSENGER ||
+                     task->GetTaskType() == TASK_COMPLEX_ENTER_CAR_AS_DRIVER) &&
+                    static_cast<CTaskComplexEnterCar*>(task)->m_pTargetVehicle == vehicle)
+                    return true;
+    }
+    return false;
+}
+
 static void ProcessMissionBoarding()
 {
     static int vehicleRef = -1;
@@ -604,7 +624,8 @@ static void ProcessMissionBoarding()
     const bool missionNpc = CCommandPutNetworkPlayersInCar::HasMissionPassenger(vehicle);
     if (!distributed && CCommandPutNetworkPlayersInCar::HasMissionPassenger(vehicle, true))
         bTeleportPending = false;
-    if (distributed || !missionNpc || GetTickCount() - enteredAt < 3000 || vehicle->m_fHealth <= 0.0f ||
+    if (distributed || !missionNpc ||
+        (GetTickCount() - enteredAt < 3000 && IsMissionNpcEnteringVehicle(vehicle)) || vehicle->m_fHealth <= 0.0f ||
         !CNetworkVehicleManager::GetVehicle(vehicle))
         return;
     distributed = true;

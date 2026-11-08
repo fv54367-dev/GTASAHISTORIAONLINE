@@ -360,31 +360,19 @@ void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
     CNetworkVehicle* network = CNetworkVehicleManager::GetVehicle(pendingBoarding.vehicleid);
     CVehicle* vehicle = network ? network->m_pVehicle : nullptr;
     const int seat = pendingBoarding.seat;
-    if (vehicle && vehicle->m_fHealth > 0.0f && vehicle->m_nAreaCode == player->m_nAreaCode &&
-        seat >= 0 && seat < vehicle->m_nMaxPassengers && seat < 8 && !vehicle->m_apPassengers[seat])
+    if (!vehicle)
     {
-        bBoardingPending = false;
-        Command<Commands::WARP_CHAR_INTO_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), seat);
+        if (GetTickCount() - nBoardingReceived >= 1500)
+            bBoardingPending = false;
         return;
     }
-    if (vehicle && vehicle->m_nAreaCode != player->m_nAreaCode)
-    {
-        bBoardingPending = false;
-        return;
-    }
-    if (GetTickCount() - nBoardingReceived < 1500)
-        return;
     bBoardingPending = false;
-    CStreaming::RequestModel(pendingBoarding.model, eStreamingFlags::GAME_REQUIRED);
-    CStreaming::LoadAllRequestedModels(false);
-    int handle = 0;
-    const CVector pos = pendingBoarding.pos;
-    Command<Commands::CREATE_CAR>(pendingBoarding.model, pos.x, pos.y, pos.z, &handle);
-    if (!handle)
+    if (vehicle->m_fHealth <= 0.0f || vehicle->m_nAreaCode != player->m_nAreaCode ||
+        seat < 0 || seat >= vehicle->m_nMaxPassengers || seat >= 8 || vehicle->m_apPassengers[seat])
         return;
-    Command<Commands::SET_CAR_HEADING>(handle, pendingBoarding.heading);
-    Command<Commands::CHANGE_CAR_COLOUR>(handle, pendingBoarding.color1, pendingBoarding.color2);
-    AddParkedCopy(handle);
+    // 05CA accepts a passenger index; the game converts it to a door (0x4903AB -> 0x64F190).
+    CMissionMirror::LogEventf("rx-boarding walk=1 seat=%d", seat);
+    Command<Commands::TASK_ENTER_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), 10000, seat);
 }
 
 PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
@@ -401,8 +389,11 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
          (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::PARKED_COPY_SEAT && pPlayerPed->m_nPedFlags.bInVehicle)))
         return;
 
-    if (CConfigLoader::ms_bMissionSyncRules && CConfigLoader::ms_bMissionScriptedBoarding && pPutInVehicleScripted->seat >= 0)
+    if (pPutInVehicleScripted->walk)
     {
+        if (!CConfigLoader::ms_bMissionSyncRules || !CConfigLoader::ms_bMissionScriptedBoarding ||
+            pPutInVehicleScripted->seat < 0 || pPlayerPed->m_nPedFlags.bInVehicle)
+            return;
         pendingBoarding = *pPutInVehicleScripted;
         boardingOwner = CCoopMission::GetOwnerId();
         nBoardingReceived = GetTickCount();

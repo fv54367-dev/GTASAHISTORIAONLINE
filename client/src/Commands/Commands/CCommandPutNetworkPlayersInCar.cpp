@@ -12,6 +12,7 @@
 static constexpr int FALLBACK_MAX_PLAYERS = 3;
 static constexpr int MAX_PASSENGER_SEATS = 8;
 static constexpr float MIN_CAR_DISTANCE = 5.0f;
+static constexpr float BOARDING_WALK_RADIUS = 25.0f;
 
 // a free spot behind the host car: 7 m, then 13 m, ... alternating a little to the sides
 static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector>& usedPositions)
@@ -83,12 +84,15 @@ static bool ReserveMissionPassengers(CVehicle* pVehicle, bool (&reservedSeats)[M
 			{
 				for (CTask* task = primary; task; task = task->GetSubTask())
 				{
-					if (task->GetTaskType() != TASK_COMPLEX_ENTER_CAR_AS_PASSENGER)
+					if (task->GetTaskType() != TASK_COMPLEX_ENTER_CAR_AS_PASSENGER &&
+						task->GetTaskType() != TASK_COMPLEX_ENTER_CAR_AS_DRIVER)
 						continue;
 					auto enter = static_cast<CTaskComplexEnterCar*>(task);
 					if (enter->m_pTargetVehicle != pVehicle)
 						continue;
 					found = true;
+					if (task->GetTaskType() == TASK_COMPLEX_ENTER_CAR_AS_DRIVER)
+						continue;
 					const int seat = CCarEnterExit::ComputePassengerIndexFromCarDoor(pVehicle,
 						enter->m_nTargetSeat ? enter->m_nTargetSeat : enter->m_nTargetDoor);
 					if (seat >= 0 && seat < MAX_PASSENGER_SEATS)
@@ -165,11 +169,17 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 
 	bool reservedSeats[MAX_PASSENGER_SEATS] = {};
 	std::vector<CVector> createdCarPositions;
-	int seats = 0, copies = 0;
+	int seats = 0, copies = 0, farPlayers = 0;
 	if (bMissionBoarding)
 		ReserveMissionPassengers(pVehicle, reservedSeats);
 
-	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+	// Allocate seats to nearby players before deciding which distant players need copies.
+	auto networkPlayers = CNetworkPlayerManager::m_pPlayers;
+	if (bMissionBoarding)
+		std::stable_partition(networkPlayers.begin(), networkPlayers.end(), [pVehicle](CNetworkPlayer* player) {
+			return player->m_pPed && DistanceBetweenPoints(player->m_pPed->GetPosition(), pVehicle->GetPosition()) < BOARDING_WALK_RADIUS;
+		});
+	for (auto networkPlayer : networkPlayers)
 	{
 		if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
 			continue;
@@ -196,13 +206,21 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 			}
 		}
 
+		const bool distant = bMissionBoarding &&
+			DistanceBetweenPoints(networkPlayer->m_pPed->GetPosition(), pVehicle->GetPosition()) >= BOARDING_WALK_RADIUS;
+		if (distant)
+		{
+			farPlayers++;
+			if (seat >= 0)
+				continue;
+		}
+
 		if (seat >= 0)
 		{
 			reservedSeats[seat] = true;
 			packet.seat = (int8_t)seat;
-			packet.pos = bMissionBoarding ? FindFreeCarPosition(pVehicle, createdCarPositions) : pVehicle->GetPosition();
-			if (bMissionBoarding)
-				createdCarPositions.push_back(packet.pos);
+			packet.walk = bMissionBoarding;
+			packet.pos = pVehicle->GetPosition();
 			seats++;
 		}
 		else
@@ -216,7 +234,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		GetPacketFactory().Send(packet);
 	}
 	if (bMissionBoarding)
-		CMissionMirror::LogEventf("rule-boarding vehicle=%d seats=%d copies=%d", model, seats, copies);
+		CMissionMirror::LogEventf("rule-boarding vehicle=%d walk=%d copies=%d far=%d", model, seats, copies, farPlayers);
 }
 
 // a free spot on the ground beside the vehicle, at its level: 1.4 m to the right, to the left, 2.8 m to the right...

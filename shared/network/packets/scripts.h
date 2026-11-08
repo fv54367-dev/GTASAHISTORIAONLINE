@@ -240,6 +240,7 @@ public:
     float heading = 0.0f;
     uint8_t color1 = 0;
     uint8_t color2 = 0;
+    bool walk = false;  // native passenger entry, without warp or fallback copy
 
 private:
     template <typename Stream>
@@ -253,6 +254,7 @@ private:
         serialize_float(stream, heading);
         serialize_uint8(stream, color1);
         serialize_uint8(stream, color2);
+        serialize_bool(stream, walk);
         return true;
     }
 };
