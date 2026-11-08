@@ -331,14 +331,40 @@ static bool bBoardingPending = false;
 static DWORD nBoardingReceived = 0;
 static playerid_t boardingOwner;
 static Packets::Scripts::PutInVehicleScripted pendingBoarding{};
+// the native passenger entry we started: its timer warps us in when it runs out (gta-reversed
+// TaskComplexEnterCarAsPassengerTimed.cpp, ControlSubTask), so it is cancelled if the car goes away meanwhile
+static int nWalkingVehicleRef = -1;
+static DWORD nWalkingStarted = 0;
+static constexpr float BOARDING_WALK_CANCEL_RADIUS = 25.0f;
+
+static void ProcessWalkingBoarding()
+{
+    if (nWalkingVehicleRef == -1)
+        return;
+    CPlayerPed* player = FindPlayerPed(0);
+    CVehicle* vehicle = CPools::GetVehicle(nWalkingVehicleRef);
+    if (!player || player->m_nPedFlags.bInVehicle || GetTickCount() - nWalkingStarted > 12000)
+    {
+        nWalkingVehicleRef = -1;
+        return;
+    }
+    if (!vehicle || DistanceBetweenPoints(player->GetPosition(), vehicle->GetPosition()) > BOARDING_WALK_CANCEL_RADIUS)
+    {
+        nWalkingVehicleRef = -1;
+        Command<Commands::CLEAR_CHAR_TASKS>(CPools::GetPedRef(player));
+        CMissionMirror::LogEventf("rx-boarding cancelled: the car went away");
+    }
+}
 
 void CCommandPutNetworkPlayersInCar::ClearPendingBoarding()
 {
     bBoardingPending = false;
+    nWalkingVehicleRef = -1;
 }
 
 void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
 {
+    ProcessWalkingBoarding();
     if (!bBoardingPending)
         return;
     CPlayerPed* player = FindPlayerPed(0);
@@ -373,6 +399,8 @@ void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
     // 05CA accepts a passenger index; the game converts it to a door (0x4903AB -> 0x64F190).
     CMissionMirror::LogEventf("rx-boarding walk=1 seat=%d", seat);
     Command<Commands::TASK_ENTER_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), 10000, seat);
+    nWalkingVehicleRef = CPools::GetVehicleRef(vehicle);
+    nWalkingStarted = GetTickCount();
 }
 
 PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
