@@ -124,6 +124,7 @@ public:
             {
                 bBeenConnected = false;
                 CInteriorOwnership::Reset();
+                CEntryExitMarkerSync::ms_bDeferredAccess = false;
 
                 // auto-reconnect: the network thread already told the player it is retrying
                 if (!CNetwork::m_bAutoReconnecting)
@@ -136,6 +137,7 @@ public:
         {
             CNetworkAnimQueue::Process();
             CEntryExitTransitionSync::Process();
+            CEntryExitMarkerSync::Process();
             CDiscordRPCMgr::Update();
             CDebugVehicleSpawner::Process();
 

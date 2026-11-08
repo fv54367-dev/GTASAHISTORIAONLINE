@@ -17,6 +17,9 @@ Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`
 - [ ] Que siga igual la salida de la peluquería (host sale primero → "Esperando a que X salga", log `rule-wait-interior`) y que el resto de Ryder no se trabe. Si alguna misión queda trabada con ese mensaje sin motivo, avisá cuál: apagar con `mission-wait-same-place = false` (cliente).
 
 ## Tanda 2026-11-08c: bugs de la prueba del 2026-11-08 (scripts originales)
+- **T7 compilada, SIN REVISAR / SIN PROBAR, sin instalar**: en las dos pruebas de Cleaning the Hood de abajo, verificar log invitado `interior-mission-ped-keep` (`suppressed=1` indica recuperación). Repetir con 3–4 jugadores, uno en F1 individual, abandono y otro modo de scripts: los excluidos no ganan la nueva excepción de peds.
+- [ ] **T7 cierre pendiente**: host sale primero; recibir varios cierres mientras el invitado espera adentro no le impide salir. Al exterior aplica el último estado; otras puertas y flags siguen sincronizados. Caída/desconexión y reconexión no aplican pendientes de la sesión anterior. Comparar ambos bugs con `mission-interior-safety=false`.
+
 - [ ] **Salir de la peluquería, primero el invitado y después el host**: la escena se ve bien y el invitado no queda cayendo al vacío. Log invitado `teleport-area`.
 - [ ] **Silla de la peluquería, uno a la vez**: con uno sentado, el otro se para en el círculo y no se sienta; en su chat sale que espere el turno. Cuando el primero se va, entra el segundo. Apagar: `mission-shop-one-at-a-time = false`.
 - [ ] **Cleaning the Hood (casa de los Ballas), invitado entra primero**: después de la mini escena el invitado ve a los Ballas y puede pelear.

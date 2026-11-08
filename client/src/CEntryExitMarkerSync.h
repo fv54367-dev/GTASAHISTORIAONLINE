@@ -9,6 +9,8 @@ public:
 	static inline uint32_t ms_nLastUpdate = 0;
 	static inline std::unordered_map<CEntryExit*, uint32_t> ms_mapLastEnExUpdate{};
 
+	static inline bool ms_bDeferredAccess = false;
+	static void Process();
 	static void Send();
 	static void Receive(const Packets::Scripts::EnExSync& packet);
 };

@@ -1,5 +1,8 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-interior-safety = true`. Invitado coop conserva peds de misión creados por la autoridad presente, con participación válida y mismo modo de scripts; streaming recupera los ya suprimidos. Log `interior-mission-ped-keep` como máximo cada 5 s. ENEX conserva solo el bit de acceso ya abierto de puertas del área interior ocupada o su enlace; al exterior aplica el último paquete. Desconexión descarta pendiente. `false` conserva ambos comportamientos anteriores. SIN REVISAR / SIN PROBAR.
+
+
 - Cliente `[config]`: `mission-shop-one-at-a-time = true`. Solo scripts originales (`vanilla-scripts=true`): BARB espera si otro jugador vivo ocupa la caja de la silla (radios 1.2/1.2/3.0), incluidos individuales F1. Misma consulta que Coop (area 0 remota desconocida cuenta). Aviso una vez por espera y log `rule-shop-wait`. Independiente de `mission-sync-rules`; `false` conserva el comportamiento anterior. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `mission-scripted-exit = true` (requiere `mission-sync-rules`). Salidas de CJ ordenadas por historia sincronizada: cada participante sale de su propio vehiculo; animada para TASK_LEAVE_CAR/ANY_CAR, inmediata para IMMEDIATELY/WARP. WARP limpia nativamente antes del teleport existente. Cancela subidas pendientes de T3. `false` en autoridad o receptor conserva el comportamiento anterior de salida; apagar en todos para comparar. SIN REVISAR / SIN PROBAR.

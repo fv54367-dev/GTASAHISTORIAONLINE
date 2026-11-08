@@ -1,6 +1,9 @@
 #include "stdafx.h"
 #include "CInteriorOwnership.h"
 #include <COpCodeSync.h>
+#include <CCoopMission.h>
+#include <CMissionMode.h>
+#include <CMissionMirror.h>
 
 CInteriorOwnership::Role CInteriorOwnership::s_role = CInteriorOwnership::Role::None;
 playerid_t CInteriorOwnership::s_ownerId;
@@ -16,13 +19,43 @@ static bool IsValidPed(CPed* ped)
     return ped && IsPedPointerValid(ped) && ped->IsVTableValid() && ped->m_matrix;
 }
 
+// A vanilla guest has no local mission script; use the authority and participation state.
+static bool IsAuthorityMissionPed(const CNetworkPed* networkPed)
+{
+    if (!CConfigLoader::ms_bMissionInteriorSafety || !CNetwork::m_bConnected || !networkPed ||
+        networkPed->m_nCreatedBy != MISSION_CHAR || networkPed->m_bSyncing ||
+        CCoopMission::IsScriptAuthority() || CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft() ||
+        COpCodeSync::IsLocalMissionRunning() ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+        !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag])
+        return false;
+
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer || localPlayer->m_fHealth <= 0.0f ||
+        CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
+        CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
+        return false;
+
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+    {
+        const bool authority = CCoopMission::IsRunning() ? player->m_playerId == CCoopMission::GetOwnerId()
+                                                       : player->m_bIsHost;
+        if (authority && player->m_pPed && player->m_nRunningMission >= 0 &&
+            CCoopMission::ShouldIncludeNetworkPlayer(player) &&
+            networkPed->m_pedId.creator() == player->m_playerId)
+            return true;
+    }
+    return false;
+}
+
 // mission peds of a coop mission are shared, and the ones of an individual mission are local to that player
 static bool IsMissionPed(CPed* ped)
 {
     if (ped->m_nCreatedBy != MISSION_CHAR)
         return false;
 
-    return COpCodeSync::IsSyncedMissionRunning() || COpCodeSync::IsLocalOnlyMissionRunning();
+    return COpCodeSync::IsSyncedMissionRunning() || COpCodeSync::IsLocalOnlyMissionRunning() ||
+           IsAuthorityMissionPed(CNetworkPedManager::GetPed(ped));
 }
 
 static bool IsInLocalInterior(CPed* ped, const CPlayerPed* localPlayer)
@@ -342,6 +375,20 @@ bool CInteriorOwnership::ShouldSuppressRemotePed(const CNetworkPed* networkPed)
     CPed* ped = networkPed->m_pPed;
     if (ped && (!ped->IsVTableValid() || ped->IsPlayer()))
         return false;
+
+    if (IsAuthorityMissionPed(networkPed))
+    {
+        static uint32_t lastLog = 0;
+        const uint32_t now = CConfigLoader::GetSyncTime();
+        if (lastLog == 0 || now - lastLog >= 5000)
+        {
+            CMissionMirror::LogEventf("interior-mission-ped-keep area=%u suppressed=%d",
+                s_nAreaCode, networkPed->m_bSuppressedDuplicate);
+            lastLog = now;
+        }
+        // CStreamingSync clears suppression and streams mission records back in.
+        return false;
+    }
 
     // coop mission peds are shared by every client
     if (networkPed->m_nCreatedBy == MISSION_CHAR && COpCodeSync::IsSyncedMissionRunning())

@@ -106,6 +106,7 @@ void CConfigLoader::Load()
     ms_bNpcTaskSync = readBool("npc-task-sync");
     ms_bNpcNamedAnimSync = readBool("npc-named-anim-sync");
     ms_bInteriorHandover = readBool("interior-handover");
+    ms_bMissionInteriorSafety = readBool("mission-interior-safety");
     ms_bHandover = readBool("handover");
     ms_bZonePopulation = readBool("zone-population");
     ms_bPolicePerPlayer = readBool("police-per-player");
@@ -194,6 +195,8 @@ void CConfigLoader::Save()
         ms_bNpcNamedAnimSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-handover",
         ms_bInteriorHandover ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-interior-safety",
+        ms_bMissionInteriorSafety ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "handover", ms_bHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

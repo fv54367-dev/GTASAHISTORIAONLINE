@@ -9,6 +9,9 @@
 
 ## Hecho SIN PROBAR
 
+- **T7 interiores de misión (2026-11-08), SIN REVISAR / SIN PROBAR**: invitado coop conserva peds creados por la autoridad presente sin requerir script local; excluye F1, abandono, caída y modos incompatibles. Streaming existente recupera suprimidos. Log limitado `interior-mission-ped-keep`. ENEX conserva acceso abierto en el área ocupada y enlaces; al exterior reaplica `ms_lastData`; desconexión cancela pendiente. Interruptor `mission-interior-safety=true`. Referencia gta-reversed EntryExit.h (ENABLE_ACCESS=0x4000), EntryExit.cpp:195/216 y EntryExitManager.cpp:103; exe 07FB 0x4730A8 → 0x43F9B0 → 0x156AE10 confirma máscara. Client/server compilados; sin instalar. Archivos: CInteriorOwnership, CEntryExitMarkerSync, Main, CConfigLoader.
+
+
 | Qué | Dónde |
 |---|---|
 | **T6 silla de peluqueria (2026-11-08), SIN REVISAR / SIN PROBAR**: BARB original bloquea su LOCATE 0102 si otro jugador vivo ocupa la caja de la silla; consulta extraida del comando Coop, sin filtros de mision/autoridad/F1. Aviso unico y log `rule-shop-wait`. Interruptor `mission-shop-one-at-a-time=true`; independiente de mission-sync-rules. Referencia gta-reversed CharacterCommands.cpp:827 y RunningScript.cpp:290; parametros preservados verificados en exe 0x486D80-0x486FC2. Client y server compilados; CRLF y diff --check OK. No instalado. | `CMissionSyncRules`, `CCommandIsAnyNetworkPlayerInArea3D`, `CConfigLoader` |
