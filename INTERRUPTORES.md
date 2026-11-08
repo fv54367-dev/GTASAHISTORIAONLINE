@@ -75,7 +75,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 ## Fase 4: reglas de misión en C++ (`CMissionSyncRules`, 2026-10-25)
 - Cliente: `mission-sync-rules = true`. Apagado: scripts sincronizados, teletransportes al host y checkpoints vuelven a depender de los `Coop.*` de los scripts, los cilindros (y el auto en el marcador, la salida de un interior) no esperan a todos y las bicis de misión no dejan copias estacionadas.
 
-- Cliente: `mission-wait-same-place = true` (2026-11-08). Un punto fijo chico de la misión sin cilindro (el mostrador de la pizzería en Ryder) espera a que todos los de la misión estén en el mismo interior que el host (o afuera con él). Apagado: solo espera al salir de un interior (como la peluquería), y la escena de la pizzería arranca aunque los demás sigan afuera.
+- Cliente: `mission-wait-same-place = true` (2026-11-08). Un "parate quieto ahí" de la misión sin cilindro adentro de un interior (`LOCATE_STOPPED_CHAR_*`, el mostrador de la pizzería en Ryder) espera a que todos los de la misión estén en el mismo interior que el host (o afuera con él). Apagado: solo espera al salir de un interior (como la peluquería), y la escena de la pizzería arranca aunque los demás sigan afuera.
 
 ## Scripts originales (`vanilla-scripts`, fase 5/6)
 - `vanilla-scripts = false` (por defecto) en `<GTA>\CoopAndreas\coopandreas.ini` (el de modo prueba, NO el de User Files). En `true` el juego usa su `main.scm`/`script.img` originales y el C++ hace el coop (secundarias, vehículos, checkpoints de carrera; las 11 misiones por jugador pasan a las reglas generales). Cambiarlo con `MODO_SCRIPTS_ORIGINALES.bat` / `MODO_SCRIPTS_COOP.bat` (también separan las partidas: `UserFilesOriginal`).
