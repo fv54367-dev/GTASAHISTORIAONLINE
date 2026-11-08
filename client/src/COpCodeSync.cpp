@@ -403,6 +403,8 @@ void __fastcall CRunningScript__ReadTextLabelFromScript_Hook_SwitchParametersCon
     CRunningScript* script, SKIP_EDX, char* ptr, uint8_t len)
 {
     memset(ptr, 0, len);
+    if (currentStringIdx >= NUM_SYNCED_PARAMS)
+        return;
     strncpy(ptr, textParamBuffer[currentStringIdx], textLengthBuffer[currentStringIdx]);
     currentStringIdx++;
 }
@@ -886,14 +888,16 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
         }
     }
 
-    int dataSize = sizeof(OpcodeSyncHeader) + textParamCount * sizeof(uint8_t);
+    int textCount = (textParamCount < NUM_SYNCED_PARAMS) ? textParamCount : NUM_SYNCED_PARAMS;
+
+    int dataSize = sizeof(OpcodeSyncHeader) + textCount * sizeof(uint8_t);
 
     for (int i = 0; i < scriptParamCount; i++)
     {
         dataSize += GetSerializedParamSize(scriptParamsBuffer[i], IsEntityParam(idx, i));
     }
 
-    for (int i = 0; i < textParamCount; i++)
+    for (int i = 0; i < textCount; i++)
     {
         dataSize += textLengthBuffer[i];
     }
@@ -904,7 +908,7 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
     OpcodeSyncHeader header;
     header.opcode = lastOpCodeProcessed;
     header.intParamCount = scriptParamCount;
-    header.stringParamCount = textParamCount;
+    header.stringParamCount = textCount;
 
     memcpy(pCurrent, &header, sizeof(OpcodeSyncHeader));
     pCurrent += sizeof(OpcodeSyncHeader);
@@ -914,7 +918,7 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
         pCurrent = WriteParam(pCurrent, scriptParamsBuffer[i], IsEntityParam(idx, i));
     }
 
-    for (int i = 0; i < textParamCount; i++)
+    for (int i = 0; i < textCount; i++)
     {
         *pCurrent = static_cast<uint8_t>(textLengthBuffer[i]);
         pCurrent += sizeof(uint8_t);
@@ -961,7 +965,16 @@ void BuildAndSendOpcode()
     int idx = 0;
     bool bMirrorOnly = false;
     if (!COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed, &idx, false, &bMirrorOnly))
+    {
+        // every other early-return clears the pending params; without this the counters leak into the
+        // following commands when the state changed since the collect (textParamCount reached 18516 in a
+        // long 2026-11-07 session and strncpy_s wrote past textParamBuffer, crashing the game)
+        memset(textParamBuffer, 0, sizeof textParamBuffer);
+        memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+        scriptParamCount = 0;
+        textParamCount = 0;
         return;
+    }
 
     // the mission already sends this text to each player for his own state: the host's copy would cover the guest's
     // dialogue subtitles with the host's objective (PRINT_NOW replaces the shown text, CMessages::AddMessage2 0x69E360)
@@ -1540,12 +1553,16 @@ void __declspec(naked) FinishedOpcodeProcessing_Hook()
 static uint16_t argParamCount = 0;
 static void CollectParamsProperly()
 {
-    for (uint8_t i = scriptParamCount; i < scriptParamCount + argParamCount; i++)
+    if (scriptParamCount >= NUM_SYNCED_PARAMS)
+        return;
+    uint16_t freeSlots = (uint16_t)(NUM_SYNCED_PARAMS - scriptParamCount);
+    uint16_t toCopy = (argParamCount < freeSlots) ? argParamCount : freeSlots;
+    for (uint16_t i = 0; i < toCopy; i++)
     {
-        COpCodeSync::scriptParamsBuffer[i].SetValue(ScriptParams[i - scriptParamCount]);
+        COpCodeSync::scriptParamsBuffer[scriptParamCount + i].SetValue(ScriptParams[i]);
     }
 
-    scriptParamCount += argParamCount;
+    scriptParamCount += toCopy;
 }
 
 void __declspec(naked) CRunningScript__CollectParameters_Hook_GetSyncingParams()
@@ -1593,6 +1610,15 @@ void CollectTextParameters()
         (COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed) ||
             CTaskSequenceSync::IsNeededToCollectParametes((eScriptCommands)lastOpCodeProcessed)))
     {
+        if (textParamCount >= NUM_SYNCED_PARAMS)
+        {
+            // never write past the fixed buffers: drop the whole pending command instead
+            memset(textParamBuffer, 0, sizeof textParamBuffer);
+            memset(textLengthBuffer, 0, sizeof textLengthBuffer);
+            scriptParamCount = 0;
+            textParamCount = 0;
+            return;
+        }
         textLengthBuffer[textParamCount] = VMIN(textLength, strlen(textPointer));
         strncpy_s(textParamBuffer[textParamCount], textPointer, textLengthBuffer[textParamCount]);
         textParamCount++;
