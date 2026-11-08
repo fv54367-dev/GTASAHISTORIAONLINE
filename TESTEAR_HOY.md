@@ -14,6 +14,10 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Todo lo de acá se prueba en ese modo. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir. Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Última depuración 2026-11-08: se sacaron las pruebas del modo scripts coop ya cubiertas por lo jugado en scripts originales.
 
+## Crash entrando a Sweet's Girl (2026-11-08) — solo DLL, SIN PROBAR, instalado
+- [ ] **Repetir Sweet's Girl (hoods5)**: entrar al marcador con 2 jugadores (y también con uno en individual F1): la misión arranca sin crashear. Antes crasheaba Jugador1 en `0x47B15F` (GET_CHAR_AREA_VISIBLE con un char que no existía en tu juego, viajado por el replay de red).
+- [ ] Con el arreglo, si el comando recibe un char inexistente devuelve área 0 y el juego sigue: si la misión se comporta raro después (peds que no aparecen donde deben, escena que no arranca), avisar con el log — el arreglo tapa el crash, no el porqué de que viajara ese handle (quedó para investigar en tanda).
+
 ## Crash del pool de eventos (2026-11-08) — solo DLL, SIN PROBAR, instalado
 - [ ] **Repetir la escena del crash del amigo** (2 jugadores, tiroteos/persecuciones con peds de a pie, 30+ min: Big Smoke, Nines and AKs, Drive-Thru): ya no debe crashear con `CEventEditableResponse::Clone` (+0x20EDC). Era el pool de eventos vanilla (200 slots) lleno por el pánico en cadena de los peds.
 - [ ] Si en `CoopAndreas_*.log` aparece `event-pool-full used=..`: el guard entró en acción (el juego sigue; un ped pierde un evento de reacción puntual). Varios seguidos = avisar (quedó chico igual).

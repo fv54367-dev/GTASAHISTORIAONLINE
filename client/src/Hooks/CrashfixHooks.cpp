@@ -232,6 +232,25 @@ static void __cdecl CPed__operatorDelete_Hook(void* data)
     CPools::ms_pPedPool->Delete((CPed*)data);
 }
 
+// GET_CHAR_AREA_VISIBLE (0x09E8, case at 0x47B145 in CRunningScript::ProcessCommands2500To2599) reads the ped's
+// area byte (CPed +0x2F, gta-reversed CharacterCommands.cpp GetCharAreaVisible) through CPool<CPed>::GetAt
+// (0x404910) without a null check. The char handle arrives stale when a network-replayed opcode references a char
+// this game does not have: COpCodeSync executes the replayed command through CommandHandlerTable with a local
+// script that is not in the active list, so the vanilla handler runs with a handle the pool does not know
+// (Jugador1 2026-11-08 20:39:12, start of Sweet's Girl / hoods5, eax=0 at 0x47B15F). INTMAN's
+// GET_CHAR_AREA_VISIBLE on $scplayer hit the same family (2026-10-21, only logged until now). Null ped: report
+// area 0 (normal world) instead of crashing
+static void* __fastcall GetCharAreaVisible_GetAt_Hook(CPool<CPed>* pool, SKIP_EDX, int handle)
+{
+    void* ped = plugin::CallMethodAndReturn<void*, 0x404910, CPool<CPed>*, int>(pool, handle);
+    if (ped == nullptr)
+    {
+        static char ms_aNullPedArea[0x30]; // zeros: the byte at +0x2F reads as area 0
+        return ms_aNullPedArea;
+    }
+    return ped;
+}
+
 // AsciiToGxtChar (0x718600) copies a string byte by byte: the "Advanced" display settings page (CMenuManager::DrawStandardMenus)
 // passes it the name of the selected video mode, which is null when that mode is not in the list of exclusive modes (windowed
 // test mode, a mode saved for another display): access violation. A null source gives an empty text
@@ -361,6 +380,7 @@ void CrashfixHooks::InjectHooks()
     patch::RedirectJump(0x5E4760, CPed__operatorDelete_Hook);
     patch::RedirectJump(0x4AB420, CEventGroup__Add_NullEventGuard);
     patch::RedirectJump(0x4AB557, CEventGroup__Add_CloneNullGuard);
+    patch::RedirectCall(0x47B15A, GetCharAreaVisible_GetAt_Hook);
 
     // CPools::Initialise (0x550F10) builds the ColModel pool with 10150 slots (gta-reversed Pools.cpp); the map alone keeps
     // ~10050 in use, so the few vehicle/object models with a collision inside their dff (CCollisionPlugin) fill it and
