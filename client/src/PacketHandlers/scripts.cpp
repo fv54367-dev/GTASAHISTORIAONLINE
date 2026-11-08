@@ -330,7 +330,8 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
         COpCodeSync::IsLocalMissionRunning() ||
         (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
         !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] ||
-        !authority || !authority->m_pPed || authority->m_playerId != teleportAreaOwner ||
+        !authority || !authority->m_pPed || authority->m_pPed->m_nPedFlags.bInVehicle ||
+        authority->m_playerId != teleportAreaOwner ||
         !player || player->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
         CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED ||
         player->m_nPedFlags.bInVehicle)
