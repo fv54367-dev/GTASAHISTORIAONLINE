@@ -302,9 +302,13 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 
     // no marker: a small fixed place the authority reached while players of the mission are in another place (still
     // inside the barber when he walked out of it, still outside the pizza when he bought the food, both in Ryder); the
-    // scene it starts waits until they are where he is
+    // scene it starts waits until they are where he is. Inside an interior only the "stand still here" locates
+    // (LOCATE_STOPPED_CHAR_*, gta-reversed eScriptCommands.h): the other ones there drive fights (CASIN10, FINALEA,
+    // DRUGS4), where a false result would start or skip an attack
     const bool bOutside = localPlayer->m_nAreaCode == 0;
-    if (!locate.bFixedPlace || locate.radius > 20.0f || (!bOutside && !CConfigLoader::ms_bMissionWaitSamePlace) ||
+    const bool bStopped = (opcode >= 0x00EF && opcode <= 0x00F1) || (opcode >= 0x0101 && opcode <= 0x0103);
+    if (!locate.bFixedPlace || locate.radius > 20.0f ||
+        (!bOutside && (!CConfigLoader::ms_bMissionWaitSamePlace || !bStopped)) ||
         !FindPlayersInOtherPlace(localPlayer->m_nAreaCode, missing))
         return state;
 
