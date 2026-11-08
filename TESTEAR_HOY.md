@@ -1,0 +1,70 @@
+# TESTEAR_HOY — qué probar (actualizado 2026-11-07)
+
+> Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
+> **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`, quedaron así desde el 2026-10-25) → lo que corresponde probar ahora es la sección **"Scripts ORIGINALES del juego (fase 6)"**, de acá abajo. Las demás secciones son del **modo scripts coop**: para probarlas hay que volver con `MODO_SCRIPTS_COOP.bat`. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
+> `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir. Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`); última depuración 2026-11-07 (borró lo probado el 2026-10-25, incluida la prueba grande de fase 6).
+
+## Scripts ORIGINALES del juego (fase 6, 2026-10-25, noche) — MODO ACTUAL de los GTA
+Con `MODO_SCRIPTS_ORIGINALES.bat` (en la carpeta del proyecto) los GTA de prueba usan el `main.scm` original del juego y el coop lo hace el C++. Las partidas van en otra carpeta (`UserFilesOriginal`): **empezar partida nueva**. Para volver: `MODO_SCRIPTS_COOP.bat` (tus partidas de siempre, intactas). Es la prueba grande: anotar todo lo raro.
+> Ya probado OK en este modo (2026-10-25/11-07, queda en git): la intro y Big Smoke (bici propia por invitado, `rule-vehicle`), Sweet & Kendl, Tagging Up Turf, Cleaning the Hood, Drive-Thru, Nines and AKs, Drive-By, Sweet's Girl, Ryder y Smoke: el invitado ve textos/blips/cilindros, aparece detrás del host en cinemáticas, los cilindros esperan a todos y la misión arranca solo con todos en el marcador.
+- [ ] **Seguir la historia más adelante en coop** (después de las primeras misiones ya probadas): las misiones que entran a interiores (casino, Madd Dogg's), las que mueven al host en medio (teletransportes, log `rule-teleport`), y las misiones de las otras cadenas (Smoke, Ryder, OG Loc, Tenpenny, Catalina, Truth, Woozie): arrancan solo con todos en el marcador (log `rule-start-wait`).
+- [ ] **Secundarias en coop**: Paramédico, Vigilante, Bombero, Mensajero (BMX en Los Santos): sale la oferta coop/individual como siempre (log `side-hold` / `side-release`); en coop el invitado juega; en el Mensajero el invitado ve los checkpoints de carrera (log `rx-race-checkpoint`).
+- [ ] **Falta en este modo** (conocido, no anotar como bug): textos que solo veía el invitado ("subí al auto"), puntaje VS del baile y el lowrider, recompensa de Vigilante nivel 12 para el invitado, el ícono de Big Smoke lo ve cada uno.
+
+## Fase 4: reglas de misión en C++ (2026-10-25, noche) — modo scripts coop
+Apagar: `mission-sync-rules = false` (vuelve a lo de los scripts). Solo en misiones de historia (las secundarias siguen como antes). No aplican en COPCAR, DRUGS1, INTRO1, INTRO2, SMOKE2, SWEET1, SWEET1B, SWEET2, SWEET3, SWEET4, TWAR7 (siguen como antes).
+- [ ] **Esperar a todos en los cilindros rojos** (cambio de juego): en cualquier otra misión de historia en coop, el host llega a un cilindro rojo y la misión NO avanza hasta que el invitado también esté cerca (a pie o en auto, ~12 m o 3 veces el radio). En el chat del host sale "Esperando a X para seguir la misión" cada 5 s. Probar también que una misión que dice "te alejaste" no falle por esto. Log `rule-wait`.
+- [ ] **Teletransporte al host**: cuando la misión mueve al host (al empezar/terminar una cinemática, al cambiar de lugar o meterlo en un auto), el invitado aparece detrás de él, mirando para el mismo lado y en el mismo interior. Probar una misión que entra a un interior (ej. una de las del casino, o Madd Dogg's). Log `rule-teleport`.
+
+## Marcadores de inicio de misión (2026-10-25, noche) — modo scripts coop
+- [ ] **Arrancar misiones de las otras cadenas en coop** (Smoke, Ryder, OG Loc, Tenpenny, Catalina, Truth, Woozie, etc.; Sweet sigue como siempre): en coop solo el host puede arrancarla, y solo con todos los de la misión a menos de 4 m de él en el marcador; si falta alguien, en el chat del host sale "Esperando a X en el marcador para empezar la misión". El invitado parado solo en el marcador no la arranca. En individual (F1) cada uno la arranca solo, como el juego. Si otro juega esa misión de historia, sale el cartel de bloqueo. Log `rule-start-wait`. Apagar: `mission-sync-rules = false`.
+
+## Jugador congelado para el otro (2026-10-25, 16:30) — modo scripts coop
+- [ ] Jugar misiones con cinemáticas y cámaras (Drive-Thru, Drive-By, etc.): ninguno de los dos queda "congelado" en la pantalla del otro. Antes, el Jugador2 dejaba de mandar todo y el Jugador1 lo veía quieto en el auto mientras él seguía jugando.
+- Log de los dos: buscar `script-guard-broken` (dice qué comando escribió fuera de lugar: pasarle esa línea a Claude) y `net-auth-restored` (se recuperó solo). Si aparece cualquiera de las dos, avisar aunque el juego siga bien.
+
+## Drive-By: textos del final (2026-10-25, 15:50) — modo scripts coop
+- [ ] Drive-By: después de matar a los últimos Ballas del parque, en el Jugador2 el texto "llevá el auto a pintar" / "perdé a la policía" queda fijo en pantalla (no parpadea ni desaparece). Log J2: `rx-text op=00BB key=SWE4_12 time=1500`.
+
+## Drive-Thru: invitado a pie en el Cluckin' Bell (2026-10-25, 15:20) — modo scripts coop
+- [ ] Drive-Thru: Jugador1 sube al auto de Sweet; Jugador2 queda a pie → igual le aparece el cilindro rojo del Cluckin' Bell y el texto "andá al Cluckin' Bell". Jugador2 llega caminando al punto rojo, Jugador1 llega en el auto → la misión sigue (la escena del drive-thru).
+
+## Peluquería: uno a la vez (2026-10-25, 15:00) — modo scripts coop
+- [ ] Misión de Ryder (o cualquier peluquería): Jugador1 se sienta a cortarse el pelo; Jugador2 se para en el círculo rojo → no se sienta, en su chat sale "[Peluqueria] Silla ocupada: uno a la vez, espera tu turno". Cuando Jugador1 se levanta y sale del círculo, Jugador2 entra y se corta normal.
+- Si los dos pisan el círculo a la vez, los dos esperan: que uno salga del círculo y el otro entra.
+- Después de que los dos se corten, salir: la misión sigue a la pizzería como antes.
+
+## FPS del Jugador2 en Big Smoke al subir a la bici (2026-10-25, 14:40) — modo scripts coop
+- [ ] Big Smoke (INTRO2): Jugador1 se sube a su bici → el Jugador2 NO pierde FPS; los textos "subí a la bici"/"seguí a Smoke" aparecen y se borran igual que antes.
+- Causa: la misión borra sus textos (`03D5 CLEAR_THIS_PRINT` INTRO2E/INTRO2G) cada frame y el host lo mandaba cada vez (17.000 en 2 min); el invitado lo procesaba y escribía una línea por cada uno en `CoopAndreas_mirror.log`. Ahora el host solo manda el borrado si salió algún texto desde el último borrado de esa clave.
+- Log: en `GTA_JUGADOR2\CoopAndreas_mirror.log` tiene que haber pocas líneas `rx-text op=03D5`.
+- [ ] Diálogos que aparecen y desaparecen: en Big Smoke (y en COPCAR, HOODS5, INTRO2, SMOKE2, SWEET1/1B/2/3/4, TWAR7) el Jugador2 ve los subtítulos completos y solo SU objetivo ("seguí a Sweet" cuando ÉL está lejos), no el del host. Causa: el host mandaba también su propio "seguí a Sweet"/"subí a la bici", que reemplaza el texto en pantalla. Ahora, si la misión ya manda ese texto a cada jugador (`Coop.*ForNetworkPlayer`), la copia del host no sale. Log del host: `tx-text ... dropped=per-player`.
+
+## 0. Arreglos del 2026-10-25 (tarde) — modo scripts coop
+- [ ] **Blips rojos y conos de los enemigos en el invitado**: (a) **Sweet's Girl** (HOODS5, blips por espejo): llegar a la casa de Seville con el invitado: los 5 Ballas tienen blip rojo en el radar y cono encima en las dos pantallas. Si en el invitado no aparecen, NO cerrar y avisar: ahora `CoopAndreas_mirror.log` guarda hasta 20000 líneas (antes 512 y se llenaba antes de la misión) y anota `rx-new handle=.. kind=.. form=..` por cada blip que llega. Si lo vio tu amigo, pedirle su `CoopAndreas_mirror.log`. (b) **Drive-By** (SWEET4, blips por jugador): los Ballas que aparecen en el camino tienen blip y cono en el invitado (antes el blip se mandaba en el mismo frame en que se creaba el ped, sin id de red, y se perdía).
+- [ ] **Crash al guardar desde las copias de peds** (Jugador1 06:57): jugar un rato con muchos NPC del otro jugador cerca: no crashea. De paso la animación base de las copias ahora sí se aplica (antes la llamada iba a `CPed::Save`): mirar si los NPC del host ya no quedan duros o deslizándose en el invitado. Log `ped-base-anim`.
+- [N] **NPC muertos en el invitado**: un NPC que mata el host (o muere en su juego) cae y queda tirado en el invitado, no parado. También si te alejás y volvés. Log `ped-remote-death` en `CoopAndreas_mirror.log`.
+- [N] **Enemigos van por el invitado sin que los ataque**: en una misión con enemigos (Drive-By, Tagging Up Turf), el host lejos y el invitado se acerca (a menos de 25 m, a la vista): lo atacan solos. Con el host cerca siguen yendo por él. Log `hunter-engage`. Apagar: `mission-hunters = false`. > eliminar nomas, no importa por ahora
+
+## 0b. Tanda del 2026-10-25 (mañana) — modo scripts coop
+- [ ] **Pickups de misión**: en una misión coop con un pickup para agarrar (ej. la lata de spray de Tagging Up Turf, armas/salud que deja la misión), el invitado lo ve; si lo agarra él, la misión del host avanza igual que si lo hubiera agarrado el host, y desaparece para todos. Si lo agarra el host, desaparece para el invitado. Con F1 en individual el invitado no lo ve. Log: `pickups own/copy/collected/collected-by-guest`. Apagar: `mirror-pickups = false`.
+
+## 1. Nuevo del 2026-10-25 (antes de la tanda) — modo scripts coop
+- [ ] **Blips por espejo** (en misiones que NO son COPCAR, DRUGS1, INTRO1, INTRO2, SMOKE2, SWEET1, SWEET1B, SWEET2, SWEET3, SWEET4, TWAR7; ej. Burning Desire, una secundaria coop): >a  probar a futuro
+  - el invitado ve los mismos blips que el host (destino, enemigos, autos), sin repetidos;
+  - el blip pasa a seguir al auto/ped cuando éste aparece cerca del invitado;
+  - desaparecen al terminar o fallar la misión;
+  - con F1 en individual el invitado no ve nada; al volver a coop los recupera;
+  - en las 11 misiones de la lista, todo igual que antes.
+  Log: líneas `blips` en `CoopAndreas_mirror.log`. Apagar: `mirror-blips = false`.
+- [ ] **Vigilante de congelamientos**: solo si el juego se congela (no responde 15 s): tiene que aparecer `GTA_JUGADORx\CoopAndreas_crashes\hang_<fecha>.log`. Pasárselo a Claude.
+
+## 2. Pendiente de antes (cualquier modo)
+- [ ] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`).
+- [ ] **Paramédico coop hasta el nivel 13**: la vida máxima sube también en el invitado (probar junto con el punto de pacientes).
+- [ ] **Misiones coop de historia, una por una**: anotar cuáles funcionan en `docs/MISIONES_MODO.md`; las que fallen, con `.log`/`.dmp` y qué pasó.
+- [I] **CJ de las cinemáticas**: el host ve el CJ estándar; el invitado sigue viendo el CJ del modo libre del host (causa sin encontrar). Es el punto 6 de la tanda: preguntar antes de retomar.
+- [ ] **Crashes vigilados** (si vuelven, dejar `.log` y `.dmp`): recoger a Sweet y su chica (`local-player-ped-deleted`), pool de colisiones lleno (`colmodel-peak` en el log: si sube sin parar en una sesión larga, avisar), Drive-By al borrarse autos lejanos.
+
+## 3. Crashes
+- Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela, el `hang_*.log` de la misma carpeta. Conocidos: sombras de estencil (parchado), partículas al cargar partida (parchado), peds sin animación (causa de fondo arreglada el 2026-10-25, parches de respaldo siguen).

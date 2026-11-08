@@ -57,6 +57,8 @@
 4. Peds sin animación, robo de autos, partículas al cargar y aviso del server: causas de fondo arregladas el 2026-10-25, sin probar (ver tabla).
 5. Otras escenas de misiones con ventanas de tiempo como la del teléfono (otras misiones de Sweet): si algo se traba en coop, muestrear las variables del script.
 6. Pendientes de la auditoría (informes en `tareas\AUDIT_*_informe.md`; el `AUDITORIA_NOCHE.md` original ya no existe): ped de interior entregado con `interior-handover` apagado queda de pie o atraviesa paredes.
+7. **NPC muertos en el invitado**: marcado [N] en `TESTEAR_HOY.md` (2026-10-25): el arreglo con `CTaskComplexDie` (`CNetworkPed::ApplyRemoteDeath`) no funcionó o el resultado fue ambiguo. Confirmar qué se vio y retomar.
+8. **Enemigos ociosos que van por el invitado** (`CMissionHunters`, log `hunter-engage`): probado [N] y el usuario pidió **eliminarlo** ("eliminar nomas, no importa por ahora", 2026-10-25). Hoy sigue activo con `mission-hunters = true`. Pendiente: quitar la conducta o apagarla por defecto.
 
 ## Lecciones (para no repetir)
 - `FailCurrentMission` solo actúa en scripts "únicos"; para fallar la misión del dueño se usa el camino de muerte (`CCoopMission::RequestMissionFail` → hook `DoDeatharrestCheck`).
