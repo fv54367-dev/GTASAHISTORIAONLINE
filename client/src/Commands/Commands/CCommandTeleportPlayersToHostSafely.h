@@ -8,6 +8,8 @@ class CCommandTeleportPlayersToHostSafely :
 
 public:
     static void TeleportToHost(CNetworkPlayer** networkPlayers, int playerCount);
+    static void ProcessPendingTeleport();
+    static void ClearPendingTeleport();
 };
 
 class CCommandTeleportAllNetworkPlayersToHost : public CCustomCommand

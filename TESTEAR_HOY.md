@@ -48,3 +48,9 @@ Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`
 - Vigilados (si vuelven, avisar): recoger a Sweet y su chica (`local-player-ped-deleted`), pool de colisiones lleno (`colmodel-peak` en el log, si sube sin parar en una sesión larga), Drive-By al borrarse autos lejanos, guardar con muchos NPC del otro jugador cerca.
 - Un jugador congelado en la pantalla del otro: buscar `script-guard-broken` o `net-auth-restored` en los logs de los dos y pasarle la línea a Claude.
 - Conocidos: sombras de estencil (parchado), partículas al cargar partida (parchado), peds sin animación (causa de fondo arreglada el 2026-10-25, parches de respaldo siguen).
+
+## T5: área del teletransporte (SIN REVISAR / SIN PROBAR)
+- [ ] Ryder: invitado sale primero de peluquería/pizzería; host sale después. Invitado permanece afuera, sin caer. Log `teleport-area from=... to=... source=packet` cuando cambia el área.
+- [ ] Transición de área tardía: a los 1200 ms corrige una sola vez y vuelve al destino recibido si el ped de la autoridad indica otra área; log `source=recheck`. Sin diferencia no vuelve a mover.
+- [ ] Repetir con 3–4 jugadores, F1 individual/otro modo de scripts, muerte/arresto, abandono, desconexión y fin de misión dentro de esos 1200 ms: ningún traslado pendiente posterior. Otro teleport reemplaza al anterior; subir a un auto cancela el recheck.
+- [ ] `mission-sync-rules=false`: sin recheck tardío; los teleports Coop existentes conservan el área explícita del paquete. Probar scripts originales y Coop; cliente/server deben recompilarse juntos (paquete cambiado, versión retenida por tanda c).

@@ -215,6 +215,7 @@ public:
     playerid_t playerid{};
     WorldPositionCompressed pos{};
     RadianAngleCompressed heading{};
+    unsigned char area{};
 
 private:
     template <typename Stream>
@@ -223,6 +224,7 @@ private:
         serialize_playerid(stream, playerid);
         serialize_object(stream, pos);
         serialize_object(stream, heading);
+        serialize_int(stream, area, 0, 255);
         return true;
     }
 };

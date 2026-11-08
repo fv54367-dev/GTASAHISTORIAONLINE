@@ -86,6 +86,7 @@ void CCommandTeleportPlayersToHostSafely::TeleportToHost(CNetworkPlayer** networ
 		packet.playerid = networkPlayers[i]->m_playerId;
 		packet.pos = positions[i];
 		packet.heading = FindPlayerPed(0)->m_fCurrentRotation;
+		packet.area = static_cast<unsigned char>(CGame::currArea);
 		GetPacketFactory().Send(packet);
 	}
 }

@@ -635,6 +635,7 @@ static void ProcessMissionBoarding()
 
 void CMissionSyncRules::Process()
 {
+    CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
     ProcessMissionBoarding();
     if (!IsEnabled())

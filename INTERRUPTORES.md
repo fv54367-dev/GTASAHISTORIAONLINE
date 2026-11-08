@@ -96,3 +96,6 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - IS_CAR/CHAR/OBJECT_ON_SCREEN considera visible la entidad si un participante está a menos de 120 m (3D), en el mismo interior. Aproximación conservadora: no se conoce la cámara remota.
 - Solo historia sincronizada de la autoridad; excluye opcodes de red y jugadores ajenos a la misión. No requiere cambios de protocolo.
 - `false` conserva exactamente el resultado anterior. SIN REVISAR/SIN PROBAR en juego, sin instalar.
+
+## T5: comprobación tardía del área (2026-11-08)
+- Cliente: reutiliza `mission-sync-rules`. Activado: tras un teleport de misión revisa una vez a los 1200 ms el área de la autoridad y recupera la posición recibida si difiere. Apagado: sin comprobación tardía. La corrección del paquete (área explícita) sigue aplicada en teleports Coop. SIN REVISAR / SIN PROBAR.

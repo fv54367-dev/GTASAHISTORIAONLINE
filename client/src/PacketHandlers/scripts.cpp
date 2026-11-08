@@ -21,6 +21,7 @@
 #include <CConfigLoader.h>
 #include <CPedIntelligence.h>
 #include <Commands/Commands/CCommandPutNetworkPlayersInCar.h>
+#include <Commands/Commands/CCommandTeleportPlayersToHostSafely.h>
 
 void ClearNetworkMissionHud();
 
@@ -121,6 +122,7 @@ PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionP
 // when the host ends the mission normally and when he leaves in the middle of it (MISSION_ABORTED)
 static void ClearHostMissionState()
 {
+    CCommandTeleportPlayersToHostSafely::ClearPendingTeleport();
     CCommandPutNetworkPlayersInCar::ClearPendingBoarding();
 	CCoopMission::LocalCleanup();
 }
@@ -285,46 +287,96 @@ PACKET_HANDLER(ePacketType::PLAY_MISSION_AUDIO, Packets::Scripts::PlayMissionAud
 	MissionAudioHooks::HandleNetworkAudio(pPlayMissionAudio->slotid, pPlayMissionAudio->audioid, pPlayMissionAudio->preloadOnly);
 }
 
-// The teleport puts us next to the authority, in his interior: the packet carries no area, so it comes from his synced
-// ped (the move that triggered it ran a frame and an interval before, with his SET_CHAR_AREA_VISIBLE). Leaving the
-// pizzeria in Ryder's mission the guest kept area 5 outside and fell through the world (exterior has no collision then).
-// Same steps as SET_CHAR_AREA_VISIBLE (gta-reversed CharacterCommands.cpp SetCharAreaVisible).
-static void ApplyAuthorityArea(CPlayerPed* pPlayerPed)
+static bool bTeleportAreaPending = false;
+static DWORD nTeleportAreaReceived = 0;
+static playerid_t teleportAreaOwner;
+static CVector teleportAreaPosition;
+
+static CNetworkPlayer* GetTeleportAuthority()
 {
-	playerid_t authorityId = CCoopMission::IsRunning() ? CCoopMission::GetOwnerId() : playerid_t{};
-	CNetworkPlayer* pAuthority = nullptr;
-	for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
-	{
-		if (authorityId.valid() ? pNetworkPlayer->m_playerId == authorityId : pNetworkPlayer->m_bIsHost)
-			pAuthority = pNetworkPlayer;
-	}
-	if (!pAuthority || !pAuthority->m_pPed)
-		return;
+    const playerid_t authorityId = CCoopMission::IsRunning() ? CCoopMission::GetOwnerId() : playerid_t{};
+    for (auto remote : CNetworkPlayerManager::m_pPlayers)
+        if (authorityId.valid() ? remote->m_playerId == authorityId : remote->m_bIsHost)
+            return remote;
+    return nullptr;
+}
 
-	const unsigned char area = pAuthority->m_pPed->m_nAreaCode;
-	if (pPlayerPed->m_nAreaCode == area)
-		return;
+// SET_CHAR_AREA_VISIBLE cleanup (gta-reversed CharacterCommands.cpp).
+static void ApplyAuthorityArea(CPlayerPed* player, unsigned char area, const char* source)
+{
+    if (player->m_nAreaCode != area)
+        CMissionMirror::LogEventf("teleport-area from=%d to=%d source=%s", (int)player->m_nAreaCode, (int)area, source);
+    player->m_nAreaCode = area;
+    if (area != 0)
+        return;
+    player->m_pEnex = nullptr;
+    CEntryExitManager::ms_entryExitStackPosn = 0;
+    CTimeCycle::StopExtraColour(false);
+}
 
-	CMissionMirror::LogEventf("teleport-area from=%d to=%d", (int)pPlayerPed->m_nAreaCode, (int)area);
-	pPlayerPed->m_nAreaCode = area;
-	if (area != 0)
-		return;
-	pPlayerPed->m_pEnex = nullptr;
-	CEntryExitManager::ms_entryExitStackPosn = 0;
-	CTimeCycle::StopExtraColour(false);
+void CCommandTeleportPlayersToHostSafely::ClearPendingTeleport()
+{
+    bTeleportAreaPending = false;
+}
+
+void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
+{
+    if (!bTeleportAreaPending)
+        return;
+    CPlayerPed* player = FindPlayerPed(0);
+    CNetworkPlayer* authority = GetTeleportAuthority();
+    if (!CNetwork::m_bConnected || !CConfigLoader::ms_bMissionSyncRules ||
+        IsOutOfHostMission() || CCoopMission::HasLocalLeft() || CCoopMission::IsScriptAuthority() ||
+        COpCodeSync::IsLocalMissionRunning() ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+        !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] ||
+        !authority || !authority->m_pPed || authority->m_playerId != teleportAreaOwner ||
+        !player || player->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
+        CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED ||
+        player->m_nPedFlags.bInVehicle)
+    {
+        ClearPendingTeleport();
+        return;
+    }
+    if (COpCodeSync::bProcessingNetworkOpcode || GetTickCount() - nTeleportAreaReceived < 1200)
+        return;
+    ClearPendingTeleport();
+    const unsigned char area = authority->m_pPed->m_nAreaCode;
+    if (player->m_nAreaCode == area)
+        return;
+    ApplyAuthorityArea(player, area, "recheck");
+    player->Teleport(teleportAreaPosition, false);
+    player->UpdateRwMatrix();
 }
 
 PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::TeleportPlayerScripted* pTeleportPlayerScripted)
 {
-	auto pPlayerPed = FindPlayerPed(0);
-	if (pPlayerPed == nullptr || IsOutOfHostMission())
-		return;
-	pPlayerPed->Teleport(pTeleportPlayerScripted->pos, false);
-	pPlayerPed->m_fCurrentRotation = pTeleportPlayerScripted->heading.m_angle;
-	pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;
-	pPlayerPed->SetHeading(pTeleportPlayerScripted->heading.m_angle);
-	pPlayerPed->UpdateRwMatrix();
-	ApplyAuthorityArea(pPlayerPed);
+    CCommandTeleportPlayersToHostSafely::ClearPendingTeleport();
+    auto pPlayerPed = FindPlayerPed(0);
+    if (!pPlayerPed || IsOutOfHostMission() || CCoopMission::HasLocalLeft() ||
+        !CNetwork::m_bConnected || CCoopMission::IsScriptAuthority() || COpCodeSync::bProcessingNetworkOpcode ||
+        COpCodeSync::IsLocalMissionRunning() ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+        pTeleportPlayerScripted->playerid != CNetworkPlayerManager::m_localPlayerId ||
+        pPlayerPed->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
+        CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
+        return;
+    ApplyAuthorityArea(pPlayerPed, pTeleportPlayerScripted->area, "packet");
+    pPlayerPed->Teleport(pTeleportPlayerScripted->pos, false);
+    pPlayerPed->m_fCurrentRotation = pTeleportPlayerScripted->heading.m_angle;
+    pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;
+    pPlayerPed->SetHeading(pTeleportPlayerScripted->heading.m_angle);
+    pPlayerPed->UpdateRwMatrix();
+
+    // A later area opcode can arrive after the move; check the synced ped once.
+    CNetworkPlayer* authority = GetTeleportAuthority();
+    if (CConfigLoader::ms_bMissionSyncRules && authority && authority->m_pPed)
+    {
+        teleportAreaOwner = authority->m_playerId;
+        teleportAreaPosition = pTeleportPlayerScripted->pos;
+        nTeleportAreaReceived = GetTickCount();
+        bTeleportAreaPending = true;
+    }
 }
 
 static bool bBoardingPending = false;
