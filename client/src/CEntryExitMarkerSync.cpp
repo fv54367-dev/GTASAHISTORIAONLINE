@@ -2,9 +2,73 @@
 #include "CEntryExitMarkerSync.h"
 #include "CEntryExitManager.h"
 #include <CGame.h>
+#include <CCoopMission.h>
+#include <CMissionMode.h>
+#include <CMissionMirror.h>
+#include <COpCodeSync.h>
+
+namespace
+{
+    struct EntryWait
+    {
+        playerid_t owner;
+        int mission = -1;
+        unsigned char area = 0;
+        uint32_t startedAt = 0;
+        bool started = false;
+        bool finished = false;
+    };
+    EntryWait entryWait;
+
+    void UpdateEntryWait()
+    {
+        const CPlayerPed* localPlayer = FindPlayerPed(0);
+        if (!CConfigLoader::ms_bMissionInteriorSafety || !CNetwork::m_bConnected ||
+            CCoopMission::IsScriptAuthority() || CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft() ||
+            COpCodeSync::IsLocalMissionRunning() ||
+            (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+            !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] ||
+            !localPlayer || localPlayer->m_fHealth <= 0.0f ||
+            CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
+            CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
+        {
+            entryWait = {};
+            return;
+        }
+
+        for (auto player : CNetworkPlayerManager::m_pPlayers)
+        {
+            const bool authority = CCoopMission::IsRunning() ? player->m_playerId == CCoopMission::GetOwnerId()
+                                                           : player->m_bIsHost;
+            if (!authority || !player->m_pPed || player->m_nRunningMission < 0 ||
+                !CCoopMission::ShouldIncludeNetworkPlayer(player) || !player->m_pPed->m_nAreaCode ||
+                player->m_pPed->m_fHealth <= 0.0f)
+                continue;
+
+            const auto area = player->m_pPed->m_nAreaCode;
+            if (entryWait.owner != player->m_playerId || entryWait.mission != player->m_nRunningMission ||
+                entryWait.area != area)
+            {
+                entryWait = {};
+                entryWait.owner = player->m_playerId;
+                entryWait.mission = player->m_nRunningMission;
+                entryWait.area = area;
+            }
+            // Keep the consumed window until the authority leaves, even after another packet.
+            if (entryWait.started && (localPlayer->m_nAreaCode != 0 || CGame::currArea != 0 ||
+                CTimer::m_snTimeInMilliseconds - entryWait.startedAt >= 35000))
+                entryWait.finished = true;
+            return;
+        }
+        entryWait = {};
+    }
+}
 
 void CEntryExitMarkerSync::Process()
 {
+    if (COpCodeSync::bProcessingNetworkOpcode)
+        return;
+    UpdateEntryWait();
     if (!ms_bDeferredAccess)
         return;
     if (!CNetwork::m_bConnected || CLocalPlayer::m_bIsHost)
@@ -12,9 +76,11 @@ void CEntryExitMarkerSync::Process()
         ms_bDeferredAccess = false;
         return;
     }
+    if (entryWait.started && !entryWait.finished)
+        return;
     const CPlayerPed* localPlayer = FindPlayerPed(0);
     if (localPlayer && ((!localPlayer->m_nAreaCode && CGame::currArea == 0) ||
-                        !CConfigLoader::ms_bMissionInteriorSafety))
+                        entryWait.finished || !CConfigLoader::ms_bMissionInteriorSafety))
         Receive(ms_lastData);
 }
 
@@ -50,6 +116,9 @@ void CEntryExitMarkerSync::Receive(const Packets::Scripts::EnExSync& packet)
         CEntryExitManager::ms_bBurglaryHousesEnabled, packet.count);
 #endif
 
+    if (COpCodeSync::bProcessingNetworkOpcode)
+        return;
+    UpdateEntryWait();
     ms_lastData = packet;
     ms_bDeferredAccess = false;
     const CPlayerPed* localPlayer = FindPlayerPed(0);
@@ -69,9 +138,22 @@ void CEntryExitMarkerSync::Receive(const Packets::Scripts::EnExSync& packet)
                 // A linked exit has the interior on its other endpoint (TransitionStarted).
                 const bool occupied = area != 0 && (pEntryExit->m_nArea == area ||
                     (pEntryExit->m_pLink && pEntryExit->m_pLink->m_nArea == area));
-                if (CConfigLoader::ms_bMissionInteriorSafety && occupied &&
+                const bool authorityInterior = entryWait.area != 0 && (pEntryExit->m_nArea == entryWait.area ||
+                    (pEntryExit->m_pLink && pEntryExit->m_pLink->m_nArea == entryWait.area));
+                const bool waitingOutside = localPlayer && area == 0 && CGame::currArea == 0 &&
+                    authorityInterior && !entryWait.finished;
+                // Entry completion must apply this closure even though T7 protects occupied interiors.
+                const bool entryCompleted = authorityInterior && entryWait.finished;
+                if (CConfigLoader::ms_bMissionInteriorSafety &&
+                    ((occupied && !entryCompleted) || waitingOutside) &&
                     pEntryExit->m_nFlags.bEnableAccess && !flags.bEnableAccess)
                 {
+                    if (waitingOutside && !entryWait.started)
+                    {
+                        entryWait.started = true;
+                        entryWait.startedAt = CTimer::m_snTimeInMilliseconds;
+                        CMissionMirror::LogEventf("enex-keep-open area=%u", entryWait.area);
+                    }
                     flags.bEnableAccess = true;
                     ms_bDeferredAccess = true;
                 }

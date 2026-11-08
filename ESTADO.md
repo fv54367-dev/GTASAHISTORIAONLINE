@@ -9,6 +9,8 @@
 
 ## Hecho SIN PROBAR
 
+- **T18 puerta abierta al entrar (2026-11-08), SIN REVISAR / SIN PROBAR**: mission-interior-safety conserva acceso ya abierto del area/enlace de la autoridad para participantes afuera. Reaplica ultimo estado al entrar, a los 35 s sin renovar por paquetes o al salir la autoridad; Process respeta esa espera. Log enex-keep-open una vez por ventana. No abre puertas cerradas ni cubre cierres con autoridad todavia afuera. Referencia gta-reversed EntryExit.h ENABLE_ACCESS bit 14 y EntryExit.cpp GetMyOrLinkedArea/TransitionStarted (0x43FFD0). Validacion de compilacion al final de TANDA_2026-11-08d; sin instalar, revision cruzada y juego pendientes.
+
 - **T17 cazadores apagados por defecto (2026-11-08), SIN REVISAR / SIN PROBAR**: `mission-hunters=false` en lectura sin clave, tabla de valores e inicializador de `CConfigLoader`; código conservado. Un INI existente con `true` sigue activándolos: cambiarlo a `false`. Client/server recompilados con `-r` (29.141/6.0 s); CRLF y `git diff --check` OK. Sin instalar ni tocar GTA/dist; revisión cruzada y juego pendientes.
 
 - **T16 investigacion, SIN REVISAR; NO IMPLEMENTADO (2026-11-08)**: la orden unica de subir no garantiza permanencia con host a pie. gta-reversed PedGroupIntelligence/TaskComplexBeInGroup devuelve el control al grupo al terminar la tarea; exe 1.0 US, FollowLeaderInFormation 0x6968E0 y GangFollower 0x666160 ordenan CTaskComplexLeaveCar si no comparten auto con el lider. No se verifico una excepcion nativa segura sin alterar grupo/tareas de mision; T16 exige no implementar en ese caso. Bug pendiente; detalle y alternativa en TANDA_2026-11-08c (T16). Sin clave nueva ni cambios de codigo/GTA/dist.
