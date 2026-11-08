@@ -1,5 +1,7 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-08)
 
+- [ ] **T17 cazadores apagados por defecto, SIN REVISAR / SIN PROBAR, sin instalar**: con INI nuevo, clave ausente o `mission-hunters=false`, los enemigos siguen la IA del script sin reasignarse ni enviar ociosos al invitado (`hunter-engage` no debe aparecer). Repetir con 3–4 jugadores, F1 individual, interiores, muerte/desconexión y scripts originales/Coop. Un INI existente con `true` debe cambiarse a `false`; `true` conserva la conducta opcional anterior.
+
 > **T16 (2026-11-08): investigado, NO IMPLEMENTADO.** Ryder puede seguir sin subir si maneja el invitado y el host esta a pie; no hay arreglo ni interruptor nuevo para probar. Para continuar usando la IA nativa, subir el host al mismo auto. Evidencia y alternativa de desarrollo en TANDA_2026-11-08c, T16; revision pendiente.
 
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Todo lo de acá se prueba en ese modo. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.

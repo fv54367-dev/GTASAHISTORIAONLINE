@@ -114,7 +114,7 @@ void CConfigLoader::Load()
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");
-    ms_bMissionHunters = readBool("mission-hunters");
+    ms_bMissionHunters = readBool("mission-hunters", "false");
     ms_bMirrorBlips = readBool("mirror-blips");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");

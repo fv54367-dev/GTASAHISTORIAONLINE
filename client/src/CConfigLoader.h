@@ -38,7 +38,7 @@ private:
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
 		{"native-markers", "true"},
-		{"mission-hunters", "true"},
+		{"mission-hunters", "false"},
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
 		{"mission-wait-same-place", "true"},
@@ -103,7 +103,7 @@ public:
 	// the guests draw the mission's red cylinders exactly as the script authority's game draws them (CMissionAreaMarkers)
 	static inline bool ms_bNativeMarkers = true;
 	// mission enemies sent after a player go after the nearest player of the mission (CMissionHunters)
-	static inline bool ms_bMissionHunters = true;
+	static inline bool ms_bMissionHunters = false;
 	// the blips the script authority's mission creates reach the other players as they are (CMirrorBlips, mirror layer M2);
 	// the Coop.*Blip* commands then send nothing
 	static inline bool ms_bMirrorBlips = true;

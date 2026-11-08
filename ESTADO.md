@@ -9,6 +9,8 @@
 
 ## Hecho SIN PROBAR
 
+- **T17 cazadores apagados por defecto (2026-11-08), SIN REVISAR / SIN PROBAR**: `mission-hunters=false` en lectura sin clave, tabla de valores e inicializador de `CConfigLoader`; código conservado. Un INI existente con `true` sigue activándolos: cambiarlo a `false`. Client/server recompilados con `-r` (29.141/6.0 s); CRLF y `git diff --check` OK. Sin instalar ni tocar GTA/dist; revisión cruzada y juego pendientes.
+
 - **T16 investigacion, SIN REVISAR; NO IMPLEMENTADO (2026-11-08)**: la orden unica de subir no garantiza permanencia con host a pie. gta-reversed PedGroupIntelligence/TaskComplexBeInGroup devuelve el control al grupo al terminar la tarea; exe 1.0 US, FollowLeaderInFormation 0x6968E0 y GangFollower 0x666160 ordenan CTaskComplexLeaveCar si no comparten auto con el lider. No se verifico una excepcion nativa segura sin alterar grupo/tareas de mision; T16 exige no implementar en ese caso. Bug pendiente; detalle y alternativa en TANDA_2026-11-08c (T16). Sin clave nueva ni cambios de codigo/GTA/dist.
 
 - **T15 espera al entrar (2026-11-08), SIN REVISAR / SIN PROBAR**: `mission-wait-on-entry=true` abre 30 s al cambiar a un area interior en historia sincronizada de autoridad. LOCATE fijo <=20 sin STOPPED espera invitados incluidos en otra area; termina con todos adentro y traslada una sola vez a ausentes al vencer. Limpieza por salida, cambio/fin de mision, autoridad, desconexion, muerte/arresto. Se comprueba tambien antes del LOCATE porque Process corre despues de scripts. Referencia gta-reversed EntryExit.cpp:407 (area del ped tras transicion). Cierres anticipados documentados en tanda/TESTEAR_HOY; sin tocar SCM/protocolo/GTA/dist ni instalar. Client/server recompilados con -r (37.157 / 7.484 s), sin errores/warnings C; CRLF y diff --check OK. Sin commit (.git solo lectura); revision cruzada y juego pendientes.
@@ -86,7 +88,6 @@
 5. Otras escenas de misiones con ventanas de tiempo como la del teléfono (otras misiones de Sweet): si algo se traba en coop, muestrear las variables del script.
 6. Pendientes de la auditoría (informes en `tareas\AUDIT_*_informe.md`; el `AUDITORIA_NOCHE.md` original ya no existe): ped de interior entregado con `interior-handover` apagado queda de pie o atraviesa paredes.
 7. **NPC muertos en el invitado**: probado [N] (2026-10-25): el arreglo con `CTaskComplexDie` (`CNetworkPed::ApplyRemoteDeath`) no funcionó o el resultado fue ambiguo. Confirmar qué se vio y retomar.
-8. **Enemigos ociosos que van por el invitado** (`CMissionHunters`, log `hunter-engage`): probado [N] y el usuario pidió **eliminarlo** ("eliminar nomas, no importa por ahora", 2026-10-25). Hoy sigue activo con `mission-hunters = true`. Pendiente: quitar la conducta o apagarla por defecto.
 
 ## Lecciones (para no repetir)
 - `FailCurrentMission` solo actúa en scripts "únicos"; para fallar la misión del dueño se usa el camino de muerte (`CCoopMission::RequestMissionFail` → hook `DoDeatharrestCheck`).

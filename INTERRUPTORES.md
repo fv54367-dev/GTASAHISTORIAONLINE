@@ -76,7 +76,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - Cliente: `native-markers = true`. Apagado: el invitado solo ve el cilindro de `Coop.UpdateCheckpoint...` (lo de antes).
 
 ## Enemigos sobre los invitados y blips por espejo (2026-10-25)
-- Cliente: `mission-hunters = true` (`CMissionHunters`). Apagado: los enemigos de misión solo persiguen al jugador que el script nombra.
+- Cliente: `mission-hunters = false` por defecto (`CMissionHunters`, T17, 2026-11-08), por pedido del usuario. Apagado: se conserva la IA del script, sin reasignar enemigos ni enviar ociosos al invitado. El código sigue disponible con `true`; los INI existentes con `true` deben cambiarse a `false` para apagarlo.
 - Cliente: `mirror-blips = true` (`CMirrorBlips`). Apagado: los blips vuelven a ir solo por los `Coop.*Blip*` de los scripts (lo de antes).
 
 ## Pickups de misión espejados (`CMirrorPickups`, tanda 2026-10-25)
