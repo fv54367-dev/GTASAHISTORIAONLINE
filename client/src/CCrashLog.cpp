@@ -451,6 +451,14 @@ LONG __stdcall CCrashLog::ExceptionHandler(_EXCEPTION_POINTERS* exceptionInfo) {
         WriteDumpf("   Task %d/%d\r\n", CPools::ms_pTaskPool->GetNoOfUsedSpaces(), CPools::ms_pTaskPool->m_nSize);
     }
 
+    // CPools::ms_pEventPool (0xB744AC, gta-reversed Pools.cpp): the pool that ran out in the 2026-11-08 crash
+    // (CEventPool::New null -> CEventEditableResponse::Clone wrote through it); plugin-sdk has no symbol for it
+    if (*reinterpret_cast<CPool<CTask, char[128]>**>(0xB744AC))
+    {
+        auto* pEventPool = *reinterpret_cast<CPool<CTask, char[128]>**>(0xB744AC);
+        WriteDumpf("   Event %d/%d\r\n", pEventPool->GetNoOfUsedSpaces(), pEventPool->m_nSize);
+    }
+
     if (CPools::ms_pPedIntelligencePool)
     {
         WriteDumpf("   PedIntelligence %d/%d\r\n", CPools::ms_pPedIntelligencePool->GetNoOfUsedSpaces(),

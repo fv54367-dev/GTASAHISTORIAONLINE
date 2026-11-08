@@ -3,6 +3,7 @@
 #include "CMissionMirror.h"
 
 constexpr unsigned int COLMODEL_POOL_SIZE = 20000;
+constexpr unsigned int EVENT_POOL_SIZE = 512;
 
 // TODO: find the cause of those crashes, cuz they dont appear in the vanilla game
 
@@ -272,6 +273,78 @@ static void* __fastcall FightHitPed_GetActiveTask_Hook(void* taskManager)
     return &ms_pNoTask;
 }
 
+// CPools::ms_pEventPool lives at 0xB744AC (gta-reversed Pools.cpp, "new CEventPool(200, \"Event\")"); plugin-sdk
+// has no symbol for it. CPool's counters do not depend on the object type, so any CPool alias can read them
+static CPool<CTask, char[128]>** GetEventPoolPtr()
+{
+    return reinterpret_cast<CPool<CTask, char[128]>**>(0xB744AC);
+}
+
+// fired by the Add guards below when the event pool is full (CEventPool::New 0x4B5570 returned null): the ped
+// misses the event for this frame instead of the game crashing (2026-11-08: write to 0xE inside
+// CEventEditableResponse::Clone 0x420ED0, whose CloneEditable returned null). One line every 10 seconds
+static void __cdecl LogEventPoolFull()
+{
+    static unsigned int s_nNextLog = 0;
+    if (CTimer::m_snTimeInMilliseconds < s_nNextLog)
+        return;
+    s_nNextLog = CTimer::m_snTimeInMilliseconds + 10000;
+    if (CPool<CTask, char[128]>** ppPool = GetEventPoolPtr(); *ppPool)
+        CMissionMirror::LogEventf("event-pool-full used=%d size=%d", (*ppPool)->GetNoOfUsedSpaces(), (*ppPool)->m_nSize);
+}
+
+// CEventGroup::Add (0x4AB420, thiscall: ecx = group, [esp+4] = event, [esp+8] = bValid, ends in ret 8) reads the
+// event's vtable right away (0x4AB435): a null event happens when CEventGlobalGroup::AddEventsToPed (0x4AB9C0)
+// got a null clone from the same full event pool. Null: add nothing (the caller deletes its own clone)
+static void __declspec(naked) CEventGroup__Add_NullEventGuard()
+{
+    __asm
+    {
+        cmp dword ptr [esp + 4], 0 // event
+        jnz valid_event
+
+        xor eax, eax
+        ret 8
+
+        valid_event:
+        // replaced prologue 0x4AB420..0x4AB427 (push ecx/ebx/esi, mov esi,[esp+0x10], push edi)
+        push ecx
+        push ebx
+        push esi
+        mov esi, [esp + 0x10]
+        push edi
+        push 0x4AB428
+        ret
+    }
+}
+
+// CEventGroup::Add clones the incoming event at 0x4AB55B (`call dword ptr [edx+0x10]`, the vtable Clone) and
+// stores it at once (0x4AB55E mov esi,eax ...): a full event pool makes CloneEditable return null and Clone
+// itself writes through it (2026-11-08 crash, write to 0xE). Null clone: log and fall into Add's "not added"
+// epilogue at 0x4AB589 (xor eax,eax / ret 8), so nothing is stored and the caller deletes its own clone
+static void __declspec(naked) CEventGroup__Add_CloneNullGuard()
+{
+    __asm
+    {
+        mov edx, [esi] // event's vtable (replaces 0x4AB557)
+        mov ecx, esi
+        call dword ptr [edx + 0x10] // event->Clone()
+        test eax, eax
+        jnz clone_ok
+
+        push eax
+        call LogEventPoolFull
+        add esp, 4
+        pop eax
+        push 0x4AB589
+        ret
+
+        clone_ok:
+        push 0x4AB55E
+        ret
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectCall(0x61CBD4, FightHitPed_GetActiveTask_Hook);
@@ -286,12 +359,22 @@ void CrashfixHooks::InjectHooks()
     patch::RedirectJump(0x4442D0, CPool__GetPedRef_Hook);
     patch::RedirectJump(0x5E57F0, CPed__PlayFootSteps_Hook);
     patch::RedirectJump(0x5E4760, CPed__operatorDelete_Hook);
+    patch::RedirectJump(0x4AB420, CEventGroup__Add_NullEventGuard);
+    patch::RedirectJump(0x4AB557, CEventGroup__Add_CloneNullGuard);
 
     // CPools::Initialise (0x550F10) builds the ColModel pool with 10150 slots (gta-reversed Pools.cpp); the map alone keeps
     // ~10050 in use, so the few vehicle/object models with a collision inside their dff (CCollisionPlugin) fill it and
     // CFileLoader::LoadCollisionModelVer3 writes through the null new CColModel (crash 0x537D12, 2026-10-23). The pool
     // constructor (0x5507C0) allocates from the pushed size, so raising the push is enough
     patch::SetUInt(0x551107, COLMODEL_POOL_SIZE);
+
+    // Same for the Event pool: vanilla 200 slots (`push 200` at 0x551176, stored into ms_pEventPool 0xB744AC). Coop
+    // fills them: every fleeing ped adds CEventSeenPanickedPed to the global event group (gta-reversed
+    // TaskComplexFleeEntity.cpp:127) and CWorld::Process then clones it for EVERY ped in
+    // ms_listMovingEntityPtrs (0xB9ACC8), each Add also cloning for InformGroup/InformRespectedFriends. With the
+    // pool full CEventPool::New returns null and CEventEditableResponse::Clone crashed writing through it
+    // (2026-11-08, 0x420EDC, write to 0xE with eax=0; the dump showed a healthy CEventSeenPanickedPed being cloned)
+    patch::SetUInt(0x551177, EVENT_POOL_SIZE);
 }
 
 void CrashfixHooks::ProcessPoolWatch()
@@ -308,5 +391,21 @@ void CrashfixHooks::ProcessPoolWatch()
     {
         s_nPeak = nUsed;
         CMissionMirror::LogEventf("colmodel-peak used=%d size=%d", nUsed, CPools::ms_pColModelPool->m_nSize);
+    }
+
+    // same watch for the event pool (vanilla 200, raised to 512 above): a session stuck at the raised size means
+    // events leak into ped event groups that never tick (e.g. ped copies with no AI), a flat one means it is just
+    // the coop churn
+    static unsigned int s_nNextEventCheck = 0;
+    static int s_nEventPeak = 0;
+    if (CPool<CTask, char[128]>** ppPool = GetEventPoolPtr(); *ppPool && CTimer::m_snTimeInMilliseconds >= s_nNextEventCheck)
+    {
+        s_nNextEventCheck = CTimer::m_snTimeInMilliseconds + 5000;
+        const int nEventUsed = (*ppPool)->GetNoOfUsedSpaces();
+        if (nEventUsed >= s_nEventPeak + 25)
+        {
+            s_nEventPeak = nEventUsed;
+            CMissionMirror::LogEventf("eventpool-peak used=%d size=%d", nEventUsed, (*ppPool)->m_nSize);
+        }
     }
 }
