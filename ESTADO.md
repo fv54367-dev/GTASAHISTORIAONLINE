@@ -98,6 +98,11 @@
 6. Pendientes de la auditoría (informes en `tareas\AUDIT_*_informe.md`; el `AUDITORIA_NOCHE.md` original ya no existe): ped de interior entregado con `interior-handover` apagado queda de pie o atraviesa paredes.
 7. **NPC muertos en el invitado**: probado [N] (2026-10-25): el arreglo con `CTaskComplexDie` (`CNetworkPed::ApplyRemoteDeath`) no funcionó o el resultado fue ambiguo. Confirmar qué se vio y retomar.
 
+## Decisiones del dueño (2026-11-08)
+- **Descartado, no retomar:** Ryder u otro seguidor que suba al auto que maneja el invitado, billar en coop, puntaje VS de baile y lowrider, Freddy (TWAR7) reaccionando a los invitados.
+- **Anotado para más adelante:** indicaciones distintas por invitado (ej. "volvé a subirte a tu bici" solo para el que se bajó), con scripts originales.
+- **Pendiente menor (Big Smoke, revisión de Codex):** la bici copia pierde el blip si el invitado se sube y se vuelve a bajar; si ya estaba en un vehículo cuando se crea la copia, se queda sin copia ni blip.
+
 ## Lecciones (para no repetir)
 - `FailCurrentMission` solo actúa en scripts "únicos"; para fallar la misión del dueño se usa el camino de muerte (`CCoopMission::RequestMissionFail` → hook `DoDeatharrestCheck`).
 - `GetAsyncKeyState` es global: con 2 GTA en una PC lo ven los dos (usar `CTestMode::IsGameWindowFocused`).
