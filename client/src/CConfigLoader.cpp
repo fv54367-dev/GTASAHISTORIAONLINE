@@ -118,6 +118,7 @@ void CConfigLoader::Load()
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");
     ms_bMissionPlayerEquipment = readBool("mission-player-equipment");
+    ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMirrorPickups = readBool("mirror-pickups");
     ms_bPatientHandover = readBool("patient-handover");
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
@@ -215,6 +216,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-same-place", ms_bMissionWaitSamePlace ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-player-equipment", ms_bMissionPlayerEquipment ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-shared-on-screen", ms_bMissionSharedOnScreen ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mirror-pickups", ms_bMirrorPickups ? "true" : "false", ms_sDataPath.c_str());

@@ -15,6 +15,8 @@
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
+// Remote cameras are unknown: nearby mission players might see the entity.
+static constexpr float ON_SCREEN_SHARED_RADIUS = 120.0f;
 
 // the scripts in scm/scripts that call Coop.EnableSyncingThisScript (always on the line after script_name)
 static const char* const aszSyncedScripts[] = {"BCESAR4", "BCRASH1", "CASIN10", "CASINO1", "CASINO2", "CASINO3",
@@ -255,10 +257,48 @@ static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing)
 
 static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 {
-    if (!state || !CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
+    if (!CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    if (!state && opcode >= 0x02CA && opcode <= 0x02CC && CConfigLoader::ms_bMissionSharedOnScreen && script &&
+        script->m_bIsMission && CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
+        CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script) &&
+        CMissionSyncRules::IsStoryScript(script))
+    {
+        // gta-reversed eScriptCommands.h: IS_CAR/CHAR/OBJECT_ON_SCREEN, before the native NOT.
+        CEntity* entity = nullptr;
+        switch (opcode)
+        {
+        case 0x02CA: entity = CPools::GetVehicle(ScriptParams[0]); break;
+        case 0x02CB: entity = CPools::GetPed(ScriptParams[0]); break;
+        case 0x02CC: entity = CPools::GetObject(ScriptParams[0]); break;
+        }
+        if (entity)
+        {
+            for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+            {
+                if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) || !networkPlayer->m_pPed ||
+                    networkPlayer->m_pPed->m_nAreaCode != entity->m_nAreaCode)
+                    continue;
+                const CVector delta = networkPlayer->m_pPed->GetPosition() - entity->GetPosition();
+                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z >=
+                    ON_SCREEN_SHARED_RADIUS * ON_SCREEN_SHARED_RADIUS)
+                    continue;
+
+                static DWORD nLastOnScreenLog = 0;
+                const DWORD now = GetTickCount();
+                if (now - nLastOnScreenLog >= 5000)
+                {
+                    nLastOnScreenLog = now;
+                    CMissionMirror::LogEventf("rule-on-screen opcode=%04X near=%s", opcode, networkPlayer->GetName().c_str());
+                }
+                return true;
+            }
+        }
+    }
+    if (!state)
+        return state;
     if (opcode == 0x03EE)
         return (CNetwork::m_bConnected && !script->m_bNotFlag && IsStoryLauncher(script)) ? FilterMissionStart(script)
                                                                                               : state;

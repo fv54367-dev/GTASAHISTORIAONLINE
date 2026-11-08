@@ -2,6 +2,12 @@
 
 > Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha + fix del 2026-11-07 22:28**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
 
+## T2: visibilidad compartida (2026-11-08) — pendiente instalar DLL
+- [ ] Big Smoke (INTRO1), scripts originales, 2–4 participantes: mirar el Voodoo Ballas con el invitado mientras queda fuera de pantalla y lejos del host; no debe reacomodarse mientras algún participante esté a menos de 120 m. Autoridad: log `rule-on-screen opcode=02CA near=<nombre>` como máximo cada 5 s.
+- [ ] Sin participantes cercanos vuelve el resultado nativo. Probar F1 individual, tardío, otros scripts, abandono/desconexión y otro interior: no cuentan. Repetir con scripts coop.
+- [ ] En otras historias comprobar IS_CHAR_ON_SCREEN e IS_OBJECT_ON_SCREEN (logs 02CB/02CC): no borrar/recrear la entidad cerca de un participante; resultados verdaderos nativos intactos.
+- [ ] `mission-shared-on-screen=false` en autoridad restaura la conducta anterior; individual y secundarias siguen como antes. Pendiente revisión de Claude y prueba en juego.
+
 ## T1: armas para cada participante (2026-11-08) — pendiente instalar 0.4.17-alpha
 - [ ] Scripts originales, 2–4 jugadores: Tagging Up Turf (SWEET1), todos reciben spray y lo equipan cuando lo ordena la misión; Nines and AKs (SWEET2), también reciben la pistola y su munición. Log autoridad `rule-equipment`, invitados `rx-equipment`: una entrega por evento, sin duplicar balas al equipar.
 - [ ] Un jugador en F1 individual, tardío, con otros scripts o que abandonó no recibe equipo; desconectar/reconectar no vuelve a entregar. Repetir con un participante lejos/en otro interior.

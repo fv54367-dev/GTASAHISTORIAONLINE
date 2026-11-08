@@ -85,3 +85,9 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - Replica dar/equipar armas sobre CJ a los participantes de historia sincronizada. Dar usa GiveWeapon nativo; equipar solo selecciona un arma que el jugador ya tenga. No restaura inventario ni sincroniza ADD_AMMO/SET_CHAR_AMMO.
 - `false` en autoridad impide los envíos; `false` en receptor descarta las entregas. La réplica visual al ped remoto del host sigue igual.
 - Scripts coop con lógica por jugador conservan sus entregas explícitas. Cliente y servidor requieren protocolo 0.4.17-alpha; aún sin instalar ni probar en juego.
+
+## T2 — visibilidad compartida (2026-11-08)
+- Cliente `[config]`: `mission-shared-on-screen = true` (default); requiere `mission-sync-rules=true` en autoridad.
+- IS_CAR/CHAR/OBJECT_ON_SCREEN considera visible la entidad si un participante está a menos de 120 m (3D), en el mismo interior. Aproximación conservadora: no se conoce la cámara remota.
+- Solo historia sincronizada de la autoridad; excluye opcodes de red y jugadores ajenos a la misión. No requiere cambios de protocolo.
+- `false` conserva exactamente el resultado anterior. SIN REVISAR/SIN PROBAR en juego, sin instalar.
