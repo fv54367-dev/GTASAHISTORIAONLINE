@@ -389,21 +389,37 @@ static int nWalkingVehicleRef = -1;
 static DWORD nWalkingStarted = 0;
 static constexpr float BOARDING_WALK_CANCEL_RADIUS = 25.0f;
 
+static bool HasWalkingBoardingTask(CPlayerPed* player)
+{
+    return player && player->m_fHealth > 0.0f && player->m_pIntelligence &&
+        player->m_pIntelligence->m_TaskMgr.FindActiveTaskByType(TASK_COMPLEX_ENTER_CAR_AS_PASSENGER_TIMED);
+}
+
+static void CancelWalkingBoarding()
+{
+    if (nWalkingVehicleRef == -1)
+        return;
+    nWalkingVehicleRef = -1;
+    CPlayerPed* player = FindPlayerPed(0);
+    if (HasWalkingBoardingTask(player) && !player->m_nPedFlags.bInVehicle)
+        Command<Commands::CLEAR_CHAR_TASKS>(CPools::GetPedRef(player));
+}
+
 static void ProcessWalkingBoarding()
 {
     if (nWalkingVehicleRef == -1)
         return;
     CPlayerPed* player = FindPlayerPed(0);
-    CVehicle* vehicle = CPools::GetVehicle(nWalkingVehicleRef);
-    if (!player || player->m_nPedFlags.bInVehicle || GetTickCount() - nWalkingStarted > 12000)
+    if (!CNetwork::m_bConnected || CMissionMode::IsIndividual() || !HasWalkingBoardingTask(player) ||
+        player->m_nPedFlags.bInVehicle || CTimer::m_snTimeInMilliseconds - nWalkingStarted > 12000)
     {
         nWalkingVehicleRef = -1;
         return;
     }
+    CVehicle* vehicle = CPools::GetVehicle(nWalkingVehicleRef);
     if (!vehicle || DistanceBetweenPoints(player->GetPosition(), vehicle->GetPosition()) > BOARDING_WALK_CANCEL_RADIUS)
     {
-        nWalkingVehicleRef = -1;
-        Command<Commands::CLEAR_CHAR_TASKS>(CPools::GetPedRef(player));
+        CancelWalkingBoarding();
         CMissionMirror::LogEventf("rx-boarding cancelled: the car went away");
     }
 }
@@ -411,7 +427,7 @@ static void ProcessWalkingBoarding()
 void CCommandPutNetworkPlayersInCar::ClearPendingBoarding()
 {
     bBoardingPending = false;
-    nWalkingVehicleRef = -1;
+    CancelWalkingBoarding();
 }
 
 void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
@@ -440,7 +456,7 @@ void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
     const int seat = pendingBoarding.seat;
     if (!vehicle)
     {
-        if (GetTickCount() - nBoardingReceived >= 1500)
+        if (CTimer::m_snTimeInMilliseconds - nBoardingReceived >= 1500)
             bBoardingPending = false;
         return;
     }
@@ -452,7 +468,7 @@ void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
     CMissionMirror::LogEventf("rx-boarding walk=1 seat=%d", seat);
     Command<Commands::TASK_ENTER_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), 10000, seat);
     nWalkingVehicleRef = CPools::GetVehicleRef(vehicle);
-    nWalkingStarted = GetTickCount();
+    nWalkingStarted = CTimer::m_snTimeInMilliseconds;
 }
 
 PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehicleScripted* pPutInVehicleScripted)
@@ -476,7 +492,7 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
             return;
         pendingBoarding = *pPutInVehicleScripted;
         boardingOwner = CCoopMission::GetOwnerId();
-        nBoardingReceived = GetTickCount();
+        nBoardingReceived = CTimer::m_snTimeInMilliseconds;
         bBoardingPending = true;
         return;
     }
