@@ -2,6 +2,10 @@
 
 > Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha + fix del 2026-11-07 22:28**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
 
+## Ryder: la escena de la pizzería espera a todos adentro (2026-11-08) — solo DLL
+- [ ] **Pizzería de Ryder** (scripts originales): el host entra a la pizzería y el Jugador2 se queda afuera. El host compra la comida → la escena del robo **no arranca**; en el chat del host cada 5 s: "Esperando a que Jugador2 entre para seguir la mision". Cuando el Jugador2 entra, arranca la escena con los dos adentro. Log host: `rule-wait-place opcode=.. area=5 missing=..`.
+- [ ] Que siga igual la salida de la peluquería (host sale primero → "Esperando a que X salga", log `rule-wait-interior`) y que el resto de Ryder no se trabe. Si alguna misión queda trabada con ese mensaje sin motivo, avisá cuál: apagar con `mission-wait-same-place = false` (cliente).
+
 ## Crash de sesión larga arreglado (2026-11-07, 22:28) — solo DLL
 - [ ] **Sesión larga sin crash**: jugar una sesión larga (una hora o más, con misiones con muchos textos y teletransportes, ej. Drive-By): nadie debe crashear con write AV en `CoopAndreasSA.dll+0x14271A` (antes: `textParamCount` creía llegar a 18516 y el `strncpy_s` escribía fuera del buffer). Los textos de misión tienen que seguir llegando igual al invitado (no se perdió ningún envío: solo se arregla la fuga del contador). Si vuelve, dejar el `.log` y el `.dmp`.
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`, quedaron así desde el 2026-10-25) → lo que corresponde probar ahora es la sección **"Scripts ORIGINALES del juego (fase 6)"**, de acá abajo. Las demás secciones son del **modo scripts coop**: para probarlas hay que volver con `MODO_SCRIPTS_COOP.bat`. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
