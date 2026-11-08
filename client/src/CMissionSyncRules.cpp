@@ -7,6 +7,7 @@
 #include "CConfigLoader.h"
 #include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
 #include "Commands/Commands/CCommandPutNetworkPlayersInCar.h"
+#include "Commands/Commands/CCommandIsAnyNetworkPlayerInArea3D.h"
 #include "Commands/CommandHooks.h"
 #include "UI/CChat.h"
 #include "CMissionMode.h"
@@ -255,12 +256,52 @@ static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing)
     return !missing.empty();
 }
 
+// gta-reversed CharacterCommands.cpp:0102; native LocateCharCommand (0x486D80)
+// collects 8 parameters and preserves them through UpdateCompareFlag (0x486FC2).
+static bool FilterBarberChair(CRunningScript* script, bool state)
+{
+    static bool bWaitMessageShown = false;
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
+    if (!CConfigLoader::ms_bVanillaScripts || !CConfigLoader::ms_bMissionShopOneAtATime ||
+        !CNetwork::m_bConnected || !state || script->m_bNotFlag || !localPlayer ||
+        localPlayer->m_fHealth <= 0.0f || ScriptParams[0] != CPools::GetPedRef(localPlayer) ||
+        f[4] != 1.0f || f[5] != 1.0f || f[6] != 4.0f || ScriptParams[7] == 0)
+    {
+        bWaitMessageShown = false;
+        return state;
+    }
+
+    const CVector center(f[1], f[2], f[3]);
+    if (!CCommandIsAnyNetworkPlayerInArea3D::IsAnyNetworkPlayerInArea(center, CVector(1.2f, 1.2f, 3.0f)))
+    {
+        bWaitMessageShown = false;
+        return state;
+    }
+
+    if (!bWaitMessageShown)
+    {
+        bWaitMessageShown = true;
+        CChat::AddMessage("{c7a6ff}[Peluqueria]{ffffff} Silla ocupada: uno a la vez, espera tu turno");
+        CMissionMirror::LogEventf("rule-shop-wait at=%.1f,%.1f,%.1f area=%d", center.x, center.y, center.z,
+            localPlayer->m_nAreaCode);
+    }
+    return false;
+}
+
 static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 {
-    if (!CMissionSyncRules::IsEnabled() || CommandHooks::GetCurrentScript() != script)
+    if (!script || CommandHooks::GetCurrentScript() != script)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    // BARB runs locally, outside mission authority and synchronization rules.
+    if (opcode == 0x0102 && _strnicmp(script->m_szName, "BARB", 8) == 0 &&
+        !COpCodeSync::bProcessingNetworkOpcode)
+        return FilterBarberChair(script, state);
+
+    if (!CMissionSyncRules::IsEnabled())
+        return state;
     if (!state && opcode >= 0x02CA && opcode <= 0x02CC && CConfigLoader::ms_bMissionSharedOnScreen && script &&
         script->m_bIsMission && CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
         CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script) &&

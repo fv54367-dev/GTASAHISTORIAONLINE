@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-shop-one-at-a-time = true`. Solo scripts originales (`vanilla-scripts=true`): BARB espera si otro jugador vivo ocupa la caja de la silla (radios 1.2/1.2/3.0), incluidos individuales F1. Misma consulta que Coop (area 0 remota desconocida cuenta). Aviso una vez por espera y log `rule-shop-wait`. Independiente de `mission-sync-rules`; `false` conserva el comportamiento anterior. SIN REVISAR / SIN PROBAR.
+
 - Cliente `[config]`: `mission-scripted-exit = true` (requiere `mission-sync-rules`). Salidas de CJ ordenadas por historia sincronizada: cada participante sale de su propio vehiculo; animada para TASK_LEAVE_CAR/ANY_CAR, inmediata para IMMEDIATELY/WARP. WARP limpia nativamente antes del teleport existente. Cancela subidas pendientes de T3. `false` en autoridad o receptor conserva el comportamiento anterior de salida; apagar en todos para comparar. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `mission-scripted-boarding = true` (requiere `mission-sync-rules`). Autoridad: entrada a auto con NPC de historia sincronizada, espera 3 s y reparte invitados a pie entre pasajeros y copias estacionadas con blip. Receptor: espera hasta 1,5 s por el auto remoto; sin asiento crea copia con blip. Otra area/interior excluida. `false` conserva el camino anterior; para comparar, apagar en todos los clientes. Sin cambios de protocolo. SIN REVISAR / SIN PROBAR.

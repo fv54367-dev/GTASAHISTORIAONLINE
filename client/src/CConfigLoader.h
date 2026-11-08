@@ -107,6 +107,8 @@ public:
 	// a small fixed place of the mission with no marker (the pizza counter in Ryder) waits until every player of the
 	// mission is in the same place as the authority (same interior, or outside); off = only the way out of an interior
 	static inline bool ms_bMissionWaitSamePlace = true;
+	// original BARB: another player in the chair makes the local player wait
+	static inline bool ms_bMissionShopOneAtATime = true;
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
 	// nearby mission participants conservatively count as seeing an entity

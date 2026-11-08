@@ -9,9 +9,13 @@ void CCommandIsAnyNetworkPlayerInArea3D::Process(CRunningScript* script)
 
 	const CVector position = *(CVector*)&ScriptParams[0];
 	const CVector radius = *(CVector*)&ScriptParams[3];
+	script->UpdateCompareFlag(IsAnyNetworkPlayerInArea(position, radius));
+}
+
+bool CCommandIsAnyNetworkPlayerInArea3D::IsAnyNetworkPlayerInArea(const CVector& position, const CVector& radius)
+{
 	CPlayerPed* localPlayer = FindPlayerPed(0);
 
-	bool result = false;
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
 		CPlayerPed* ped = networkPlayer ? networkPlayer->m_pPed : nullptr;
@@ -25,10 +29,9 @@ void CCommandIsAnyNetworkPlayerInArea3D::Process(CRunningScript* script)
 		const CVector& pos = ped->GetPosition();
 		if (fabs(pos.x - position.x) <= radius.x && fabs(pos.y - position.y) <= radius.y && fabs(pos.z - position.z) <= radius.z)
 		{
-			result = true;
-			break;
+			return true;
 		}
 	}
 
-	script->UpdateCompareFlag(result);
+	return false;
 }

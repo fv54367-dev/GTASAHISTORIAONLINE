@@ -54,3 +54,10 @@ Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`
 - [ ] Transición de área tardía: a los 1200 ms corrige una sola vez y vuelve al destino recibido si el ped de la autoridad indica otra área; log `source=recheck`. Sin diferencia no vuelve a mover.
 - [ ] Repetir con 3–4 jugadores, F1 individual/otro modo de scripts, muerte/arresto, abandono, desconexión y fin de misión dentro de esos 1200 ms: ningún traslado pendiente posterior. Otro teleport reemplaza al anterior; subir a un auto cancela el recheck.
 - [ ] `mission-sync-rules=false`: sin recheck tardío; los teleports Coop existentes conservan el área explícita del paquete. Probar scripts originales y Coop; cliente/server deben recompilarse juntos (paquete cambiado, versión retenida por tanda c).
+
+
+## T6: silla de peluqueria (SIN REVISAR / SIN PROBAR)
+- [ ] Scripts originales: uno sentado y otro en el marcador espera; un solo aviso por espera y log `rule-shop-wait`. Al salir el primero, el segundo puede sentarse.
+- [ ] Ambos llegan juntos: ambos esperan; uno se aparta y el otro puede entrar. Salir del marcador y volver permite un nuevo aviso.
+- [ ] Repetir con 3-4 jugadores y uno individual F1 (tambien ocupa); muerto/desconectado libera, otra area conocida o lejos no bloquea. Se conserva la regla Coop para area remota 0 aun desconocida.
+- [ ] `mission-shop-one-at-a-time=false`: comportamiento anterior; `vanilla-scripts=false`: bloqueo del SCM Coop sin duplicar mensajes. Con vanilla=true y mission-sync-rules=false, la silla sigue protegida por su interruptor propio.
