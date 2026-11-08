@@ -9,6 +9,8 @@
 
 ## Hecho SIN PROBAR
 
+- **T8 auto de misión (2026-11-08), SIN REVISAR / SIN PROBAR**: 00DB del jugador local admite participante incluido sentado en el vehículo concreto MISSION_VEHICLE; LOCATE de char en auto usa su posición y conserva espera existente. Handle validado por ocupación, script y misión; sin puntero de vehículo pendiente. STOPPED usa IsPedStopped nativo. Interruptor `mission-any-player-in-car=true`; excluidos CAT4/GARAG1/GUNS1/MANSIO2/RYDER2/SYN1/SYN2 por consultas posteriores al auto del host. Referencia gta-reversed Vehicle.h:81/731, CharacterCommands.cpp:563, TheScripts.cpp:1078; LocateCharCommand sigue sin reescribir, cotejado exe 0x486DDF–0x486FC2 (posición de vehículo, cajas X/Y/Z y parada nativa). Client/server recompilados con -r; CRLF y diff --check OK. Sin instalar; juego pendiente.
+
 - **T7 interiores de misión (2026-11-08), SIN REVISAR / SIN PROBAR**: invitado coop conserva peds creados por la autoridad presente sin requerir script local; excluye F1, abandono, caída y modos incompatibles. Streaming existente recupera suprimidos. Log limitado `interior-mission-ped-keep`. ENEX conserva acceso abierto en el área ocupada y enlaces; al exterior reaplica `ms_lastData`; desconexión cancela pendiente. Interruptor `mission-interior-safety=true`. Referencia gta-reversed EntryExit.h (ENABLE_ACCESS=0x4000), EntryExit.cpp:195/216 y EntryExitManager.cpp:103; exe 07FB 0x4730A8 → 0x43F9B0 → 0x156AE10 confirma máscara. Client/server compilados; sin instalar. Archivos: CInteriorOwnership, CEntryExitMarkerSync, Main, CConfigLoader.
 
 

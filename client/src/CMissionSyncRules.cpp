@@ -212,6 +212,16 @@ static bool ReadLocate(uint16_t opcode, SLocate& locate)
         entity(false, true, 4);
     else if (opcode >= 0x0205 && opcode <= 0x0207)  // LOCATE_CHAR_*_CAR_3D
         entity(true, true, 5);
+    else if (opcode == 0x0473 || opcode == 0x0476)  // LOCATE_CHAR_IN_CAR_OBJECT_2D/3D
+    {
+        const bool b3D = opcode == 0x0476;
+        locate.b3D = b3D;
+        CObject* object = CPools::GetObject(ScriptParams[1]);
+        locate.center = object ? object->GetPosition() : CVector(0.0f, 0.0f, -1000.0f);
+        locate.radius = (std::max)(f[2], f[3]);
+        locate.height = b3D ? f[4] : 0.0f;
+        locate.bSphere = ScriptParams[b3D ? 5 : 4] != 0;
+    }
     else if (opcode == 0x00A3 || (opcode >= 0x01A1 && opcode <= 0x01A5))  // IS_CHAR_(STOPPED_)IN_AREA_*_2D
         area(false, 5);
     else if (opcode == 0x00A4 || (opcode >= 0x01A6 && opcode <= 0x01AA))  // IS_CHAR_(STOPPED_)IN_AREA_*_3D
@@ -289,6 +299,137 @@ static bool FilterBarberChair(CRunningScript* script, bool state)
     return false;
 }
 
+// Remember a pool handle, never an unreferenced vehicle pointer.
+static int nGuestCarRef = -1;
+static CRunningScript* pGuestCarScript = nullptr;
+static int nGuestCarMission = -1;
+
+static bool CanUseGuestCar(CRunningScript* script)
+{
+    // These scripts read the host's car after IS_CHAR_IN_CAR or LOCATE_IN_CAR.
+    static const char* const requiresHostCar[] = {"CAT4", "GARAG1", "GUNS1", "MANSIO2", "RYDER2", "SYN1", "SYN2"};
+    for (const char* name : requiresHostCar)
+    {
+        if (_strnicmp(script->m_szName, name, 8) == 0)
+            return false;
+    }
+    CPlayerPed* player = FindPlayerPed(0);
+    return CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionAnyPlayerInCar &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && player && player->m_fHealth > 0.0f &&
+        CCoopMission::IsScriptAuthority() && script->m_bIsMission && COpCodeSync::IsScriptSynced(script) &&
+        CMissionSyncRules::IsStoryScript(script) && !CMirrorBlips::IsPerPlayerMissionRunning();
+}
+
+static CNetworkPlayer* FindGuestInMissionCar(CVehicle* vehicle)
+{
+    CPlayerPed* player = FindPlayerPed(0);
+    // gta-reversed Vehicle.h: MISSION_VEHICLE=2; CharacterCommands.cpp: IsCharInCar.
+    if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE || vehicle->m_fHealth <= 0.0f || !player ||
+        vehicle->m_nAreaCode != player->m_nAreaCode)
+        return nullptr;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = networkPlayer->m_pPed;
+        if (CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) && ped && ped->m_fHealth > 0.0f &&
+            ped->m_nAreaCode == vehicle->m_nAreaCode && ped->m_nPedFlags.bInVehicle && ped->m_pVehicle == vehicle)
+            return networkPlayer;
+    }
+    return nullptr;
+}
+
+static void ClearGuestCar()
+{
+    nGuestCarRef = -1;
+    pGuestCarScript = nullptr;
+    nGuestCarMission = -1;
+}
+
+static void ProcessGuestCar()
+{
+    if (!pGuestCarScript)
+        return;
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script == pGuestCarScript && CanUseGuestCar(script) &&
+            nGuestCarMission == CMissionMirror::GetRunningMissionId() &&
+            FindGuestInMissionCar(CPools::GetVehicle(nGuestCarRef)))
+            return;
+    }
+    ClearGuestCar();
+}
+
+static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
+{
+    if (!CanUseGuestCar(script) || ScriptParams[0] != CPools::GetPedRef(FindPlayerPed(0)))
+        return state;
+
+    CVehicle* vehicle = nullptr;
+    CNetworkPlayer* occupant = nullptr;
+    if (opcode == 0x00DB)
+    {
+        vehicle = CPools::GetVehicle(ScriptParams[1]);
+        occupant = FindGuestInMissionCar(vehicle);
+        if (!state && occupant)
+        {
+            nGuestCarRef = ScriptParams[1];
+            pGuestCarScript = script;
+            nGuestCarMission = CMissionMirror::GetRunningMissionId();
+        }
+    }
+    else
+    {
+        bool b3D = false, bStopped = false;
+        CEntity* target = nullptr;
+        switch (opcode)
+        {
+        case 0x00EE: break;  // LOCATE_CHAR_IN_CAR_2D
+        case 0x00F1: bStopped = true; break;
+        case 0x0100: b3D = true; break;
+        case 0x0103: b3D = true; bStopped = true; break;
+        case 0x00F4: target = CPools::GetPed(ScriptParams[1]); break;
+        case 0x0106: target = CPools::GetPed(ScriptParams[1]); b3D = true; break;
+        case 0x0204: target = CPools::GetVehicle(ScriptParams[1]); break;
+        case 0x0207: target = CPools::GetVehicle(ScriptParams[1]); b3D = true; break;
+        case 0x0473: target = CPools::GetObject(ScriptParams[1]); break;
+        case 0x0476: target = CPools::GetObject(ScriptParams[1]); b3D = true; break;
+        default: return state;
+        }
+        if (state || pGuestCarScript != script || nGuestCarMission != CMissionMirror::GetRunningMissionId())
+            return state;
+        vehicle = CPools::GetVehicle(nGuestCarRef);
+        occupant = FindGuestInMissionCar(vehicle);
+        if (!occupant)
+        {
+            ClearGuestCar();
+            return state;
+        }
+        // Native LOCATE uses independent inclusive axis bounds; sphere only draws the marker.
+        const bool bFixed = opcode == 0x00EE || opcode == 0x00F1 || opcode == 0x0100 || opcode == 0x0103;
+        if (!bFixed && (!target || target->m_nAreaCode != vehicle->m_nAreaCode))
+            return state;
+        const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
+        const CVector center = bFixed ? CVector(f[1], f[2], b3D ? f[3] : 0.0f) : target->GetPosition();
+        const int radius = bFixed ? (b3D ? 4 : 3) : 2;
+        const CVector pos = vehicle->GetPosition();
+        if (!(pos.x >= center.x - f[radius] && pos.x <= center.x + f[radius] &&
+              pos.y >= center.y - f[radius + 1] && pos.y <= center.y + f[radius + 1] &&
+              (!b3D || (pos.z >= center.z - f[radius + 2] && pos.z <= center.z + f[radius + 2]))) ||
+            (bStopped && !CTheScripts::IsPedStopped(occupant->m_pPed)))
+            return state;
+    }
+    if (state || !occupant)
+        return state;
+    static DWORD nLastLog = 0;
+    const DWORD now = GetTickCount();
+    if (now - nLastLog >= 5000)
+    {
+        nLastLog = now;
+        CMissionMirror::LogEventf("rule-any-player-in-car opcode=%04X vehicle=%d player=%s", opcode,
+            CPools::GetVehicleRef(vehicle), occupant->GetName().c_str());
+    }
+    return true;
+}
+
 static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 {
     if (!script || CommandHooks::GetCurrentScript() != script)
@@ -338,12 +479,18 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
             }
         }
     }
+    const bool guestCarState = FilterGuestCar(script, opcode, state);
+    const bool bGuestCarOverride = !state && guestCarState;
+    state = guestCarState;
     if (!state)
         return state;
     if (opcode == 0x03EE)
         return (CNetwork::m_bConnected && !script->m_bNotFlag && IsStoryLauncher(script)) ? FilterMissionStart(script)
                                                                                               : state;
 
+    // Object LOCATEs had no wait rule before this feature.
+    if ((opcode == 0x0473 || opcode == 0x0476) && !bGuestCarOverride)
+        return state;
     SLocate locate;
     if (!ReadLocate(opcode, locate) || !script->m_bIsMission || !CNetwork::m_bConnected ||
         !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
@@ -676,6 +823,7 @@ static void ProcessMissionBoarding()
 
 void CMissionSyncRules::Process()
 {
+    ProcessGuestCar();
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
     ProcessMissionBoarding();

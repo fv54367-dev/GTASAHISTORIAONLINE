@@ -112,6 +112,7 @@ public:
 	static inline bool ms_bMissionWaitSamePlace = true;
 	// original BARB: another player in the chair makes the local player wait
 	static inline bool ms_bMissionShopOneAtATime = true;
+	static inline bool ms_bMissionAnyPlayerInCar = true;
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
 	// nearby mission participants conservatively count as seeing an entity

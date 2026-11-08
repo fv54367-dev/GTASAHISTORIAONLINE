@@ -25,6 +25,7 @@ Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`
 - [ ] **Cleaning the Hood (casa de los Ballas), invitado entra primero**: después de la mini escena el invitado ve a los Ballas y puede pelear.
 - [ ] **Cleaning the Hood, host sale primero**: el invitado que quedó adentro puede salir por la puerta aunque el marcador ya se haya apagado para el host.
 - [ ] **Auto de Ryder**: si el invitado sube al auto de la misión y el host no, la misión avanza igual. Vale para autos de misión en general. Apagar: `mission-any-player-in-car = false`.
+- [ ] **T8, sin instalar / SIN REVISAR**: probar con 3–4 jugadores; el auto concreto ocupado por un invitado avanza el objetivo, su copia estacionada no. LOCATE en auto respeta radios X/Y/Z y STOPPED no acepta movimiento; los marcadores siguen esperando a los demás. Al bajar el último participante, morir, abandonar, F1, desconectarse o cambiar de misión no queda un auto recordado. Individual, tardío, otro modo de scripts y otra área no cuentan. Comparar con interruptor apagado; repetir scripts Coop. CAT4/GARAG1/GUNS1/MANSIO2/RYDER2/SYN1/SYN2 conservan requisito de host por consultas a su auto.
 - [ ] **Paracaídas**: al abrirlo, los demás te ven bajar con el paracaídas hasta el suelo, en vez de quedar clavado en el aire.
 - [ ] **Trucos**: activarlos varias veces, desde F8 y tecleados, y anotar cuál no se aplicó y en qué pantalla.
 - [ ] **Subir al auto caminando**: si otra cosa corta la subida (te bajan, morís, F1), no te mete de golpe ni te borra lo que estabas haciendo.

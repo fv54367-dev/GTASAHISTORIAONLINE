@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-any-player-in-car = true` (requiere `mission-sync-rules`). Autoridad de historia sincronizada: 00DB sobre CJ admite al participante vivo sentado en el vehículo concreto de misión; una copia no cuenta. Recuerda el handle mientras tenga ocupante válido y permite los LOCATE de char en auto 2D/3D, incluidos STOPPED (consulta nativa), char/coche/objeto; conserva la espera existente. No altera ANY_CAR, IN_MODEL ni LOCATE a pie/any means. Excluye CAT4, GARAG1, GUNS1, MANSIO2, RYDER2, SYN1 y SYN2 porque consultan después el auto del host. Cambio de misión, fin, muerte, abandono, F1, desconexión o auto vacío invalidan el recuerdo; otra área no cuenta. Log `rule-any-player-in-car opcode= vehicle= player=` cada 5 s como máximo. `false` conserva comportamiento previo. SIN REVISAR / SIN PROBAR.
+
 - Cliente `[config]`: `mission-interior-safety = true`. Invitado coop conserva peds de misión creados por la autoridad presente, con participación válida y mismo modo de scripts; streaming recupera los ya suprimidos. Log `interior-mission-ped-keep` como máximo cada 5 s. ENEX conserva solo el bit de acceso ya abierto de puertas del área interior ocupada o su enlace; al exterior aplica el último paquete. Desconexión descarta pendiente. `false` conserva ambos comportamientos anteriores. SIN REVISAR / SIN PROBAR.
 
 
