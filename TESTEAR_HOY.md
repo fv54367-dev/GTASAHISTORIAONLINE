@@ -5,7 +5,7 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Todo lo de acá se prueba en ese modo. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir. Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Última depuración 2026-11-08: se sacaron las pruebas del modo scripts coop ya cubiertas por lo jugado en scripts originales.
 
-## Tanda 2026-11-08b: objetos, auto de los Ballas, subir y bajar de autos — **0.4.17: el amigo tiene que actualizar** (cambia el protocolo)
+## Tanda 2026-11-08b: objetos, auto de los Ballas, subir y bajar de autos — **0.4.18: el amigo tiene que actualizar** (cambia el protocolo)
 Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`. Cada punto tiene interruptor en el `coopandreas.ini` (ver `INTERRUPTORES.md`).
 - [ ] **Spray en Tagging Up Turf** (y armas que da la misión): cuando el host recibe el spray, el invitado también lo recibe y lo tiene en la mano; puede grafitear. Con la pistola de Nines and AKs igual. Log host `rule-equipment`, invitado `rx-equipment`. Apagar: `mission-player-equipment = false`.
 - [ ] **Auto de los Ballas en Big Smoke** (el Voodoo violeta): mientras el invitado está cerca (menos de 120 m) ya no se teletransporta detrás del host. Si los dos se alejan mucho de él, el juego lo vuelve a acercar como siempre. Log host `rule-on-screen`. Apagar: `mission-shared-on-screen = false`.
