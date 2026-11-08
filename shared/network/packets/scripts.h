@@ -786,4 +786,23 @@ private:
     }
 };
 
+// Ordered before the existing WARP rule-teleport on the SCRIPT channel.
+class MissionScriptedExit : public Packet
+{
+    DEFINE_PACKET_TYPE(MissionScriptedExit, ePacketType::MISSION_SCRIPTED_EXIT, ePacketChannel::SCRIPT);
+
+public:
+    playerid_t playerid{};
+    uint16_t opcode = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, playerid);
+        serialize_int(stream, opcode, 0, 0x7FFF);
+        return opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362;
+    }
+};
+
 }  // namespace Packets::Scripts

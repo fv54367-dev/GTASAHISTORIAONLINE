@@ -9,6 +9,8 @@
 
 ## Hecho SIN PROBAR
 
+- **T4 bajada por guion (2026-11-08), SIN REVISAR / SIN PROBAR:** TASK_LEAVE_CAR/ANY_CAR/IMMEDIATELY y WARP sobre CJ de historia sincronizada ordenan salir del vehiculo propio a cada participante. Cancela subida pendiente de T3; WARP usa FlushImmediately(true) nativo antes del rule-teleport existente por canal SCRIPT fiable/ordenado. Interruptor cliente `mission-scripted-exit=true`. Nuevo paquete al final; conserva 0.4.17-alpha ya subida por T1 en esta tanda (T4 lo pide). Client/server/testbot compilados; sin instalar/SCM/dist. Referencias gta-reversed: eScriptCommands.h (0362/05CD/0622/0633), CharacterCommands.cpp:1988 y PedIntelligence.cpp:456. Ver tareas/TANDA_2026-11-08_codex_T4.md.
+
 - **T3 subida con NPC de mision (2026-11-08), SIN REVISAR / SIN PROBAR:** sondeo de entrada manual o por script en historia sincronizada; espera 3 s, reserva tareas de NPC, pasajeros a pie y copias estacionadas con blip si faltan plazas. Sin doble rule-teleport; receptor espera hasta 1,5 s por el auto y cancela por fin/fallo, muerte, abandono, desconexion o cambio de autoridad. Se excluyen invitados en otra area para evitar warps entre interiores. `mission-scripted-boarding=true` (cliente). Client y server compilados; sin protocolo/SCM/dist ni instalacion. Referencias: gta-reversed TaskComplexEnterCarAsPassenger.cpp (0x640340), TaskComplexEnterCar.h y CarEnterExit.cpp (0x64F1E0). Ver tareas/TANDA_2026-11-08_codex_T3.md.
 
 | Qué | Dónde |

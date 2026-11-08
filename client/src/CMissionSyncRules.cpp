@@ -457,11 +457,37 @@ static void OnPlayerEquipment(CRunningScript* pScript, uint16_t opcode)
     }
 }
 
+static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
+{
+    if (!CMissionSyncRules::IsEnabled() || !CConfigLoader::ms_bMissionScriptedExit || !pScript ||
+        !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript) ||
+        !CMissionSyncRules::IsStoryScript(pScript))
+        return;
+
+    CPlayerPed* player = FindPlayerPed(0);
+    if (!player || ScriptParams[0] != CPools::GetPedRef(player))
+        return;
+
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+            continue;
+        Packets::Scripts::MissionScriptedExit packet{};
+        packet.playerid = networkPlayer->m_playerId;
+        packet.opcode = opcode;
+        GetPacketFactory().Send(packet);
+        CMissionMirror::LogEventf("rule-scripted-exit opcode=%04X player=%u", opcode, packet.playerid.value());
+    }
+}
+
 static void OnCarBlipAdded(CRunningScript* pScript);
 
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
+        OnScriptedExit(pScript, opcode);
     if (opcode == 0x01B2 || opcode == 0x01B9)
     {
         OnPlayerEquipment(pScript, opcode);

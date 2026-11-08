@@ -15,6 +15,16 @@ PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionP
         GetPacketFactory().Send(*packet, target);
 }
 
+PACKET_HANDLER(ePacketType::MISSION_SCRIPTED_EXIT, Packets::Scripts::MissionScriptedExit* packet,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    if (!CCoopMission::IsScriptAuthority(pNetworkPlayer) || !pNetworkPlayer->m_bOnMission)
+        return;
+    auto target = CNetworkPlayerManager::GetPlayer(packet->playerid);
+    if (target && target != pNetworkPlayer && CCoopMission::CanReceiveMissionPacket(target))
+        GetPacketFactory().Send(*packet, target);
+}
+
 PACKET_HANDLER(ePacketType::ON_MISSION_FLAG_SYNC, Packets::Scripts::OnMissionFlagSync* pOnMissionFlagSync,
     CNetworkPlayer* pNetworkPlayer)
 {

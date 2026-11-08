@@ -120,6 +120,7 @@ void CConfigLoader::Load()
     ms_bMissionPlayerEquipment = readBool("mission-player-equipment");
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
+    ms_bMissionScriptedExit = readBool("mission-scripted-exit");
     ms_bMirrorPickups = readBool("mirror-pickups");
     ms_bPatientHandover = readBool("patient-handover");
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
@@ -221,6 +222,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-shared-on-screen", ms_bMissionSharedOnScreen ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-boarding", ms_bMissionScriptedBoarding ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-exit", ms_bMissionScriptedExit ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mirror-pickups", ms_bMirrorPickups ? "true" : "false", ms_sDataPath.c_str());

@@ -19,6 +19,7 @@
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
 #include <CConfigLoader.h>
+#include <CPedIntelligence.h>
 #include <Commands/Commands/CCommandPutNetworkPlayersInCar.h>
 
 void ClearNetworkMissionHud();
@@ -38,6 +39,43 @@ static bool IsOutOfHostMission()
 			return pNetworkPlayer->m_bOtherScripts;
 	}
 	return false;
+}
+
+PACKET_HANDLER(ePacketType::MISSION_SCRIPTED_EXIT, Packets::Scripts::MissionScriptedExit* packet)
+{
+    if (!CConfigLoader::ms_bMissionSyncRules || !CConfigLoader::ms_bMissionScriptedExit || !CNetwork::m_bConnected ||
+        packet->playerid != CNetworkPlayerManager::m_localPlayerId || CCoopMission::IsScriptAuthority() ||
+        IsOutOfHostMission() || CCoopMission::HasLocalLeft() || COpCodeSync::IsLocalMissionRunning() ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+        !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag])
+        return;
+
+    const playerid_t authorityId = CCoopMission::IsRunning() ? CCoopMission::GetOwnerId() : playerid_t{};
+    bool authorityPresent = false;
+    for (auto remote : CNetworkPlayerManager::m_pPlayers)
+        if (authorityId.valid() ? remote->m_playerId == authorityId : remote->m_bIsHost)
+            authorityPresent = remote->m_pPed != nullptr;
+    if (!authorityPresent)
+        return;
+
+    CPlayerPed* player = FindPlayerPed(0);
+    if (!player || player->m_fHealth <= 0.0f)
+        return;
+    CCommandPutNetworkPlayersInCar::ClearPendingBoarding();
+    if (!player->m_nPedFlags.bInVehicle || !player->m_pVehicle)
+        return;
+
+    const int pedRef = CPools::GetPedRef(player);
+    if (packet->opcode == 0x0362)
+    {
+        // gta-reversed WarpCharFromCarToCoord: native cleanup before the ordered rule-teleport.
+        player->m_pIntelligence->FlushImmediately(true);
+    }
+    else if (packet->opcode == 0x0622)
+        Command<Commands::TASK_LEAVE_CAR_IMMEDIATELY>(pedRef, CPools::GetVehicleRef(player->m_pVehicle));
+    else
+        Command<Commands::TASK_LEAVE_ANY_CAR>(pedRef);
+    CMissionMirror::LogEventf("rx-scripted-exit opcode=%04X", packet->opcode);
 }
 
 PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionPlayerEquipment* packet)

@@ -1,5 +1,12 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-07)
 
+## T4: salida por guion (2026-11-08) ? SIN REVISAR / SIN PROBAR, pendiente instalar
+- [ ] Scripts originales, 2?4 participantes: SWEET1/INTRO2, al ordenar el guion salir a CJ todos bajan con animacion, tanto pasajeros como conductores de copias alejadas. Log autoridad `rule-scripted-exit opcode=05CD/0633`, receptor `rx-scripted-exit`.
+- [ ] SWEET3 WARP (0362): invitado en su auto sale inmediatamente antes de reunirse junto al host; no queda sentado ni arrastra el auto. Comprobar vehiculo previo sin ocupante fantasma, separacion e interior correctos. LEAVE_IMMEDIATELY (0622) tambien baja inmediatamente.
+- [ ] Invitado ya a pie no cambia; si tenia subida T3 pendiente, no lo sienta despues. Host bajando manualmente y ordenes sobre NPC no expulsan a nadie.
+- [ ] Individual F1, tardio, otros scripts, abandono, muerte, fin/fallo y desconexion quedan excluidos; no quedan salidas pendientes. Probar participante lejos/en otro interior y repetir con scripts coop.
+- [ ] `mission-scripted-exit=false` en autoridad o receptor conserva la salida anterior; con `mission-sync-rules=false` no aplica la regla.
+
 > Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha + fix del 2026-11-07 22:28**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
 
 ## T3: subida con NPC (2026-11-08) — SIN REVISAR; pendiente instalar DLL
