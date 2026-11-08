@@ -112,3 +112,5 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## T5: comprobación tardía del área (2026-11-08)
 - Cliente: reutiliza `mission-sync-rules`. Activado: tras un teleport de misión revisa una vez a los 1200 ms el área de la autoridad y recupera la posición recibida si difiere. Apagado: sin comprobación tardía. La corrección del paquete (área explícita) sigue aplicada en teleports Coop. SIN REVISAR / SIN PROBAR.
+
+- **T19 Vigilante original**: reutiliza `vanilla-scripts=true` y `coop-side-missions=true` en autoridad. Al ejecutar COPCAR el premio nativo +50 de chaleco, envia una vez por mision a incluidos mediante OddjobReward existente; receptor usa bandera de completado para evitar acumulacion. Cualquiera apagado = sin esta entrega adicional; scripts Coop mantienen su comando. SIN REVISAR / SIN PROBAR.

@@ -27,6 +27,7 @@ struct SHeldScript
 };
 
 static std::vector<SHeldScript> vHeld;
+static bool bVigilanteRewardSent = false;
 
 static bool IsActiveScript(CRunningScript* pScript)
 {
@@ -57,10 +58,50 @@ bool CSideMissionRules::IsEnabled()
     return CConfigLoader::ms_bVanillaScripts && CConfigLoader::ms_bCoopSideMissions;
 }
 
+static void OnVigilanteReward(CRunningScript* pScript)
+{
+    if (bVigilanteRewardSent || _strnicmp(pScript->m_szName, "COPCAR", 8) != 0 ||
+        !CNetwork::m_bConnected || !CCoopMission::IsRunning() || !CCoopMission::IsOwner() ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript) ||
+        ScriptParams[0] != 0 || ScriptParams[1] != 50)
+        return;
+
+    // Original COPCAR: 055F (+50), then $done_copcar_progress = 1 (global byte offset 0x1740).
+    // gta-reversed PlayerCommands.cpp: IncreasePlayerMaxArmour also fills the player's armour.
+    constexpr int32_t doneFlagOffset = 5952;
+    if (*reinterpret_cast<int32_t*>(&CTheScripts::ScriptSpace[doneFlagOffset]) != 0)
+        return;
+
+    bVigilanteRewardSent = true;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+            continue;
+        Packets::Scripts::OddjobReward packet{};
+        packet.playerid = networkPlayer->m_playerId;
+        packet.rewardId = 1;
+        packet.doneFlagOffset = doneFlagOffset;
+        GetPacketFactory().Send(packet);
+        CMissionMirror::LogEventf("rule-oddjob-reward script=%.8s player=%u reward=1 flag=%d", pScript->m_szName,
+            packet.playerid.value(), doneFlagOffset);
+    }
+}
+
 void CSideMissionRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
-    if ((opcode & 0x7FFF) != 0x03A4 || !IsEnabled() || !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode)
+    if (!IsEnabled() || !pScript || !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode)
         return;
+
+    opcode &= 0x7FFF;
+    if (opcode == 0x055F)
+    {
+        OnVigilanteReward(pScript);
+        return;
+    }
+    if (opcode != 0x03A4)
+        return;
+    if (_strnicmp(pScript->m_szName, "COPCAR", 8) == 0)
+        bVigilanteRewardSent = false;
 
     for (const SSideMission& mission : aSideMissions)
     {

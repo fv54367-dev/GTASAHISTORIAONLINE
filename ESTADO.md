@@ -9,6 +9,9 @@
 
 ## Hecho SIN PROBAR
 
+- **T19 Vigilante original (2026-11-08), SIN REVISAR / SIN PROBAR**: CSideMissionRules detecta 055F +50 de COPCAR en autoridad coop y reutiliza OddjobReward/receptor, solo incluidos y una entrega por mision. Requiere vanilla-scripts y coop-side-missions. Referencia gta-reversed PlayerCommands.cpp IncreasePlayerMaxArmour; bandera 5952 verificada en main.scm original (3079599 bytes). Si autoridad ya tiene premio, el original no ejecuta 055F y no se replica. Client/server recompilados con -r OK (30.093/6.156 s); CRLF y diff --check OK. Sin instalar; revision cruzada y juego pendientes.
+
+
 - **T18 puerta abierta al entrar (2026-11-08), SIN REVISAR / SIN PROBAR**: mission-interior-safety conserva acceso ya abierto del area/enlace de la autoridad para participantes afuera. Reaplica ultimo estado al entrar, a los 35 s sin renovar por paquetes o al salir la autoridad; Process respeta esa espera. Log enex-keep-open una vez por ventana. No abre puertas cerradas ni cubre cierres con autoridad todavia afuera. Referencia gta-reversed EntryExit.h ENABLE_ACCESS bit 14 y EntryExit.cpp GetMyOrLinkedArea/TransitionStarted (0x43FFD0). Validacion de compilacion al final de TANDA_2026-11-08d; sin instalar, revision cruzada y juego pendientes.
 
 - **T17 cazadores apagados por defecto (2026-11-08), SIN REVISAR / SIN PROBAR**: `mission-hunters=false` en lectura sin clave, tabla de valores e inicializador de `CConfigLoader`; código conservado. Un INI existente con `true` sigue activándolos: cambiarlo a `false`. Client/server recompilados con `-r` (29.141/6.0 s); CRLF y `git diff --check` OK. Sin instalar ni tocar GTA/dist; revisión cruzada y juego pendientes.
