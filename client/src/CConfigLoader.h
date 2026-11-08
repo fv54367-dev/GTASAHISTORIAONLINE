@@ -40,6 +40,7 @@ private:
 		{"mission-hunters", "true"},
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
+		{"mission-wait-same-place", "true"},
 		{"mirror-pickups", "true"},
 		{"patient-handover", "true"}
 	};
@@ -99,6 +100,9 @@ public:
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
+	// a small fixed place of the mission with no marker (the pizza counter in Ryder) waits until every player of the
+	// mission is in the same place as the authority (same interior, or outside); off = only the way out of an interior
+	static inline bool ms_bMissionWaitSamePlace = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by
 	// CPatch from <game>\CoopAndreas\coopandreas.ini (vanilla-scripts), before any script loads
 	static inline bool ms_bVanillaScripts = false;

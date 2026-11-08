@@ -237,13 +237,13 @@ static bool ReadLocate(uint16_t opcode, SLocate& locate)
     return true;
 }
 
-// the players of the mission still inside an interior (names for the chat)
-static bool FindPlayersInInterior(std::string& missing)
+// the players of the mission in another place than the authority: another interior, or outside (names for the chat)
+static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing)
 {
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ||
-            networkPlayer->m_pPed->m_nAreaCode == 0)
+            networkPlayer->m_pPed->m_nAreaCode == areaCode)
             continue;
         if (!missing.empty())
             missing += ", ";
@@ -300,18 +300,25 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return false;
     }
 
-    // no marker: a small fixed place the authority walked out to (the door of the barber in Ryder) while players of the
-    // mission are still inside an interior; the scene it starts waits until they are out too
-    if (!locate.bFixedPlace || locate.radius > 20.0f || localPlayer->m_nAreaCode != 0 || !FindPlayersInInterior(missing))
+    // no marker: a small fixed place the authority reached while players of the mission are in another place (still
+    // inside the barber when he walked out of it, still outside the pizza when he bought the food, both in Ryder); the
+    // scene it starts waits until they are where he is
+    const bool bOutside = localPlayer->m_nAreaCode == 0;
+    if (!locate.bFixedPlace || locate.radius > 20.0f || (!bOutside && !CConfigLoader::ms_bMissionWaitSamePlace) ||
+        !FindPlayersInOtherPlace(localPlayer->m_nAreaCode, missing))
         return state;
 
     static DWORD nLastInteriorMessage = 0;
     if (GetTickCount() - nLastInteriorMessage > 5000)
     {
         nLastInteriorMessage = GetTickCount();
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s salga para seguir la mision.", missing.c_str());
-        CMissionMirror::LogEventf("rule-wait-interior opcode=%04X at=%.1f,%.1f missing=%s", opcode, locate.center.x,
-            locate.center.y, missing.c_str());
+        if (bOutside)
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s salga para seguir la mision.", missing.c_str());
+        else
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s entre para seguir la mision.", missing.c_str());
+        CMissionMirror::LogEventf("%s opcode=%04X at=%.1f,%.1f area=%d missing=%s",
+            bOutside ? "rule-wait-interior" : "rule-wait-place", opcode, locate.center.x, locate.center.y,
+            localPlayer->m_nAreaCode, missing.c_str());
     }
     return false;
 }
