@@ -118,6 +118,7 @@ void CConfigLoader::Load()
     ms_bMirrorBlips = readBool("mirror-blips");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");
+    ms_bMissionWaitOnEntry = readBool("mission-wait-on-entry");
     ms_bMissionShopOneAtATime = readBool("mission-shop-one-at-a-time");
     ms_bMissionAnyPlayerInCar = readBool("mission-any-player-in-car");
     ms_bMissionPlayerEquipment = readBool("mission-player-equipment");
@@ -222,6 +223,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mission-sync-rules", ms_bMissionSyncRules ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-same-place", ms_bMissionWaitSamePlace ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-on-entry", ms_bMissionWaitOnEntry ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-shop-one-at-a-time", ms_bMissionShopOneAtATime ? "true" : "false",
         ms_sDataPath.c_str());

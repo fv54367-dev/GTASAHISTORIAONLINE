@@ -252,18 +252,87 @@ static bool ReadLocate(uint16_t opcode, SLocate& locate)
 }
 
 // the players of the mission in another place than the authority: another interior, or outside (names for the chat)
-static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing)
+static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing, bool ignoreFallen = false)
 {
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
-        if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ||
-            networkPlayer->m_pPed->m_nAreaCode == areaCode)
+        if (!networkPlayer->m_pPed ||
+            (ignoreFallen && (networkPlayer->m_bDead || networkPlayer->m_pPed->m_fHealth <= 0.0f)) ||
+            !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) || networkPlayer->m_pPed->m_nAreaCode == areaCode)
             continue;
         if (!missing.empty())
             missing += ", ";
         missing += networkPlayer->GetName();
     }
     return !missing.empty();
+}
+
+static bool IsStoryMissionRunning();
+static bool bEntryWindow = false;
+
+static void ProcessEntryWindow()
+{
+    static int missionId = -1;
+    static int previousArea = -1;
+    static unsigned int enteredAt = 0;
+    CPlayerPed* player = FindPlayerPed(0);
+    const int currentMission = CMissionMirror::GetRunningMissionId();
+    const bool eligible = CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionWaitOnEntry &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
+        !CMirrorBlips::IsPerPlayerMissionRunning() && currentMission >= 0 && IsStoryMissionRunning() &&
+        player && player->m_fHealth > 0.0f && CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED;
+    if (!eligible)
+    {
+        missionId = -1;
+        previousArea = -1;
+        bEntryWindow = false;
+        return;
+    }
+
+    const int area = player->m_nAreaCode;
+    const unsigned int now = CTimer::m_snTimeInMilliseconds;
+    if (missionId != currentMission)
+    {
+        missionId = currentMission;
+        previousArea = area;
+        bEntryWindow = false;
+    }
+    if (previousArea != area)
+    {
+        // Native entry transitions set the player's area (gta-reversed EntryExit.cpp:407).
+        bEntryWindow = area != 0;
+        enteredAt = now;
+        previousArea = area;
+        if (bEntryWindow)
+            CMissionMirror::LogEventf("rule-entry-open area=%d", area);
+    }
+    if (!bEntryWindow)
+        return;
+
+    std::string missing;
+    if (!FindPlayersInOtherPlace(area, missing, true))
+    {
+        bEntryWindow = false;
+        CMissionMirror::LogEventf("rule-entry-complete area=%d", area);
+        return;
+    }
+    if (now - enteredAt < 30000)
+        return;
+
+    // Consume before sending: no retries while the remote area update is in flight.
+    bEntryWindow = false;
+    CNetworkPlayer* players[MAX_TELEPORT_SLOTS];
+    int count = 0;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = networkPlayer->m_pPed;
+        if (count < MAX_TELEPORT_SLOTS && ped && !networkPlayer->m_bDead && ped->m_fHealth > 0.0f &&
+            CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) && ped->m_nAreaCode != area)
+            players[count++] = networkPlayer;
+    }
+    CCommandTeleportPlayersToHostSafely::TeleportToHost(players, count);
+    CMissionMirror::LogEventf("rule-entry-timeout area=%d players=%d missing=%s", area, count, missing.c_str());
 }
 
 // gta-reversed CharacterCommands.cpp:0102; native LocateCharCommand (0x486D80)
@@ -526,6 +595,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return state;
     SLocate locate;
     if (!ReadLocate(opcode, locate) || !script->m_bIsMission || !CNetwork::m_bConnected ||
+        COpCodeSync::bProcessingNetworkOpcode ||
         !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
         !CMissionSyncRules::IsStoryScript(script) || CMirrorBlips::IsPerPlayerMissionRunning())
         return state;
@@ -567,16 +637,19 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return false;
     }
 
+    // Process also runs after scripts; catch entry before a same-frame scene LOCATE.
+    ProcessEntryWindow();
+
     // no marker: a small fixed place the authority reached while players of the mission are in another place (still
     // inside the barber when he walked out of it, still outside the pizza when he bought the food, both in Ryder); the
     // scene it starts waits until they are where he is. Inside an interior only the "stand still here" locates
     // (LOCATE_STOPPED_CHAR_*, gta-reversed eScriptCommands.h): the other ones there drive fights (CASIN10, FINALEA,
-    // DRUGS4), where a false result would start or skip an attack
+    // DRUGS4), where a false result would start or skip an attack. The short entry window also admits moving LOCATEs.
     const bool bOutside = localPlayer->m_nAreaCode == 0;
     const bool bStopped = (opcode >= 0x00EF && opcode <= 0x00F1) || (opcode >= 0x0101 && opcode <= 0x0103);
     if (!locate.bFixedPlace || locate.radius > 20.0f ||
-        (!bOutside && (!CConfigLoader::ms_bMissionWaitSamePlace || !bStopped)) ||
-        !FindPlayersInOtherPlace(localPlayer->m_nAreaCode, missing))
+        (!bOutside && !(CConfigLoader::ms_bMissionWaitSamePlace && bStopped) && !bEntryWindow) ||
+        !FindPlayersInOtherPlace(localPlayer->m_nAreaCode, missing, CConfigLoader::ms_bMissionWaitOnEntry))
         return state;
 
     static DWORD nLastInteriorMessage = 0;
@@ -863,6 +936,7 @@ static void ProcessMissionBoarding()
 
 void CMissionSyncRules::Process()
 {
+    ProcessEntryWindow();
     ProcessGuestCar();
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();

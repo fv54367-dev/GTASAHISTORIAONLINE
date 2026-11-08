@@ -42,6 +42,7 @@ private:
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
 		{"mission-wait-same-place", "true"},
+		{"mission-wait-on-entry", "true"},
 		{"mission-player-equipment", "true"},
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
@@ -111,6 +112,7 @@ public:
 	// a small fixed place of the mission with no marker (the pizza counter in Ryder) waits until every player of the
 	// mission is in the same place as the authority (same interior, or outside); off = only the way out of an interior
 	static inline bool ms_bMissionWaitSamePlace = true;
+	static inline bool ms_bMissionWaitOnEntry = true;
 	// original BARB: another player in the chair makes the local player wait
 	static inline bool ms_bMissionShopOneAtATime = true;
 	static inline bool ms_bMissionAnyPlayerInCar = true;
