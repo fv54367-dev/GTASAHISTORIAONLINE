@@ -212,9 +212,9 @@ static bool ReadLocate(uint16_t opcode, SLocate& locate)
         entity(false, true, 4);
     else if (opcode >= 0x0205 && opcode <= 0x0207)  // LOCATE_CHAR_*_CAR_3D
         entity(true, true, 5);
-    else if (opcode == 0x0473 || opcode == 0x0476)  // LOCATE_CHAR_IN_CAR_OBJECT_2D/3D
+    else if (opcode == 0x0471 || opcode == 0x0473 || opcode == 0x0474 || opcode == 0x0476)
     {
-        const bool b3D = opcode == 0x0476;
+        const bool b3D = opcode == 0x0474 || opcode == 0x0476;
         locate.b3D = b3D;
         CObject* object = CPools::GetObject(ScriptParams[1]);
         locate.center = object ? object->GetPosition() : CVector(0.0f, 0.0f, -1000.0f);
@@ -306,8 +306,10 @@ static int nGuestCarMission = -1;
 
 static bool CanUseGuestCar(CRunningScript* script)
 {
-    // These scripts read the host's car after IS_CHAR_IN_CAR or LOCATE_IN_CAR.
-    static const char* const requiresHostCar[] = {"CAT4", "GARAG1", "GUNS1", "MANSIO2", "RYDER2", "SYN1", "SYN2"};
+    // These scripts read the host's car or need him in a chase or a continuous scene.
+    static const char* const requiresHostCar[] = {"CAT4", "GARAG1", "GUNS1", "MANSIO2", "RYDER2", "SYN1", "SYN2",
+        "CASINO5", "CAT2", "DRUGS3", "FINALEA", "SCRASH3", "SYN7", "SMOKE2", "SMOKE3", "DRIV3", "DRIV6",
+        "DES3", "MUSIC2", "HOODS5", "INTRO1", "DRIV2", "MUSIC1"};
     for (const char* name : requiresHostCar)
     {
         if (_strnicmp(script->m_szName, name, 8) == 0)
@@ -365,7 +367,7 @@ static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
 
     CVehicle* vehicle = nullptr;
     CNetworkPlayer* occupant = nullptr;
-    if (opcode == 0x00DB)
+    if (opcode == 0x00DB || opcode == 0x0448)
     {
         vehicle = CPools::GetVehicle(ScriptParams[1]);
         occupant = FindGuestInMissionCar(vehicle);
@@ -378,20 +380,39 @@ static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
     }
     else
     {
-        bool b3D = false, bStopped = false;
+        bool b3D = false, bStopped = false, bArea = false;
+        bool bFixed = true;
         CEntity* target = nullptr;
         switch (opcode)
         {
+        case 0x00EC:  // LOCATE_CHAR_ANY_MEANS_2D
         case 0x00EE: break;  // LOCATE_CHAR_IN_CAR_2D
+        case 0x00EF:
         case 0x00F1: bStopped = true; break;
+        case 0x00FE:
         case 0x0100: b3D = true; break;
+        case 0x0101:
         case 0x0103: b3D = true; bStopped = true; break;
-        case 0x00F4: target = CPools::GetPed(ScriptParams[1]); break;
-        case 0x0106: target = CPools::GetPed(ScriptParams[1]); b3D = true; break;
-        case 0x0204: target = CPools::GetVehicle(ScriptParams[1]); break;
-        case 0x0207: target = CPools::GetVehicle(ScriptParams[1]); b3D = true; break;
-        case 0x0473: target = CPools::GetObject(ScriptParams[1]); break;
-        case 0x0476: target = CPools::GetObject(ScriptParams[1]); b3D = true; break;
+        case 0x00A3:
+        case 0x01A2: bArea = true; break;
+        case 0x01A3:
+        case 0x01A5: bArea = true; bStopped = true; break;
+        case 0x00A4:
+        case 0x01A7: bArea = true; b3D = true; break;
+        case 0x01A8:
+        case 0x01AA: bArea = true; b3D = true; bStopped = true; break;
+        case 0x00F2:
+        case 0x00F4: target = CPools::GetPed(ScriptParams[1]); bFixed = false; break;
+        case 0x0104:
+        case 0x0106: target = CPools::GetPed(ScriptParams[1]); bFixed = false; b3D = true; break;
+        case 0x0202:
+        case 0x0204: target = CPools::GetVehicle(ScriptParams[1]); bFixed = false; break;
+        case 0x0205:
+        case 0x0207: target = CPools::GetVehicle(ScriptParams[1]); bFixed = false; b3D = true; break;
+        case 0x0471:
+        case 0x0473: target = CPools::GetObject(ScriptParams[1]); bFixed = false; break;
+        case 0x0474:
+        case 0x0476: target = CPools::GetObject(ScriptParams[1]); bFixed = false; b3D = true; break;
         default: return state;
         }
         if (state || pGuestCarScript != script || nGuestCarMission != CMissionMirror::GetRunningMissionId())
@@ -404,17 +425,29 @@ static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
             return state;
         }
         // Native LOCATE uses independent inclusive axis bounds; sphere only draws the marker.
-        const bool bFixed = opcode == 0x00EE || opcode == 0x00F1 || opcode == 0x0100 || opcode == 0x0103;
         if (!bFixed && (!target || target->m_nAreaCode != vehicle->m_nAreaCode))
             return state;
         const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
-        const CVector center = bFixed ? CVector(f[1], f[2], b3D ? f[3] : 0.0f) : target->GetPosition();
-        const int radius = bFixed ? (b3D ? 4 : 3) : 2;
         const CVector pos = vehicle->GetPosition();
-        if (!(pos.x >= center.x - f[radius] && pos.x <= center.x + f[radius] &&
-              pos.y >= center.y - f[radius + 1] && pos.y <= center.y + f[radius + 1] &&
-              (!b3D || (pos.z >= center.z - f[radius + 2] && pos.z <= center.z + f[radius + 2]))) ||
-            (bStopped && !CTheScripts::IsPedStopped(occupant->m_pPed)))
+        if (bArea)
+        {
+            // CharInAreaCheckCommand (0x488B50) normalizes both corners, inclusively.
+            const int end = b3D ? 4 : 3;
+            if (!(pos.x >= (std::min)(f[1], f[end]) && pos.x <= (std::max)(f[1], f[end]) &&
+                  pos.y >= (std::min)(f[2], f[end + 1]) && pos.y <= (std::max)(f[2], f[end + 1]) &&
+                  (!b3D || (pos.z >= (std::min)(f[3], f[6]) && pos.z <= (std::max)(f[3], f[6])))))
+                return state;
+        }
+        else
+        {
+            const CVector center = bFixed ? CVector(f[1], f[2], b3D ? f[3] : 0.0f) : target->GetPosition();
+            const int radius = bFixed ? (b3D ? 4 : 3) : 2;
+            if (!(pos.x >= center.x - f[radius] && pos.x <= center.x + f[radius] &&
+                  pos.y >= center.y - f[radius + 1] && pos.y <= center.y + f[radius + 1] &&
+                  (!b3D || (pos.z >= center.z - f[radius + 2] && pos.z <= center.z + f[radius + 2]))))
+                return state;
+        }
+        if (bStopped && !CTheScripts::IsPedStopped(occupant->m_pPed))
             return state;
     }
     if (state || !occupant)
@@ -489,7 +522,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
                                                                                               : state;
 
     // Object LOCATEs had no wait rule before this feature.
-    if ((opcode == 0x0473 || opcode == 0x0476) && !bGuestCarOverride)
+    if ((opcode == 0x0471 || opcode == 0x0473 || opcode == 0x0474 || opcode == 0x0476) && !bGuestCarOverride)
         return state;
     SLocate locate;
     if (!ReadLocate(opcode, locate) || !script->m_bIsMission || !CNetwork::m_bConnected ||
@@ -503,8 +536,13 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return state;
     if (locate.bCarSelf)
     {
-        if (!localPlayer->m_nPedFlags.bInVehicle || !localPlayer->m_pVehicle ||
-            ScriptParams[0] != CPools::GetVehicleRef(localPlayer->m_pVehicle))
+        const bool bLocalCar = localPlayer->m_nPedFlags.bInVehicle && localPlayer->m_pVehicle &&
+            ScriptParams[0] == CPools::GetVehicleRef(localPlayer->m_pVehicle);
+        // Keep marker waits when the authority is on foot and a guest drives the remembered car.
+        const bool bGuestCar = pGuestCarScript == script && CanUseGuestCar(script) &&
+            nGuestCarMission == CMissionMirror::GetRunningMissionId() && ScriptParams[0] == nGuestCarRef &&
+            FindGuestInMissionCar(CPools::GetVehicle(nGuestCarRef));
+        if (!bLocalCar && !bGuestCar)
             return state;
     }
     else if (ScriptParams[0] != CPools::GetPedRef(localPlayer))
