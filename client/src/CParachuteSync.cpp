@@ -163,8 +163,6 @@ void AttachParachute(SPlayerParachuteState& state, CPed* pPed)
 
     pObject->m_nObjectType = OBJECT_MISSION;  // the game must not clean it up as an ambient object
     pObject->m_bUsesCollision = false;
-    pObject->m_nPhysicalFlags.bDisableMoveForce = true;
-    pObject->m_nPhysicalFlags.bInfiniteMass = true;
 
     if (!pObject->m_matrix)
         pObject->AllocateMatrix();
@@ -178,7 +176,7 @@ void AttachParachute(SPlayerParachuteState& state, CPed* pPed)
 
     CWorld::Add(pObject);
 
-    pPed->AttachEntityToEntity(pObject, CVector(0.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, 0.0f));
+    pObject->AttachEntityToEntity(pPed, CVector(0.0f, 0.0f, 0.0f), CVector(0.0f, 0.0f, 0.0f));
 }
 
 void DestroyParachute(SPlayerParachuteState& state)
@@ -189,6 +187,13 @@ void DestroyParachute(SPlayerParachuteState& state)
 
     if (pObject->IsVTableValid())
     {
+        // The ped holds a reference to this field; remove it before freeing the object.
+        if (pObject->m_pAttachedTo != nullptr)
+        {
+            pObject->m_pAttachedTo->CleanUpOldReference((CEntity**)&pObject->m_pAttachedTo);
+            pObject->m_pAttachedTo = nullptr;
+        }
+
         pObject->CleanUpOldReference((CEntity**)&state.pParachute);
         CWorld::Remove(pObject);
         CWorld::RemoveReferencesToDeletedObject(pObject);
