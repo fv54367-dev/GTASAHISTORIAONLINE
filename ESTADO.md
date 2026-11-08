@@ -9,6 +9,8 @@
 
 ## Hecho SIN PROBAR
 
+- **T20 ambulancia del invitado original (2026-11-08), investigacion SIN REVISAR / NO IMPLEMENTADO**: cambiar FilterCompareFlag no redirige 34@ (vehiculo del host) ni las plazas/05CA; seguimiento y entrega tambien usan al host y afectan contador/tiempo. CPatientHandover solo deriva la tarea al conductor del vehiculo ya elegido. Original main.scm verificado (3079599 bytes); referencia gta-reversed CharacterCommands.cpp StoreCarCharIsInNoSave/LocateChar3D. T20 exige no implementar en este caso: sin interruptor/log nuevo, bug pendiente; evidencia y siguiente alcance en TANDA_2026-11-08d, T20.
+
 - **T19 Vigilante original (2026-11-08), SIN REVISAR / SIN PROBAR**: CSideMissionRules detecta 055F +50 de COPCAR en autoridad coop y reutiliza OddjobReward/receptor, solo incluidos y una entrega por mision. Requiere vanilla-scripts y coop-side-missions. Referencia gta-reversed PlayerCommands.cpp IncreasePlayerMaxArmour; bandera 5952 verificada en main.scm original (3079599 bytes). Si autoridad ya tiene premio, el original no ejecuta 055F y no se replica. Client/server recompilados con -r OK (30.093/6.156 s); CRLF y diff --check OK. Sin instalar; revision cruzada y juego pendientes.
 
 

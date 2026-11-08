@@ -1,5 +1,6 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-08)
 
+> **T20 (2026-11-08): investigado, NO IMPLEMENTADO.** Con scripts originales el paciente sigue dependiendo de la ambulancia y entrega del host. No hay arreglo ni interruptor nuevo para probar; conservar recogida y entrega con el host. El cambio acotado no asegura conteo/tiempo correctos; evidencia en TANDA_2026-11-08d, T20. Revision pendiente.
 
 - [ ] **T19 Vigilante original, SIN REVISAR / SIN PROBAR, sin instalar**: con autoridad sin recompensa previa, completar nivel 12 coop; cada invitado incluido obtiene maximo de chaleco +50 (150 desde 100), chaleco lleno y bandera de completado. Log de autoridad `rule-oddjob-reward` una vez por destinatario. Continuar niveles y repetir la mision: no acumula +50; invitado que ya lo tenia tampoco acumula.
 - [ ] **T19 filtros**: repetir con 3-4 jugadores, autoridad que no es host, uno F1 individual, uno que rechaza/abandona, tardio, otro modo de scripts y desconexion antes del premio. Solo participantes incluidos cobran, incluso lejos/interior. Morir/arresto antes de nivel 12 conserva fallo sin premio. Con `vanilla-scripts=false` sigue el comando Coop; con `coop-side-missions=false` no hay envio nuevo. Autoridad con Vigilante ya completado no ejecuta la entrega nativa y no dispara esta regla.
