@@ -1,5 +1,7 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-08)
 
+> **T16 (2026-11-08): investigado, NO IMPLEMENTADO.** Ryder puede seguir sin subir si maneja el invitado y el host esta a pie; no hay arreglo ni interruptor nuevo para probar. Para continuar usando la IA nativa, subir el host al mismo auto. Evidencia y alternativa de desarrollo en TANDA_2026-11-08c, T16; revision pendiente.
+
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Todo lo de acá se prueba en ese modo. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir. Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Última depuración 2026-11-08: se sacaron las pruebas del modo scripts coop ya cubiertas por lo jugado en scripts originales.
 
