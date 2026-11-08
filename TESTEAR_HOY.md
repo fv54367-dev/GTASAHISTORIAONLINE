@@ -14,6 +14,12 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Todo lo de acá se prueba en ese modo. Si el host y el invitado usan modos distintos, sale en rojo en el chat "X usa los scripts ORIGINALES/COOP y vos no" y la misión no lo espera ni le manda nada.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir. Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Última depuración 2026-11-08: se sacaron las pruebas del modo scripts coop ya cubiertas por lo jugado en scripts originales.
 
+## Crash del pool de eventos (2026-11-08) — solo DLL, SIN PROBAR, instalado
+- [ ] **Repetir la escena del crash del amigo** (2 jugadores, tiroteos/persecuciones con peds de a pie, 30+ min: Big Smoke, Nines and AKs, Drive-Thru): ya no debe crashear con `CEventEditableResponse::Clone` (+0x20EDC). Era el pool de eventos vanilla (200 slots) lleno por el pánico en cadena de los peds.
+- [ ] Si en `CoopAndreas_*.log` aparece `event-pool-full used=..`: el guard entró en acción (el juego sigue; un ped pierde un evento de reacción puntual). Varios seguidos = avisar (quedó chico igual).
+- [ ] `eventpool-peak used=..` (cada 5 s, solo cuando sube): si el pico sube y nunca baja entre zonas/misiones, avisar — sería un leak de eventos a mirar. En sesiones normales debería oscilar (pánico = sube, calma = baja) y quedar lejos de 512.
+- [ ] Verificar que los peds sigan reaccionando normal a disparos (huyen, se asustan): el guard descarta eventos solo cuando el pool está lleno.
+
 ## Tanda 2026-11-08b: objetos, auto de los Ballas, subir y bajar de autos — **0.4.18: el amigo tiene que actualizar** (cambia el protocolo)
 Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`. Cada punto tiene interruptor en el `coopandreas.ini` (ver `INTERRUPTORES.md`).
 - [ ] **Spray en Tagging Up Turf** (y armas que da la misión): cuando el host recibe el spray, el invitado también lo recibe y lo tiene en la mano; puede grafitear. Con la pistola de Nines and AKs igual. Log host `rule-equipment`, invitado `rx-equipment`. Apagar: `mission-player-equipment = false`.
