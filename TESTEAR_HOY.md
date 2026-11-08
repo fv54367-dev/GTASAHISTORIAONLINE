@@ -1,33 +1,12 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-07)
 
-## T4: salida por guion (2026-11-08) ? SIN REVISAR / SIN PROBAR, pendiente instalar
-- [ ] Scripts originales, 2?4 participantes: SWEET1/INTRO2, al ordenar el guion salir a CJ todos bajan con animacion, tanto pasajeros como conductores de copias alejadas. Log autoridad `rule-scripted-exit opcode=05CD/0633`, receptor `rx-scripted-exit`.
-- [ ] SWEET3 WARP (0362): invitado en su auto sale inmediatamente antes de reunirse junto al host; no queda sentado ni arrastra el auto. Comprobar vehiculo previo sin ocupante fantasma, separacion e interior correctos. LEAVE_IMMEDIATELY (0622) tambien baja inmediatamente.
-- [ ] Invitado ya a pie no cambia; si tenia subida T3 pendiente, no lo sienta despues. Host bajando manualmente y ordenes sobre NPC no expulsan a nadie.
-- [ ] Individual F1, tardio, otros scripts, abandono, muerte, fin/fallo y desconexion quedan excluidos; no quedan salidas pendientes. Probar participante lejos/en otro interior y repetir con scripts coop.
-- [ ] `mission-scripted-exit=false` en autoridad o receptor conserva la salida anterior; con `mission-sync-rules=false` no aplica la regla.
-
-> Probar con `PROBAR_SOLO.bat` (Jugador1 = izquierda/host, Jugador2 = derecha; `JUGADORES=3` abre un tercero). Todo está instalado (**0.4.16-alpha + fix del 2026-11-07 22:28**: el amigo tiene que actualizar con `ACTUALIZAR.bat`). Si algo falla, no cierres los GTA y avisá: Claude lee los `CoopAndreas_*.log` y `CoopAndreas_crashes` antes de que se borren.
-
-## T3: subida con NPC (2026-11-08) — SIN REVISAR; pendiente instalar DLL
-
-- [ ] Nines and AKs (SWEET2), scripts originales, 2–4 jugadores: regreso con Smoke; esperar su subida, invitados a pie a plazas libres; con tres invitados, dos pasajeros y una copia estacionada con blip. Autoridad: `rule-boarding vehicle=<modelo> seats=<n> copies=<n>` una vez por subida, sin `rule-teleport` de esa subida.
-- [ ] Drive-Thru (SWEET3): Greenwood lleno con Smoke, Sweet y Ryder, una copia por invitado a pie, separadas y con blip; subir a mano a cada copia. Invitado conduciendo otro auto conserva el suyo. Si el auto remoto tarda, espera hasta 1,5 s antes de crear copia.
-- [ ] Host baja y vuelve a subir: nuevo reparto; quedarse dentro no lo repite. Auto sin NPC de mision y bici de Big Smoke conservan su conducta. NPC aun entrando mantiene su plaza; repetir con scripts coop sin duplicar el reparto del opcode Coop.PutNetworkPlayersInCar.
-- [ ] F1 individual, tardios, otros scripts, abandono, desconexion, muerte/fallo y fin durante la espera: sin ordenes pendientes ni copias posteriores. Invitados en otra area/interior quedan excluidos; los lejanos de la misma area siguen incluidos.
-- [ ] `mission-scripted-boarding=false` en los clientes restaura la conducta anterior; comprobar tambien `mission-sync-rules=false`. Blip/copia se liberan al subir o terminar la mision. No se probo en juego.
-
-## T2: visibilidad compartida (2026-11-08) — pendiente instalar DLL
-- [ ] Big Smoke (INTRO1), scripts originales, 2–4 participantes: mirar el Voodoo Ballas con el invitado mientras queda fuera de pantalla y lejos del host; no debe reacomodarse mientras algún participante esté a menos de 120 m. Autoridad: log `rule-on-screen opcode=02CA near=<nombre>` como máximo cada 5 s.
-- [ ] Sin participantes cercanos vuelve el resultado nativo. Probar F1 individual, tardío, otros scripts, abandono/desconexión y otro interior: no cuentan. Repetir con scripts coop.
-- [ ] En otras historias comprobar IS_CHAR_ON_SCREEN e IS_OBJECT_ON_SCREEN (logs 02CB/02CC): no borrar/recrear la entidad cerca de un participante; resultados verdaderos nativos intactos.
-- [ ] `mission-shared-on-screen=false` en autoridad restaura la conducta anterior; individual y secundarias siguen como antes. Pendiente revisión de Claude y prueba en juego.
-
-## T1: armas para cada participante (2026-11-08) — pendiente instalar 0.4.17-alpha
-- [ ] Scripts originales, 2–4 jugadores: Tagging Up Turf (SWEET1), todos reciben spray y lo equipan cuando lo ordena la misión; Nines and AKs (SWEET2), también reciben la pistola y su munición. Log autoridad `rule-equipment`, invitados `rx-equipment`: una entrega por evento, sin duplicar balas al equipar.
-- [ ] Un jugador en F1 individual, tardío, con otros scripts o que abandonó no recibe equipo; desconectar/reconectar no vuelve a entregar. Repetir con un participante lejos/en otro interior.
-- [ ] Armas dadas a NPC solo afectan a ese NPC. Con arma previa del mismo slot se conserva la sustitución/acumulación nativa de GiveWeapon; no se restaura al terminar.
-- [ ] `mission-player-equipment=false` en autoridad o invitado conserva la conducta anterior. Scripts coop con equipo explícito por jugador no duplican entregas.
+## Tanda 2026-11-08b: objetos, auto de los Ballas, subir y bajar de autos — **0.4.17: el amigo tiene que actualizar** (cambia el protocolo)
+Scripts originales, 2 jugadores (con 3 mejor). Log del host: `CoopAndreas_*.log`. Cada punto tiene interruptor en el `coopandreas.ini` (ver `INTERRUPTORES.md`).
+- [ ] **Spray en Tagging Up Turf** (y armas que da la misión): cuando el host recibe el spray, el invitado también lo recibe y lo tiene en la mano; puede grafitear. Con la pistola de Nines and AKs igual. Log host `rule-equipment`, invitado `rx-equipment`. Apagar: `mission-player-equipment = false`.
+- [ ] **Auto de los Ballas en Big Smoke** (el Voodoo violeta): mientras el invitado está cerca (menos de 120 m) ya no se teletransporta detrás del host. Si los dos se alejan mucho de él, el juego lo vuelve a acercar como siempre. Log host `rule-on-screen`. Apagar: `mission-shared-on-screen = false`.
+- [ ] **Subir al auto con un NPC**: Nines and AKs, cuando el host y Big Smoke vuelven al auto, el invitado (a pie) queda de pasajero solo, unos 3 s después. Drive-Thru: el auto ya va lleno (Smoke, Sweet, Ryder) → al invitado le aparece un auto copia al lado, con su blip. Un auto de misión vacío (la bici de Big Smoke) sigue sin hacer nada. Log host `rule-boarding`. Apagar: `mission-scripted-boarding = false`.
+- [ ] **Bajar en las escenas**: cuando la escena baja al host del auto (Sweet & Kendl, Ryder, Drive-Thru), el invitado también se baja del suyo. Log host `rule-scripted-exit`, invitado `rx-scripted-exit`. Apagar: `mission-scripted-exit = false`.
+- [ ] Con un jugador en individual (F1) nada de esto le pasa a él.
 
 ## Ryder: la escena de la pizzería espera a todos adentro (2026-11-08) — solo DLL
 - [ ] **Pizzería de Ryder** (scripts originales): el host entra a la pizzería y el Jugador2 se queda afuera. El host compra la comida → la escena del robo **no arranca**; en el chat del host cada 5 s: "Esperando a que Jugador2 entre para seguir la mision". Cuando el Jugador2 entra, arranca la escena con los dos adentro. Log host: `rule-wait-place opcode=.. area=5 missing=..`.
