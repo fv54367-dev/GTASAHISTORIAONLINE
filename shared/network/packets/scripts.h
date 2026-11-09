@@ -236,8 +236,8 @@ class PutInVehicleScripted : public Packet
 public:
     playerid_t playerid{};
     vehicleid_t vehicleid{};
-    int8_t seat = -1;  // passenger seat in the host car, -1: give the player an equal car of their own, -2: park it there
-    uint16_t model = 0;
+    int8_t seat = -1;  // passenger seat in the host car, -1: give the player an equal car of their own, -2: park it there, -3: driver of existing vehicle
+    uint16_t model = 0; // 0 with seat >= 0: warp into existing authority vehicle, no fallback.
     CVector pos{};
     float heading = 0.0f;
     uint8_t color1 = 0;
@@ -250,7 +250,7 @@ private:
     {
         serialize_playerid(stream, playerid);
         serialize_vehicleid(stream, vehicleid);
-        serialize_int(stream, seat, -2, 7);
+        serialize_int(stream, seat, -3, 7);
         serialize_uint16(stream, model);
         serialize_vector(stream, pos);
         serialize_float(stream, heading);

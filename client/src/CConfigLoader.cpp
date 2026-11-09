@@ -132,6 +132,7 @@ void CConfigLoader::Load()
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
     ms_bMissionOgLocBikes = readBool("mission-og-loc-bikes");
+    ms_bMissionOgLocGuestCar = readBool("mission-og-loc-guest-car");
     ms_bMissionDriveThruGuestCar = readBool("mission-drive-thru-guest-car");
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
@@ -256,6 +257,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-shared-on-screen", ms_bMissionSharedOnScreen ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-boarding", ms_bMissionScriptedBoarding ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-og-loc-guest-car", ms_bMissionOgLocGuestCar ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-og-loc-bikes", ms_bMissionOgLocBikes ? "true" : "false",
         ms_sDataPath.c_str());

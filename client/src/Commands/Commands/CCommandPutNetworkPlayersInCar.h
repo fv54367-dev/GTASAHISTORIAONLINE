@@ -15,9 +15,11 @@ public:
     // a receiver: the parked copy it made (PUT_IN_VEHICLE_SCRIPTED with seat PARKED_COPY_SEAT) keeps a blip until the
     // local player gets on it, and is released then or when the authority's mission ends
     static void AddParkedCopy(int vehicleHandle, CRunningScript* mirrorScript = nullptr);
-    static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script);
+    static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script, const char* rule = "drive-thru", int perVehicle = 3, bool waitForHost = false);
     static void ProcessParkedCopies();
 
+    static void ProcessGuestVehicles();
+    static constexpr int8_t GUEST_DRIVER_SEAT = -3;
     static constexpr int8_t PARKED_COPY_SEAT = -2;
 
 private:

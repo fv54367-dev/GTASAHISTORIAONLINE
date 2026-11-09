@@ -10,13 +10,13 @@
 1. Ryder sale del interior con el host.
 
 **Drive-Thru**
-1. Después del Cluckin' Bell aparece un auto atrás o al costado del host, sobre suelo firme.
+- T40 (sin instalar): tras Cluckin' Bell, auto en suelo firme y orientado como el del host; 1-3 invitados suben solos, primero conductor y resto pasajeros.
 
 **Nines and AKs**
 1. Al terminar, host e invitado quedan con balas normales (60 si venían con casi infinitas).
 
 **OG Loc**
-1. Al salir a perseguir a Freddy aparece una moto para los invitados (2 motos si son 3 invitados).
+- T40 (sin instalar): escena y salteo de prision dan un auto compartido con subida automatica; al perseguir a Freddy, motos orientadas igual al host (una cada dos invitados), suben solos cuando el host monta.
 
 **En general**
 1. Disparar desde un auto o a un auto ajeno: el auto no se mueve ni sale volando.

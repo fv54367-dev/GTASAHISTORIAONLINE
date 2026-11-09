@@ -215,3 +215,16 @@ Archivos reservados: client/src/CMissionSyncRules.cpp y .h, client/src/COpCodeSy
 Resultado T39: SetEnabledByName nativo tras 07FB cerrado en SWEET1B con autoridad afuera y entrada previa al area 5; recuerdo por mision/script, limpieza al perder elegibilidad. Correccion ENEX enviada despues del Send normal en FinishedProcessingScripts.
 Referencia: gta-reversed EntryExit.h bit 14 y EntryExitManager.cpp:139; comando no reescrito en ese checkout, verificado con capstone: 0x4730A8 lee texto de 8 y ScriptParams[0]; 0x43F9B0 -> 0x156AE10 usa 0x4000, 0x43EF20 -> 0x15615C0 recorre pool y aplica flag por nombre a cada extremo coincidente.
 Client OK (24.672 s), server -r OK; C++ CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni escrituras en GTA.
+
+### T40 - critica previa y alcance (Codex)
+Archivos reservados: client/src/Commands/Commands/CCommandPutNetworkPlayersInCar.cpp y .h, client/src/CMissionSyncRules.cpp, client/src/PacketHandlers/scripts.cpp, client/src/CConfigLoader.cpp y .h, shared/network/packets/scripts.h, shared/config.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin SCM, instalacion ni GTA.
+- Ampliar seat a -3 cambia el rango serializado: protocolo 0.4.20-alpha y recompilar testbot.
+- Crear en autoridad tras heading final; conservar suelo, LOS y volumen, sin fallback ni copias en receptor.
+- Hasta tres invitados: conductor y pasajeros por vehiculo; filtrar F1, muertos, desconexion y area en cada frame.
+- Motos esperan al host hasta 90 s; luego 8 s para bajar al invitado y recibir el vehiculo; cancelar al terminar mision.
+- TWAR7 del repo esta modificado: verificar ambos warps de OGLOC y no depender de sus numeros de linea originales.
+
+Resultado T40: camino unico de creacion en autoridad y cola por frame; ID de red antes del envio, conductor -3 y pasajeros model=0 sin fallback en receptor. Drive-Thru tras 0175; TWAR7 motos 36@ tras 0175/272.5, una por pareja y espera al host (90 s + 8 s); auto 37@ tras warp de OGLOC/292 en ambos caminos de prision, heading estable antes de crear.
+Conserva suelo/LOS/volumen y exclusion del enemigo en Drive-Thru; blip por CMirrorBlips y liberacion T37. ParkCopiesNextTo/INTRO1 conservados, conversion de radianes a grados en los emisores. Interruptor mission-og-loc-guest-car=true.
+Referencias: gta-reversed TheScripts.h (LocalVariablesForCurrentMission 0xA48960), CharacterCommands.cpp WarpCharIntoCar/WarpCharIntoCarAsPassenger y World.cpp consultas de suelo/LOS/colision. TWAR7 archivado tiene ambos warps equivalentes en 285/696 (OGLOC slot 3), heading 184 antes del segundo en 667; el primer camino usa Skip.SetUpForSpecificVehicle 402. No se modifico SCM.
+Validacion T40: client -r OK (39.406 s) y recompilacion final OK (25.11 s), server OK (7.11 s), testbot OK (2.344 s); CRLF y git diff --check OK. Protocolo 0.4.20-alpha (rango seat -3..7), BUILD instalado intacto. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin GTA ni ejecucion del testbot.

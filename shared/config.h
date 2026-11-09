@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#define COOPANDREAS_VERSION "0.4.19-alpha"
+#define COOPANDREAS_VERSION "0.4.20-alpha"
 // Build label: bumped on every dist publish (AGENTS.md rule 4)
 #define COOPANDREAS_BUILD "2026-11-09.3"
 struct Config

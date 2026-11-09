@@ -1005,9 +1005,61 @@ static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
 }
 
 static void OnCarBlipAdded(CRunningScript* pScript);
-static void OnOgLocBikeCreated(CRunningScript* pScript);
+static void OnOgLocBikeHeadingSet(CRunningScript* pScript);
 
 static bool bDriveThruGuestCarTriggered = false;
+static bool bOgLocGuestCarTriggered = false;
+static bool bOgLocBikesTriggered = false;
+static int ogLocCarRef = -1;
+static CRunningScript* ogLocCarScript = nullptr;
+static DWORD ogLocCarSince = 0;
+static DWORD ogLocHeadingSince = 0;
+static float ogLocHeading = 0.0f;
+
+static void ProcessOgLocGuestCar()
+{
+    if (ogLocCarRef == -1 || COpCodeSync::bProcessingNetworkOpcode) return;
+    bool active = false;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        if (script == ogLocCarScript && script->m_bIsMission && COpCodeSync::IsScriptSynced(script)) active = true;
+    CVehicle* vehicle = CPools::GetVehicle(ogLocCarRef);
+    if (!active || !vehicle || !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() ||
+        !CConfigLoader::ms_bMissionSyncRules || !CConfigLoader::ms_bMissionOgLocGuestCar ||
+        GetTickCount() - ogLocCarSince >= 8000)
+    {
+        ogLocCarRef = -1;
+        return;
+    }
+    if (fabsf(vehicle->GetHeading() - ogLocHeading) > 0.001f)
+    {
+        ogLocHeading = vehicle->GetHeading();
+        ogLocHeadingSince = GetTickCount();
+    }
+    if (GetTickCount() - ogLocHeadingSince < 100) return;
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, ogLocCarScript, "og-loc-car");
+    ogLocCarRef = -1;
+}
+
+static void OnOgLocPassengerWarp(CRunningScript* script)
+{
+    if (bOgLocGuestCarTriggered || !CConfigLoader::ms_bMissionOgLocGuestCar || !script ||
+        !script->m_bIsMission || _strnicmp(script->m_szName, "TWAR7", 8) != 0 ||
+        !CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script)) return;
+    CPed* ped = CPools::GetPed(ScriptParams[0]);
+    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[1]);
+    // OGLOC is special character slot 3 in both prison paths (normal and skip).
+    if (ScriptParams[1] != reinterpret_cast<int*>(0xA48960)[37] ||
+        !ped || ped->m_nModelIndex != 292 || !vehicle || vehicle->m_nModelIndex != 466 ||
+        vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+        DistanceBetweenPoints(vehicle->GetPosition(), CVector(1543.2f, -1687.0f, 12.4f)) > 120.0f) return;
+    bOgLocGuestCarTriggered = true;
+    ogLocCarRef = ScriptParams[1];
+    ogLocCarScript = script;
+    ogLocCarSince = ogLocHeadingSince = GetTickCount();
+    ogLocHeading = vehicle->GetHeading();
+}
+
 
 static void OnDriveThruCarHeadingSet(CRunningScript* script)
 {
@@ -1024,14 +1076,7 @@ static void OnDriveThruCarHeadingSet(CRunningScript* script)
         cosf(vehicle->GetHeading() - 267.3f * 0.01745329252f))) < 0.01f))
         return;
     bDriveThruGuestCarTriggered = true;
-    int guests = 0;
-    for (auto player : CNetworkPlayerManager::m_pPlayers)
-        if (player->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(player))
-            ++guests;
-    if (guests)
-        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script);
-    else
-        CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=0 cars=0");
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script);
 }
 
 static CRunningScript* pHoodScript = nullptr;
@@ -1103,10 +1148,11 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     if (opcode == 0x0175 && IsEnabled())
     {
         OnDriveThruCarHeadingSet(pScript);
+        OnOgLocBikeHeadingSet(pScript);
         return;
     }
-    if (opcode == 0x00A5 && IsEnabled())
-        OnOgLocBikeCreated(pScript);
+    if (opcode == 0x0430 && IsEnabled())
+        OnOgLocPassengerWarp(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
         OnScriptedExit(pScript, opcode);
     if (opcode == 0x01B2 || opcode == 0x01B9 || opcode == 0x0555 || opcode == 0x017B)
@@ -1162,33 +1208,33 @@ static constexpr int MAX_OBJECTIVE_VEHICLES = 8;
 static int aObjectiveVehicles[MAX_OBJECTIVE_VEHICLES];
 static int nObjectiveVehicles = 0;
 
-static void OnOgLocBikeCreated(CRunningScript* pScript)
+static void OnOgLocBikeHeadingSet(CRunningScript* pScript)
 {
-    if (!pScript || !pScript->m_bIsMission || _strnicmp(pScript->m_szName, "TWAR7", 8) != 0 ||
+    if (bOgLocBikesTriggered || !pScript || !pScript->m_bIsMission || _strnicmp(pScript->m_szName, "TWAR7", 8) != 0 ||
         !CConfigLoader::ms_bMissionOgLocBikes || !CConfigLoader::ms_bVanillaScripts ||
         COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
         !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript))
         return;
 
-    // StoreParameters(1) writes the CREATE_CAR result from ScriptParams[0].
+    // SET_CAR_HEADING has applied the final mission orientation.
+    // Native mission locals (gta-reversed TheScripts.h, 0xA48960).
     const int vehicleRef = ScriptParams[0];
+    if (vehicleRef != reinterpret_cast<int*>(0xA48960)[36]) return;
     CVehicle* vehicle = CPools::GetVehicle(vehicleRef);
     if (!vehicle || vehicle->m_nModelIndex != 461 || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
         !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2471.0f, -1285.1f, 28.3f)) <= 3.0f))
         return;
+    if (fabsf(atan2f(sinf(vehicle->GetHeading() - 272.5f * 0.01745329252f),
+        cosf(vehicle->GetHeading() - 272.5f * 0.01745329252f))) >= 0.01f) return;
     for (int i = 0; i < nObjectiveVehicles; i++)
         if (aObjectiveVehicles[i] == vehicleRef)
             return;
     if (nObjectiveVehicles >= MAX_OBJECTIVE_VEHICLES)
         return;
     aObjectiveVehicles[nObjectiveVehicles++] = vehicleRef;
+    bOgLocBikesTriggered = true;
 
-    int guests = 0;
-    for (auto player : CNetworkPlayerManager::m_pPlayers)
-        if (player->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(player))
-            ++guests;
-    const int bikes = CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(vehicle, 2);
-    CMissionMirror::LogEventf("rule-og-loc-bikes guests=%d bikes=%d", guests, bikes);
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, pScript, "og-loc-bikes", 2, true);
 }
 
 static bool IsTwoWheeler(CVehicle* pVehicle)
@@ -1296,6 +1342,8 @@ void CMissionSyncRules::Process()
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
     ProcessMissionBoarding();
+    ProcessOgLocGuestCar();
+    CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();
     if (!IsEnabled())
         return;
 
@@ -1303,7 +1351,12 @@ void CMissionSyncRules::Process()
         RegisterSyncedScripts();
 
     if (!IsStoryMissionRunning())
+    {
         bDriveThruGuestCarTriggered = false;
+        bOgLocGuestCarTriggered = false;
+        bOgLocBikesTriggered = false;
+        ogLocCarRef = -1;
+    }
     CCommandPutNetworkPlayersInCar::ProcessParkedCopies();
     if (nObjectiveVehicles > 0 && !IsStoryMissionRunning())
         nObjectiveVehicles = 0;

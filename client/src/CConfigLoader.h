@@ -52,6 +52,7 @@ private:
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
 		{"mission-og-loc-bikes", "true"},
+		{"mission-og-loc-guest-car", "true"},
 		{"mission-drive-thru-guest-car", "true"},
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
@@ -137,6 +138,7 @@ public:
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;
 	static inline bool ms_bMissionOgLocBikes = true;
+	static inline bool ms_bMissionOgLocGuestCar = true;
 	static inline bool ms_bMissionDriveThruGuestCar = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;
