@@ -284,6 +284,7 @@ static bool bEntryWindow = false;
 static void ProcessAllyFollowArea()
 {
     static int missionId = -1, previousArea = -1, oldArea = -1;
+    static int enteredArea = -1, enteredMission = -1;
     static unsigned int changedAt = 0;
     static bool pending = false;
     static std::vector<int> moved, requested;
@@ -299,6 +300,7 @@ static void ProcessAllyFollowArea()
     {
         missionId = eligible ? currentMission : -1;
         previousArea = eligible ? player->m_nAreaCode : -1;
+        enteredArea = enteredMission = -1;
         pending = false;
         moved.clear();
         requested.clear();
@@ -313,7 +315,13 @@ static void ProcessAllyFollowArea()
         changedAt = now;
         // Same gate as the native warp: CEntryExit::ms_spawnPoint (0x96A7C0), bAcceptNpcGroup (EntryExit.cpp:500).
         CEntryExit* spawnPoint = *reinterpret_cast<CEntryExit**>(0x96A7C0);
-        pending = spawnPoint && spawnPoint->m_nFlags.bAcceptNpcGroup && spawnPoint->m_nArea == area;
+        const bool returning = area == 0 && oldArea == enteredArea && enteredMission == currentMission;
+        enteredArea = enteredMission = -1;
+        pending = returning || (spawnPoint && spawnPoint->m_nFlags.bAcceptNpcGroup && spawnPoint->m_nArea == area);
+        CPedGroup* group = CPedGroups::GetPedsGroup(player);
+        CMissionMirror::LogEventf("rule-ally-follow-area change from=%d to=%d pending=%d spawn=%d group=%d",
+            oldArea, area, pending ? 1 : 0, spawnPoint ? static_cast<int>(spawnPoint->m_nArea) : -1,
+            group && group->m_groupMembership.IsLeader(player) ? 1 : 0);
         moved.clear();
         requested.clear();
     }
@@ -360,6 +368,11 @@ static void ProcessAllyFollowArea()
         // SetAreaCode is a field assignment in gta-reversed Entity.h; SDK exposes the field.
         ped->m_nAreaCode = player->m_nAreaCode;
         ped->m_pEnex = player->m_pEnex;
+        if (area != 0)
+        {
+            enteredArea = area;
+            enteredMission = currentMission;
+        }
         if (networkPed)
         {
             networkPed->m_nAreaCode = player->m_nAreaCode;

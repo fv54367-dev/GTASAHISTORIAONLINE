@@ -126,7 +126,7 @@ Dueño de esta vuelta: Claude. Sin cambio de protocolo.
 | T33 | Nines and AKs: no dejar municion casi infinita | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T34 | Balas de otros jugadores no empujan autos | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T35 | OG Loc: motos extra para invitados | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T36 | El aliado que entro con el host sale con el | pendiente |
+| T36 | El aliado que entro con el host sale con el | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 
 Punto 7 (auto de 4 puertas en Sweet's Girl): el dueño decidio dejarlo como esta.
 Punto 8: causa encontrada, los invitados no tienen los lanzadores de historia (las partidas originales de GTA_JUGADOR2 no tienen el hilo `sweet` y el log no trae ningun `solo-launch`). Necesita diseño propio.
@@ -161,3 +161,13 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/Commands/Comma
 Resultado T35: interruptor true, captura 00A5/TWAR7/modelo 461/posicion <=3 m; ParkCopiesNextTo(...,2), valor predeterminado 1 intacto. Registro de objetivo evita duplicar por blip tardio. Receptor crea vehiculo de red: WorldHooks.cpp:110 -> CNetworkVehicle::CreateHosted -> server vehicles.cpp:35 SendToAll. Sin protocolo.
 Referencia gta-reversed RunningScript.cpp:670-685 StoreParameters; CREATE_CAR aun no reescrito en ese checkout: verificado con capstone sobre exe 1.0 US, handler 0x467AB3 llama CreateCarForScript 0x431F80, GetRef 0x424160 y 0x468298 escribe en 0xA43C78 antes de StoreParameters(1) 0x464370.
 Client OK (23.969 s), server -r OK (7.219 s); CRLF conservado y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; no se tocaron GTA ni SCM. Blip solo en receptor elegido, segundo invitado ve y puede compartir su moto de red; reutiliza limpieza existente.
+
+### T36 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA; resumen <=8 lineas.
+- Recordar solo entradas con warp realizado; una solicitud de autoridad pendiente no demuestra que entro un aliado.
+- Consumir el recuerdo en la siguiente transicion y limpiar al cambiar mision o perder elegibilidad; no reutilizarlo entre interiores.
+- Consultar miembros actuales en cada frame: RemoveFromGroup durante escena excluye al aliado incluso si entro antes.
+- 3-4 jugadores, F1, muerte/desconexion y switch apagado conservan filtros; log de transicion incluso con spawn rechazado o grupo ausente.
+
+Resultado T36: recuerdo area/mision solo tras warp interior, consumido en la siguiente transicion; retorno a 0 omite filtro spawn, miembros actuales intactos. Log change con area spawn (-1 si ausente) y grupo lider. Sin tocar ProcessEntryWindow ni CEntryExitMarkerSync.
+Client -r OK (36.656 s), server -r OK (8.484 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR. Referencia gta-reversed EntryExit.cpp:565-610.
