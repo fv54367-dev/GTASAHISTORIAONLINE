@@ -193,3 +193,14 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/Commands/Comma
 
 Resultado T38: disparador 0175 tras giro validado (tolerancia angular 0.01 rad); FindFreeCarPosition restaurada exactamente a antes de T37. Busqueda propia de ocho candidatos, suelo en centro/puntas, LOS y esferas solapadas longitudinales; sin respaldo. Logs no-spot o posicion elegida.
 Referencia gta-reversed World.cpp:2577/2732/2829; orden SWEET3.txt:1078-1079 sin salto entre instrucciones. Client -r OK (38.062 s), server -r OK (7.5 s); CRLF C++ y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni GTA.
+
+## Tercera vuelta (prueba en juego del 2026-11-09)
+Dueño de esta vuelta y del protocolo: Claude.
+
+| Tarea | Pedido | Estado |
+|---|---|---|
+| T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | pendiente |
+| T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | pendiente |
+| T41 | Nines and AKs: subir a los invitados al volver de Emmet | pendiente |
+| T42 | Balas: sin empuje en la pantalla del que dispara | pendiente |
+| T43 | Lanzador de Sweet para invitados (punto 8) | pendiente |
