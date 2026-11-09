@@ -6,6 +6,7 @@
 ## Proyecto
 GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US, `gta_sa.exe` 14.383.616 bytes). Fork propio de CoopAndreas (GPL-3.0, autor original Tornamic; ENet + plugin-sdk). Server con autoridad: dueños de entidades, traspaso, guardado central, modo prueba de 2 instancias en la misma PC.
 - **Objetivo del usuario: un buen GTA SA coop.** Si hace falta REESCRIBIR lo hecho antes, se reescribe — evaluando con evidencia, no por capricho.
+- **Modo scripts coop ARCHIVADO (decisión del dueño, 2026-11-08):** el mod va solo con scripts originales (`vanilla-scripts=true`). El modo viejo (main.scm del coop con `Coop.*`) no se distribuye ni se prueba más; su material queda en el historial de git y `scm/` (código C++ conservado, como el patrón de T17). Las tandas nuevas ya no llevan caso borde "scripts coop vs. originales".
 - Licencia GPL-3.0; sin archivos de Rockstar. Crédito a Tornamic/CoopAndreas en `NOTICE.md`.
 - Cada cliente corre su `main.scm`; el script de misión corre en el **dueño** y con `Coop.EnableSyncingThisScript()` replica sus opcodes (`client/src/COpCodeSync.cpp`). La capa espejo C++ (`CMissionMirror`, `CMirrorBlips`, `CMirrorPickups`, `CCameraMirror`, `CMissionAreaMarkers`) y las reglas de misión (`CMissionSyncRules`, `CSideMissionRules`) hacen el resto. Rumbo estratégico: `docs/PLAN_CPP.md` (fases 0–6, volver al `main.scm` original).
 
@@ -25,11 +26,11 @@ GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US,
 1. **Una tanda = un archivo** `tareas/TANDA_<fecha>_<quien>.md` con: objetivo, lista exacta de archivos a tocar, restricciones (CRLF, no tocar X), criterio de aceptación, **casos borde** (ver abajo) y "respondé con un resumen de ≤10 líneas". **Antes de tocar código, crear el archivo de la tanda**: quien no está en la tanda, no toca esos archivos (si hay solapamiento, se coordina en el archivo).
 2. **`main` siempre compila** (cliente y server). Un commit por punto (para revertir uno solo), mensajes en español con prefijo `feat:`/`fix:`/`refactor:`/`net:`/`docs:`. Push chico y frecuente; `git pull --rebase` antes de pushear.
 3. **El amigo trabaja en rama** `tanda/<fecha>-<nombre>` y manda PR (o lo mergea el orquestador). `main` es siempre la instalable.
-4. **Cada instalación se publica:** después de instalar, commit `dist:` y push a GitHub, aunque no esté probada en juego y sin preguntar (decisión del dueño, 2026-11-08). Si cambió un paquete respecto de lo publicado, subir antes la versión. El que prueba es el dueño de esta PC. Un commit `dist:` = nueva versión que el amigo baja con `ACTUALIZAR.bat`.
+4. **Cada instalación se publica:** después de instalar, commit `dist:` y push a GitHub, aunque no esté probada en juego y sin preguntar (decisión del dueño, 2026-11-08). Si cambió un paquete respecto de lo publicado, subir antes la versión. Subir también `COOPANDREAS_BUILD` en `shared/config.h`: **una etiqueta por dist** (p. ej. `2026-11-08.2`), la imprime el crash log y el arranque del server, y el commit `dist:` la nombra — es lo que permite saber qué build corrió un crash reportado. El que prueba es el dueño de esta PC. Un commit `dist:` = nueva versión que el amigo baja con `ACTUALIZAR.bat`.
 5. **Protocolo (`shared/network`): un solo dueño por tanda.** Quien cambia el protocolo sube la versión de `shared/config.h`, lo anuncia en su tanda, y el otro rebasea antes de seguir tocando.
 6. **Casos borde antes de codear** (en la tanda, 3–8 líneas): qué pasa con 3–4 jugadores, con uno en individual (F1), si uno se desconecta o muere a mitad, si está en un interior u otra punta del mapa, si el marcador/objeto es de uno solo (silla de peluquería), con scripts originales vs. coop, y qué hace el interruptor apagado. Si el cambio toca reglas de misión o protocolo, **Codex critica la tanda antes** (solo lectura: "¿qué caso no tuvo en cuenta este plan?").
 7. **Revisión cruzada:** lo que escribe Codex lo revisa Claude (diff contra estas reglas); lo que Claude escribe a mano lo revisa Codex en solo lectura (`codex exec -s read-only`, prompt por stdin: "buscá bugs y errores de lógica en `git show <commit>`; no modifiques nada"). Los hallazgos se verifican antes de aplicarlos (pueden equivocarse los dos). GLM queda fuera del pipeline (lo usa el dueño a mano).
-8. Al terminar cada punto: anotarlo en la tanda, en `TESTEAR_HOY.md` (cómo probar) y en "Hecho SIN PROBAR" de `ESTADO.md`. Lo que el usuario confirma **se borra** de toda la documentación (queda en git y en el tag `probada-AAAA-MM-DD`); no hay sección de "confirmado".
+8. Al terminar cada punto: anotarlo en la tanda, en `TESTEAR_HOY.md` (cómo probar) y en "Pendiente (revisión y prueba)" de `ESTADO.md` (lo que se debe: revisión de diff y/o prueba en juego; cómo funciona lo hecho está en `docs/SISTEMAS.md`). Lo que el usuario confirma **se borra** de toda la documentación (queda en git y en el tag `probada-AAAA-MM-DD`); no hay sección de "confirmado".
 
 ## Cómo trabajar
 0. **Usar MUCHO `_refs\gta-reversed`** (pedido del usuario): es el C++ reescrito del exe. Antes de parchear por dirección, de hookear o de inventar, buscar la función real (`grep -rn <dirección|nombre> _refs\gta-reversed\source`), su semántica e invariantes. Preferir copiar o llamar la función del propio juego antes que dibujar/simular algo nuestro. Citarlo en commits y en `ESTADO.md`.
@@ -92,6 +93,7 @@ GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US,
 | Archivo | Cuándo |
 |---|---|
 | `ESTADO.md` | siempre al empezar (qué está hecho, bugs abiertos, lecciones, qué sigue) |
+| `docs/SISTEMAS.md` | cómo funciona cada sistema ya implementado (movido de ESTADO.md) |
 | `docs/REQUISITOS.md` | siempre al empezar (lo que el usuario quiere; manda sobre el código) |
 | `docs/PLAN_CPP.md` | hacia dónde va el proyecto (fases 0–6, scripts originales) |
 | `tareas/TANDA_*.md` más nueva | lo que hay que hacer ahora |
