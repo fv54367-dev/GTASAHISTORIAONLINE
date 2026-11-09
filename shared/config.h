@@ -4,7 +4,7 @@
 
 #define COOPANDREAS_VERSION "0.4.19-alpha"
 // Build label: bumped on every dist publish (AGENTS.md rule 4)
-#define COOPANDREAS_BUILD "2026-11-09.1"
+#define COOPANDREAS_BUILD "2026-11-09.3"
 struct Config
 {
     static constexpr uint16_t DEFAULT_PORT = 6767;

@@ -147,7 +147,21 @@ void __fastcall CVehicle__ProcessControl_Hook()
     // vehicle as the local player's one and retunes the local radio to that vehicle's station
     player->m_pPed->m_nPedType = PED_TYPE_CIVMALE;
 
+    CNetworkVehicle* pAudioVehicle = CNetworkVehicleManager::GetVehicle(vehicle);
+    const bool applyRemoteHorn = CConfigLoader::ms_bRemoteHornSync && pAudioVehicle != nullptr &&
+        !player->m_bDead && vehicle->m_nStatus != STATUS_WRECKED &&
+        pAudioVehicle->m_playerDriverSnapshot.vehicleid == pAudioVehicle->m_vehicleId &&
+        pAudioVehicle->m_playerDriverSnapshot.senderPlayerid.value == player->m_playerId;
+    const unsigned char audioStatus = vehicle->m_nStatus;
+    if (applyRemoteHorn)
+    {
+        // Physics can clear the counter between packets. GetHornState uses NPC patterns unless STATUS_PLAYER.
+        vehicle->m_nHornCounter = pAudioVehicle->m_playerDriverSnapshot.horn ? 1 : 0;
+        vehicle->m_nStatus = STATUS_PLAYER;
+    }
     plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
+    if (applyRemoteHorn)
+        vehicle->m_nStatus = audioStatus;
 
     player->m_pPed->m_nPedType = PED_TYPE_PLAYER1;
 
