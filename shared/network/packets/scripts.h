@@ -778,6 +778,7 @@ public:
     int32_t ammo = 0;
     bool equip = false;
     bool remove = false;
+    bool setAmmo = false;
 
 private:
     template <typename Stream>
@@ -788,7 +789,8 @@ private:
         serialize_int(stream, ammo, 0, INT32_MAX);
         serialize_bool(stream, equip);
         serialize_bool(stream, remove);
-        return (weaponType < 19 || weaponType > 21) && !(equip && remove);
+        serialize_bool(stream, setAmmo);
+        return (weaponType < 19 || weaponType > 21) && !(equip && remove) && !(setAmmo && (equip || remove));
     }
 };
 

@@ -9,7 +9,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | # reporte | Tarea | Estado |
 |---|---|---|
 | 2 marcador con auto no espera al host | T24 | implementado; compilado; sin revisar/probar/instalar |
-| 4 pistola con munición infinita | T25 | pendiente |
+| 4 pistola con munición infinita | T25 | implementado; compilado; sin revisar/probar/instalar |
 | 9 el auto sale volando al disparar | T26 | pendiente |
 | 3 aliado enojado si le pega un invitado | T27 | pendiente |
 | 1 Ryder no sale del interior | T28 | pendiente |
@@ -32,3 +32,13 @@ Archivos T24 reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTAD
 
 Resultado T24: implementado, CRLF conservado y git diff --check OK; client 7.5 s, server -r 7.8 s. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
 Inicio: FilterMissionStart bloquea al invitado coop salvo salidas previas bAlone: Cesar (sweetCounter==6), F1 individual, todos los demas individuales o mision individual local. Cesar puede iniciar aunque F1 diga coop; informado sin modificar (fuera de T24).
+
+### T25 - critica previa (Codex)
+- El slot puede contener otra arma: exigir el tipo exacto antes de SetAmmo; no entregar armas ausentes.
+- Municion cero tambien debe replicarse; int32_t y rango serializado 0..INT32_MAX admiten 30000.
+- Con 3-4 jugadores conservar filtros de participantes, F1 individual, abandono y desconexion; sin colas nuevas por interior/distancia.
+- Conservar mission-player-equipment apagado y bloqueo de replay de red; no replicar REMOVE_ALL_CHAR_WEAPONS.
+
+Archivos T25 reservados (T24 terminado): shared/network/packets/scripts.h, shared/config.h, client/src/CMissionSyncRules.cpp, client/src/PacketHandlers/scripts.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. CRLF, sin instalar ni tocar GTA; aceptacion: client/server/testbot compilados, diff --check y resumen <=6 lineas.
+
+Resultado T25: setAmmo al final del paquete/serializador, 017B capturado, SetAmmo nativo solo para el tipo exacto; logs tx/rx y rechazo de flags incompatibles. Server reenvia el paquete completo. Protocolo 0.4.19-alpha; BUILD intacto. Referencia gta-reversed CharacterCommands.cpp SetCharAmmo, Ped.cpp SetAmmo. Client 27.5 s, server 6.875 s, testbot -r 2.484 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
