@@ -117,3 +117,16 @@ Archivos reservados: esta tanda, TESTEAR_HOY.md y ESTADO.md; solo documentacion,
 Evidencia: scm/scripts/HOODS5.txt:846-888, 1000-1017, 1052-1060 y 1152 (SCM del repo archivado, consistente con la evidencia del original provista por T30). gta-reversed source/game_sa/Models/VehicleModelInfo.cpp:702, GetMaximumNumberOfPassengersFromNumberOfDoors (0x4C89B0): salvo excepciones devuelve puertas-1; Vehicle.cpp:434 copia ese limite a m_nMaxPassengers. CCommandPutNetworkPlayersInCar.cpp:147-239 y CMissionSyncRules.cpp:1090-1125 muestran que el reparto existente no resuelve la transicion. Resultado permitido expresamente por T30: NO IMPLEMENTADO, comportamiento conservado; falta revision del analisis y un diseno que soporte todos los participantes.
 
 Validacion T30: client -r OK (33.703 s), server -r OK (6.672 s); git diff --check OK. Solo tres documentos modificados; C++/CRLF intactos. SIN REVISAR / NO IMPLEMENTADO / SIN INSTALAR; no se ejecuto el juego.
+
+## Segunda vuelta (prueba en juego del 2026-11-09)
+Dueño de esta vuelta: Claude. Sin cambio de protocolo.
+
+| Tarea | Pedido | Estado |
+|---|---|---|
+| T33 | Nines and AKs: no dejar municion casi infinita | pendiente |
+| T34 | Balas de otros jugadores no empujan autos | pendiente |
+| T35 | OG Loc: motos extra para invitados | pendiente |
+| T36 | El aliado que entro con el host sale con el | pendiente |
+
+Punto 7 (auto de 4 puertas en Sweet's Girl): el dueño decidio dejarlo como esta.
+Punto 8: causa encontrada, los invitados no tienen los lanzadores de historia (las partidas originales de GTA_JUGADOR2 no tienen el hilo `sweet` y el log no trae ningun `solo-launch`). Necesita diseño propio.
