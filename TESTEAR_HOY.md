@@ -6,6 +6,7 @@
 ## Probar ahora (build 2026-11-09.3)
 
 **Cleaning the Hood**
+- T39 (sin instalar): entrar a LACRAK, salir esperando invitados y comprobar que todos pueden volver a entrar; repetir con mission-hood-door-open=false para comparar.
 1. Ryder sale del interior con el host.
 
 **Drive-Thru**

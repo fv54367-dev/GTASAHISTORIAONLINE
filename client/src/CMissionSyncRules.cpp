@@ -16,6 +16,8 @@
 #include "CPedGroups.h"
 #include "CPedIntelligence.h"
 #include "CEntryExit.h"
+#include "CEntryExitManager.h"
+#include "CEntryExitMarkerSync.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -1032,9 +1034,72 @@ static void OnDriveThruCarHeadingSet(CRunningScript* script)
         CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=0 cars=0");
 }
 
+static CRunningScript* pHoodScript = nullptr;
+static int nHoodMission = -1;
+static bool bHoodEntered = false;
+static bool bHoodDoorSendPending = false;
+
+static CPlayerPed* TrackHoodInterior()
+{
+    CRunningScript* hood = nullptr;
+    CPlayerPed* player = FindPlayerPed(0);
+    if (CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionHoodDoorOpen &&
+        CConfigLoader::ms_bVanillaScripts && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
+        !CCoopMission::IsLocalIndividualMission() && !CCoopMission::HasLocalLeft() &&
+        player && player->m_fHealth > 0.0f &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
+    {
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && _strnicmp(script->m_szName, "SWEET1B", 8) == 0 &&
+                COpCodeSync::IsScriptSynced(script))
+            {
+                hood = script;
+                break;
+            }
+    }
+    const int mission = CMissionMirror::GetRunningMissionId();
+    if (!hood || hood != pHoodScript || mission != nHoodMission)
+    {
+        bHoodEntered = false;
+        bHoodDoorSendPending = false;
+    }
+    pHoodScript = hood;
+    nHoodMission = mission;
+    if (!hood)
+        return nullptr;
+    if (player->m_nAreaCode == 5)
+        bHoodEntered = true;
+    return player;
+}
+
+void CMissionSyncRules::SendHoodDoorCorrection()
+{
+    if (COpCodeSync::bProcessingNetworkOpcode)
+        return;
+    TrackHoodInterior();
+    if (!bHoodDoorSendPending)
+        return;
+    bHoodDoorSendPending = false;
+    CEntryExitMarkerSync::Send();
+}
+
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (!COpCodeSync::bProcessingNetworkOpcode && pScript && pScript->m_bIsMission &&
+        _strnicmp(pScript->m_szName, "SWEET1B", 8) == 0)
+    {
+        const auto player = TrackHoodInterior();
+        if (opcode == 0x07FB && ScriptParams[0] == 0 && player && bHoodEntered && player->m_nAreaCode == 0)
+        {
+            // Native 07FB sets bit 14 on every matching name, not just one linked endpoint.
+            CEntryExitManager::SetEnabledByName("LACRAK", true);
+            bHoodDoorSendPending = true;
+            CMissionMirror::LogEventf("rule-hood-door-open");
+        }
+    }
     if (opcode == 0x0175 && IsEnabled())
     {
         OnDriveThruCarHeadingSet(pScript);
@@ -1223,6 +1288,8 @@ static void ProcessMissionBoarding()
 
 void CMissionSyncRules::Process()
 {
+    if (!COpCodeSync::bProcessingNetworkOpcode)
+        TrackHoodInterior();
     ProcessAllyFollowArea();
     ProcessEntryWindow();
     ProcessGuestCar();

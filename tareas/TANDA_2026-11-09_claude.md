@@ -199,8 +199,19 @@ Dueño de esta vuelta y del protocolo: Claude.
 
 | Tarea | Pedido | Estado |
 |---|---|---|
-| T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | pendiente |
+| T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | pendiente |
 | T41 | Nines and AKs: subir a los invitados al volver de Emmet | pendiente |
 | T42 | Balas: sin empuje en la pantalla del que dispara | pendiente |
 | T43 | Lanzador de Sweet para invitados (punto 8) | pendiente |
+
+### T39 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp y .h, client/src/COpCodeSync.cpp, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
+- Recordar area 5 solo durante SWEET1B de autoridad coop; limpiar al cambiar mision o perder elegibilidad, incluso al repetirla.
+- Capturar el cierre tras 07FB con host en area 0; no reabrir el cierre inicial ni el realizado adentro.
+- Usar SetEnabledByName nativo: aplica bit 14 a todas las entradas con nombre LACRAK, incluidos ambos extremos si coinciden.
+- Enviar correccion despues del Send normal de FinishedProcessingScripts; 3-4 jugadores conservan filtros ENEX existentes, F1 individual y replay excluidos; apagado conserva comportamiento.
+
+Resultado T39: SetEnabledByName nativo tras 07FB cerrado en SWEET1B con autoridad afuera y entrada previa al area 5; recuerdo por mision/script, limpieza al perder elegibilidad. Correccion ENEX enviada despues del Send normal en FinishedProcessingScripts.
+Referencia: gta-reversed EntryExit.h bit 14 y EntryExitManager.cpp:139; comando no reescrito en ese checkout, verificado con capstone: 0x4730A8 lee texto de 8 y ScriptParams[0]; 0x43F9B0 -> 0x156AE10 usa 0x4000, 0x43EF20 -> 0x15615C0 recorre pool y aplica flag por nombre a cada extremo coincidente.
+Client OK (24.672 s), server -r OK; C++ CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni escrituras en GTA.

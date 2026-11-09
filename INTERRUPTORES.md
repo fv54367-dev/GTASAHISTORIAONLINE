@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-hood-door-open = true` (autoridad; requiere `mission-sync-rules` y scripts originales). En SWEET1B reabre LACRAK tras un cierre 07FB si el host ya estuvo en area 5 y ahora esta en area 0; log `rule-hood-door-open`, sincroniza despues del envio ENEX normal. Cierres iniciales y con host adentro intactos; `false` conserva comportamiento anterior. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
 - Cliente `[config]`: `remote-bullet-no-force = true` en `UserFiles\coopandreas.ini`. Restaura velocidades lineal/angular tras impactos remotos en vehiculos y locales contra el propio vehiculo ocupado; dano, gomas, efectos, peds y disparos NPC conservan camino nativo. `false` restaura comportamiento anterior; apagar en todos para comparar. Log `bullet-force-cancelled weapon/model/remote/dv` si dv >0.05, maximo una linea cada 2 s entre ambos caminos. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `remote-horn-sync=true` (receptor). Usa el `horn` de VehicleDriverUpdate al servir audio de un conductor remoto valido y vivo; evita el azar de PlayCarHorn y los patrones NPC. STATUS_PLAYER solo durante el audio, se restaura antes de fisica; conserva contexto local de radio. `false` restaura el camino anterior. Sin protocolo nuevo. SIN REVISAR / SIN PROBAR; comprobar motor, radio, sirenas y lowriders.

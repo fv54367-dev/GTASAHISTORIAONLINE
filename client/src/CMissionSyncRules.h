@@ -35,6 +35,8 @@ public:
     static void OnCommandExecuted(CRunningScript* pScript, uint16_t opcode);
     // CMissionMirror::OnScriptsProcessed, once per script frame
     static void Process();
+    // Flush after the normal entry/exit snapshot in FinishedProcessingScripts.
+    static void SendHoodDoorCorrection();
     // Coop.TeleportAllNetworkPlayersToHost does nothing: the rule above does it
     static bool MutesTeleportCommand(CRunningScript* pScript);
     // Coop.Update/RemoveCheckpointForAllNetworkPlayers do nothing: 534 of the 545 updates come with Blip.AddForCoord at
