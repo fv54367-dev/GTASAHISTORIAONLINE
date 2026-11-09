@@ -63,7 +63,6 @@
 - **Confirmado en juego (2026-11-08):** Big Smoke, Ryder, Tagging Up Turf, Cleaning the Hood, paracaídas y trucos, con la 0.4.18. Tag `probada-2026-11-08`.
 - **Aceptado como está:** en Nines and AKs la subida y bajada del invitado no se ve del todo; la copia en paracaídas baja bien, pero se ve rígida (T22 no lo arregló). No se retoman. Vigilante nivel 12, a muy futuro.
 - **Anotado para más adelante:** indicaciones distintas por invitado (ej. "volvé a subirte a tu bici" solo para el que se bajó), con scripts originales.
-- **Pendiente menor (Big Smoke, revisión de Codex):** la bici copia pierde el blip si el invitado se sube y se vuelve a bajar; si ya estaba en un vehículo cuando se crea la copia, se queda sin copia ni blip.
 
 ## Lecciones (para no repetir)
 - `FailCurrentMission` solo actúa en scripts "únicos"; para fallar la misión del dueño se usa el camino de muerte (`CCoopMission::RequestMissionFail` → hook `DoDeatharrestCheck`).
