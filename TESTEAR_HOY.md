@@ -3,24 +3,27 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
-## Probar ahora (build 2026-11-09.3)
+## Probar ahora (build 2026-11-09.4, protocolo 0.4.20-alpha)
 
 **Cleaning the Hood**
-- T39 (sin instalar): entrar a LACRAK, salir esperando invitados y comprobar que todos pueden volver a entrar; repetir con mission-hood-door-open=false para comparar.
-1. Ryder sale del interior con el host.
+1. El host sale del interior: la puerta sigue abierta y pueden volver a entrar él y los invitados.
 
 **Drive-Thru**
-- T40 (sin instalar): tras Cluckin' Bell, auto en suelo firme y orientado como el del host; 1-3 invitados suben solos, primero conductor y resto pasajeros.
+1. Después del Cluckin' Bell los invitados se suben solos al auto (el primero maneja).
 
 **Nines and AKs**
-1. Al terminar, host e invitado quedan con balas normales (60 si venían con casi infinitas).
+1. Al volver de Emmet los invitados se suben solos de pasajeros.
 
 **OG Loc**
-- T40 (sin instalar): escena y salteo de prision dan un auto compartido con subida automatica; al perseguir a Freddy, motos orientadas igual al host (una cada dos invitados), suben solos cuando el host monta.
+1. La moto del invitado sale derecha, como la del host, y se sube solo cuando el host ya está en la suya.
+2. Después de sacar a OG Loc de la prisión aparece un auto y los invitados se suben solos.
 
-**En general**
-- T42 (sin instalar): disparar a un auto con otro jugador de conductor o pasajero; comprobar que no se mueve en la pantalla del tirador y aparece bullet-force-cancelled; comparar con auto vacio/NPC y remote-bullet-no-force=false.
-1. Disparar desde un auto o a un auto ajeno: el auto no se mueve ni sale volando.
+**Tiros**
+1. Un jugador quieto en un auto y otro le dispara: el auto no se mueve en ninguna de las dos pantallas.
+
+**Invitado solo (punto 8)**
+1. Invitado en F1 entra al marcador de Sweet: arranca la misión siguiente de Sweet.
+2. Con Sweet en Cesar Vialpando: el invitado la inicia solo, en coop o en F1, y le avisa que es individual.
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
@@ -45,7 +48,3 @@
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
 
-
-- T41: Nines and AKs, volver de Emmet con invitado a >=25 m: debe subir de pasajero sin quitar asiento a Smoke; probar 3-4 jugadores, cercano y mission-nines-far-boarding=false (comportamiento anterior).
-
-- T43: invitado sin hilo SWEET, host en Cesar: revisar guest-launcher, iniciar solo en F1 y Cesar; en coop normal solo inicia el host; comprobar sin blips duplicados, con progreso adelantado y guest-story-launchers=false.

@@ -1050,8 +1050,7 @@ static void OnOgLocPassengerWarp(CRunningScript* script)
     CPed* ped = CPools::GetPed(ScriptParams[0]);
     CVehicle* vehicle = CPools::GetVehicle(ScriptParams[1]);
     // OGLOC is special character slot 3 in both prison paths (normal and skip).
-    if (ScriptParams[1] != reinterpret_cast<int*>(0xA48960)[37] ||
-        !ped || ped->m_nModelIndex != 292 || !vehicle || vehicle->m_nModelIndex != 466 ||
+    if (!ped || ped->m_nModelIndex != 292 || !vehicle || vehicle->m_nModelIndex != 466 ||
         vehicle->m_nCreatedBy != MISSION_VEHICLE ||
         DistanceBetweenPoints(vehicle->GetPosition(), CVector(1543.2f, -1687.0f, 12.4f)) > 120.0f) return;
     bOgLocGuestCarTriggered = true;
@@ -1084,6 +1083,7 @@ static CRunningScript* pHoodScript = nullptr;
 static int nHoodMission = -1;
 static bool bHoodEntered = false;
 static bool bHoodDoorSendPending = false;
+static bool bHoodDoorReopened = false;
 
 static CPlayerPed* TrackHoodInterior()
 {
@@ -1110,6 +1110,7 @@ static CPlayerPed* TrackHoodInterior()
     {
         bHoodEntered = false;
         bHoodDoorSendPending = false;
+        bHoodDoorReopened = false;
     }
     pHoodScript = hood;
     nHoodMission = mission;
@@ -1142,8 +1143,13 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
         {
             // Native 07FB sets bit 14 on every matching name, not just one linked endpoint.
             CEntryExitManager::SetEnabledByName("LACRAK", true);
-            bHoodDoorSendPending = true;
-            CMissionMirror::LogEventf("rule-hood-door-open");
+            // The script repeats this close every frame while the host stays outside.
+            if (!bHoodDoorReopened)
+            {
+                bHoodDoorReopened = true;
+                bHoodDoorSendPending = true;
+                CMissionMirror::LogEventf("rule-hood-door-open");
+            }
         }
     }
     if (opcode == 0x0175 && IsEnabled())
@@ -1218,9 +1224,7 @@ static void OnOgLocBikeHeadingSet(CRunningScript* pScript)
         return;
 
     // SET_CAR_HEADING has applied the final mission orientation.
-    // Native mission locals (gta-reversed TheScripts.h, 0xA48960).
     const int vehicleRef = ScriptParams[0];
-    if (vehicleRef != reinterpret_cast<int*>(0xA48960)[36]) return;
     CVehicle* vehicle = CPools::GetVehicle(vehicleRef);
     if (!vehicle || vehicle->m_nModelIndex != 461 || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
         !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2471.0f, -1285.1f, 28.3f)) <= 3.0f))

@@ -199,11 +199,11 @@ Dueño de esta vuelta y del protocolo: Claude.
 
 | Tarea | Pedido | Estado |
 |---|---|---|
-| T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | pendiente |
-| T41 | Nines and AKs: subir a los invitados al volver de Emmet | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T42 | Balas: sin empuje en la pantalla del que dispara | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T43 | Lanzador de Sweet para invitados (punto 8) | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
+| T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
+| T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
+| T41 | Nines and AKs: subir a los invitados al volver de Emmet | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
+| T42 | Balas: sin empuje en la pantalla del que dispara | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
+| T43 | Lanzador de Sweet para invitados (punto 8) | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
 
 ### T39 - critica previa y alcance (Codex)
 Archivos reservados: client/src/CMissionSyncRules.cpp y .h, client/src/COpCodeSync.cpp, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
