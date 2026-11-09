@@ -351,7 +351,10 @@ static void ProcessAllyFollowArea()
             continue; // Wait for AssignPedSyncer: the previous owner must stop sending positions first.
         }
         moved.push_back(ref);
-        const CVector destination = player->TransformFromObjectSpace(CVector((slot % 3 - 1) * 1.5f, -2.0f - slot / 3, 0.0f));
+        // In front of the player: right after a transition the door is behind him (native check: IsTeleportPointValid).
+        CVector destination = player->TransformFromObjectSpace(CVector((slot % 3 - 1) * 1.5f, 2.0f + slot / 3, 0.0f));
+        if (!CWorld::GetIsLineOfSightClear(player->GetPosition(), destination, true, false, false, true, false, false, false))
+            destination = player->GetPosition();
         ped->Teleport(destination, false);
         ped->m_pIntelligence->FlushImmediately(false);
         // SetAreaCode is a field assignment in gta-reversed Entity.h; SDK exposes the field.
