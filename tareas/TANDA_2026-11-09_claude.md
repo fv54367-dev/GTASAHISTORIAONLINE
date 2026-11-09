@@ -123,10 +123,11 @@ Dueño de esta vuelta: Claude. Sin cambio de protocolo.
 
 | Tarea | Pedido | Estado |
 |---|---|---|
-| T33 | Nines and AKs: no dejar municion casi infinita | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T34 | Balas de otros jugadores no empujan autos | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T35 | OG Loc: motos extra para invitados | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T36 | El aliado que entro con el host sale con el | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
+| T33 | Nines and AKs: no dejar municion casi infinita | revisado por Claude; sin probar en juego |
+| T34 | Balas de otros jugadores no empujan autos | revisado por Claude; sin probar en juego |
+| T35 | OG Loc: motos extra para invitados | revisado por Claude; sin probar en juego |
+| T36 | El aliado que entro con el host sale con el | revisado por Claude; sin probar en juego |
+| T37/T38 | Drive-Thru: auto para invitados cerca del host | revisado por Claude (piso de referencia corregido a mano); sin probar en juego |
 
 Punto 7 (auto de 4 puertas en Sweet's Girl): el dueño decidio dejarlo como esta.
 Punto 8: causa encontrada, los invitados no tienen los lanzadores de historia (las partidas originales de GTA_JUGADOR2 no tienen el hilo `sweet` y el log no trae ningun `solo-launch`). Necesita diseño propio.
