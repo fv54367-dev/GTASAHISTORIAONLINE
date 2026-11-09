@@ -17,7 +17,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | 7 auto de 4 puertas con invitado al volante | T30 | pendiente |
 | 8 individual de invitados y Cesar | T31 | pendiente |
 | 8b ver la misión individual de otro | fuera de esta tanda | los actores de una misión individual son locales a propósito (`WorldHooks.cpp:121`); necesita diseño propio |
-| 5 cilindro rojo que debería ser invisible | sin tarea | falta saber en qué misión y en qué pantalla salió |
+| 5 cilindro rojo que debería ser invisible | T32 | implementado; compilado; sin revisar/probar/instalar |
 
 ## Crítica previa y resultados
 (cada tarea agrega acá sus 3–5 líneas)
@@ -53,3 +53,13 @@ Archivos reservados: client/src/PacketHandlers/players.cpp, TESTEAR_HOY.md, ESTA
 Resultado T26: SDK CColPoint no inicializa; estructura puesta a cero, resultado LOS conservado, normal finita de largo 0.9..1.1 o respaldo unitario (disparo degenerado: eje Z). Impacto en vehiculo a >15 m usa su centro.
 Referencia gta-reversed Weapon.cpp:617: ApplyForce usa normal y brazo hitCP.m_vecPoint - posicion. Otras llamadas en PlayerHooks.cpp pasan el CColPoint del juego; no hay otro armado manual.
 Client -r 34.984 s y server -r 7.188 s OK; CRLF conservado, diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T32 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionAreaMarkers.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Filtrar solo SWEET4, conectado y mission-sync-rules habilitado; sin interceptar replay de red.
+- Comparar centro XYZ y ambas medias anchuras de 20 m (tolerancia 0.1 m); no ocultar el marcador de 4 m ni otras misiones.
+- 3-4 jugadores reciben la misma ausencia de dibujo; F1 individual conectado conserva LOCATE propio y estrellas propias.
+- Muerte/desconexion/interior/distancia no agregan estado; desconectado o interruptor apagado conserva dibujo previo.
+- Referencia: gta-reversed source/game_sa/Scripts/TheScripts.cpp:1862, HighlightImportantArea solo dibuja; no cambia comparacion.
+
+Resultado T32: filtro previo al dibujo/envio, tabla de dos centros, tolerancia 0.1 m y medias anchuras de 20 m; LOCATE intacto. Client -r 31.485 s y server -r 6.594 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
