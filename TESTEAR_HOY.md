@@ -3,7 +3,7 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
-## Probar ahora (build 2026-11-09.5, protocolo 0.4.20-alpha)
+## Probar ahora (build 2026-11-09.6, protocolo 0.4.20-alpha)
 
 **Invitado solo (punto 8)**
 1. Invitado en individual (F1) entra al marcador de Sweet: arranca la misión de Sweet que corresponde.
