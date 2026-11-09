@@ -42,3 +42,5 @@
 - T35: OG Loc coop con 1/2/3 invitados: aparecen 1/1/2 motos al salir a perseguir a Freddy, visibles entre clientes; subir y terminar limpia blip/copia; repetir, F1 individual y mission-og-loc-bikes=false.
 
 - [ ] **T36 (sin instalar)**: Cleaning the Hood, Ryder entra y sale con el host; repetir con 2-4 jugadores, F1 y mission-ally-follow-area=false; si sale del grupo en una escena no moverlo; conservar logs change/warp.
+
+- T37: Drive-Thru con 2-4 jugadores: tras Cluckin Bell (tambien salteando/repetiendo escena), un solo auto para invitados, mismo modelo/colores, blip en todos, suelo libre y lejos del enemigo; al terminar se libera; mission-drive-thru-guest-car=false conserva lo anterior.

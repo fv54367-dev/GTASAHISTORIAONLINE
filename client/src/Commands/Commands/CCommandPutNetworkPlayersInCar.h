@@ -14,7 +14,8 @@ public:
     static int ParkCopiesNextTo(CVehicle* pVehicle, int guestsPerCopy = 1);
     // a receiver: the parked copy it made (PUT_IN_VEHICLE_SCRIPTED with seat PARKED_COPY_SEAT) keeps a blip until the
     // local player gets on it, and is released then or when the authority's mission ends
-    static void AddParkedCopy(int vehicleHandle);
+    static void AddParkedCopy(int vehicleHandle, CRunningScript* mirrorScript = nullptr);
+    static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script);
     static void ProcessParkedCopies();
 
     static constexpr int8_t PARKED_COPY_SEAT = -2;

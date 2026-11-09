@@ -50,6 +50,7 @@ private:
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
 		{"mission-og-loc-bikes", "true"},
+		{"mission-drive-thru-guest-car", "true"},
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
 		{"mirror-pickups", "true"},
@@ -131,6 +132,7 @@ public:
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;
 	static inline bool ms_bMissionOgLocBikes = true;
+	static inline bool ms_bMissionDriveThruGuestCar = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by

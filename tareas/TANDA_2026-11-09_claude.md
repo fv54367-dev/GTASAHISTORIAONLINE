@@ -171,3 +171,14 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTADO.md
 
 Resultado T36: recuerdo area/mision solo tras warp interior, consumido en la siguiente transicion; retorno a 0 omite filtro spawn, miembros actuales intactos. Log change con area spawn (-1 si ausente) y grupo lider. Sin tocar ProcessEntryWindow ni CEntryExitMarkerSync.
 Client -r OK (36.656 s), server -r OK (8.484 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR. Referencia gta-reversed EntryExit.cpp:565-610.
+
+### T37 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/Commands/Commands/CCommandPutNetworkPlayersInCar.cpp y .h, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
+- Un auto de red creado por autoridad sirve a 1-3 invitados; registrar su blip en mirror para todos, no solo en el receptor creador de T35.
+- SET_CAR_COORDINATES 00AB en SWEET3 por posicion, una vez por mision incluso sin invitados o al repetir escena; no depender del warp condicional.
+- Buscar suelo y espacio para auto, excluir radio de 10 m del spawn enemigo; sin lugar valido no crear ni usar fallback inseguro.
+- F1, abandono y desconexion conservan ShouldIncludeNetworkPlayer; sin pendientes por distancia/interior; interruptor apagado conserva lo anterior.
+
+Resultado T37: un auto creado por autoridad (WorldHooks -> CreateHosted -> VehicleSpawn), compartido entre 1-3 invitados; mismo modelo/colores y heading 267.3. Blip registrado en CMirrorBlips con ScriptParams[0] preservado; ProcessParkedCopies libera al terminar.
+Disparador 00AB/SWEET3/posicion <=3 m, consumido una vez por mision; sin lugar seguro no crea (cars=0). FindFreeCarPosition conserva sus callers anteriores y agrega busqueda estricta sin fallback, suelo y exclusion de 10 m del enemigo. Referencia gta-reversed World.cpp:2577/2732.
+Client -r OK (32.75 s), server -r OK (7.078 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni GTA.

@@ -1005,9 +1005,36 @@ static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
 static void OnCarBlipAdded(CRunningScript* pScript);
 static void OnOgLocBikeCreated(CRunningScript* pScript);
 
+static bool bDriveThruGuestCarTriggered = false;
+
+static void OnDriveThruCarMoved(CRunningScript* script)
+{
+    if (!script || !script->m_bIsMission || _strnicmp(script->m_szName, "SWEET3", 8) != 0 ||
+        bDriveThruGuestCarTriggered || !CConfigLoader::ms_bMissionDriveThruGuestCar ||
+        !CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
+        return;
+    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[0]);
+    if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+        !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2396.36f, -1917.96f, 12.38f)) <= 3.0f))
+        return;
+    bDriveThruGuestCarTriggered = true;
+    int guests = 0;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+        if (player->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(player))
+            ++guests;
+    const int cars = guests ? CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script) : 0;
+    CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=%d cars=%d", guests, cars);
+}
+
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (opcode == 0x00AB && IsEnabled())
+    {
+        OnDriveThruCarMoved(pScript);
+        return;
+    }
     if (opcode == 0x00A5 && IsEnabled())
         OnOgLocBikeCreated(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
@@ -1203,6 +1230,8 @@ void CMissionSyncRules::Process()
     if (!bRegistered)
         RegisterSyncedScripts();
 
+    if (!IsStoryMissionRunning())
+        bDriveThruGuestCarTriggered = false;
     CCommandPutNetworkPlayersInCar::ProcessParkedCopies();
     if (nObjectiveVehicles > 0 && !IsStoryMissionRunning())
         nObjectiveVehicles = 0;

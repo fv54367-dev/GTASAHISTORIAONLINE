@@ -15,8 +15,9 @@ static constexpr float MIN_CAR_DISTANCE = 5.0f;
 static constexpr float BOARDING_WALK_RADIUS = 25.0f;
 
 // a free spot behind the host car: 7 m, then 13 m, ... alternating a little to the sides
-static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector>& usedPositions)
+static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector>& usedPositions, bool* found = nullptr, const CVector* avoid = nullptr)
 {
+	if (found) *found = false;
 	const CVector forward = pVehicle->GetForward();
 	const CVector right = pVehicle->GetRight();
 	const CVector origin = pVehicle->GetPosition();
@@ -36,6 +37,8 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 			const float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, origin.z + 3.0f, &foundGround, nullptr);
 			if (!foundGround || fabsf(groundZ - origin.z) > 3.0f)
 				continue;
+			if (avoid && DistanceBetweenPoints(pos, *avoid) < 10.0f)
+				continue;
 			pos.z = groundZ;
 			lastPos = pos;
 
@@ -52,9 +55,20 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 				continue;
 
 			// ignore the host car itself, we are placing behind it
-			if (CWorld::TestSphereAgainstWorld(pos, 3.0f, pVehicle, true, true, true, true, false, false))
+			if (found)
+			{
+				// Clear the floor while checking the full length of a sedan.
+				bool blocked = false;
+				for (int offset = -1; offset <= 1; ++offset)
+					if (CWorld::TestSphereAgainstWorld(pos + CVector(0.0f, 0.0f, 1.6f) + forward * (float)offset,
+						1.5f, pVehicle, true, true, true, true, false, false))
+						blocked = true;
+				if (blocked) continue;
+			}
+			else if (CWorld::TestSphereAgainstWorld(pos, 3.0f, pVehicle, true, true, true, true, false, false))
 				continue;
 
+			if (found) *found = true;
 			return pos;
 		}
 	}
@@ -314,6 +328,27 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle, int gue
 	return sent;
 }
 
+int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script)
+{
+    bool found = false;
+    const CVector enemySpawn(2411.31f, -1928.84f, 12.39f);
+    const CVector pos = FindFreeCarPosition(vehicle, {}, &found, &enemySpawn);
+    if (!found)
+        return 0;
+    const int model = vehicle->m_nModelIndex;
+    const int color1 = vehicle->m_nPrimaryColor;
+    const int color2 = vehicle->m_nSecondaryColor;
+    // SET_CAR_COORDINATES precedes SET_CAR_HEADING in SWEET3.
+    int handle = 0;
+    Command<Commands::CREATE_CAR>(model, pos.x, pos.y, pos.z, &handle);
+    if (!CPools::GetVehicle(handle))
+        return 0;
+    Command<Commands::SET_CAR_HEADING>(handle, 267.3f);
+    Command<Commands::CHANGE_CAR_COLOUR>(handle, color1, color2);
+    AddParkedCopy(handle, script);
+    return 1;
+}
+
 struct SParkedCopy
 {
 	int vehicleHandle;
@@ -321,7 +356,7 @@ struct SParkedCopy
 };
 static std::vector<SParkedCopy> aParkedCopies;
 
-void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle)
+void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle, CRunningScript* mirrorScript)
 {
 	// blue, as the game marks a vehicle to get on
 	const int blip = CRadar::SetEntityBlip(BLIP_CAR, vehicleHandle, 0, BLIP_DISPLAY_BOTH);
@@ -329,6 +364,13 @@ void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle)
 	{
 		CRadar::ChangeBlipColour(blip, BLIP_COLOUR_BLUE);
 		CRadar::SetBlipFriendly(blip, 1);
+		if (mirrorScript)
+		{
+			const int savedParam = ScriptParams[0];
+			ScriptParams[0] = blip;
+			CMirrorBlips::OnCommandExecuted(mirrorScript, 0x0186);
+			ScriptParams[0] = savedParam;
+		}
 	}
 	aParkedCopies.push_back({vehicleHandle, blip});
 }
