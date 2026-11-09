@@ -36,3 +36,12 @@ Sin cambio de protocolo; estado SIN REVISAR / SIN PROBAR en juego.
 Publicacion candidata: client OK (37.094 s), server OK (8.953 s); DLL y servidor instalados
 en el GTA indicado con respaldo en _backup_mod/antes-claxon-2026-11-09.1-171841.
 Hashes build/instalacion/dist iguales. Sin abrir GTA; SIN REVISION CRUZADA / SIN PROBAR EN JUEGO.
+
+## Actualizador de prueba
+Alcance adicional: dist/ACTUALIZAR_PR_CLAXON.bat y esta tanda. Descarga fija del commit
+b2f582843c10f0e80754de3d2d7664e5e3315235 (build 2026-11-09.1), respaldo y SHA256.
+No reemplaza ACTUALIZAR.bat estable ni integra el PR a main.
+
+Actualizador probado de punta a punta en el GTA de Lyrax7z: descarga privada del commit fijado,
+SHA256 correcto, respaldo e instalacion OK. Get-FileHash no estaba disponible en Windows PowerShell
+desde este entorno; se usa SHA256 de .NET. El juego no fue abierto: claxon SIN PROBAR.
