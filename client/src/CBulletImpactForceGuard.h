@@ -40,7 +40,7 @@ public:
         m_pVehicle->m_vecMoveSpeed = m_vecMoveSpeed;
         m_pVehicle->m_vecTurnSpeed = m_vecTurnSpeed;
         const DWORD now = GetTickCount();
-        if (dv > 0.05f && (!ms_bLogged || now - ms_nLastLog >= 2000))
+        if (dv > 0.002f && (!ms_bLogged || now - ms_nLastLog >= 2000))
         {
             ms_bLogged = true;
             ms_nLastLog = now;

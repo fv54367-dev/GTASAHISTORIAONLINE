@@ -202,7 +202,7 @@ Dueño de esta vuelta y del protocolo: Claude.
 | T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | pendiente |
 | T41 | Nines and AKs: subir a los invitados al volver de Emmet | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T42 | Balas: sin empuje en la pantalla del que dispara | pendiente |
+| T42 | Balas: sin empuje en la pantalla del que dispara | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T43 | Lanzador de Sweet para invitados (punto 8) | pendiente |
 
 ### T39 - critica previa y alcance (Codex)
@@ -237,3 +237,13 @@ Archivos reservados: client/src/Commands/Commands/CCommandPutNetworkPlayersInCar
 - F1 individual, abandono, muerte, desconexion, otra area y ya en vehiculo conservan filtros; no agregar pendientes.
 
 Resultado T41: interruptor true con carga/guardado; solo mision 16 y boarding, asiento libre reservado y walk=false para lejanos. Cercanos, NPC entrando, filtros y copias intactos. Client OK (26.688 s), server -r OK (9.328 s), CRLF C++ y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni GTA.
+
+### T42 - critica previa y alcance (Codex)
+Archivos reservados: client/src/Hooks/PlayerHooks.cpp, client/src/CBulletImpactForceGuard.h, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Revisar conductor y todos los pasajeros de un vehiculo valido; con 3-4 jugadores basta un ocupante de red.
+- F1 individual conserva proteccion fisica; no depende de participantes de mision ni agrega pendientes por muerte/desconexion/interior/distancia.
+- Autos vacios y solo NPC conservan impacto local nativo; interruptor apagado omite la inspeccion y restauracion.
+- Mantener dano, gomas y efectos nativos; umbral 0.002 solo cambia log, conservando limite compartido de 2 s y limitacion de explosiones de T34.
+
+Resultado T42: guard local extendido a conductor o cualquier pasajero de red, con validacion de pool/vtable antes de inspeccionar; propio auto intacto. Umbral de log 0.002 y limite de 2 s. Referencia gta-reversed Weapon.cpp:609-622, ApplyForce nativo; dano sin cambios.
+Client -r OK (36.922 s), server -r OK (7.407 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA.

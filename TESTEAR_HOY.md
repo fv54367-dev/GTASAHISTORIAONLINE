@@ -19,6 +19,7 @@
 - T40 (sin instalar): escena y salteo de prision dan un auto compartido con subida automatica; al perseguir a Freddy, motos orientadas igual al host (una cada dos invitados), suben solos cuando el host monta.
 
 **En general**
+- T42 (sin instalar): disparar a un auto con otro jugador de conductor o pasajero; comprobar que no se mueve en la pantalla del tirador y aparece bullet-force-cancelled; comparar con auto vacio/NPC y remote-bullet-no-force=false.
 1. Disparar desde un auto o a un auto ajeno: el auto no se mueve ni sale volando.
 
 **Pendientes de antes**
