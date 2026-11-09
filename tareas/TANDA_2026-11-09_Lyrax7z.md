@@ -26,3 +26,13 @@ Revision cruzada y prueba en juego pendientes. Resumen <=10 lineas.
 Resultado: implementado candidato; client -r OK (33.187 s), server -r OK (7.515 s).
 CRLF en los cuatro C++ y git diff --check OK. SIN REVISAR / SIN PROBAR.
 Sin instalacion en GTA ni dist ni cambios de protocolo.
+
+## Publicacion candidata autorizada por Lyrax7z
+Ampliacion: shared/config.h (solo COOPANDREAS_BUILD=2026-11-09.1), dist/CoopAndreasSA.dll,
+dist/server.exe y documentacion. Instalar DLL/servidor en el GTA indicado por el usuario con respaldo.
+Publicar exclusivamente en la rama de Lyrax7z y preparar PR; main y el actualizador estable no cambian.
+Sin cambio de protocolo; estado SIN REVISAR / SIN PROBAR en juego.
+
+Publicacion candidata: client OK (37.094 s), server OK (8.953 s); DLL y servidor instalados
+en el GTA indicado con respaldo en _backup_mod/antes-claxon-2026-11-09.1-171841.
+Hashes build/instalacion/dist iguales. Sin abrir GTA; SIN REVISION CRUZADA / SIN PROBAR EN JUEGO.
