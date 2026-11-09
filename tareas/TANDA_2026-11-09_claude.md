@@ -11,7 +11,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | 2 marcador con auto no espera al host | T24 | implementado; compilado; sin revisar/probar/instalar |
 | 4 pistola con munición infinita | T25 | implementado; compilado; sin revisar/probar/instalar |
 | 9 el auto sale volando al disparar | T26 | implementado; compilado; sin revisar/probar/instalar |
-| 3 aliado enojado si le pega un invitado | T27 | pendiente |
+| 3 aliado enojado si le pega un invitado | T27 | implementado; compilado; sin revisar/probar/instalar |
 | 1 Ryder no sale del interior | T28 | pendiente |
 | 6 enemigos de Sweet's Girl lejos del host | T29 | implementado; compilado; sin revisar/probar/instalar |
 | 7 auto de 4 puertas con invitado al volante | T30 | pendiente |
@@ -73,3 +73,12 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.
 - Referencia gta-reversed CharacterCommands.cpp:429/613 (GetCharCoordinates/LocateChar3D), Collision/Box.cpp:81.
 
 Resultado T29: tabla HOODS5/00FE, tolerancia 0.1 m, caja nativa inclusiva con posicion del vehiculo; participante vivo/misma area, retorno antes de esperas. Interruptor mission-any-player-trigger=true, log limitado a 5 s. Client 22.0 s y server -r 6.547 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T27 - critica previa y alcance (Codex)
+Archivos reservados: client/src/Hooks/DamageHooks.cpp, client/src/Hooks/DamageHooks.h, client/src/Hooks/CrashfixHooks.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- AffectsPed se consulta antes del calculo de dano; Add debe rechazar antes de informar grupo/amigos, conservando guards de pool.
+- Usar acquaintance del ped: enemigos Mission1 con Dislike/Hate no quedan protegidos por Respect del tipo.
+- 3-4 jugadores: excluir autoridad como atacante incluso si es remota por traspaso; individual, abandono y desconexion no activan la regla.
+- Interior/distancia no agregan estado; interruptor apagado y replay de red conservan comportamiento anterior.
+
+Resultado T27: filtro previo en CEventGroup::Add y AffectsPed (25 call-sites verificados contra exe con capstone, mas vtable); guards de pool conservados, acquaintance POR PED y grupo, autoridad remota excluida por traspaso. Interruptor true y log cada 5 s. Referencias gta-reversed Event.h, CEventDamage::AffectsPed y CEventGroup::Add; IDs de historia originales 11..112 (main.txt). Client/server -r OK, CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

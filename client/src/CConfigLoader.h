@@ -117,6 +117,7 @@ public:
 	static inline bool ms_bMissionShopOneAtATime = true;
 	static inline bool ms_bMissionAnyPlayerInCar = true;
 	static inline bool ms_bMissionAnyPlayerTrigger = true;
+	static inline bool ms_bMissionAllyNoGuestDamage = true;
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
 	// nearby mission participants conservatively count as seeing an entity

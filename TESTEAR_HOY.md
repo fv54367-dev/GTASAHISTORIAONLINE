@@ -1,5 +1,7 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-08)
 
+- [ ] **T27**: en Cleaning the Hood, invitado golpea/dispara/apunta a Ryder: sin dano ni enojo; host conserva efecto original. Verificar enemigos SWEET1B, calle, F1 individual, 3-4 jugadores y traspaso de IA; `mission-ally-no-guest-damage=false` restaura lo anterior; log `rule-ally-protected` cada 5 s maximo.
+
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 

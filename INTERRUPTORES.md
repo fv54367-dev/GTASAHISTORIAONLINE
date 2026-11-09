@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-ally-no-guest-damage = true` (requiere `mission-sync-rules`, configurar en cada cliente). En historia coop, la PC que simula al aliado descarta dano/apuntado de invitados antes de propagar reacciones; relacion POR PED o grupo de jugador, solo peds de mision. Autoridad, enemigos e individual conservan comportamiento. `false` restaura lo anterior; log `rule-ally-protected` cada 5 s maximo. SIN REVISAR / SIN PROBAR.
+
 - Cliente `[config]`: `mission-any-player-trigger = true` (requiere `mission-sync-rules`, configurar en autoridad). Solo el LOCATE de activacion de enemigos HOODS5 cuenta a cualquier participante incluido vivo en la misma area y caja nativa; log `rule-any-player-trigger` cada 5 s como maximo. `false` conserva el resultado anterior. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `mission-guest-car-copies = false` (por defecto; configurar en la autoridad, `UserFiles\coopandreas.ini`). Sin asiento en la subida de mision no envia copia ni blip al invitado; las bicis/motos objetivo de scripts originales tampoco crean copias y conservan el blip del host. Los invitados buscan su propio vehiculo. `true` restaura exactamente las copias anteriores en ambos caminos. No cambia la subida caminando a asientos libres ni `Coop.PutNetworkPlayersInCar` de los scripts Coop. No borra copias ya creadas. SIN REVISAR / SIN PROBAR.

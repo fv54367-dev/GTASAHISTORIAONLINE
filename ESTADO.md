@@ -8,6 +8,7 @@
 - Chat: **T** o F6. `/mision` (siguiente misión de Sweet propia y de los demás), `/igualar <jugador>` (pasa tu progreso de Sweet al suyo; repetir para confirmar), `/guardar` (menú de guardado del juego), `/guardarsv` (guardado del estado en el server), `/municion`, `/ayuda`. **F1**: modo de misiones (coop / individual). F8: trucos.
 
 ## Pendiente (revisión y prueba)
+- **T27, aliados, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: filtro de dano/apuntado de invitados en aliados de historia coop; `mission-ally-no-guest-damage=true`. Referencia gta-reversed CEventDamage::AffectsPed y CEventGroup::Add; revisar traspaso de IA y probar Cleaning the Hood/SWEET1B.
 - **T29, Sweet's Girl, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: LOCATE 00FE especifico puede activarse por participante incluido vivo en la misma area/caja; interruptor `mission-any-player-trigger=true`, sin protocolo. Referencia gta-reversed CharacterCommands.cpp:429/613 y Collision/Box.cpp:81; revision cruzada y juego pendientes.
 - **T32, Drive-By, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: oculta solo las dos areas de taller de 20 m en SWEET4 conectado con mission-sync-rules; LOCATE intacto. Referencia gta-reversed TheScripts.cpp:1862 (HighlightImportantArea).
 - **T26, bala remota, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: CColPoint inicializado, normal validada (largo 0.9..1.1) con respaldo opuesto al disparo; impacto a >15 m del vehiculo usa su centro. Referencias: SDK CColPoint sin constructor y gta-reversed Weapon.cpp:617 (ApplyForce).
