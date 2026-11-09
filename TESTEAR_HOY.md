@@ -3,27 +3,11 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
-## Probar ahora (build 2026-11-09.4, protocolo 0.4.20-alpha)
-
-**Cleaning the Hood**
-1. El host sale del interior: la puerta sigue abierta y pueden volver a entrar él y los invitados.
-
-**Drive-Thru**
-1. Después del Cluckin' Bell los invitados se suben solos al auto (el primero maneja).
-
-**Nines and AKs**
-1. Al volver de Emmet los invitados se suben solos de pasajeros.
-
-**OG Loc**
-1. La moto del invitado sale derecha, como la del host, y se sube solo cuando el host ya está en la suya.
-2. Después de sacar a OG Loc de la prisión aparece un auto y los invitados se suben solos.
-
-**Tiros**
-1. Un jugador quieto en un auto y otro le dispara: el auto no se mueve en ninguna de las dos pantallas.
+## Probar ahora (build 2026-11-09.5, protocolo 0.4.20-alpha)
 
 **Invitado solo (punto 8)**
-1. Invitado en F1 entra al marcador de Sweet: arranca la misión siguiente de Sweet.
-2. Con Sweet en Cesar Vialpando: el invitado la inicia solo, en coop o en F1, y le avisa que es individual.
+1. Invitado en individual (F1) entra al marcador de Sweet: arranca la misión de Sweet que corresponde.
+2. Con Sweet en Cesar Vialpando: el invitado la inicia solo, en coop o en individual, y le avisa que es individual.
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.

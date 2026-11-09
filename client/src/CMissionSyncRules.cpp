@@ -1341,12 +1341,13 @@ static void ProcessMissionBoarding()
 static void ProcessGuestStoryLaunchers()
 {
     static unsigned int lastFrame = 0;
-    static bool searched = false, started = false;
+    static bool searched = false;
+    static DWORD lastStart = 0;
     static int offset = -1;
     const unsigned int frame = CTimer::m_FrameCounter;
     if (frame < lastFrame)
     {
-        searched = started = false;
+        searched = false;
         offset = -1;
     }
     lastFrame = frame;
@@ -1379,7 +1380,7 @@ static void ProcessGuestStoryLaunchers()
         counter = hostCounter;
         CMissionMode::UpdateSweetProgress(counter);
     }
-    if (counter >= 9 || started)
+    if (counter >= 9)
         return;
     for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
     {
@@ -1389,15 +1390,16 @@ static void ProcessGuestStoryLaunchers()
     if (!searched)
     {
         searched = true;
-        // Verified against original data/script/main.scm: 03A4, short string (09), 8 bytes.
-        static const unsigned char signature[] = {0xA4, 0x03, 0x09, 'S', 'W', 'E', 'E', 'T', 0, 0, 0};
+        // Original main.scm: 03A4, short string (09), 8 bytes; the name's case and the bytes after its NUL vary.
+        static const unsigned char signature[] = {0xA4, 0x03, 0x09};
         const unsigned int size = CTheScripts::MainScriptSize;
         int matches = 0;
-        if (size >= sizeof(signature) && size <= sizeof(CTheScripts::ScriptSpace))
+        if (size >= sizeof(signature) + 8 && size <= sizeof(CTheScripts::ScriptSpace))
         {
-            for (unsigned int i = 0; i <= size - sizeof(signature); ++i)
+            for (unsigned int i = 0; i <= size - sizeof(signature) - 8; ++i)
             {
-                if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0)
+                if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0 &&
+                    _strnicmp(reinterpret_cast<const char*>(&CTheScripts::ScriptSpace[i + sizeof(signature)]), "SWEET", 8) == 0)
                 {
                     offset = static_cast<int>(i);
                     ++matches;
@@ -1410,11 +1412,12 @@ static void ProcessGuestStoryLaunchers()
             CMissionMirror::LogEventf("guest-launcher label-unavailable name=sweet matches=%d size=%u", matches, size);
         }
     }
-    if (offset < 0 || !CTheScripts::pIdleScripts)
+    // A loaded save can lack the thread again, and a new thread has no name until its first command runs.
+    if (offset < 0 || !CTheScripts::pIdleScripts || GetTickCount() - lastStart < 5000)
         return;
     // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
     CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[offset]));
-    started = true;
+    lastStart = GetTickCount();
     CMissionMirror::LogEventf("guest-launcher start name=sweet offset=%d counter=%d host=%d", offset, counter, hostCounter);
 }
 
