@@ -121,23 +121,31 @@ bool PlayParachuteAnim(CPed* pPed, uint8_t anim)
         return false;
 
     const char* name = PARACHUTE_ANIMS[anim - 1].name;
-    int flags = PARACHUTE_ANIMS[anim - 1].bLoop ? ANIMATION_LOOPED : 0;
+    int flags = ANIMATION_STARTED | (PARACHUTE_ANIMS[anim - 1].bLoop ? ANIMATION_LOOPED : 0);
 
+    CAnimBlendAssociation* pAssoc = nullptr;
     CAnimBlendHierarchy* pHierarchy =
         CAnimManager::GetAnimation(name, &CAnimManager::ms_aAnimBlocks[ms_nAnimBlockIndex]);
     if (pHierarchy != nullptr)
-        return CAnimManager::BlendAnimation(pPed->m_pRwClump, pHierarchy, flags, 4.0f) != nullptr;
-
-    // no hierarchy in the block: blend through the assoc group of the animation definition
-    int assocGroupId = CAnimManager::GetFirstAssocGroup("PARACHUTE");
-    if (assocGroupId >= 0)
+        pAssoc = CAnimManager::BlendAnimation(pPed->m_pRwClump, pHierarchy, flags, 4.0f);
+    else
     {
-        if (CAnimBlendStaticAssociation* pStaticAssoc = CAnimManager::GetAnimAssociation(assocGroupId, name))
-            return CAnimManager::BlendAnimation(
-                       pPed->m_pRwClump, assocGroupId, pStaticAssoc->m_nAnimId, 4.0f) != nullptr;
+        // no hierarchy in the block: blend through the assoc group of the animation definition
+        int assocGroupId = CAnimManager::GetFirstAssocGroup("PARACHUTE");
+        if (assocGroupId >= 0)
+        {
+            if (CAnimBlendStaticAssociation* pStaticAssoc = CAnimManager::GetAnimAssociation(assocGroupId, name))
+                pAssoc = CAnimManager::BlendAnimation(pPed->m_pRwClump, assocGroupId, pStaticAssoc->m_nAnimId, 4.0f);
+        }
     }
 
-    return false;
+    if (pAssoc == nullptr)
+        return false;
+
+    // Normalize reused/group associations too; 0x8 auto-removes at the end, it does not hold the last frame.
+    pAssoc->m_nFlags &= ~(ANIMATION_LOOPED | ANIMATION_UNLOCK_LAST_FRAME);
+    pAssoc->m_nFlags |= flags;
+    return true;
 }
 
 bool LoadParachuteModel()
@@ -215,7 +223,10 @@ void ApplyState(CNetworkPlayer* pPlayer, SPlayerParachuteState& state)
         return;
     }
 
-    if (state.appliedAnim != state.requestedAnim || state.appliedPed != pPed)
+    bool bAnimationMissing = state.appliedAnim != 0 &&
+        (pPed->m_pRwClump == nullptr ||
+            RpAnimBlendClumpGetAssociation(pPed->m_pRwClump, PARACHUTE_ANIMS[state.appliedAnim - 1].name) == nullptr);
+    if (state.appliedAnim != state.requestedAnim || state.appliedPed != pPed || bAnimationMissing)
     {
         // a respawned ped cannot keep the old parachute object attached to it
         if (state.appliedPed != pPed)

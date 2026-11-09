@@ -4,7 +4,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
-- [ ] **Paracaídas, animaciones**: mientras cae, el otro jugador se ve moviéndose: girando a un lado y al otro, y frenando (S). Log `CoopAndreas_*.log`.
+- [ ] **Paracaidas, animaciones (T22; compilacion local, SIN REVISAR / SIN PROBAR, no instalado)**: con 2 y luego 3-4 jugadores, mirar la copia al girar a ambos lados y frenar (S); comprobar apertura/aterrizaje sin reinicios continuos y cuadro final de animaciones sin loop. Si el juego elimina la asociacion, debe recuperarla. Repetir salto y comprobar limpieza tras muerte/respawn y desconexion; repetir con F1 individual y scripts originales/Coop. Log `CoopAndreas_*.log`.
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 
 ## Seguir la historia en scripts originales
