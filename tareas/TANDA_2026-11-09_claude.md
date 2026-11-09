@@ -182,3 +182,13 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/Commands/Comma
 Resultado T37: un auto creado por autoridad (WorldHooks -> CreateHosted -> VehicleSpawn), compartido entre 1-3 invitados; mismo modelo/colores y heading 267.3. Blip registrado en CMirrorBlips con ScriptParams[0] preservado; ProcessParkedCopies libera al terminar.
 Disparador 00AB/SWEET3/posicion <=3 m, consumido una vez por mision; sin lugar seguro no crea (cars=0). FindFreeCarPosition conserva sus callers anteriores y agrega busqueda estricta sin fallback, suelo y exclusion de 10 m del enemigo. Referencia gta-reversed World.cpp:2577/2732.
 Client -r OK (32.75 s), server -r OK (7.078 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni GTA.
+
+### T38 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/Commands/Commands/CCommandPutNetworkPlayersInCar.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA; resumen <=8 lineas.
+- SWEET3:1078-1079 ejecuta coordenadas y heading consecutivos bajo el mismo guard; disparar solo tras 0175 y validar heading/posicion.
+- Ocho candidatos relativos al auto girado, sin respaldo; validar tres suelos y diferencia maxima entre todos, LOS y volumen completo.
+- 3-4 jugadores comparten un auto; F1, abandono, muerte/desconexion y otra area conservan filtros existentes, sin nuevos pendientes.
+- Interruptor apagado conserva comportamiento; restaurar FindFreeCarPosition evita cambiar las otras misiones.
+
+Resultado T38: disparador 0175 tras giro validado (tolerancia angular 0.01 rad); FindFreeCarPosition restaurada exactamente a antes de T37. Busqueda propia de ocho candidatos, suelo en centro/puntas, LOS y esferas solapadas longitudinales; sin respaldo. Logs no-spot o posicion elegida.
+Referencia gta-reversed World.cpp:2577/2732/2829; orden SWEET3.txt:1078-1079 sin salto entre instrucciones. Client -r OK (38.062 s), server -r OK (7.5 s); CRLF C++ y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni GTA.

@@ -43,4 +43,4 @@
 
 - [ ] **T36 (sin instalar)**: Cleaning the Hood, Ryder entra y sale con el host; repetir con 2-4 jugadores, F1 y mission-ally-follow-area=false; si sale del grupo en una escena no moverlo; conservar logs change/warp.
 
-- T37: Drive-Thru con 2-4 jugadores: tras Cluckin Bell (tambien salteando/repetiendo escena), un solo auto para invitados, mismo modelo/colores, blip en todos, suelo libre y lejos del enemigo; al terminar se libera; mission-drive-thru-guest-car=false conserva lo anterior.
+- T37/T38 (sin instalar): Drive-Thru con 2-4 jugadores: tras Cluckin Bell (tambien salteando/repetiendo escena), un solo auto para invitados, mismo modelo/colores, blip en todos, a <=12 m atras/al costado del host ya girado a 267.3, tres suelos parejos, sin pared ni colisiones y >10 m del enemigo; log con posicion o cars=0 reason=no-spot si no hay lugar seguro; al terminar se libera; mission-drive-thru-guest-car=false conserva lo anterior.

@@ -1007,7 +1007,7 @@ static void OnOgLocBikeCreated(CRunningScript* pScript);
 
 static bool bDriveThruGuestCarTriggered = false;
 
-static void OnDriveThruCarMoved(CRunningScript* script)
+static void OnDriveThruCarHeadingSet(CRunningScript* script)
 {
     if (!script || !script->m_bIsMission || _strnicmp(script->m_szName, "SWEET3", 8) != 0 ||
         bDriveThruGuestCarTriggered || !CConfigLoader::ms_bMissionDriveThruGuestCar ||
@@ -1018,21 +1018,26 @@ static void OnDriveThruCarMoved(CRunningScript* script)
     if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
         !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2396.36f, -1917.96f, 12.38f)) <= 3.0f))
         return;
+    if (!(fabsf(atan2f(sinf(vehicle->GetHeading() - 267.3f * 0.01745329252f),
+        cosf(vehicle->GetHeading() - 267.3f * 0.01745329252f))) < 0.01f))
+        return;
     bDriveThruGuestCarTriggered = true;
     int guests = 0;
     for (auto player : CNetworkPlayerManager::m_pPlayers)
         if (player->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(player))
             ++guests;
-    const int cars = guests ? CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script) : 0;
-    CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=%d cars=%d", guests, cars);
+    if (guests)
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script);
+    else
+        CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=0 cars=0");
 }
 
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
-    if (opcode == 0x00AB && IsEnabled())
+    if (opcode == 0x0175 && IsEnabled())
     {
-        OnDriveThruCarMoved(pScript);
+        OnDriveThruCarHeadingSet(pScript);
         return;
     }
     if (opcode == 0x00A5 && IsEnabled())

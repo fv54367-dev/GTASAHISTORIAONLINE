@@ -15,9 +15,8 @@ static constexpr float MIN_CAR_DISTANCE = 5.0f;
 static constexpr float BOARDING_WALK_RADIUS = 25.0f;
 
 // a free spot behind the host car: 7 m, then 13 m, ... alternating a little to the sides
-static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector>& usedPositions, bool* found = nullptr, const CVector* avoid = nullptr)
+static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector>& usedPositions)
 {
-	if (found) *found = false;
 	const CVector forward = pVehicle->GetForward();
 	const CVector right = pVehicle->GetRight();
 	const CVector origin = pVehicle->GetPosition();
@@ -37,8 +36,6 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 			const float groundZ = CWorld::FindGroundZFor3DCoord(pos.x, pos.y, origin.z + 3.0f, &foundGround, nullptr);
 			if (!foundGround || fabsf(groundZ - origin.z) > 3.0f)
 				continue;
-			if (avoid && DistanceBetweenPoints(pos, *avoid) < 10.0f)
-				continue;
 			pos.z = groundZ;
 			lastPos = pos;
 
@@ -55,20 +52,9 @@ static CVector FindFreeCarPosition(CVehicle* pVehicle, const std::vector<CVector
 				continue;
 
 			// ignore the host car itself, we are placing behind it
-			if (found)
-			{
-				// Clear the floor while checking the full length of a sedan.
-				bool blocked = false;
-				for (int offset = -1; offset <= 1; ++offset)
-					if (CWorld::TestSphereAgainstWorld(pos + CVector(0.0f, 0.0f, 1.6f) + forward * (float)offset,
-						1.5f, pVehicle, true, true, true, true, false, false))
-						blocked = true;
-				if (blocked) continue;
-			}
-			else if (CWorld::TestSphereAgainstWorld(pos, 3.0f, pVehicle, true, true, true, true, false, false))
+			if (CWorld::TestSphereAgainstWorld(pos, 3.0f, pVehicle, true, true, true, true, false, false))
 				continue;
 
-			if (found) *found = true;
 			return pos;
 		}
 	}
@@ -328,17 +314,76 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle, int gue
 	return sent;
 }
 
+// Strict placement for SWEET3; never fall back to an unchecked position.
+static bool FindDriveThruCarPosition(CVehicle* vehicle, CVector& result)
+{
+    const CVector origin = vehicle->GetPosition();
+    const CVector forward = vehicle->GetForward();
+    const CVector right = vehicle->GetRight();
+    const float offsets[][2] = {{6.0f, 0.0f}, {9.0f, 0.0f}, {0.0f, 4.0f}, {0.0f, -4.0f},
+        {6.0f, 4.0f}, {6.0f, -4.0f}, {9.0f, 4.0f}, {9.0f, -4.0f}};
+    for (const auto& offset : offsets)
+    {
+        CVector pos = origin - forward * offset[0] + right * offset[1];
+        float minZ = origin.z + 1.0f;
+        float maxZ = origin.z - 1.0f;
+        bool valid = true;
+        for (int end = -1; end <= 1; ++end)
+        {
+            const CVector sample = pos + forward * (2.5f * (float)end);
+            bool found = false;
+            const float z = CWorld::FindGroundZFor3DCoord(sample.x, sample.y, origin.z + 1.0f, &found, nullptr);
+            if (!found || !std::isfinite(z) || fabsf(z - origin.z) >= 1.0f)
+            {
+                valid = false;
+                break;
+            }
+            minZ = (std::min)(minZ, z);
+            maxZ = (std::max)(maxZ, z);
+            if (end == 0) pos.z = z;
+        }
+        if (!valid || maxZ - minZ >= 0.6f || !(DistanceBetweenPoints(pos, origin) <= 12.0f))
+            continue;
+        const CVector enemyDelta = pos - CVector(2411.31f, -1928.84f, pos.z);
+        if (!(enemyDelta.x * enemyDelta.x + enemyDelta.y * enemyDelta.y > 100.0f))
+            continue;
+        if (!CWorld::GetIsLineOfSightClear(origin + CVector(0.0f, 0.0f, 0.8f),
+            pos + CVector(0.0f, 0.0f, 0.8f), true, false, false, true, false, false, false))
+            continue;
+        // Overlapping spheres cover the sedan's length and width, above the floor.
+        for (int part = -5; part <= 5; ++part)
+        {
+            if (CWorld::TestSphereAgainstWorld(pos + forward * (0.5f * (float)part) + CVector(0.0f, 0.0f, 1.3f),
+                1.2f, vehicle, true, true, true, true, false, false))
+            {
+                valid = false;
+                break;
+            }
+        }
+        if (valid)
+        {
+            result = pos;
+            return true;
+        }
+    }
+    return false;
+}
+
 int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script)
 {
-    bool found = false;
-    const CVector enemySpawn(2411.31f, -1928.84f, 12.39f);
-    const CVector pos = FindFreeCarPosition(vehicle, {}, &found, &enemySpawn);
-    if (!found)
+    int guests = 0;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+        if (player->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(player))
+            ++guests;
+    CVector pos;
+    if (!FindDriveThruCarPosition(vehicle, pos))
+    {
+        CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=%d cars=0 reason=no-spot", guests);
         return 0;
+    }
     const int model = vehicle->m_nModelIndex;
     const int color1 = vehicle->m_nPrimaryColor;
     const int color2 = vehicle->m_nSecondaryColor;
-    // SET_CAR_COORDINATES precedes SET_CAR_HEADING in SWEET3.
     int handle = 0;
     Command<Commands::CREATE_CAR>(model, pos.x, pos.y, pos.z, &handle);
     if (!CPools::GetVehicle(handle))
@@ -346,6 +391,7 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     Command<Commands::SET_CAR_HEADING>(handle, 267.3f);
     Command<Commands::CHANGE_CAR_COLOUR>(handle, color1, color2);
     AddParkedCopy(handle, script);
+    CMissionMirror::LogEventf("rule-drive-thru-guest-car guests=%d cars=1 pos=%.2f,%.2f,%.2f", guests, pos.x, pos.y, pos.z);
     return 1;
 }
 
