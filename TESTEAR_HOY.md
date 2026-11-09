@@ -4,6 +4,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+- [ ] **Drive-By**: invitado llega primero en el auto al marcador y espera al host; al acercarse a pie u otro auto avanza. Log `rule-wait-host-guest-car`.
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 
 ## Seguir la historia en scripts originales
@@ -16,11 +17,10 @@
 - [ ] **Vigilante nivel 12**: el invitado recibe la recompensa. Log `rule-oddjob-reward`.
 - [ ] **Blips por espejo** en misiones fuera de las primeras (ej. Burning Desire): el invitado ve los mismos blips que el host, sin repetidos; desaparecen al terminar o fallar; con F1 no los ve y al volver a coop los recupera. Log `blips` en `CoopAndreas_mirror.log`. Apagar: `mirror-blips = false`.
 - [ ] **Pickups de misión** (armas/salud que deja la misión): el invitado los ve; si los agarra él, la misión del host avanza y desaparecen para todos. Log `pickups own/copy/collected/collected-by-guest`. Apagar: `mirror-pickups = false`.
-- [ ] Probar con 3–4 jugadores las reglas de misión (hasta ahora se probó con 2).
 
 ## Bugs conocidos
 - [I] **CJ de las cinemáticas**: el host ve el CJ estándar; el invitado sigue viendo el CJ del modo libre del host (causa sin encontrar). Preguntar antes de retomar.
-- [ ] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`).
+- [x] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`). (solucionado)
 
 ## Crashes y congelamientos
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.

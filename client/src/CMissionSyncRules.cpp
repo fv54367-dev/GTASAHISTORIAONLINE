@@ -56,21 +56,28 @@ static void RegisterSyncedScripts()
     bRegistered = true;
 }
 
+static bool IsPedNearMissionLocate(CPed* ped, const CVector& center, float radius, float height, bool b3D,
+    unsigned int areaCode, float minReach = 12.0f)
+{
+    const float reach = (std::max)(radius * 3.0f, minReach);
+    const float reachZ = (std::max)(height * 3.0f, 10.0f);
+    const CVector pos = ped->GetPosition();
+    const float dx = pos.x - center.x, dy = pos.y - center.y;
+    return dx * dx + dy * dy <= reach * reach && (!b3D || fabsf(pos.z - center.z) <= reachZ) &&
+        ped->m_nAreaCode == areaCode;
+}
+
 // the players of the mission that are not near the area of a LOCATE on the local player (names for the chat)
 static bool AreMissionPlayersNear(const CVector& center, float radius, float height, bool b3D, std::string& missing,
     float minReach = 12.0f)
 {
     CPlayerPed* localPlayer = FindPlayerPed(0);
-    const float reach = (std::max)(radius * 3.0f, minReach);
-    const float reachZ = (std::max)(height * 3.0f, 10.0f);
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
             continue;
-        const CVector pos = networkPlayer->m_pPed->GetPosition();
-        const float dx = pos.x - center.x, dy = pos.y - center.y;
-        const bool bNear = dx * dx + dy * dy <= reach * reach && (!b3D || fabsf(pos.z - center.z) <= reachZ) &&
-                           networkPlayer->m_pPed->m_nAreaCode == localPlayer->m_nAreaCode;
+        const bool bNear = IsPedNearMissionLocate(networkPlayer->m_pPed, center, radius, height, b3D,
+            localPlayer->m_nAreaCode, minReach);
         if (!bNear)
         {
             if (!missing.empty())
@@ -617,6 +624,28 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     }
     else if (ScriptParams[0] != CPools::GetPedRef(localPlayer))
         return state;
+
+    // A guest's car reaching a small LOCATE must not leave the authority behind.
+    if (bGuestCarOverride && locate.radius <= 20.0f && localPlayer->m_fHealth > 0.0f &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
+    {
+        CVehicle* vehicle = CPools::GetVehicle(nGuestCarRef);
+        if (vehicle && !IsPedNearMissionLocate(localPlayer, locate.center, locate.radius, locate.height,
+                locate.b3D, vehicle->m_nAreaCode))
+        {
+            static DWORD nLastHostMessage = 0;
+            const DWORD now = GetTickCount();
+            if (now - nLastHostMessage >= 5000)
+            {
+                nLastHostMessage = now;
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Acercate al marcador para seguir la mision");
+                CMissionMirror::LogEventf("rule-wait-host-guest-car opcode=%04X at=%.1f,%.1f", opcode,
+                    locate.center.x, locate.center.y);
+            }
+            return false;
+        }
+    }
 
     std::string missing;
     if (locate.bSphere)
