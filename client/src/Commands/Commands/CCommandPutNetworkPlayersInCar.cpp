@@ -318,6 +318,11 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle, int gue
 static bool FindDriveThruCarPosition(CVehicle* vehicle, CVector& result)
 {
     const CVector origin = vehicle->GetPosition();
+    // SET_CAR_COORDINATES lifts the car off the floor: compare against the floor under it, not its centre.
+    bool foundBase = false;
+    const float baseZ = CWorld::FindGroundZFor3DCoord(origin.x, origin.y, origin.z + 1.0f, &foundBase, nullptr);
+    if (!foundBase || !std::isfinite(baseZ))
+        return false;
     const CVector forward = vehicle->GetForward();
     const CVector right = vehicle->GetRight();
     const float offsets[][2] = {{6.0f, 0.0f}, {9.0f, 0.0f}, {0.0f, 4.0f}, {0.0f, -4.0f},
@@ -325,15 +330,15 @@ static bool FindDriveThruCarPosition(CVehicle* vehicle, CVector& result)
     for (const auto& offset : offsets)
     {
         CVector pos = origin - forward * offset[0] + right * offset[1];
-        float minZ = origin.z + 1.0f;
-        float maxZ = origin.z - 1.0f;
+        float minZ = baseZ + 1.0f;
+        float maxZ = baseZ - 1.0f;
         bool valid = true;
         for (int end = -1; end <= 1; ++end)
         {
             const CVector sample = pos + forward * (2.5f * (float)end);
             bool found = false;
-            const float z = CWorld::FindGroundZFor3DCoord(sample.x, sample.y, origin.z + 1.0f, &found, nullptr);
-            if (!found || !std::isfinite(z) || fabsf(z - origin.z) >= 1.0f)
+            const float z = CWorld::FindGroundZFor3DCoord(sample.x, sample.y, baseZ + 1.0f, &found, nullptr);
+            if (!found || !std::isfinite(z) || fabsf(z - baseZ) >= 1.0f)
             {
                 valid = false;
                 break;
@@ -347,7 +352,7 @@ static bool FindDriveThruCarPosition(CVehicle* vehicle, CVector& result)
         const CVector enemyDelta = pos - CVector(2411.31f, -1928.84f, pos.z);
         if (!(enemyDelta.x * enemyDelta.x + enemyDelta.y * enemyDelta.y > 100.0f))
             continue;
-        if (!CWorld::GetIsLineOfSightClear(origin + CVector(0.0f, 0.0f, 0.8f),
+        if (!CWorld::GetIsLineOfSightClear(CVector(origin.x, origin.y, baseZ + 0.8f),
             pos + CVector(0.0f, 0.0f, 0.8f), true, false, false, true, false, false, false))
             continue;
         // Overlapping spheres cover the sedan's length and width, above the floor.
