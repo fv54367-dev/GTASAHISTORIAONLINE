@@ -3,6 +3,8 @@
 #include <cstdint>
 
 #define COOPANDREAS_VERSION "0.4.18-alpha"
+// Build label: bumped on every dist publish (AGENTS.md rule 4)
+#define COOPANDREAS_BUILD "2026-11-08.1"
 struct Config
 {
     static constexpr uint16_t DEFAULT_PORT = 6767;
