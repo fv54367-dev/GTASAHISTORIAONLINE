@@ -10,7 +10,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 |---|---|---|
 | 2 marcador con auto no espera al host | T24 | implementado; compilado; sin revisar/probar/instalar |
 | 4 pistola con munición infinita | T25 | implementado; compilado; sin revisar/probar/instalar |
-| 9 el auto sale volando al disparar | T26 | pendiente |
+| 9 el auto sale volando al disparar | T26 | implementado; compilado; sin revisar/probar/instalar |
 | 3 aliado enojado si le pega un invitado | T27 | pendiente |
 | 1 Ryder no sale del interior | T28 | pendiente |
 | 6 enemigos de Sweet's Girl lejos del host | T29 | pendiente |
@@ -42,3 +42,14 @@ Inicio: FilterMissionStart bloquea al invitado coop salvo salidas previas bAlone
 Archivos T25 reservados (T24 terminado): shared/network/packets/scripts.h, shared/config.h, client/src/CMissionSyncRules.cpp, client/src/PacketHandlers/scripts.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. CRLF, sin instalar ni tocar GTA; aceptacion: client/server/testbot compilados, diff --check y resumen <=6 lineas.
 
 Resultado T25: setAmmo al final del paquete/serializador, 017B capturado, SetAmmo nativo solo para el tipo exacto; logs tx/rx y rechazo de flags incompatibles. Server reenvia el paquete completo. Protocolo 0.4.19-alpha; BUILD intacto. Referencia gta-reversed CharacterCommands.cpp SetCharAmmo, Ped.cpp SetAmmo. Client 27.5 s, server 6.875 s, testbot -r 2.484 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T26 - alcance previo (Codex)
+Archivos reservados: client/src/PacketHandlers/players.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, interruptor, instalacion ni GTA.
+- 3-4 jugadores y F1 conservan el flujo de disparos existente; no hay colas al morir/desconectar.
+- Interior/distancia: el rayo local puede fallar; normal opuesta unitaria y brazo de impacto limitado a 15 m.
+- Disparo de longitud cero/no finita: normal fija unitaria como ultimo recurso. Impactos en peds conservan pedPiece.
+- Aceptacion: client/server compilados, CRLF, diff acotado; resumen <=6 lineas.
+
+Resultado T26: SDK CColPoint no inicializa; estructura puesta a cero, resultado LOS conservado, normal finita de largo 0.9..1.1 o respaldo unitario (disparo degenerado: eje Z). Impacto en vehiculo a >15 m usa su centro.
+Referencia gta-reversed Weapon.cpp:617: ApplyForce usa normal y brazo hitCP.m_vecPoint - posicion. Otras llamadas en PlayerHooks.cpp pasan el CColPoint del juego; no hay otro armado manual.
+Client -r 34.984 s y server -r 7.188 s OK; CRLF conservado, diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

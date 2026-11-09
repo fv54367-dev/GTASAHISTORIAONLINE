@@ -13,6 +13,10 @@ Hipótesis a verificar:
 - `IsScriptAuthority()` es falso para un invitado que juega solo, y alguna regla, mute o `CMissionMirror` (`IsLocalMissionRunning`, `IsMirrored`, `MirrorPolicy`) trata su misión local como si fuera la del host.
 - `CMissionMode::SetIndividual` o `LocalCleanup` le dejan algo trabado.
 
+Datos del log real del invitado (última sesión, build 2026-11-08.1): arrancó secundarias solo sin problema (`mission-start id=124 ... side-release script=COPSOLO synced=0`), y no hay NINGÚN intento registrado en el marcador de Sweet en scripts originales, porque `FilterMissionStart` no loguea. Los `sweet-entry` con `counter=6 alone=1` del mismo archivo son de sesiones viejas con scripts coop (archivados): ahí el invitado sí llegó a `mission-start id=19`. El server ya no le reenvía `ON_MISSION_FLAG_SYNC` al que está en individual según `CCoopMission::Relay`: confirmalo antes de seguir esa hipótesis.
+
+**Pedido expreso del dueño: si no encontrás una causa demostrable en el código, o si arreglarlo a ojo puede romper otra cosa, NO cambies el comportamiento.** En ese caso agregá solo el log `solo-launch` y el aviso de Cesar, y explicá en el resumen qué falta saber.
+
 ## Cambio
 - Un invitado en individual (F1) inicia cualquier misión de historia en su marcador, como el host en individual, sin que le lleguen ni le frenen las cosas de la misión del host.
 - Cesar Vialpando: cualquier jugador, en coop o individual, la inicia solo. Al arrancar, mensaje una vez: "Esta mision es individual: la jugas solo." Sigue valiendo el bloqueo de `CMissionLock`: de a uno por vez; el que llega mientras otro la juega ve quién la está jugando y que espere a que termine.
