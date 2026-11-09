@@ -588,6 +588,56 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
             }
         }
     }
+    if (!state && opcode == 0x00FE && CConfigLoader::ms_bMissionAnyPlayerTrigger &&
+        script->m_bIsMission && CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
+        CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script))
+    {
+        struct SAnyPlayerTrigger
+        {
+            const char* script;
+            CVector center;
+            CVector radius;
+        };
+        static const SAnyPlayerTrigger triggers[] = {
+            {"HOODS5", {2775.793f, -1942.909f, 15.6576f}, {100.0f, 100.0f, 50.0f}}
+        };
+        CPlayerPed* localPlayer = FindPlayerPed(0);
+        const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
+        for (const auto& trigger : triggers)
+        {
+            if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer) ||
+                _strnicmp(script->m_szName, trigger.script, 8) != 0 ||
+                !(fabsf(f[1] - trigger.center.x) <= 0.1f && fabsf(f[2] - trigger.center.y) <= 0.1f &&
+                  fabsf(f[3] - trigger.center.z) <= 0.1f && fabsf(f[4] - trigger.radius.x) <= 0.1f &&
+                  fabsf(f[5] - trigger.radius.y) <= 0.1f && fabsf(f[6] - trigger.radius.z) <= 0.1f))
+                continue;
+            for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+            {
+                CPed* ped = networkPlayer->m_pPed;
+                if (!ped || networkPlayer->m_bDead || !(ped->m_fHealth > 0.0f) ||
+                    !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ||
+                    ped->m_nAreaCode != localPlayer->m_nAreaCode)
+                    continue;
+                if (ped->m_nPedFlags.bInVehicle && !ped->m_pVehicle)
+                    continue;
+                // Native GetCharCoordinates uses the vehicle position; CBox bounds are inclusive.
+                const CVector pos = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
+                if (!(pos.x >= f[1] - f[4] && pos.x <= f[1] + f[4] &&
+                      pos.y >= f[2] - f[5] && pos.y <= f[2] + f[5] &&
+                      pos.z >= f[3] - f[6] && pos.z <= f[3] + f[6]))
+                    continue;
+                static DWORD nLastTriggerLog = 0;
+                const DWORD now = GetTickCount();
+                if (now - nLastTriggerLog >= 5000)
+                {
+                    nLastTriggerLog = now;
+                    CMissionMirror::LogEventf("rule-any-player-trigger script=%.8s player=%s",
+                        script->m_szName, networkPlayer->GetName().c_str());
+                }
+                return true;
+            }
+        }
+    }
     const bool guestCarState = FilterGuestCar(script, opcode, state);
     const bool bGuestCarOverride = !state && guestCarState;
     state = guestCarState;

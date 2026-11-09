@@ -13,7 +13,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | 9 el auto sale volando al disparar | T26 | implementado; compilado; sin revisar/probar/instalar |
 | 3 aliado enojado si le pega un invitado | T27 | pendiente |
 | 1 Ryder no sale del interior | T28 | pendiente |
-| 6 enemigos de Sweet's Girl lejos del host | T29 | pendiente |
+| 6 enemigos de Sweet's Girl lejos del host | T29 | implementado; compilado; sin revisar/probar/instalar |
 | 7 auto de 4 puertas con invitado al volante | T30 | pendiente |
 | 8 individual de invitados y Cesar | T31 | pendiente |
 | 8b ver la misión individual de otro | fuera de esta tanda | los actores de una misión individual son locales a propósito (`WorldHooks.cpp:121`); necesita diseño propio |
@@ -63,3 +63,13 @@ Archivos reservados: client/src/CMissionAreaMarkers.cpp, TESTEAR_HOY.md, ESTADO.
 - Referencia: gta-reversed source/game_sa/Scripts/TheScripts.cpp:1862, HighlightImportantArea solo dibuja; no cambia comparacion.
 
 Resultado T32: filtro previo al dibujo/envio, tabla de dos centros, tolerancia 0.1 m y medias anchuras de 20 m; LOCATE intacto. Client -r 31.485 s y server -r 6.594 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T29 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Identificar solo HOODS5/00FE por centro y las tres medias anchuras con tolerancia 0.1 m; no ampliar otras condiciones.
+- Resultado crudo antes del NOT nativo; retorno directo antes de FilterGuestCar y esperas de marcador.
+- Con 3-4 jugadores contar solo participantes incluidos vivos y misma area; F1 individual, abandono y desconexion quedan fuera por ShouldIncludeNetworkPlayer.
+- Usar posicion del vehiculo si va dentro, caja inclusiva nativa; replay de red e interruptor apagado conservan resultado anterior.
+- Referencia gta-reversed CharacterCommands.cpp:429/613 (GetCharCoordinates/LocateChar3D), Collision/Box.cpp:81.
+
+Resultado T29: tabla HOODS5/00FE, tolerancia 0.1 m, caja nativa inclusiva con posicion del vehiculo; participante vivo/misma area, retorno antes de esperas. Interruptor mission-any-player-trigger=true, log limitado a 5 s. Client 22.0 s y server -r 6.547 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

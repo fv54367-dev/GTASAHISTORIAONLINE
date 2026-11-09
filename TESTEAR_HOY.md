@@ -4,6 +4,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+- [ ] **T29, Sweet's Girl (sin instalar)**: con 2-4 participantes, invitado llega primero a la zona de enemigos y los activa con host lejos; excluir F1 individual, muerto, desconectado y otra area. Control `mission-any-player-trigger=false`; log `rule-any-player-trigger`; otras condiciones y esperas intactas.
 - [ ] **T32, Drive-By (sin instalar)**: con 2-4 jugadores, al quitarse estrellas no aparecen los cilindros grandes de los dos talleres; marcador de 4 m y LOCATE intactos. Control: F1 individual, desconexion y mission-sync-rules=false.
 - [ ] **T26, disparos desde auto (sin instalar)**: con 2-4 jugadores, distintas armas/angulos y posiciones desfasadas, comprobar que los autos no salen volando ni giran; comprobar impactos normales en peds y vehiculos, tambien con F1 individual.
 - [ ] **T25, Nines and AKs (sin instalar)**: con 2-4 participantes, al final la pistola del invitado recibe el ajuste del host (log `rx-equipment setAmmo=1`); comprobar cero balas, arma ausente/otra en el mismo slot, F1 individual, abandono y `mission-player-equipment=false`.
