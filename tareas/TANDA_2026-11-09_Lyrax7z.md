@@ -1,0 +1,28 @@
+# Tanda 2026-11-09 Lyrax7z: claxon de conductores remotos
+
+Objetivo: corregir el camino de audio del claxon recibido, reportado inaudible del invitado al host.
+Archivos reservados: client/src/Hooks/VehicleHooks.cpp, client/src/PacketHandlers/vehicles.cpp,
+client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md,
+ESTADO.md, TESTEAR_HOY.md y esta tanda. Sin SCM, protocolo, GTA ni dist.
+
+Casos borde: 3-4 conductores independientes y cambio de conductor; host e invitados en ambos sentidos.
+F1 individual conserva el audio de proximidad; interior/distancia usan la atenuacion nativa.
+Muerte/desconexion/salida del conductor no deben reaplicar un snapshot ajeno; validar vehiculo y emisor.
+Probar toques cortos, mantener/soltar, motos, sirenas y lowriders; sin cambios de teclas/hidraulica.
+Interruptor remote-horn-sync=false restaura el camino anterior en el receptor.
+
+Evidencia: gta-reversed Automobile.cpp CAutomobile::PlayCarHorn (0x6A3770) tiene azar y temporizador;
+Vehicle.cpp ProcessSirenAndHorn usa el pad y puede reescribir el contador;
+AEVehicleAudioEntity.cpp GetHornState (0x4F61E0) usa patrones NPC salvo STATUS_PLAYER.
+El servidor reenvia VehicleDriverUpdate.horn a todos excepto al emisor; no filtra por host.
+Referencias: https://github.com/gta-reversed/gta-reversed (archivos consultados en .cache/gta-reversed).
+La asimetria reportada NO esta reproducida en juego en esta PC; es un arreglo candidato.
+
+Aceptacion: compilar client/server, CRLF y diff --check; cambios limitados al receptor.
+Riesgo a revisar: STATUS_PLAYER temporal durante Service puede afectar tambien el audio de motor remoto;
+se restaura antes de ProcessControl y se mantiene el contexto local de radio existente.
+Revision cruzada y prueba en juego pendientes. Resumen <=10 lineas.
+
+Resultado: implementado candidato; client -r OK (33.187 s), server -r OK (7.515 s).
+CRLF en los cuatro C++ y git diff --check OK. SIN REVISAR / SIN PROBAR.
+Sin instalacion en GTA ni dist ni cambios de protocolo.

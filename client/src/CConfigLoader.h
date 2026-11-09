@@ -18,6 +18,7 @@ private:
 		{"port", std::to_string(Config::DEFAULT_PORT)},
 		{"report-crashlogs", "false"},
 		{"smooth-vehicles", "true"},
+		{"remote-horn-sync", "true"},
 		{"smooth-onfoot", "true"},
 		{"settings-version", "1"},
 		{"cheat-menu-key", "F8"},
@@ -58,6 +59,8 @@ public:
 
 	// experimental: smooth correction of remote vehicle positions instead of hard teleports
 	static inline bool ms_bSmoothVehicles = true;
+	// Use the remote driver horn state when servicing vehicle audio.
+	static inline bool ms_bRemoteHornSync = true;
 	// experimental: same for players and peds on foot
 	static inline bool ms_bSmoothOnFoot = true;
 	// own vehicle sent at ~35 Hz while moving instead of 20 Hz
