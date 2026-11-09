@@ -21,7 +21,8 @@ call :bajar main.scm "%GTA%CoopAndreas\main.scm" || goto error
 call :bajar script.img "%GTA%CoopAndreas\script.img" || goto error
 call :bajar server.exe "%GTA%SERVIDOR\server.exe" || goto error
 call :bajar MODO_SCRIPTS_ORIGINALES.bat "%GTA%MODO_SCRIPTS_ORIGINALES.bat" || goto error
-call :bajar MODO_SCRIPTS_COOP.bat "%GTA%MODO_SCRIPTS_COOP.bat" || goto error
+rem modo scripts coop archivado (2026-11-08): ya no se baja
+del "%GTA%MODO_SCRIPTS_COOP.bat" 2>nul
 curl.exe -fsSL -H "Authorization: Bearer %TOKEN%" -H "Accept: application/vnd.github.raw" -o "%GTA%ACTUALIZAR.bat.new" "%API%/ACTUALIZAR.bat"
 
 echo.
