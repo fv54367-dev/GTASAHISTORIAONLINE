@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CBulletImpactForceGuard.h"
 #include "PlayerHooks.h"
 #include "CKeySync.h"
 #include "CAimSync.h"
@@ -268,6 +269,10 @@ static void __fastcall CWeapon__DoBulletImpact_Hook(CWeapon* weapon, SKIP_EDX, C
         CollectShotSnapshot(packet, owner, startPoint, endPoint, colPoint, victim, incrementalHit, ((CPed*)owner)->GetWeapon().m_eWeaponType);
         GetPacketFactory().Send(packet);
 
+        auto localPlayer = static_cast<CPed*>(owner);
+        CBulletImpactForceGuard forceGuard(
+            localPlayer->m_nPedFlags.bInVehicle && victim == localPlayer->m_pVehicle ? victim : nullptr,
+            weapon->m_eWeaponType, false);
         weapon->DoBulletImpact(owner, victim, startPoint, endPoint, colPoint, incrementalHit);
     }
     else if (owner && owner->m_nType == eEntityType::ENTITY_TYPE_PED)

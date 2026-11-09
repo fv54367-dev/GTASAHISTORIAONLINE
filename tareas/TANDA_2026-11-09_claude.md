@@ -124,7 +124,7 @@ Dueño de esta vuelta: Claude. Sin cambio de protocolo.
 | Tarea | Pedido | Estado |
 |---|---|---|
 | T33 | Nines and AKs: no dejar municion casi infinita | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T34 | Balas de otros jugadores no empujan autos | pendiente |
+| T34 | Balas de otros jugadores no empujan autos | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T35 | OG Loc: motos extra para invitados | pendiente |
 | T36 | El aliado que entro con el host sale con el | pendiente |
 
@@ -139,3 +139,13 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.
 - Interruptor nuevo apagado conserva lo anterior; requiere mission-sync-rules y mission-player-equipment. Un inventario legitimo >=9000 tambien se reduce por el criterio pedido.
 
 Resultado T33: ajuste local tras nativo y envio de 60 bajo mission-nines-ammo-repair=true; practica 10/30000 intacta, sin protocolo ni SCM. Referencia gta-reversed Entity/Ped/Ped.cpp:1098 SetAmmo y SWEET2:2897. Client OK (24.532 s), server -r OK (7.14 s); CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T34 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CBulletImpactForceGuard.h, client/src/PacketHandlers/players.cpp, client/src/Hooks/PlayerHooks.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
+- Replay remoto cancela impulso en todo vehiculo valido; local solo en el propio vehiculo ocupado, nunca en NPC ni peds.
+- 3-4 jugadores y F1 conservan flujo existente; muerte/desconexion/interior/distancia no agregan estado pendiente.
+- Validar pool antes/despues del impacto y conservar referencia para no restaurar una entidad eliminada o reutilizada.
+- Restaurar ambas velocidades conserva dano/gomas/efectos; tambien cancela cambios de velocidad de una explosion causada por ese impacto, limitacion del enfoque pedido.
+- Interruptor apagado conserva comportamiento anterior; log compartido entre ambos caminos, maximo una linea cada 2 s. Referencia gta-reversed Weapon.cpp:609-622.
+
+Resultado T34: guard compartido restaura velocidades lineal/angular tras impacto nativo, valida pool/ref antes y despues; remoto todo vehiculo valido, local solo vehiculo propio ocupado. Interruptor remote-bullet-no-force=true, log compartido dv >0.05 cada 2 s. Client OK (23.703 s), server -r OK (7.422 s); CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA.

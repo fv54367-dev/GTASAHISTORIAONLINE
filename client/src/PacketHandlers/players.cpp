@@ -1,6 +1,7 @@
 #include "network/packets/players.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CBulletImpactForceGuard.h"
 #include <CAimSync.h>
 #include <CEntryExitTransitionSync.h>
 #include <CProjectileInfo.h>
@@ -283,8 +284,11 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
     // the game adds the hit (weapon skill, bullets that hit...) to the stats of the shooter when it is a player: without this the
     // other player's aim trained everybody's own stats. What it adds belongs to the other player and is dropped here.
     CStatsSync::SaveLocalStats();
-    pNetworkPlayer->m_pPed->GetWeapon().DoBulletImpact(
-        owner, victim, &startPoint, &pPlayerBulletShot->endPos, &colPoint, incrementalHit);
+    {
+        CBulletImpactForceGuard forceGuard(victim, pNetworkPlayer->m_pPed->GetWeapon().m_eWeaponType, true);
+        pNetworkPlayer->m_pPed->GetWeapon().DoBulletImpact(
+            owner, victim, &startPoint, &pPlayerBulletShot->endPos, &colPoint, incrementalHit);
+    }
     CStatsSync::RestoreLocalStats();
 }
 

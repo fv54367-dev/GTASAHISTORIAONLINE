@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `remote-bullet-no-force = true` en `UserFiles\coopandreas.ini`. Restaura velocidades lineal/angular tras impactos remotos en vehiculos y locales contra el propio vehiculo ocupado; dano, gomas, efectos, peds y disparos NPC conservan camino nativo. `false` restaura comportamiento anterior; apagar en todos para comparar. Log `bullet-force-cancelled weapon/model/remote/dv` si dv >0.05, maximo una linea cada 2 s entre ambos caminos. SIN REVISAR / SIN PROBAR.
+
 - Cliente `[config]`: `mission-ally-no-guest-damage = true` (requiere `mission-sync-rules`, configurar en cada cliente). En historia coop, la PC que simula al aliado descarta dano/apuntado de invitados antes de propagar reacciones; relacion POR PED o grupo de jugador, solo peds de mision. Autoridad, enemigos e individual conservan comportamiento. `false` restaura lo anterior; log `rule-ally-protected` cada 5 s maximo. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `mission-any-player-trigger = true` (requiere `mission-sync-rules`, configurar en autoridad). Solo el LOCATE de activacion de enemigos HOODS5 cuenta a cualquier participante incluido vivo en la misma area y caja nativa; log `rule-any-player-trigger` cada 5 s como maximo. `false` conserva el resultado anterior. SIN REVISAR / SIN PROBAR.
