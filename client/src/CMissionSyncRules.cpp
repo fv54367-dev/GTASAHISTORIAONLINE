@@ -611,6 +611,8 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     CPlayerPed* localPlayer = FindPlayerPed(0);
     if (!localPlayer)
         return state;
+    const bool bGuestDrivenCar = locate.bCarSelf && CConfigLoader::ms_bMissionAnyPlayerInCar &&
+        FindGuestInMissionCar(CPools::GetVehicle(ScriptParams[0]));
     if (locate.bCarSelf)
     {
         const bool bLocalCar = localPlayer->m_nPedFlags.bInVehicle && localPlayer->m_pVehicle &&
@@ -619,18 +621,18 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         const bool bGuestCar = pGuestCarScript == script && CanUseGuestCar(script) &&
             nGuestCarMission == CMissionMirror::GetRunningMissionId() && ScriptParams[0] == nGuestCarRef &&
             FindGuestInMissionCar(CPools::GetVehicle(nGuestCarRef));
-        if (!bLocalCar && !bGuestCar)
+        if (!bLocalCar && !bGuestCar && !bGuestDrivenCar)
             return state;
     }
     else if (ScriptParams[0] != CPools::GetPedRef(localPlayer))
         return state;
 
     // A guest's car reaching a small LOCATE must not leave the authority behind.
-    if (bGuestCarOverride && locate.radius <= 20.0f && localPlayer->m_fHealth > 0.0f &&
+    if ((bGuestCarOverride || bGuestDrivenCar) && locate.radius <= 20.0f && localPlayer->m_fHealth > 0.0f &&
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
     {
-        CVehicle* vehicle = CPools::GetVehicle(nGuestCarRef);
+        CVehicle* vehicle = CPools::GetVehicle(bGuestDrivenCar ? ScriptParams[0] : nGuestCarRef);
         if (vehicle && !IsPedNearMissionLocate(localPlayer, locate.center, locate.radius, locate.height,
                 locate.b3D, vehicle->m_nAreaCode))
         {
@@ -648,7 +650,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     }
 
     std::string missing;
-    if (locate.bSphere)
+    if (locate.bSphere || (bGuestDrivenCar && locate.radius <= 20.0f))
     {
         // a marker of the mission (red cylinder, also for a car or around a char): everybody of the mission in it, the
         // NOT form included (`not locate` loops until the player arrives)

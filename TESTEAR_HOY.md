@@ -4,6 +4,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+- [ ] **T24, Drive-Thru (sin instalar)**: invitado llega con auto de misión y host lejos: espera; host cerca y tercer/cuarto participante lejos: sigue esperando incluso sin esfera (`rule-wait-host-guest-car` / `rule-wait`); juntos avanza. Control: F1 individual, host pasajero, radio >20 e interruptor `mission-any-player-in-car=false` conservan comportamiento anterior.
 - [ ] **Drive-By**: invitado llega primero en el auto al marcador y espera al host; al acercarse a pie u otro auto avanza. Log `rule-wait-host-guest-car`.
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 - [ ] **Vigilante en coop (T19)**: el premio nativo del que hace la misión (p. ej. +50 de chaleco con 055F) les llega también a los incluidos, una vez por misión (log `rule-oddjob-reward`; requiere `coop-side-missions=true`).
