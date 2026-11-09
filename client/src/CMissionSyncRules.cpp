@@ -15,6 +15,7 @@
 #include "network/packets/scripts.h"
 #include "CPedGroups.h"
 #include "CPedIntelligence.h"
+#include "CEntryExit.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -310,7 +311,9 @@ static void ProcessAllyFollowArea()
         oldArea = previousArea;
         previousArea = area;
         changedAt = now;
-        pending = true;
+        // Same gate as the native warp: CEntryExit::ms_spawnPoint (0x96A7C0), bAcceptNpcGroup (EntryExit.cpp:500).
+        CEntryExit* spawnPoint = *reinterpret_cast<CEntryExit**>(0x96A7C0);
+        pending = spawnPoint && spawnPoint->m_nFlags.bAcceptNpcGroup && spawnPoint->m_nArea == area;
         moved.clear();
         requested.clear();
     }

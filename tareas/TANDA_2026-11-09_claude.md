@@ -8,16 +8,16 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 ## Puntos
 | # reporte | Tarea | Estado |
 |---|---|---|
-| 2 marcador con auto no espera al host | T24 | implementado; compilado; sin revisar/probar/instalar |
-| 4 pistola con munición infinita | T25 | implementado; compilado; sin revisar/probar/instalar |
-| 9 el auto sale volando al disparar | T26 | implementado; compilado; sin revisar/probar/instalar |
-| 3 aliado enojado si le pega un invitado | T27 | implementado; compilado; sin revisar/probar/instalar |
-| 1 Ryder no sale del interior | T28 | implementado; compilado; sin revisar/probar/instalar |
-| 6 enemigos de Sweet's Girl lejos del host | T29 | implementado; compilado; sin revisar/probar/instalar |
-| 7 auto de 4 puertas con invitado al volante | T30 | investigado; no implementado por capacidad/traspaso; ver resultado |
-| 8 individual de invitados y Cesar | T31 | diagnostico implementado; compilado; causa pendiente; sin revisar/probar/instalar |
+| 2 marcador con auto no espera al host | T24 | revisado por Claude; sin probar en juego |
+| 4 pistola con munición infinita | T25 | revisado por Claude; sin probar en juego |
+| 9 el auto sale volando al disparar | T26 | revisado por Claude; sin probar en juego |
+| 3 aliado enojado si le pega un invitado | T27 | revisado por Claude; sin probar en juego |
+| 1 Ryder no sale del interior | T28 | revisado por Claude (se agregó el filtro bAcceptNpcGroup a mano); sin probar en juego |
+| 6 enemigos de Sweet's Girl lejos del host | T29 | revisado por Claude; sin probar en juego |
+| 7 auto de 4 puertas con invitado al volante | T30 | NO implementado: ver resultado abajo; decide el dueño |
+| 8 individual de invitados y Cesar | T31 | solo log `solo-launch` y aviso de Cesar: sin causa demostrable; falta el log del invitado |
 | 8b ver la misión individual de otro | fuera de esta tanda | los actores de una misión individual son locales a propósito (`WorldHooks.cpp:121`); necesita diseño propio |
-| 5 cilindro rojo que debería ser invisible | T32 | implementado; compilado; sin revisar/probar/instalar |
+| 5 cilindro rojo que debería ser invisible | T32 | revisado por Claude; sin probar en juego |
 
 ## Crítica previa y resultados
 (cada tarea agrega acá sus 3–5 líneas)
