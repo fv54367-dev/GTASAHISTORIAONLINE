@@ -60,7 +60,9 @@ $manifest = Join-Path $env:RUNNER_TEMP 'manifest.json'
 
 gh release view $tag *> $null
 if ($LASTEXITCODE -ne 0) {
-    gh release create $tag --prerelease --target (git rev-parse HEAD).Trim() --title "$Titulo [$etiqueta]" --notes 'Canal automatico.'
+    # the combined merge only exists inside the CI, so its tag points at main
+    $destino = if ($Canal -eq 'todo') { (git rev-parse origin/main).Trim() } else { (git rev-parse HEAD).Trim() }
+    gh release create $tag --prerelease --target $destino --title "$Titulo [$etiqueta]" --notes 'Canal automatico.'
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el release' }
 }
 gh release upload $tag $zip $manifest --clobber
