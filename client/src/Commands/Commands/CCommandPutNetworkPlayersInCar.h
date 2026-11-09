@@ -11,7 +11,7 @@ public:
     static void ClearPendingBoarding();
     // the authority: every player of the mission gets an equal vehicle parked next to this one (CMissionSyncRules, the
     // objective bike of the original scripts); nobody is put in it. Returns how many were sent.
-    static int ParkCopiesNextTo(CVehicle* pVehicle);
+    static int ParkCopiesNextTo(CVehicle* pVehicle, int guestsPerCopy = 1);
     // a receiver: the parked copy it made (PUT_IN_VEHICLE_SCRIPTED with seat PARKED_COPY_SEAT) keeps a blip until the
     // local player gets on it, and is released then or when the authority's mission ends
     static void AddParkedCopy(int vehicleHandle);

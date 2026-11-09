@@ -49,6 +49,7 @@ private:
 		{"remote-bullet-no-force", "true"},
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
+		{"mission-og-loc-bikes", "true"},
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
 		{"mirror-pickups", "true"},
@@ -129,6 +130,7 @@ public:
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;
+	static inline bool ms_bMissionOgLocBikes = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by

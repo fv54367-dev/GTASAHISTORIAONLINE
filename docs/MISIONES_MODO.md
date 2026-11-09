@@ -34,6 +34,7 @@
 | Paramédico | OK (falta la recompensa de salud del invitado) | OK | |
 | Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
+| OG Loc (TWAR7, 27) | T35 sin revisar / sin probar | sin cambios | mission-og-loc-bikes=true: 1 moto por cada 2 invitados al crear la moto del host; sin duplicar por blip tardio |
 | Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T31: reproducir con solo-launch; F1 y bloqueo conservados |
 
 Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.

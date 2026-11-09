@@ -990,10 +990,13 @@ static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
 }
 
 static void OnCarBlipAdded(CRunningScript* pScript);
+static void OnOgLocBikeCreated(CRunningScript* pScript);
 
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (opcode == 0x00A5 && IsEnabled())
+        OnOgLocBikeCreated(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
         OnScriptedExit(pScript, opcode);
     if (opcode == 0x01B2 || opcode == 0x01B9 || opcode == 0x0555 || opcode == 0x017B)
@@ -1048,6 +1051,35 @@ static bool IsStoryMissionRunning()
 static constexpr int MAX_OBJECTIVE_VEHICLES = 8;
 static int aObjectiveVehicles[MAX_OBJECTIVE_VEHICLES];
 static int nObjectiveVehicles = 0;
+
+static void OnOgLocBikeCreated(CRunningScript* pScript)
+{
+    if (!pScript || !pScript->m_bIsMission || _strnicmp(pScript->m_szName, "TWAR7", 8) != 0 ||
+        !CConfigLoader::ms_bMissionOgLocBikes || !CConfigLoader::ms_bVanillaScripts ||
+        COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript))
+        return;
+
+    // StoreParameters(1) writes the CREATE_CAR result from ScriptParams[0].
+    const int vehicleRef = ScriptParams[0];
+    CVehicle* vehicle = CPools::GetVehicle(vehicleRef);
+    if (!vehicle || vehicle->m_nModelIndex != 461 || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+        !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2471.0f, -1285.1f, 28.3f)) <= 3.0f))
+        return;
+    for (int i = 0; i < nObjectiveVehicles; i++)
+        if (aObjectiveVehicles[i] == vehicleRef)
+            return;
+    if (nObjectiveVehicles >= MAX_OBJECTIVE_VEHICLES)
+        return;
+    aObjectiveVehicles[nObjectiveVehicles++] = vehicleRef;
+
+    int guests = 0;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+        if (player->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(player))
+            ++guests;
+    const int bikes = CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(vehicle, 2);
+    CMissionMirror::LogEventf("rule-og-loc-bikes guests=%d bikes=%d", guests, bikes);
+}
 
 static bool IsTwoWheeler(CVehicle* pVehicle)
 {

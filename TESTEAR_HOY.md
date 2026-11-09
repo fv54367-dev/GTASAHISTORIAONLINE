@@ -38,3 +38,5 @@
 ## Crashes y congelamientos
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
+
+- T35: OG Loc coop con 1/2/3 invitados: aparecen 1/1/2 motos al salir a perseguir a Freddy, visibles entre clientes; subir y terminar limpia blip/copia; repetir, F1 individual y mission-og-loc-bikes=false.

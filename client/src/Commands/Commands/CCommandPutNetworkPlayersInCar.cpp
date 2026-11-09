@@ -279,7 +279,7 @@ static CVector FindParkingSpot(CVehicle* pVehicle, const std::vector<CVector>& u
 	return origin + right * (1.4f * (float)(usedPositions.size() + 1));
 }
 
-int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
+int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle, int guestsPerCopy)
 {
 	if (!pVehicle)
 		return 0;
@@ -287,9 +287,14 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
 	CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicle);
 	std::vector<CVector> usedPositions;
 	int sent = 0;
+	int guest = 0;
+	guestsPerCopy = (std::max)(1, guestsPerCopy);
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
 		if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+			continue;
+
+		if (guest++ % guestsPerCopy != 0)
 			continue;
 
 		Packets::Scripts::PutInVehicleScripted packet{};

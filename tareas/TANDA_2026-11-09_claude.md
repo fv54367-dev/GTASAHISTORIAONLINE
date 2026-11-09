@@ -125,7 +125,7 @@ Dueño de esta vuelta: Claude. Sin cambio de protocolo.
 |---|---|---|
 | T33 | Nines and AKs: no dejar municion casi infinita | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T34 | Balas de otros jugadores no empujan autos | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T35 | OG Loc: motos extra para invitados | pendiente |
+| T35 | OG Loc: motos extra para invitados | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T36 | El aliado que entro con el host sale con el | pendiente |
 
 Punto 7 (auto de 4 puertas en Sweet's Girl): el dueño decidio dejarlo como esta.
@@ -149,3 +149,15 @@ Archivos reservados: client/src/CBulletImpactForceGuard.h, client/src/PacketHand
 - Interruptor apagado conserva comportamiento anterior; log compartido entre ambos caminos, maximo una linea cada 2 s. Referencia gta-reversed Weapon.cpp:609-622.
 
 Resultado T34: guard compartido restaura velocidades lineal/angular tras impacto nativo, valida pool/ref antes y despues; remoto todo vehiculo valido, local solo vehiculo propio ocupado. Interruptor remote-bullet-no-force=true, log compartido dv >0.05 cada 2 s. Client OK (23.703 s), server -r OK (7.422 s); CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA.
+
+### T35 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/Commands/Commands/CCommandPutNetworkPlayersInCar.cpp y .h, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
+- CREATE_CAR devuelve el handle en ScriptParams[0] (StoreParameters(1)); validar modelo y posicion del vehiculo, no parametros de entrada ya sobrescritos.
+- CWorld::Add_Hook -> CreateHosted envia VehicleSpawn tambien en receptor: una copia por pareja, manteniendo ParkCopiesNextTo por defecto igual.
+- Contar solo invitados incluidos; 3 invitados producen 2 motos; F1 individual/abandono/desconexion quedan fuera del filtro existente.
+- Evitar duplicacion cuando TWAR7 agrega tarde el blip de 36@; Freddy queda excluido por posicion. Interior/distancia no agregan colas.
+- Interruptor apagado conserva comportamiento previo; blip y liberacion al subir/terminar reutilizan ProcessParkedCopies; falta prueba real con 3-4 jugadores.
+
+Resultado T35: interruptor true, captura 00A5/TWAR7/modelo 461/posicion <=3 m; ParkCopiesNextTo(...,2), valor predeterminado 1 intacto. Registro de objetivo evita duplicar por blip tardio. Receptor crea vehiculo de red: WorldHooks.cpp:110 -> CNetworkVehicle::CreateHosted -> server vehicles.cpp:35 SendToAll. Sin protocolo.
+Referencia gta-reversed RunningScript.cpp:670-685 StoreParameters; CREATE_CAR aun no reescrito en ese checkout: verificado con capstone sobre exe 1.0 US, handler 0x467AB3 llama CreateCarForScript 0x431F80, GetRef 0x424160 y 0x468298 escribe en 0xA43C78 antes de StoreParameters(1) 0x464370.
+Client OK (23.969 s), server -r OK (7.219 s); CRLF conservado y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; no se tocaron GTA ni SCM. Blip solo en receptor elegido, segundo invitado ve y puede compartir su moto de red; reutiliza limpieza existente.
