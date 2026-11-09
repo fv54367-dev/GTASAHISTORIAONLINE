@@ -28,13 +28,13 @@
 | Misión | Coop | Individual | Notas |
 |---|---|---|---|
 | Sweet's Girl (HOODS5) | OK (2026-10-21) | | wanted 0,2 sincronizado |
-| Cesar Vialpando | — | OK | siempre individual |
+| Cesar Vialpando | - | falla inicio invitado (reporte 2026-11-09) | T31: solo-launch y aviso al iniciar; sin causa demostrada ni correccion de comportamiento |
 | Taxi | — | OK (2026-10-21) | siempre individual |
 | Vigilante | OK (iniciado por el host) | OK | |
 | Paramédico | OK (falta la recompensa de salud del invitado) | OK | |
 | Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
-| Resto de misiones de historia | sin probar (el usuario las está probando) | | anotar acá nombre y resultado |
+| Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T31: reproducir con solo-launch; F1 y bloqueo conservados |
 
 Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.
 

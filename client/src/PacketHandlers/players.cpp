@@ -9,6 +9,8 @@
 #include "CCoopMission.h"
 #include "COpCodeSync.h"
 #include "UI/CChat.h"
+#include <cmath>
+#include <cstring>
 
 PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate* pOnFootUpdate)
 {
@@ -211,7 +213,9 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
     CEntity* victim = nullptr;
     CVector startPoint = pPlayerBulletShot->startPos;
     CVector endPoint = pPlayerBulletShot->endPos;
+    const auto lengthSquared = [](const CVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; };
     CColPoint colPoint;
+    std::memset(&colPoint, 0, sizeof(colPoint));
     int incrementalHit = pPlayerBulletShot->incrementalHit;
 
     if (pPlayerBulletShot->bHitSomething)
@@ -220,7 +224,28 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
         endPosCalced.Normalise();
         endPosCalced = endPoint + endPosCalced * 10.0f;
         endPoint = endPosCalced;
-        CWorld::ProcessLineOfSight(startPoint, endPoint, colPoint, victim, 1, 1, 1, 1, 1, 0, 0, 1);
+        const bool bLocalHit = CWorld::ProcessLineOfSight(startPoint, endPoint, colPoint, victim, 1, 1, 1, 1, 1, 0, 0, 1);
+        if (!bLocalHit)
+        {
+            std::memset(&colPoint, 0, sizeof(colPoint));
+        }
+
+        const float normalLengthSquared = lengthSquared(colPoint.m_vecNormal);
+        if (!bLocalHit || !std::isfinite(normalLengthSquared) ||
+            normalLengthSquared < 0.81f || normalLengthSquared > 1.21f)
+        {
+            CVector fallbackNormal = startPoint - pPlayerBulletShot->endPos;
+            const float shotLengthSquared = lengthSquared(fallbackNormal);
+            if (std::isfinite(shotLengthSquared) && shotLengthSquared > 0.000001f)
+            {
+                fallbackNormal *= 1.0f / std::sqrt(shotLengthSquared);
+            }
+            else
+            {
+                fallbackNormal.Set(0.0f, 0.0f, 1.0f);
+            }
+            colPoint.m_vecNormal = fallbackNormal;
+        }
         colPoint.m_vecPoint = pPlayerBulletShot->endPos;
 
         if (pPlayerBulletShot->bHitNetworkEntity)
@@ -246,6 +271,13 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
     if (victim && !victim->IsVTableValid())
     {
         victim = nullptr;
+    }
+
+    // DoBulletImpact uses this offset as the vehicle force lever arm.
+    if (victim && victim->m_nType == ENTITY_TYPE_VEHICLE &&
+        lengthSquared(pPlayerBulletShot->endPos - victim->GetPosition()) > 15.0f * 15.0f)
+    {
+        colPoint.m_vecPoint = victim->GetPosition();
     }
 
     // the game adds the hit (weapon skill, bullets that hit...) to the stats of the shooter when it is a player: without this the

@@ -10,6 +10,7 @@
 #include "CCoopMission.h"
 #include "CMissionLock.h"
 #include "CStoryProgress.h"
+#include "UI/CChat.h"
 #include <mission_ids.h>
 #include <CTimer.h>
 #include <cstdarg>
@@ -221,6 +222,8 @@ void OnMissionLaunched(CRunningScript* pLauncher)
         ForgetMission();
         return;
     }
+    if (CNetwork::m_bConnected && ms_mission.GetMissionId() == 19)
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esta mision es individual: la jugas solo.");
     CStoryProgress::OnMissionLaunched();
 }
 

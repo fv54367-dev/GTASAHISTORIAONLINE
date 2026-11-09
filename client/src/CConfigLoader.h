@@ -42,6 +42,7 @@ private:
 		{"mission-hunters", "false"},
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
+		{"mission-ally-follow-area", "true"},
 		{"mission-wait-same-place", "true"},
 		{"mission-wait-on-entry", "true"},
 		{"mission-player-equipment", "true"},
@@ -119,6 +120,9 @@ public:
 	// original BARB: another player in the chair makes the local player wait
 	static inline bool ms_bMissionShopOneAtATime = true;
 	static inline bool ms_bMissionAnyPlayerInCar = true;
+	static inline bool ms_bMissionAnyPlayerTrigger = true;
+	static inline bool ms_bMissionAllyNoGuestDamage = true;
+	static inline bool ms_bMissionAllyFollowArea = true;
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
 	// nearby mission participants conservatively count as seeing an entity

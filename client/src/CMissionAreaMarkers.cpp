@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CMissionAreaMarkers.h"
+#include "CMissionSyncRules.h"
 #include "CCoopMission.h"
 #include "CMissionMode.h"
 #include "CMissionMirror.h"
@@ -74,6 +75,22 @@ static void SendArea(uint32_t id, float fromX, float fromY, float toX, float toY
 
 static void __cdecl HighlightImportantArea_Hook(uint32_t id, float fromX, float fromY, float toX, float toY, float z)
 {
+    CRunningScript* script = CommandHooks::GetCurrentScript();
+    if (CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
+        script && _strnicmp(script->m_szName, "SWEET4", 8) == 0)
+    {
+        static const CVector aPaintShopAreas[] = {{2075.55f, -1831.09f, 12.21f}, {1024.55f, -1039.09f, 35.21f}};
+        for (const CVector& center : aPaintShopAreas)
+        {
+            // Hide only the large paint-shop checks; keep the LOCATE result unchanged.
+            if (fabsf((fromX + toX) * 0.5f - center.x) <= 0.1f &&
+                fabsf((fromY + toY) * 0.5f - center.y) <= 0.1f && fabsf(z - center.z) <= 0.1f &&
+                fabsf(fabsf(toX - fromX) * 0.5f - 20.0f) <= 0.1f &&
+                fabsf(fabsf(toY - fromY) * 0.5f - 20.0f) <= 0.1f)
+                return;
+        }
+    }
+
     plugin::Call<HIGHLIGHT_IMPORTANT_AREA>(id, fromX, fromY, toX, toY, z);
     SendArea(id, fromX, fromY, toX, toY, z);
 }

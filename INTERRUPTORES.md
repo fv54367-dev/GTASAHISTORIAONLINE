@@ -1,6 +1,9 @@
 # Interruptores
 
 - Cliente `[config]`: `remote-horn-sync=true` (receptor). Usa el `horn` de VehicleDriverUpdate al servir audio de un conductor remoto valido y vivo; evita el azar de PlayCarHorn y los patrones NPC. STATUS_PLAYER solo durante el audio, se restaura antes de fisica; conserva contexto local de radio. `false` restaura el camino anterior. Sin protocolo nuevo. SIN REVISAR / SIN PROBAR; comprobar motor, radio, sirenas y lowriders.
+- Cliente `[config]`: `mission-ally-no-guest-damage = true` (requiere `mission-sync-rules`, configurar en cada cliente). En historia coop, la PC que simula al aliado descarta dano/apuntado de invitados antes de propagar reacciones; relacion POR PED o grupo de jugador, solo peds de mision. Autoridad, enemigos e individual conservan comportamiento. `false` restaura lo anterior; log `rule-ally-protected` cada 5 s maximo. SIN REVISAR / SIN PROBAR.
+
+- Cliente `[config]`: `mission-any-player-trigger = true` (requiere `mission-sync-rules`, configurar en autoridad). Solo el LOCATE de activacion de enemigos HOODS5 cuenta a cualquier participante incluido vivo en la misma area y caja nativa; log `rule-any-player-trigger` cada 5 s como maximo. `false` conserva el resultado anterior. SIN REVISAR / SIN PROBAR.
 
 - Cliente `[config]`: `mission-guest-car-copies = false` (por defecto; configurar en la autoridad, `UserFiles\coopandreas.ini`). Sin asiento en la subida de mision no envia copia ni blip al invitado; las bicis/motos objetivo de scripts originales tampoco crean copias y conservan el blip del host. Los invitados buscan su propio vehiculo. `true` restaura exactamente las copias anteriores en ambos caminos. No cambia la subida caminando a asientos libres ni `Coop.PutNetworkPlayersInCar` de los scripts Coop. No borra copias ya creadas. SIN REVISAR / SIN PROBAR.
 
@@ -116,3 +119,5 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - Cliente: reutiliza `mission-sync-rules`. Activado: tras un teleport de misión revisa una vez a los 1200 ms el área de la autoridad y recupera la posición recibida si difiere. Apagado: sin comprobación tardía. La corrección del paquete (área explícita) sigue aplicada en teleports Coop. SIN REVISAR / SIN PROBAR.
 
 - **T19 Vigilante original**: reutiliza `vanilla-scripts=true` y `coop-side-missions=true` en autoridad. Al ejecutar COPCAR el premio nativo +50 de chaleco, envia una vez por mision a incluidos mediante OddjobReward existente; receptor usa bandera de completado para evitar acumulacion. Cualquiera apagado = sin esta entrega adicional; scripts Coop mantienen su comando. SIN REVISAR / SIN PROBAR.
+
+- `mission-ally-follow-area=true` (cliente, `UserFiles\coopandreas.ini`): durante 3 s tras cambiar de area, la autoridad de historia coop recupera una vez a cada seguidor vivo a pie que siga en el area anterior o a mas de 30 m. Usa PED_TAKE_HOST si es remoto, sin retorno al anterior, y espera asignacion. `false` conserva el warp anterior del juego; requiere `mission-sync-rules`. Log `rule-ally-follow-area`.

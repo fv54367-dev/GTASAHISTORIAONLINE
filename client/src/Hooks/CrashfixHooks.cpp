@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CrashfixHooks.h"
+#include "DamageHooks.h"
 #include "CMissionMirror.h"
 
 constexpr unsigned int COLMODEL_POOL_SIZE = 20000;
@@ -315,6 +316,12 @@ static void __cdecl LogEventPoolFull()
 // CEventGroup::Add (0x4AB420, thiscall: ecx = group, [esp+4] = event, [esp+8] = bValid, ends in ret 8) reads the
 // event's vtable right away (0x4AB435): a null event happens when CEventGlobalGroup::AddEventsToPed (0x4AB9C0)
 // got a null clone from the same full event pool. Null: add nothing (the caller deletes its own clone)
+// gta-reversed CEventGroup::Add: reject before response propagation to friends/group.
+static bool __cdecl DiscardAllyEvent(CEventGroup* group, void* event)
+{
+    return DamageHooks::ShouldDiscardAllyEvent(event, group->m_pPed);
+}
+
 static void __declspec(naked) CEventGroup__Add_NullEventGuard()
 {
     __asm
@@ -326,6 +333,20 @@ static void __declspec(naked) CEventGroup__Add_NullEventGuard()
         ret 8
 
         valid_event:
+        push ecx
+        push edx
+        push dword ptr [esp + 12]
+        push ecx
+        call DiscardAllyEvent
+        add esp, 8
+        pop edx
+        pop ecx
+        test al, al
+        jz keep_event
+        xor eax, eax
+        ret 8
+
+        keep_event:
         // replaced prologue 0x4AB420..0x4AB427 (push ecx/ebx/esi, mov esi,[esp+0x10], push edi)
         push ecx
         push ebx

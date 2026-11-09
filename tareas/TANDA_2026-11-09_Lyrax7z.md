@@ -45,3 +45,7 @@ No reemplaza ACTUALIZAR.bat estable ni integra el PR a main.
 Actualizador probado de punta a punta en el GTA de Lyrax7z: descarga privada del commit fijado,
 SHA256 correcto, respaldo e instalacion OK. Get-FileHash no estaba disponible en Windows PowerShell
 desde este entorno; se usa SHA256 de .NET. El juego no fue abierto: claxon SIN PROBAR.
+
+Integracion para prueba: main avanzo a cd4ed98, protocolo 0.4.19-alpha.
+Se incorporan sus cambios en esta rama, conservando ambas entradas de documentacion.
+Nueva candidata 2026-11-09.2 y actualizador fijado a sus binarios; sin tocar main.

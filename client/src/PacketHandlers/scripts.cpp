@@ -100,6 +100,13 @@ PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionP
         // ClearWeapon checks the exact type before clearing the shared slot.
         localPlayer->ClearWeapon(weaponType);
     }
+    else if (packet->setAmmo)
+    {
+        // Match the exact weapon before the native SetCharAmmo path (gta-reversed).
+        if (localPlayer->m_aWeapons[info->m_nSlot].m_eWeaponType != weaponType)
+            return;
+        localPlayer->SetAmmo(weaponType, packet->ammo);
+    }
     else if (packet->equip)
     {
         // SET_CURRENT_CHAR_WEAPON chooses the player's slot only if he owns that weapon.
@@ -119,8 +126,8 @@ PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionP
         }
         localPlayer->GiveWeapon(weaponType, packet->ammo, false);
     }
-    CMissionMirror::LogEventf("rx-equipment weapon=%d ammo=%d equip=%d remove=%d", (int)packet->weaponType, packet->ammo,
-        packet->equip ? 1 : 0, packet->remove ? 1 : 0);
+    CMissionMirror::LogEventf("rx-equipment weapon=%d ammo=%d equip=%d remove=%d setAmmo=%d", (int)packet->weaponType, packet->ammo,
+        packet->equip ? 1 : 0, packet->remove ? 1 : 0, packet->setAmmo ? 1 : 0);
 }
 
 // the state the host's coop mission mirrors on us (the OnAMissionFlag and what he sent for the mission): used both

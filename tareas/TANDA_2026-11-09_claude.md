@@ -1,0 +1,119 @@
+# Tanda 2026-11-09 (Claude orquesta, Codex escribe)
+Reporte del dueño jugando la historia en scripts ORIGINALES. Sin abrir ni instalar en los GTA (lo hace el orquestador). Dueño del protocolo en esta tanda: T25 (sube a **0.4.19-alpha**; la versión se sube una sola vez).
+El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en ramas ajenas.
+
+## Casos borde (para todas)
+3–4 jugadores; uno en individual (F1), tarde u otro modo de scripts no recibe ni cuenta; desconexión o muerte a mitad sin pendientes colgados; interior u otra punta del mapa; interruptor apagado = comportamiento actual; nunca durante `COpCodeSync::bProcessingNetworkOpcode`. Ante la duda sobre romper una misión: no implementar y explicarlo en el resumen.
+
+## Puntos
+| # reporte | Tarea | Estado |
+|---|---|---|
+| 2 marcador con auto no espera al host | T24 | revisado por Claude; sin probar en juego |
+| 4 pistola con munición infinita | T25 | revisado por Claude; sin probar en juego |
+| 9 el auto sale volando al disparar | T26 | revisado por Claude; sin probar en juego |
+| 3 aliado enojado si le pega un invitado | T27 | revisado por Claude; sin probar en juego |
+| 1 Ryder no sale del interior | T28 | revisado por Claude (se agregó el filtro bAcceptNpcGroup a mano); sin probar en juego |
+| 6 enemigos de Sweet's Girl lejos del host | T29 | revisado por Claude; sin probar en juego |
+| 7 auto de 4 puertas con invitado al volante | T30 | NO implementado: ver resultado abajo; decide el dueño |
+| 8 individual de invitados y Cesar | T31 | solo log `solo-launch` y aviso de Cesar: sin causa demostrable; falta el log del invitado |
+| 8b ver la misión individual de otro | fuera de esta tanda | los actores de una misión individual son locales a propósito (`WorldHooks.cpp:121`); necesita diseño propio |
+| 5 cilindro rojo que debería ser invisible | T32 | revisado por Claude; sin probar en juego |
+
+## Crítica previa y resultados
+(cada tarea agrega acá sus 3–5 líneas)
+
+### T24 - critica previa (Codex)
+- LOCATE_CAR verdadero debe esperar sin IS_CHAR_IN_CAR previo ni CanUseGuestCar (incluye requiresHostCar).
+- Con 3-4 participantes, exigir cercania incluso sin esfera; F1 individual y desconectados conservan el filtro existente.
+- Reutilizar T23 con el auto consultado, conservando tolerancia/area, host muerto/arrestado, radio >20 e interruptor apagado.
+- Mantener resultado crudo: gta-reversed RunningScript.cpp, UpdateCompareFlag (0x4859D0), aplica NOT despues del filtro.
+
+Archivos T24 reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni cambios en GTA. Aceptacion: client/server compilados, CRLF, diff acotado; resumen <=6 lineas.
+
+Resultado T24: implementado, CRLF conservado y git diff --check OK; client 7.5 s, server -r 7.8 s. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+Inicio: FilterMissionStart bloquea al invitado coop salvo salidas previas bAlone: Cesar (sweetCounter==6), F1 individual, todos los demas individuales o mision individual local. Cesar puede iniciar aunque F1 diga coop; informado sin modificar (fuera de T24).
+
+### T25 - critica previa (Codex)
+- El slot puede contener otra arma: exigir el tipo exacto antes de SetAmmo; no entregar armas ausentes.
+- Municion cero tambien debe replicarse; int32_t y rango serializado 0..INT32_MAX admiten 30000.
+- Con 3-4 jugadores conservar filtros de participantes, F1 individual, abandono y desconexion; sin colas nuevas por interior/distancia.
+- Conservar mission-player-equipment apagado y bloqueo de replay de red; no replicar REMOVE_ALL_CHAR_WEAPONS.
+
+Archivos T25 reservados (T24 terminado): shared/network/packets/scripts.h, shared/config.h, client/src/CMissionSyncRules.cpp, client/src/PacketHandlers/scripts.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. CRLF, sin instalar ni tocar GTA; aceptacion: client/server/testbot compilados, diff --check y resumen <=6 lineas.
+
+Resultado T25: setAmmo al final del paquete/serializador, 017B capturado, SetAmmo nativo solo para el tipo exacto; logs tx/rx y rechazo de flags incompatibles. Server reenvia el paquete completo. Protocolo 0.4.19-alpha; BUILD intacto. Referencia gta-reversed CharacterCommands.cpp SetCharAmmo, Ped.cpp SetAmmo. Client 27.5 s, server 6.875 s, testbot -r 2.484 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T26 - alcance previo (Codex)
+Archivos reservados: client/src/PacketHandlers/players.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, interruptor, instalacion ni GTA.
+- 3-4 jugadores y F1 conservan el flujo de disparos existente; no hay colas al morir/desconectar.
+- Interior/distancia: el rayo local puede fallar; normal opuesta unitaria y brazo de impacto limitado a 15 m.
+- Disparo de longitud cero/no finita: normal fija unitaria como ultimo recurso. Impactos en peds conservan pedPiece.
+- Aceptacion: client/server compilados, CRLF, diff acotado; resumen <=6 lineas.
+
+Resultado T26: SDK CColPoint no inicializa; estructura puesta a cero, resultado LOS conservado, normal finita de largo 0.9..1.1 o respaldo unitario (disparo degenerado: eje Z). Impacto en vehiculo a >15 m usa su centro.
+Referencia gta-reversed Weapon.cpp:617: ApplyForce usa normal y brazo hitCP.m_vecPoint - posicion. Otras llamadas en PlayerHooks.cpp pasan el CColPoint del juego; no hay otro armado manual.
+Client -r 34.984 s y server -r 7.188 s OK; CRLF conservado, diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T32 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionAreaMarkers.cpp, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Filtrar solo SWEET4, conectado y mission-sync-rules habilitado; sin interceptar replay de red.
+- Comparar centro XYZ y ambas medias anchuras de 20 m (tolerancia 0.1 m); no ocultar el marcador de 4 m ni otras misiones.
+- 3-4 jugadores reciben la misma ausencia de dibujo; F1 individual conectado conserva LOCATE propio y estrellas propias.
+- Muerte/desconexion/interior/distancia no agregan estado; desconectado o interruptor apagado conserva dibujo previo.
+- Referencia: gta-reversed source/game_sa/Scripts/TheScripts.cpp:1862, HighlightImportantArea solo dibuja; no cambia comparacion.
+
+Resultado T32: filtro previo al dibujo/envio, tabla de dos centros, tolerancia 0.1 m y medias anchuras de 20 m; LOCATE intacto. Client -r 31.485 s y server -r 6.594 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T29 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Identificar solo HOODS5/00FE por centro y las tres medias anchuras con tolerancia 0.1 m; no ampliar otras condiciones.
+- Resultado crudo antes del NOT nativo; retorno directo antes de FilterGuestCar y esperas de marcador.
+- Con 3-4 jugadores contar solo participantes incluidos vivos y misma area; F1 individual, abandono y desconexion quedan fuera por ShouldIncludeNetworkPlayer.
+- Usar posicion del vehiculo si va dentro, caja inclusiva nativa; replay de red e interruptor apagado conservan resultado anterior.
+- Referencia gta-reversed CharacterCommands.cpp:429/613 (GetCharCoordinates/LocateChar3D), Collision/Box.cpp:81.
+
+Resultado T29: tabla HOODS5/00FE, tolerancia 0.1 m, caja nativa inclusiva con posicion del vehiculo; participante vivo/misma area, retorno antes de esperas. Interruptor mission-any-player-trigger=true, log limitado a 5 s. Client 22.0 s y server -r 6.547 s OK; CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T27 - critica previa y alcance (Codex)
+Archivos reservados: client/src/Hooks/DamageHooks.cpp, client/src/Hooks/DamageHooks.h, client/src/Hooks/CrashfixHooks.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- AffectsPed se consulta antes del calculo de dano; Add debe rechazar antes de informar grupo/amigos, conservando guards de pool.
+- Usar acquaintance del ped: enemigos Mission1 con Dislike/Hate no quedan protegidos por Respect del tipo.
+- 3-4 jugadores: excluir autoridad como atacante incluso si es remota por traspaso; individual, abandono y desconexion no activan la regla.
+- Interior/distancia no agregan estado; interruptor apagado y replay de red conservan comportamiento anterior.
+
+Resultado T27: filtro previo en CEventGroup::Add y AffectsPed (25 call-sites verificados contra exe con capstone, mas vtable); guards de pool conservados, acquaintance POR PED y grupo, autoridad remota excluida por traspaso. Interruptor true y log cada 5 s. Referencias gta-reversed Event.h, CEventDamage::AffectsPed y CEventGroup::Add; IDs de historia originales 11..112 (main.txt). Client/server -r OK, CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T28 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Ventana de 3 s por transicion, handles de pool y una recuperacion por ped; excluir jugadores, muertos y peds en auto.
+- 3-4 participantes: solo autoridad de historia coop; individual, abandono, desconexion y replay cancelan estado.
+- Ped remoto: PED_TAKE_HOST sin retorno al anterior, esperar asignacion antes de mover; no usar ClaimOnRelease como toma inmediata.
+- El cierre de salida depende de mission-interior-safety: al salir la autoridad se reinicia entryWait y occupied difiere el cierre al invitado interior; no modificar rule-wait-interior.
+
+Resultado T28: seguimiento por frame de scripts, 3 s por cambio de area, handles de pool; Teleport/FlushImmediately/area/enex como WarpGangWithPlayer. PED_TAKE_HOST existente sin retorno, warp solo tras asignacion. Interruptor true; no cambia rule-wait-interior ni protocolo.
+Causa: el traspaso automatico de CHandover descarta MISSION_CHAR y CInteriorOwnership conserva los actores coop; no hay evidencia estatica de que el invitado se apropie de Ryder. Area vieja explica que no se dibuje, pero la causa exacta queda pendiente del log en juego. CEntryExitMarkerSync difiere SwitchEntryExit False mientras el invitado ocupa el interior, con mission-interior-safety=true y autoridad afuera (entryWait reiniciado).
+Client -r 31.688 s y server -r 6.688 s OK; CRLF en C++ conservado y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T31 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CMissionMirror.cpp, docs/MISIONES_MODO.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion, GTA ni SCM.
+- Loguear antes de descartar comparaciones falsas: $onmission puede impedir llegar a 03EE; muestreo por lanzador cada 5 s, tambien fuera del marcador.
+- Cesar se identifica al lanzar id 19, aviso solo despues de superar CMissionLock; no por contador remoto ni por entrar al marcador.
+- 3-4 jugadores, F1, muerte/desconexion e interiores conservan reglas; no forzar autoridad, flags, limpieza ni actores locales.
+- Sin causa estatica demostrada, aplicar solo diagnostico y aviso; mission-sync-rules apagado conserva el filtro anterior.
+
+Resultado T31: sin causa estatica demostrable, solo solo-launch y aviso de Cesar despues del lock; reglas sin cambios. Muestreo de comparaciones de lanzadores antes de descartar false, cada 5 s por nombre (incluye fuera del marcador, counter=-1 fuera de SWEET); opcode/state para contexto.
+Camino revisado: condicion onmission/LOCATE -> 03EE (resultado nativo) -> FilterMissionStart (lock, bAlone antes de autoridad) -> 0417 -> OnMissionLaunched/lock -> mision local detectada. SetIndividual limpia flag; receptor ON_MISSION_FLAG_SYNC protege local/individual; server Relay excluye individuales. SWEET6 no esta en aszSyncedScripts y mantiene actores locales.
+Referencia gta-reversed PlayerCommands.cpp CanPlayerStartMission -> PlayerPed.cpp 0x609590: GameState, control, tareas primarias/secundarias, vida y EVENT_SCRIPT_COMMAND pueden negar 03EE. No prueba cual falla en la sesion reportada; falta log del invitado intentando marcador, contador propio y flag. No se fuerza ninguno.
+Validacion T31: client -r 32.14 s, server -r 7.078 s OK; C++ CRLF sin LF sueltos y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA ni SCM.
+
+### T30 - critica y resultado (Codex)
+Archivos reservados: esta tanda, TESTEAR_HOY.md y ESTADO.md; solo documentacion, sin C++, protocolo, instalacion ni GTA.
+- No implementar la opcion de referencia: con 3-4 participantes un sedan de cuatro plazas no admite jugadores + Sweet + Kendl; incluso con 2 participantes se necesitan 3 pasajeros, pero el script acepta desde 2.
+- HOODS5 borra ocupantes de asientos 0/1 antes de sentar a Sweet/Kendl; nunca poner ahi un jugador ni quitar HOODS5 de requiresHostCar. El host debe conservar un auto valido en 00D9 y al releer 59@ despues del fundido.
+- PutPlayersInCar/rule-boarding reservan asientos de NPC que ya entran; no reservan esos futuros pasajeros antes del fundido, omiten jugadores ya en auto y no generan copias con mission-guest-car-copies=false (defecto).
+- Cambiar conductor exige liberar el asiento remoto antes de tomarlo: server vehicles.cpp:120-146 rechaza al nuevo conductor si sigue ocupado y solo despues reasigna syncer. Un warp local no garantiza el traspaso; muerte/desconexion durante la espera requiere cancelacion.
+- Alternativa propuesta, NO implementada: transicion especifica HOODS5 con reserva anticipada 0/1, liberacion confirmada del conductor y toma del host, invitado en 2 si existe, y autos de apoyo para excedentes (tambien cuando solo hay 2 plazas de pasajeros); mismos filtros F1/area/cercania e interruptor apagado. Requiere diseno propio y revisar llegada/limpieza con 3-4 jugadores.
+
+Evidencia: scm/scripts/HOODS5.txt:846-888, 1000-1017, 1052-1060 y 1152 (SCM del repo archivado, consistente con la evidencia del original provista por T30). gta-reversed source/game_sa/Models/VehicleModelInfo.cpp:702, GetMaximumNumberOfPassengersFromNumberOfDoors (0x4C89B0): salvo excepciones devuelve puertas-1; Vehicle.cpp:434 copia ese limite a m_nMaxPassengers. CCommandPutNetworkPlayersInCar.cpp:147-239 y CMissionSyncRules.cpp:1090-1125 muestran que el reparto existente no resuelve la transicion. Resultado permitido expresamente por T30: NO IMPLEMENTADO, comportamiento conservado; falta revision del analisis y un diseno que soporte todos los participantes.
+
+Validacion T30: client -r OK (33.703 s), server -r OK (6.672 s); git diff --check OK. Solo tres documentos modificados; C++/CRLF intactos. SIN REVISAR / NO IMPLEMENTADO / SIN INSTALAR; no se ejecuto el juego.
