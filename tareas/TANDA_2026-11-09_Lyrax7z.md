@@ -49,3 +49,8 @@ desde este entorno; se usa SHA256 de .NET. El juego no fue abierto: claxon SIN P
 Integracion para prueba: main avanzo a cd4ed98, protocolo 0.4.19-alpha.
 Se incorporan sus cambios en esta rama, conservando ambas entradas de documentacion.
 Nueva candidata 2026-11-09.2 y actualizador fijado a sus binarios; sin tocar main.
+
+Resultado integracion: client/server/testbot OK (29.657/7.891/2.797 s).
+ACTUALIZAR_PR_CLAXON.bat descarga binarios del commit 8d3ad7403a27a1fcb02b5ccbe25c965ba151c1cf
+(build 2026-11-09.2, protocolo 0.4.19-alpha); SHA256 y respaldo/instalacion probados OK en GTA local.
+Claxon SIN PROBAR EN JUEGO, revision cruzada pendiente; sin modificar main.
