@@ -201,7 +201,7 @@ Dueño de esta vuelta y del protocolo: Claude.
 |---|---|---|
 | T39 | Cleaning the Hood: la puerta no queda cerrada si el host salió | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | pendiente |
-| T41 | Nines and AKs: subir a los invitados al volver de Emmet | pendiente |
+| T41 | Nines and AKs: subir a los invitados al volver de Emmet | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T42 | Balas: sin empuje en la pantalla del que dispara | pendiente |
 | T43 | Lanzador de Sweet para invitados (punto 8) | pendiente |
 
@@ -228,3 +228,12 @@ Resultado T40: camino unico de creacion en autoridad y cola por frame; ID de red
 Conserva suelo/LOS/volumen y exclusion del enemigo en Drive-Thru; blip por CMirrorBlips y liberacion T37. ParkCopiesNextTo/INTRO1 conservados, conversion de radianes a grados en los emisores. Interruptor mission-og-loc-guest-car=true.
 Referencias: gta-reversed TheScripts.h (LocalVariablesForCurrentMission 0xA48960), CharacterCommands.cpp WarpCharIntoCar/WarpCharIntoCarAsPassenger y World.cpp consultas de suelo/LOS/colision. TWAR7 archivado tiene ambos warps equivalentes en 285/696 (OGLOC slot 3), heading 184 antes del segundo en 667; el primer camino usa Skip.SetUpForSpecificVehicle 402. No se modifico SCM.
 Validacion T40: client -r OK (39.406 s) y recompilacion final OK (25.11 s), server OK (7.11 s), testbot OK (2.344 s); CRLF y git diff --check OK. Protocolo 0.4.20-alpha (rango seat -3..7), BUILD instalado intacto. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin GTA ni ejecucion del testbot.
+
+### T41 - critica previa y alcance (Codex)
+Archivos reservados: client/src/Commands/Commands/CCommandPutNetworkPlayersInCar.cpp, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA; resumen <=8 lineas.
+- Limitar a mission boarding y mision 16; interruptor apagado y otras misiones conservan salto de lejanos.
+- Con 3-4 jugadores reservar cada asiento asignado y conservar prioridad de cercanos; sin asiento no cambiar copias.
+- Mantener reserva de NPC entrando, segun gta-reversed CarEnterExit.cpp ComputePassengerIndexFromCarDoor (0x64F1E0).
+- F1 individual, abandono, muerte, desconexion, otra area y ya en vehiculo conservan filtros; no agregar pendientes.
+
+Resultado T41: interruptor true con carga/guardado; solo mision 16 y boarding, asiento libre reservado y walk=false para lejanos. Cercanos, NPC entrando, filtros y copias intactos. Client OK (26.688 s), server -r OK (9.328 s), CRLF C++ y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni GTA.

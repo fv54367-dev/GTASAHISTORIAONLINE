@@ -170,6 +170,8 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 	bool reservedSeats[MAX_PASSENGER_SEATS] = {};
 	std::vector<CVector> createdCarPositions;
 	int seats = 0, copies = 0, farPlayers = 0;
+	const bool ninesFarBoarding = bMissionBoarding && CConfigLoader::ms_bMissionNinesFarBoarding &&
+		CMissionMirror::GetRunningMissionId() == 16;
 	if (bMissionBoarding)
 		ReserveMissionPassengers(pVehicle, reservedSeats);
 
@@ -211,7 +213,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		if (distant)
 		{
 			farPlayers++;
-			if (seat >= 0)
+			if (seat >= 0 && !ninesFarBoarding)
 				continue;
 		}
 
@@ -219,7 +221,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		{
 			reservedSeats[seat] = true;
 			packet.seat = (int8_t)seat;
-			packet.walk = bMissionBoarding;
+			packet.walk = bMissionBoarding && !distant;
 			packet.pos = pVehicle->GetPosition();
 			seats++;
 		}

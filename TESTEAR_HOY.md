@@ -44,3 +44,5 @@
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
 
+
+- T41: Nines and AKs, volver de Emmet con invitado a >=25 m: debe subir de pasajero sin quitar asiento a Smoke; probar 3-4 jugadores, cercano y mission-nines-far-boarding=false (comportamiento anterior).

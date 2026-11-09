@@ -47,6 +47,7 @@ private:
 		{"mission-wait-on-entry", "true"},
 		{"mission-player-equipment", "true"},
 		{"mission-nines-ammo-repair", "true"},
+		{"mission-nines-far-boarding", "true"},
 		{"mission-hood-door-open", "true"},
 		{"remote-bullet-no-force", "true"},
 		{"mission-shared-on-screen", "true"},
@@ -132,6 +133,7 @@ public:
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
 	static inline bool ms_bMissionNinesAmmoRepair = true;
+	static inline bool ms_bMissionNinesFarBoarding = true;
 	static inline bool ms_bMissionHoodDoorOpen = true;
 	static inline bool ms_bRemoteBulletNoForce = true;
 	// nearby mission participants conservatively count as seeing an entity
