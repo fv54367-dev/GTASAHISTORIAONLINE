@@ -15,7 +15,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | 1 Ryder no sale del interior | T28 | implementado; compilado; sin revisar/probar/instalar |
 | 6 enemigos de Sweet's Girl lejos del host | T29 | implementado; compilado; sin revisar/probar/instalar |
 | 7 auto de 4 puertas con invitado al volante | T30 | pendiente |
-| 8 individual de invitados y Cesar | T31 | pendiente |
+| 8 individual de invitados y Cesar | T31 | diagnostico implementado; compilado; causa pendiente; sin revisar/probar/instalar |
 | 8b ver la misión individual de otro | fuera de esta tanda | los actores de una misión individual son locales a propósito (`WorldHooks.cpp:121`); necesita diseño propio |
 | 5 cilindro rojo que debería ser invisible | T32 | implementado; compilado; sin revisar/probar/instalar |
 
@@ -93,3 +93,15 @@ Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.
 Resultado T28: seguimiento por frame de scripts, 3 s por cambio de area, handles de pool; Teleport/FlushImmediately/area/enex como WarpGangWithPlayer. PED_TAKE_HOST existente sin retorno, warp solo tras asignacion. Interruptor true; no cambia rule-wait-interior ni protocolo.
 Causa: el traspaso automatico de CHandover descarta MISSION_CHAR y CInteriorOwnership conserva los actores coop; no hay evidencia estatica de que el invitado se apropie de Ryder. Area vieja explica que no se dibuje, pero la causa exacta queda pendiente del log en juego. CEntryExitMarkerSync difiere SwitchEntryExit False mientras el invitado ocupa el interior, con mission-interior-safety=true y autoridad afuera (entryWait reiniciado).
 Client -r 31.688 s y server -r 6.688 s OK; CRLF en C++ conservado y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T31 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CMissionMirror.cpp, docs/MISIONES_MODO.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion, GTA ni SCM.
+- Loguear antes de descartar comparaciones falsas: $onmission puede impedir llegar a 03EE; muestreo por lanzador cada 5 s, tambien fuera del marcador.
+- Cesar se identifica al lanzar id 19, aviso solo despues de superar CMissionLock; no por contador remoto ni por entrar al marcador.
+- 3-4 jugadores, F1, muerte/desconexion e interiores conservan reglas; no forzar autoridad, flags, limpieza ni actores locales.
+- Sin causa estatica demostrada, aplicar solo diagnostico y aviso; mission-sync-rules apagado conserva el filtro anterior.
+
+Resultado T31: sin causa estatica demostrable, solo solo-launch y aviso de Cesar despues del lock; reglas sin cambios. Muestreo de comparaciones de lanzadores antes de descartar false, cada 5 s por nombre (incluye fuera del marcador, counter=-1 fuera de SWEET); opcode/state para contexto.
+Camino revisado: condicion onmission/LOCATE -> 03EE (resultado nativo) -> FilterMissionStart (lock, bAlone antes de autoridad) -> 0417 -> OnMissionLaunched/lock -> mision local detectada. SetIndividual limpia flag; receptor ON_MISSION_FLAG_SYNC protege local/individual; server Relay excluye individuales. SWEET6 no esta en aszSyncedScripts y mantiene actores locales.
+Referencia gta-reversed PlayerCommands.cpp CanPlayerStartMission -> PlayerPed.cpp 0x609590: GameState, control, tareas primarias/secundarias, vida y EVENT_SCRIPT_COMMAND pueden negar 03EE. No prueba cual falla en la sesion reportada; falta log del invitado intentando marcador, contador propio y flag. No se fuerza ninguno.
+Validacion T31: client -r 32.14 s, server -r 7.078 s OK; C++ CRLF sin LF sueltos y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA ni SCM.

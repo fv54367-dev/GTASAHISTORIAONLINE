@@ -6,6 +6,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+- [ ] **T31 (diagnostico, sin instalar)**: invitado F1 individual intenta historia y Cesar con contador propio 6, en coop e individual; conservar solo-launch (script/counter/onmission/authority/individual/opcode/state) antes/durante/despues, tambien con host en mision; aviso unico de Cesar y bloqueo hasta que otro termine, con 2-4 jugadores. No se afirma corregido.
 - [ ] **T28 (sin instalar)**: Cleaning the Hood, host sale con Ryder e invitado queda adentro: Ryder aparece afuera y el invitado puede salir (`mission-interior-safety=true`). Repetir entrada/salida con 3-4 jugadores; comprobar F1 individual, muerte/desconexion, ped en auto, y `mission-ally-follow-area=false`; log `rule-ally-follow-area`, maximo un warp por ped/transicion.
 - [ ] **T29, Sweet's Girl (sin instalar)**: con 2-4 participantes, invitado llega primero a la zona de enemigos y los activa con host lejos; excluir F1 individual, muerto, desconectado y otra area. Control `mission-any-player-trigger=false`; log `rule-any-player-trigger`; otras condiciones y esperas intactas.
 - [ ] **T32, Drive-By (sin instalar)**: con 2-4 jugadores, al quitarse estrellas no aparecen los cilindros grandes de los dos talleres; marcador de 4 m y LOCATE intactos. Control: F1 individual, desconexion y mission-sync-rules=false.

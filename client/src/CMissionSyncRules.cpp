@@ -639,6 +639,26 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 
     if (!CMissionSyncRules::IsEnabled())
         return state;
+
+    // Sample before false comparisons return: onmission can prevent reaching 03EE.
+    if (CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && IsStoryLauncher(script))
+    {
+        static std::unordered_map<std::string, DWORD> lastLaunchLog;
+        const std::string name(script->m_szName, strnlen(script->m_szName, 8));
+        const DWORD now = GetTickCount();
+        const auto last = lastLaunchLog.find(name);
+        if (last == lastLaunchLog.end() || now - last->second >= 5000)
+        {
+            lastLaunchLog[name] = now;
+            const int counter = _strnicmp(script->m_szName, "SWEET", 8) == 0
+                ? *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) : -1;
+            const int onmission = CTheScripts::OnAMissionFlag
+                ? *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag]) : -1;
+            CMissionMirror::LogEventf("solo-launch script=%.8s counter=%d onmission=%d authority=%d individual=%d opcode=%04X state=%d",
+                script->m_szName, counter, onmission, CCoopMission::IsScriptAuthority() ? 1 : 0,
+                CMissionMode::IsIndividual() ? 1 : 0, opcode, state ? 1 : 0);
+        }
+    }
     if (!state && opcode >= 0x02CA && opcode <= 0x02CC && CConfigLoader::ms_bMissionSharedOnScreen && script &&
         script->m_bIsMission && CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
         CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script) &&
