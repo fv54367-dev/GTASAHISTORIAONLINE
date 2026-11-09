@@ -259,4 +259,4 @@ Resultado T43: firma original 03A4/09/SWEET unica verificada en offset 62090 (no
 Validacion T43: client OK (17.984 s), server -r OK (7.141 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni escrituras en GTA.
 
 ## Resultado de la prueba de la tercera vuelta
-T39, T40, T41 y T42 probados OK por el dueño. T43: el log del invitado dio `label-unavailable matches=0`: el `main.scm` original no tiene el nombre en mayúsculas, y `started` podía quedar puesto al cargar otra partida. Corregido a mano en 2026-11-09.5.
+T39, T40, T41 y T42 probados OK por el dueño. T43: el log del invitado dio `label-unavailable matches=0`: `ScriptSpace` es un puntero en el SDK, `sizeof` daba 4 y la búsqueda nunca corría (el nombre en el `main.scm` sí está en mayúsculas, offset 62090). Además `started` podía quedar puesto al cargar otra partida. Corregido a mano en 2026-11-09.5.

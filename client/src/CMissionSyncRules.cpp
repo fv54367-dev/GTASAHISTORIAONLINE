@@ -1390,11 +1390,12 @@ static void ProcessGuestStoryLaunchers()
     if (!searched)
     {
         searched = true;
-        // Original main.scm: 03A4, short string (09), 8 bytes; the name's case and the bytes after its NUL vary.
+        // Original main.scm: 03A4, short string (09), 8 bytes.
         static const unsigned char signature[] = {0xA4, 0x03, 0x09};
         const unsigned int size = CTheScripts::MainScriptSize;
         int matches = 0;
-        if (size >= sizeof(signature) + 8 && size <= sizeof(CTheScripts::ScriptSpace))
+        // The SDK declares ScriptSpace as a pointer: sizeof would be 4 (the array has 200000 bytes).
+        if (size >= sizeof(signature) + 8 && size <= 200000)
         {
             for (unsigned int i = 0; i <= size - sizeof(signature) - 8; ++i)
             {
