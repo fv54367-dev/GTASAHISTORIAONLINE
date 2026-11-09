@@ -12,7 +12,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | 4 pistola con munición infinita | T25 | implementado; compilado; sin revisar/probar/instalar |
 | 9 el auto sale volando al disparar | T26 | implementado; compilado; sin revisar/probar/instalar |
 | 3 aliado enojado si le pega un invitado | T27 | implementado; compilado; sin revisar/probar/instalar |
-| 1 Ryder no sale del interior | T28 | pendiente |
+| 1 Ryder no sale del interior | T28 | implementado; compilado; sin revisar/probar/instalar |
 | 6 enemigos de Sweet's Girl lejos del host | T29 | implementado; compilado; sin revisar/probar/instalar |
 | 7 auto de 4 puertas con invitado al volante | T30 | pendiente |
 | 8 individual de invitados y Cesar | T31 | pendiente |
@@ -82,3 +82,14 @@ Archivos reservados: client/src/Hooks/DamageHooks.cpp, client/src/Hooks/DamageHo
 - Interior/distancia no agregan estado; interruptor apagado y replay de red conservan comportamiento anterior.
 
 Resultado T27: filtro previo en CEventGroup::Add y AffectsPed (25 call-sites verificados contra exe con capstone, mas vtable); guards de pool conservados, acquaintance POR PED y grupo, autoridad remota excluida por traspaso. Interruptor true y log cada 5 s. Referencias gta-reversed Event.h, CEventDamage::AffectsPed y CEventGroup::Add; IDs de historia originales 11..112 (main.txt). Client/server -r OK, CRLF y diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+### T28 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, instalacion ni GTA.
+- Ventana de 3 s por transicion, handles de pool y una recuperacion por ped; excluir jugadores, muertos y peds en auto.
+- 3-4 participantes: solo autoridad de historia coop; individual, abandono, desconexion y replay cancelan estado.
+- Ped remoto: PED_TAKE_HOST sin retorno al anterior, esperar asignacion antes de mover; no usar ClaimOnRelease como toma inmediata.
+- El cierre de salida depende de mission-interior-safety: al salir la autoridad se reinicia entryWait y occupied difiere el cierre al invitado interior; no modificar rule-wait-interior.
+
+Resultado T28: seguimiento por frame de scripts, 3 s por cambio de area, handles de pool; Teleport/FlushImmediately/area/enex como WarpGangWithPlayer. PED_TAKE_HOST existente sin retorno, warp solo tras asignacion. Interruptor true; no cambia rule-wait-interior ni protocolo.
+Causa: el traspaso automatico de CHandover descarta MISSION_CHAR y CInteriorOwnership conserva los actores coop; no hay evidencia estatica de que el invitado se apropie de Ryder. Area vieja explica que no se dibuje, pero la causa exacta queda pendiente del log en juego. CEntryExitMarkerSync difiere SwitchEntryExit False mientras el invitado ocupa el interior, con mission-interior-safety=true y autoridad afuera (entryWait reiniciado).
+Client -r 31.688 s y server -r 6.688 s OK; CRLF en C++ conservado y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

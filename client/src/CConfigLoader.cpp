@@ -123,6 +123,7 @@ void CConfigLoader::Load()
     ms_bMissionAnyPlayerInCar = readBool("mission-any-player-in-car");
     ms_bMissionAnyPlayerTrigger = readBool("mission-any-player-trigger");
     ms_bMissionAllyNoGuestDamage = readBool("mission-ally-no-guest-damage");
+    ms_bMissionAllyFollowArea = readBool("mission-ally-follow-area");
     ms_bMissionPlayerEquipment = readBool("mission-player-equipment");
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
@@ -233,6 +234,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-any-player-in-car", ms_bMissionAnyPlayerInCar ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-ally-no-guest-damage", ms_bMissionAllyNoGuestDamage ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-ally-follow-area", ms_bMissionAllyFollowArea ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-any-player-trigger", ms_bMissionAnyPlayerTrigger ? "true" : "false",
         ms_sDataPath.c_str());

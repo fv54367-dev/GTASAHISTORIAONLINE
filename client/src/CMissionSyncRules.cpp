@@ -13,6 +13,8 @@
 #include "CMissionMode.h"
 #include "CMissionLock.h"
 #include "network/packets/scripts.h"
+#include "CPedGroups.h"
+#include "CPedIntelligence.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -276,6 +278,91 @@ static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing,
 
 static bool IsStoryMissionRunning();
 static bool bEntryWindow = false;
+
+// Recover group followers missed by the native entry/exit warp (EntryExit.cpp, 0x43F1F0).
+static void ProcessAllyFollowArea()
+{
+    static int missionId = -1, previousArea = -1, oldArea = -1;
+    static unsigned int changedAt = 0;
+    static bool pending = false;
+    static std::vector<int> moved, requested;
+    CPlayerPed* player = FindPlayerPed(0);
+    const int currentMission = CMissionMirror::GetRunningMissionId();
+    const bool eligible = CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionAllyFollowArea &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
+        !CCoopMission::IsLocalIndividualMission() && !CCoopMission::HasLocalLeft() &&
+        !CMirrorBlips::IsPerPlayerMissionRunning() && currentMission >= 0 && IsStoryMissionRunning() &&
+        player && player->m_fHealth > 0.0f && CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED;
+    if (!eligible || missionId != currentMission)
+    {
+        missionId = eligible ? currentMission : -1;
+        previousArea = eligible ? player->m_nAreaCode : -1;
+        pending = false;
+        moved.clear();
+        requested.clear();
+        return;
+    }
+    const int area = player->m_nAreaCode;
+    const unsigned int now = CTimer::m_snTimeInMilliseconds;
+    if (previousArea != area)
+    {
+        oldArea = previousArea;
+        previousArea = area;
+        changedAt = now;
+        pending = true;
+        moved.clear();
+        requested.clear();
+    }
+    if (!pending || now - changedAt >= 3000)
+    {
+        pending = false;
+        return;
+    }
+    CPedGroup* group = CPedGroups::GetPedsGroup(player);
+    if (!group || !group->m_groupMembership.IsLeader(player))
+        return;
+    for (int slot = 0; slot < 7; ++slot)
+    {
+        CPed* ped = group->m_groupMembership.GetMember(slot);
+        if (!ped || !IsPedPointerValid(ped) || !ped->IsVTableValid() || !ped->m_matrix ||
+            ped->IsPlayer() || ped->m_fHealth <= 0.0f || ped->m_nPedFlags.bInVehicle)
+            continue;
+        const int ref = CPools::GetPedRef(ped);
+        if (std::find(moved.begin(), moved.end(), ref) != moved.end())
+            continue;
+        if (ped->m_nAreaCode != oldArea && DistanceBetweenPoints(ped->GetPosition(), player->GetPosition()) <= 30.0f)
+            continue;
+        CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
+        if (networkPed && !networkPed->m_bSyncing)
+        {
+            if (std::find(requested.begin(), requested.end(), ref) == requested.end())
+            {
+                Packets::Peds::PedTakeHost packet{};
+                packet.pedid = networkPed->m_pedId;
+                packet.allowReturnToPreviousHost = false;
+                GetPacketFactory().Send(packet);
+                requested.push_back(ref);
+                CMissionMirror::LogEventf("rule-ally-follow-area claim ped=%d from=%d to=%d", ref, oldArea, area);
+            }
+            continue; // Wait for AssignPedSyncer: the previous owner must stop sending positions first.
+        }
+        moved.push_back(ref);
+        const CVector destination = player->TransformFromObjectSpace(CVector((slot % 3 - 1) * 1.5f, -2.0f - slot / 3, 0.0f));
+        ped->Teleport(destination, false);
+        ped->m_pIntelligence->FlushImmediately(false);
+        // SetAreaCode is a field assignment in gta-reversed Entity.h; SDK exposes the field.
+        ped->m_nAreaCode = player->m_nAreaCode;
+        ped->m_pEnex = player->m_pEnex;
+        if (networkPed)
+        {
+            networkPed->m_nAreaCode = player->m_nAreaCode;
+            networkPed->m_vecLastPos = destination;
+            networkPed->m_bHasPosError = false;
+        }
+        CMissionMirror::LogEventf("rule-ally-follow-area warp ped=%d from=%d to=%d", ref, oldArea, area);
+    }
+}
 
 static void ProcessEntryWindow()
 {
@@ -1020,6 +1107,7 @@ static void ProcessMissionBoarding()
 
 void CMissionSyncRules::Process()
 {
+    ProcessAllyFollowArea();
     ProcessEntryWindow();
     ProcessGuestCar();
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
