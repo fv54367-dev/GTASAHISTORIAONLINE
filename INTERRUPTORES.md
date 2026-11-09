@@ -100,15 +100,15 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 ## T1 — equipo del jugador de misión (2026-11-08)
 - Cliente `[config]`: `mission-player-equipment = true` (default). Requiere `mission-sync-rules` en la autoridad.
 - Replica dar/equipar/retirar (0555) armas sobre CJ a los participantes de historia sincronizada. Dar usa GiveWeapon nativo; equipar solo selecciona un arma que el jugador ya tenga; retirar usa ClearWeapon nativo y solo borra ese tipo exacto, aunque fuera previo a la mision. Si falta, no cambia nada. No replica REMOVE_ALL_CHAR_WEAPONS ni restaura inventario ni sincroniza ADD_AMMO/SET_CHAR_AMMO.
-- T14 conserva 0.4.17-alpha por indicacion expresa, pero agrega remove al paquete: recompilar cliente, server y testbot juntos; dar/equipar/retirar mantienen el orden en SCRIPT. false tambien desactiva retirar.
+- Dar, equipar y retirar comparten paquete: dar/equipar/retirar mantienen el orden en SCRIPT. false tambien desactiva retirar.
 - `false` en autoridad impide los envíos; `false` en receptor descarta las entregas. La réplica visual al ped remoto del host sigue igual.
-- Scripts coop con lógica por jugador conservan sus entregas explícitas. Cliente y servidor requieren protocolo 0.4.17-alpha; aún sin instalar ni probar en juego.
+- Scripts coop con lógica por jugador conservan sus entregas explícitas.
 
 ## T2 — visibilidad compartida (2026-11-08)
 - Cliente `[config]`: `mission-shared-on-screen = true` (default); requiere `mission-sync-rules=true` en autoridad.
 - IS_CAR/CHAR/OBJECT_ON_SCREEN considera visible la entidad si un participante está a menos de 120 m (3D), en el mismo interior. Aproximación conservadora: no se conoce la cámara remota.
 - Solo historia sincronizada de la autoridad; excluye opcodes de red y jugadores ajenos a la misión. No requiere cambios de protocolo.
-- `false` conserva exactamente el resultado anterior. SIN REVISAR/SIN PROBAR en juego, sin instalar.
+- `false` conserva exactamente el resultado anterior.
 
 ## T5: comprobación tardía del área (2026-11-08)
 - Cliente: reutiliza `mission-sync-rules`. Activado: tras un teleport de misión revisa una vez a los 1200 ms el área de la autoridad y recupera la posición recibida si difiere. Apagado: sin comprobación tardía. La corrección del paquete (área explícita) sigue aplicada en teleports Coop. SIN REVISAR / SIN PROBAR.
