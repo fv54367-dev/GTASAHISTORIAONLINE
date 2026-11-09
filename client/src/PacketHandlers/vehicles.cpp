@@ -335,10 +335,14 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
 
     pNetworkVehicle->m_pVehicle->m_eDoorLock = pVehicleDriverUpdate->locked;
 
-    // horn / siren / lights: the same as a ped driver (the horn only when the counter isn't running already)
     pVehicle->m_nVehicleFlags.bSirenOrAlarm = pVehicleDriverUpdate->siren;
     pVehicle->m_nVehicleFlags.bLightsOn = pVehicleDriverUpdate->lights;
-    if (pVehicleDriverUpdate->horn && pVehicle->m_nHornCounter == 0)
+    // PlayCarHorn is an NPC honk with a random gate and cooldown, not a player's held horn.
+    if (CConfigLoader::ms_bRemoteHornSync)
+    {
+        pVehicle->m_nHornCounter = pVehicleDriverUpdate->horn ? 1 : 0;
+    }
+    else if (pVehicleDriverUpdate->horn && pVehicle->m_nHornCounter == 0)
     {
         pVehicle->PlayCarHorn();
     }

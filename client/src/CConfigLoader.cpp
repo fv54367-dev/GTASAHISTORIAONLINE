@@ -98,6 +98,7 @@ void CConfigLoader::Load()
         value[5] = 0;
         return _strnicmp(value, "true", 5) == 0;
     };
+    ms_bRemoteHornSync = readBool("remote-horn-sync");
     ms_bHighSyncRate = readBool("high-sync-rate");
     ms_bAdaptiveJitterBuffer = readBool("adaptive-jitter-buffer");
     ms_bNpcDistanceRate = readBool("npc-distance-rate");
