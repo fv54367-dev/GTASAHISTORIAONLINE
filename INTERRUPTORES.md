@@ -135,3 +135,5 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - `mission-og-loc-guest-car=true` (cliente, `UserFiles\coopandreas.ini`): TWAR7 crea un auto de red para hasta tres invitados al subir OG Loc al Glendale tras la prision (escena/salteo), una vez estable su heading. Subida automatica, blip espejo y liberacion al terminar. Requiere scripts originales y mission-sync-rules; apagado conserva el comportamiento previo. No depende de mission-guest-car-copies.
 
 - Cliente [config]: mission-nines-far-boarding = true (requiere mission-scripted-boarding): solo SWEET2/mision 16, invitados a >=25 m con asiento libre se warpean de pasajeros; conserva reservas de NPC entrando. false restaura omision de lejanos. SIN REVISAR / SIN PROBAR.
+
+- `guest-story-launchers=true` (cliente): con scripts originales, invitado conectado, vivo y fuera de mision/escena, sube su contador Sweet hasta el del host sin bajarlo y recupera el hilo SWEET ausente una vez por partida. Requiere `mission-sync-rules`; apagado no recupera el hilo ni ajusta el contador. Firma ausente/ambigua: log y sin reintento hasta cargar otra partida.

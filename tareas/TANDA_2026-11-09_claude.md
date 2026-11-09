@@ -203,7 +203,7 @@ Dueño de esta vuelta y del protocolo: Claude.
 | T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | pendiente |
 | T41 | Nines and AKs: subir a los invitados al volver de Emmet | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T42 | Balas: sin empuje en la pantalla del que dispara | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T43 | Lanzador de Sweet para invitados (punto 8) | pendiente |
+| T43 | Lanzador de Sweet para invitados (punto 8) | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 
 ### T39 - critica previa y alcance (Codex)
 Archivos reservados: client/src/CMissionSyncRules.cpp y .h, client/src/COpCodeSync.cpp, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
@@ -247,3 +247,13 @@ Archivos reservados: client/src/Hooks/PlayerHooks.cpp, client/src/CBulletImpactF
 
 Resultado T42: guard local extendido a conductor o cualquier pasajero de red, con validacion de pool/vtable antes de inspeccionar; propio auto intacto. Umbral de log 0.002 y limite de 2 s. Referencia gta-reversed Weapon.cpp:609-622, ApplyForce nativo; dano sin cambios.
 Client -r OK (36.922 s), server -r OK (7.407 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA.
+
+### T43 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
+- 3-4 jugadores toman solo el host conocido; no bajar progreso propio, ni tocarlo durante mision, muerte, arresto o escena; F1 individual tambien necesita el lanzador.
+- Buscar firma unica 03A4/09/SWEET de 8 bytes dentro de MainScriptSize; fallo sin reintentos hasta nueva sesion (reinicio del contador de frames).
+- SWEET no crea blips; el LOCATE dibuja el marcador nativo y 03EE filtra antes de escribir onmission. Conservar lock y autoridad coop; no copiar otros globales.
+- Desconexion no reinicia el intento en la misma partida; validar pIdleScripts antes de StartNewScript (gta-reversed TheScripts.cpp:1029 no valida pool vacio). Apagado conserva comportamiento anterior.
+
+Resultado T43: firma original 03A4/09/SWEET unica verificada en offset 62090 (no hardcodeado); hilo ausente creado con StartNewScript y pool libre validado, una vez por partida. Contador nunca baja; solo fuera de mision/escena y jugador PLAYING. SWEET no crea blips; lock, autoridad y $onmission conservados, mismatch omitido solo en originales.
+Validacion T43: client OK (17.984 s), server -r OK (7.141 s); CRLF C++ y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni escrituras en GTA.

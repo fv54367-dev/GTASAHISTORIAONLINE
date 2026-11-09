@@ -18,6 +18,7 @@
 #include "CEntryExit.h"
 #include "CEntryExitManager.h"
 #include "CEntryExitMarkerSync.h"
+#include "CCutsceneMgr.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -139,7 +140,7 @@ static bool FilterMissionStart(CRunningScript* script)
 
     std::string name;
     int theirCounter = 0;
-    if (bSweet && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
+    if (bSweet && !CConfigLoader::ms_bVanillaScripts && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
     {
         CMissionMode::ShowProgressMismatch(name, theirCounter, sweetCounter);
         return false;
@@ -1332,8 +1333,90 @@ static void ProcessMissionBoarding()
     CCommandPutNetworkPlayersInCar::PutPlayersInCar(vehicle, true);
 }
 
+// SWEET only waits and tests 03EE before writing $onmission; it creates no contact blips.
+static void ProcessGuestStoryLaunchers()
+{
+    static unsigned int lastFrame = 0;
+    static bool searched = false, started = false;
+    static int offset = -1;
+    const unsigned int frame = CTimer::m_FrameCounter;
+    if (frame < lastFrame)
+    {
+        searched = started = false;
+        offset = -1;
+    }
+    lastFrame = frame;
+    CPlayerPed* player = FindPlayerPed(0);
+    if (!CMissionSyncRules::IsEnabled() || !CConfigLoader::ms_bGuestStoryLaunchers ||
+        !CConfigLoader::ms_bVanillaScripts || !CNetwork::m_bConnected || !CNetwork::m_bAuthenticated ||
+        COpCodeSync::bProcessingNetworkOpcode || CCoopMission::IsScriptAuthority() || !player ||
+        player->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState != PLAYERSTATE_PLAYING ||
+        CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn || !CTheScripts::pActiveScripts ||
+        *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
+        return;
+
+    int hostCounter = -1;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (networkPlayer && networkPlayer->m_bIsHost)
+        {
+            hostCounter = networkPlayer->m_nSweetProgress;
+            break;
+        }
+    }
+    if (hostCounter < 0 || hostCounter >= 9)
+        return;
+    int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
+    if (counter < 0 || counter > 9)
+        return;
+    if (counter < hostCounter)
+    {
+        CMissionMirror::LogEventf("guest-launcher counter from=%d to=%d", counter, hostCounter);
+        counter = hostCounter;
+        CMissionMode::UpdateSweetProgress(counter);
+    }
+    if (counter >= 9 || started)
+        return;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (_strnicmp(script->m_szName, "sweet", 8) == 0)
+            return;
+    }
+    if (!searched)
+    {
+        searched = true;
+        // Verified against original data/script/main.scm: 03A4, short string (09), 8 bytes.
+        static const unsigned char signature[] = {0xA4, 0x03, 0x09, 'S', 'W', 'E', 'E', 'T', 0, 0, 0};
+        const unsigned int size = CTheScripts::MainScriptSize;
+        int matches = 0;
+        if (size >= sizeof(signature) && size <= sizeof(CTheScripts::ScriptSpace))
+        {
+            for (unsigned int i = 0; i <= size - sizeof(signature); ++i)
+            {
+                if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0)
+                {
+                    offset = static_cast<int>(i);
+                    ++matches;
+                }
+            }
+        }
+        if (matches != 1)
+        {
+            offset = -1;
+            CMissionMirror::LogEventf("guest-launcher label-unavailable name=sweet matches=%d size=%u", matches, size);
+        }
+    }
+    if (offset < 0 || !CTheScripts::pIdleScripts)
+        return;
+    // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
+    CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[offset]));
+    started = true;
+    CMissionMirror::LogEventf("guest-launcher start name=sweet offset=%d counter=%d host=%d", offset, counter, hostCounter);
+}
+
 void CMissionSyncRules::Process()
 {
+    ProcessGuestStoryLaunchers();
     if (!COpCodeSync::bProcessingNetworkOpcode)
         TrackHoodInterior();
     ProcessAllyFollowArea();

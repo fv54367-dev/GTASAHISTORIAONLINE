@@ -47,3 +47,5 @@
 
 
 - T41: Nines and AKs, volver de Emmet con invitado a >=25 m: debe subir de pasajero sin quitar asiento a Smoke; probar 3-4 jugadores, cercano y mission-nines-far-boarding=false (comportamiento anterior).
+
+- T43: invitado sin hilo SWEET, host en Cesar: revisar guest-launcher, iniciar solo en F1 y Cesar; en coop normal solo inicia el host; comprobar sin blips duplicados, con progreso adelantado y guest-story-launchers=false.

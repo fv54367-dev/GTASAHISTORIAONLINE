@@ -127,6 +127,7 @@ void CConfigLoader::Load()
     ms_bMissionAllyFollowArea = readBool("mission-ally-follow-area");
     ms_bMissionPlayerEquipment = readBool("mission-player-equipment");
     ms_bMissionNinesAmmoRepair = readBool("mission-nines-ammo-repair");
+    ms_bGuestStoryLaunchers = readBool("guest-story-launchers");
     ms_bMissionNinesFarBoarding = readBool("mission-nines-far-boarding");
     ms_bMissionHoodDoorOpen = readBool("mission-hood-door-open");
     ms_bRemoteBulletNoForce = readBool("remote-bullet-no-force");
@@ -252,6 +253,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "remote-bullet-no-force", ms_bRemoteBulletNoForce ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-hood-door-open", ms_bMissionHoodDoorOpen ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "guest-story-launchers", ms_bGuestStoryLaunchers ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-nines-far-boarding", ms_bMissionNinesFarBoarding ? "true" : "false",
         ms_sDataPath.c_str());
