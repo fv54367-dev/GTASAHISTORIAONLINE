@@ -14,7 +14,7 @@ El amigo trabaja con su Codex en una rama aparte: nada de esta tanda se hace en 
 | 3 aliado enojado si le pega un invitado | T27 | implementado; compilado; sin revisar/probar/instalar |
 | 1 Ryder no sale del interior | T28 | implementado; compilado; sin revisar/probar/instalar |
 | 6 enemigos de Sweet's Girl lejos del host | T29 | implementado; compilado; sin revisar/probar/instalar |
-| 7 auto de 4 puertas con invitado al volante | T30 | pendiente |
+| 7 auto de 4 puertas con invitado al volante | T30 | investigado; no implementado por capacidad/traspaso; ver resultado |
 | 8 individual de invitados y Cesar | T31 | diagnostico implementado; compilado; causa pendiente; sin revisar/probar/instalar |
 | 8b ver la misión individual de otro | fuera de esta tanda | los actores de una misión individual son locales a propósito (`WorldHooks.cpp:121`); necesita diseño propio |
 | 5 cilindro rojo que debería ser invisible | T32 | implementado; compilado; sin revisar/probar/instalar |
@@ -105,3 +105,15 @@ Resultado T31: sin causa estatica demostrable, solo solo-launch y aviso de Cesar
 Camino revisado: condicion onmission/LOCATE -> 03EE (resultado nativo) -> FilterMissionStart (lock, bAlone antes de autoridad) -> 0417 -> OnMissionLaunched/lock -> mision local detectada. SetIndividual limpia flag; receptor ON_MISSION_FLAG_SYNC protege local/individual; server Relay excluye individuales. SWEET6 no esta en aszSyncedScripts y mantiene actores locales.
 Referencia gta-reversed PlayerCommands.cpp CanPlayerStartMission -> PlayerPed.cpp 0x609590: GameState, control, tareas primarias/secundarias, vida y EVENT_SCRIPT_COMMAND pueden negar 03EE. No prueba cual falla en la sesion reportada; falta log del invitado intentando marcador, contador propio y flag. No se fuerza ninguno.
 Validacion T31: client -r 32.14 s, server -r 7.078 s OK; C++ CRLF sin LF sueltos y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo ni GTA ni SCM.
+
+### T30 - critica y resultado (Codex)
+Archivos reservados: esta tanda, TESTEAR_HOY.md y ESTADO.md; solo documentacion, sin C++, protocolo, instalacion ni GTA.
+- No implementar la opcion de referencia: con 3-4 participantes un sedan de cuatro plazas no admite jugadores + Sweet + Kendl; incluso con 2 participantes se necesitan 3 pasajeros, pero el script acepta desde 2.
+- HOODS5 borra ocupantes de asientos 0/1 antes de sentar a Sweet/Kendl; nunca poner ahi un jugador ni quitar HOODS5 de requiresHostCar. El host debe conservar un auto valido en 00D9 y al releer 59@ despues del fundido.
+- PutPlayersInCar/rule-boarding reservan asientos de NPC que ya entran; no reservan esos futuros pasajeros antes del fundido, omiten jugadores ya en auto y no generan copias con mission-guest-car-copies=false (defecto).
+- Cambiar conductor exige liberar el asiento remoto antes de tomarlo: server vehicles.cpp:120-146 rechaza al nuevo conductor si sigue ocupado y solo despues reasigna syncer. Un warp local no garantiza el traspaso; muerte/desconexion durante la espera requiere cancelacion.
+- Alternativa propuesta, NO implementada: transicion especifica HOODS5 con reserva anticipada 0/1, liberacion confirmada del conductor y toma del host, invitado en 2 si existe, y autos de apoyo para excedentes (tambien cuando solo hay 2 plazas de pasajeros); mismos filtros F1/area/cercania e interruptor apagado. Requiere diseno propio y revisar llegada/limpieza con 3-4 jugadores.
+
+Evidencia: scm/scripts/HOODS5.txt:846-888, 1000-1017, 1052-1060 y 1152 (SCM del repo archivado, consistente con la evidencia del original provista por T30). gta-reversed source/game_sa/Models/VehicleModelInfo.cpp:702, GetMaximumNumberOfPassengersFromNumberOfDoors (0x4C89B0): salvo excepciones devuelve puertas-1; Vehicle.cpp:434 copia ese limite a m_nMaxPassengers. CCommandPutNetworkPlayersInCar.cpp:147-239 y CMissionSyncRules.cpp:1090-1125 muestran que el reparto existente no resuelve la transicion. Resultado permitido expresamente por T30: NO IMPLEMENTADO, comportamiento conservado; falta revision del analisis y un diseno que soporte todos los participantes.
+
+Validacion T30: client -r OK (33.703 s), server -r OK (6.672 s); git diff --check OK. Solo tres documentos modificados; C++/CRLF intactos. SIN REVISAR / NO IMPLEMENTADO / SIN INSTALAR; no se ejecuto el juego.
