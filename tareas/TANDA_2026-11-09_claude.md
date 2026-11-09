@@ -123,10 +123,19 @@ Dueño de esta vuelta: Claude. Sin cambio de protocolo.
 
 | Tarea | Pedido | Estado |
 |---|---|---|
-| T33 | Nines and AKs: no dejar municion casi infinita | pendiente |
+| T33 | Nines and AKs: no dejar municion casi infinita | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T34 | Balas de otros jugadores no empujan autos | pendiente |
 | T35 | OG Loc: motos extra para invitados | pendiente |
 | T36 | El aliado que entro con el host sale con el | pendiente |
 
 Punto 7 (auto de 4 puertas en Sweet's Girl): el dueño decidio dejarlo como esta.
 Punto 8: causa encontrada, los invitados no tienen los lanzadores de historia (las partidas originales de GTA_JUGADOR2 no tienen el hilo `sweet` y el log no trae ningun `solo-launch`). Necesita diseño propio.
+
+### T33 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, client/src/CConfigLoader.cpp, client/src/CConfigLoader.h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.
+- SWEET2 solo ajusta pistola a 10, 30000, 41@ y 5; excluir 30000 y conservar valores menores de 9000.
+- Aplicar tras nativo solo a CJ de autoridad; conservar filtros de T25, replay, F1 individual y arma exacta por slot.
+- 3-4 participantes reciben 60 por el paquete existente; muerte/desconexion/interior/distancia no agregan estado.
+- Interruptor nuevo apagado conserva lo anterior; requiere mission-sync-rules y mission-player-equipment. Un inventario legitimo >=9000 tambien se reduce por el criterio pedido.
+
+Resultado T33: ajuste local tras nativo y envio de 60 bajo mission-nines-ammo-repair=true; practica 10/30000 intacta, sin protocolo ni SCM. Referencia gta-reversed Entity/Ped/Ped.cpp:1098 SetAmmo y SWEET2:2897. Client OK (24.532 s), server -r OK (7.14 s); CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

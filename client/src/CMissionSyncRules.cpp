@@ -931,9 +931,22 @@ static void OnPlayerEquipment(CRunningScript* pScript, uint16_t opcode)
         return;
 
     const int weaponType = ScriptParams[1];
-    const int ammo = (opcode == 0x01B2 || opcode == 0x017B) ? ScriptParams[2] : 0;
+    int ammo = (opcode == 0x01B2 || opcode == 0x017B) ? ScriptParams[2] : 0;
     if (weaponType < 0 || weaponType > 46 || (weaponType >= 19 && weaponType <= 21) || ammo < 0)
         return;
+
+    // SWEET2 restores saved ammo + 60 here; keep the 30000 practice refill intact.
+    if (CConfigLoader::ms_bMissionNinesAmmoRepair && opcode == 0x017B && weaponType == 22 &&
+        ammo >= 9000 && ammo != 30000 && _strnicmp(pScript->m_szName, "SWEET2", 8) == 0)
+    {
+        const auto type = static_cast<eWeaponType>(weaponType);
+        const auto info = CWeaponInfo::GetWeaponInfo(type, 1);
+        if (!info || localPlayer->m_aWeapons[info->m_nSlot].m_eWeaponType != type)
+            return;
+        localPlayer->SetAmmo(type, 60);
+        CMissionMirror::LogEventf("rule-ammo-repair from=%d to=60", ammo);
+        ammo = 60;
+    }
 
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {

@@ -6,6 +6,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+- [ ] **T33 (sin instalar)**: Nines and AKs con residuo >=9000 termina con 60 balas en host e invitados (2-4); practica 10/30000 intacta, log `rule-ammo-repair`; control con `mission-nines-ammo-repair=false`, F1 individual y abandono.
 - **T30 (no implementado; sin cambio nuevo para probar)**: sigue pendiente aceptar el auto del invitado en Sweet's Girl; antes de implementar, resolver 3-4 participantes + Sweet/Kendl y traspaso del conductor. Futura prueba: auto de 2/3 plazas de pasajeros, asientos 0/1 ocupados, excedentes, F1, distancia/area, muerte/desconexion e interruptor apagado.
 - [ ] **T31 (diagnostico, sin instalar)**: invitado F1 individual intenta historia y Cesar con contador propio 6, en coop e individual; conservar solo-launch (script/counter/onmission/authority/individual/opcode/state) antes/durante/despues, tambien con host en mision; aviso unico de Cesar y bloqueo hasta que otro termine, con 2-4 jugadores. No se afirma corregido.
 - [ ] **T28 (sin instalar)**: Cleaning the Hood, host sale con Ryder e invitado queda adentro: Ryder aparece afuera y el invitado puede salir (`mission-interior-safety=true`). Repetir entrada/salida con 3-4 jugadores; comprobar F1 individual, muerte/desconexion, ped en auto, y `mission-ally-follow-area=false`; log `rule-ally-follow-area`, maximo un warp por ped/transicion.

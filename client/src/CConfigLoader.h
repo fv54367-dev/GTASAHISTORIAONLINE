@@ -45,6 +45,7 @@ private:
 		{"mission-wait-same-place", "true"},
 		{"mission-wait-on-entry", "true"},
 		{"mission-player-equipment", "true"},
+		{"mission-nines-ammo-repair", "true"},
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
 		{"mission-guest-car-copies", "false"},
@@ -122,6 +123,7 @@ public:
 	static inline bool ms_bMissionAllyFollowArea = true;
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
+	static inline bool ms_bMissionNinesAmmoRepair = true;
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;
