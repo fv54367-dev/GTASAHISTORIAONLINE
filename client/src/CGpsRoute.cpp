@@ -1,4 +1,4 @@
-// The road route on the radar to the player's own map waypoint, drawn while he drives a street vehicle (T57).
+// Road route to the driver's waypoint, also shared with cooperative passengers (T57/T79).
 // Adapted from Karimov-Akbar/sa-coop (MIT), features/waypoint/Gps.cpp. The route comes from the game's own car path
 // finder (CPathFind::DoPathSearch) about once a second, and Draw runs where CRadar::DrawBlips starts, so it lies under
 // the blips. Offsets checked against gta-reversed PathFind.h/Radar.h: ThePaths 0x96F050, m_pPathNodes +0x804,
@@ -7,6 +7,7 @@
 #include "stdafx.h"
 #include "CGpsRoute.h"
 #include "CConfigLoader.h"
+#include "CMissionMode.h"
 #include "SceneCompat/Game.h"
 
 #include <algorithm>
@@ -29,6 +30,9 @@ CVector2D target{};
 bool targetOn = false, requested = false;
 uint32_t lastSearchMs = 0, radarMs = 0;
 float rect[4];                                // our node request: min x, max x, min y, max y
+Packets::Players::VehicleGps sharedTarget{}, sentTarget{};
+uint32_t sharedMs = 0, sentMs = 0;
+bool haveShared = false;
 float offAtSearch = 0;                        // the player's distance from the route when it was found
 
 // A limit adjuster that moves ThePaths moves the game's references to it as well: then there is no route rather than
@@ -196,9 +200,25 @@ void Band(CVector2D a, CVector2D b, float w, const CRGBA& c) {
 }
 }  // namespace
 
+void CGpsRoute::OnPacket(const Packets::Players::VehicleGps& packet) {
+    if (!CConfigLoader::ms_bGpsRoute || CMissionMode::IsIndividual()) return;
+    auto* me = FindPlayerPed(0);
+    auto* car = FindPlayerVehicle(0, true);
+    auto* net = car ? CNetworkVehicleManager::GetVehicle(car) : nullptr;
+    auto* driver = CNetworkPlayerManager::GetPlayer(packet.driver);
+    if (!me || !me->m_nPedFlags.bInVehicle || !net || net->m_vehicleId != packet.vehicle ||
+        !driver || driver->m_bDead || driver->m_bIndividualMode || !driver->m_pPed ||
+        car->m_pDriver != driver->m_pPed || car->m_pDriver == me) return;
+    sharedTarget = packet;
+    sharedMs = GetTickCount();
+    haveShared = true;
+}
+
 void CGpsRoute::Process() {
     const uint32_t now = GetTickCount();
     if (!CConfigLoader::ms_bGpsRoute || !CNetwork::m_bConnected || !CNetwork::m_bAuthenticated) {
+        haveShared = false;
+        sentMs = 0;
         DropRoute();
         return;
     }
@@ -207,7 +227,42 @@ void CGpsRoute::Process() {
     bool on = false;
     auto* ped = FindPlayerPed(0);
     if (ped && !CCutsceneMgr::ms_running && !CCutsceneMgr::ms_cutsceneLoadStatus) {
-        auto* car = FindPlayerVehicle(0, false);
+        auto* car = FindPlayerVehicle(0, true);
+        auto* net = car ? CNetworkVehicleManager::GetVehicle(car) : nullptr;
+        const bool driving = car && car->m_pDriver == ped;
+        if (driving && net && !CMissionMode::IsIndividual() && ped->m_fHealth > 0 && !ped->m_nAreaCode) {
+            bool passengers = false;
+            for (auto* remote : CNetworkPlayerManager::m_pPlayers) {
+                if (remote->m_pPed && !remote->m_bIndividualMode && !remote->m_bDead &&
+                    remote->m_pPed->m_nPedFlags.bInVehicle && remote->m_pPed->m_pVehicle == car &&
+                    remote->m_pPed != car->m_pDriver) passengers = true;
+            }
+            if (passengers) {
+                Packets::Players::VehicleGps packet{};
+                CVector2D point{};
+                packet.vehicle = net->m_vehicleId;
+                packet.active = Target(point);
+                if (packet.active) { packet.x = point.x; packet.y = point.y; }
+                const bool changed = packet.vehicle != sentTarget.vehicle || packet.active != sentTarget.active ||
+                    packet.x != sentTarget.x || packet.y != sentTarget.y;
+                if (!sentMs || now - sentMs >= 1000 || (changed && now - sentMs >= 100)) {
+                    GetPacketFactory().Send(packet);
+                    sentTarget = packet;
+                    sentMs = now;
+                }
+            } else sentMs = 0;
+        } else sentMs = 0;
+        auto* remoteDriver = haveShared ? CNetworkPlayerManager::GetPlayer(sharedTarget.driver) : nullptr;
+        const bool sharedValid = haveShared && !CMissionMode::IsIndividual() && net &&
+            net->m_vehicleId == sharedTarget.vehicle && now - sharedMs <= 2500 && remoteDriver &&
+            !remoteDriver->m_bDead && !remoteDriver->m_bIndividualMode && remoteDriver->m_pPed &&
+            car->m_pDriver == remoteDriver->m_pPed && ped->m_nPedFlags.bInVehicle && ped->m_fHealth > 0;
+        if (!sharedValid) haveShared = false;
+        bool destination = driving && Target(to);
+        if (sharedValid) {
+            destination = sharedTarget.active;
+            to = {sharedTarget.x, sharedTarget.y};
+        }
         if (car && ped->m_nPedFlags.bInVehicle) {
             switch (car->m_nVehicleSubType) {
             case VEHICLE_AUTOMOBILE:
@@ -219,7 +274,7 @@ void CGpsRoute::Process() {
             default:  // no boat, plane, helicopter or train
                 car = nullptr;
             }
-            if (car && !CGame::currArea && !ped->m_nAreaCode && Target(to) && PathsInPlace()) {
+            if (car && !CGame::currArea && !ped->m_nAreaCode && destination && PathsInPlace()) {
                 from = car->GetPosition();
                 here = {from.x, from.y};
                 on = true;
@@ -245,7 +300,7 @@ void CGpsRoute::Process() {
 void CGpsRoute::Draw() {
     // only where CRadar::DrawMap draws the radar's map: not the pause-menu map (m_bDrawingMap), not the radar of blips
     // only (m_nRadarMode 1), not an interior
-    if (!CConfigLoader::ms_bGpsRoute || game::Ref<uint8_t>(kMenuManager + 0x59) ||
+    if (!CConfigLoader::ms_bGpsRoute || CCutsceneMgr::ms_running || CCutsceneMgr::ms_cutsceneLoadStatus || game::Ref<uint8_t>(kMenuManager + 0x59) ||
         game::Ref<int32_t>(kMenuManager + 0x24) == 1 || CGame::currArea)
         return;
     radarMs = GetTickCount();

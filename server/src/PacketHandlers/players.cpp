@@ -180,3 +180,21 @@ PACKET_HANDLER(ePacketType::REBUILD_PLAYER, Packets::Players::RebuildPlayer* pRe
     GetPacketFactory().SendToAll(*pRebuildPlayer, pNetworkPlayer);
 }
 
+
+// T79: seat authority belongs to the server, not to the supplied driver id.
+#include "network/packets/gps.h"
+PACKET_HANDLER(ePacketType::VEHICLE_GPS, Packets::Players::VehicleGps* packet, CNetworkPlayer* sender)
+{
+    auto* car = CNetworkVehicleManager::GetVehicle(sender->m_vehicleId);
+    if (!car || sender->m_bIndividualMode || !sender->m_bSocialAlive || sender->m_nAreaCode ||
+        sender->m_nSeatId != 0 || car->m_pPlayers[0] != sender || packet->vehicle != sender->m_vehicleId ||
+        g_serverTime - sender->m_nPosTime > 2000) return;
+    packet->driver = sender->m_playerId;
+    for (int i = 1; i < 8; ++i) {
+        auto* passenger = car->m_pPlayers[i];
+        if (!passenger || passenger->m_bIndividualMode || !passenger->m_bSocialAlive ||
+            passenger->m_vehicleId != car->m_vehicleId || passenger->m_nSeatId != i || passenger->m_nAreaCode ||
+            g_serverTime - passenger->m_nPosTime > 2000) continue;
+        GetPacketFactory().Send(*packet, passenger);
+    }
+}

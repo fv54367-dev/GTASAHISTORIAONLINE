@@ -20,6 +20,8 @@
 #include "stdafx.h"
 #include "TestbotPackets.h"
 #include "network/packets/mission_photos.h"
+#include "network/packets/gps.h"
+#include "network/packets/vehicles.h"
 
 #include "enet/enet.h"
 #include "config.h"
@@ -108,6 +110,7 @@ public:
         for (auto it = socialEvents.rbegin(); it != socialEvents.rend(); ++it) if (it->action == action) return &*it;
         return nullptr;
     }
+    std::vector<Packets::Players::VehicleGps> gpsEvents;
     std::vector<Packets::Scripts::MissionPhoto> photoEvents;
     std::vector<Packets::Scripts::CutscenePartners> sceneEvents;
     std::vector<Packets::Scripts::ActivityChallenge> challengeEvents;
@@ -422,6 +425,7 @@ void Bot::HandlePacket(const uint8_t* data, int size)
 
     if(type==ePacketType::SOCIAL_ACTION) { socialEvents.push_back(*static_cast<Packets::Scripts::SocialAction*>(packet)); return; }
     if(type==ePacketType::EMOTE_STATE) { emoteEvents.push_back(*static_cast<Packets::Scripts::EmoteState*>(packet)); return; }
+    if (type == ePacketType::VEHICLE_GPS) { gpsEvents.push_back(*static_cast<Packets::Players::VehicleGps*>(packet)); return; }
     if (type == ePacketType::MISSION_PHOTO) { photoEvents.push_back(*static_cast<Packets::Scripts::MissionPhoto*>(packet)); return; }
     if(type==ePacketType::CUTSCENE_PARTNERS) { sceneEvents.push_back(*static_cast<Packets::Scripts::CutscenePartners*>(packet)); return; }
     if (type == ePacketType::ACTIVITY_CHALLENGE) {
@@ -1076,6 +1080,42 @@ bool ScenarioI(const char* host, uint16_t port) {
     a.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
 }
 
+bool ScenarioK(const char* host, uint16_t port) {
+    Bot a,b,c,d;
+    if (!OpenPair(a,b,host,port,"GPS_A","GPS_B") || !c.Connect(host,port,"GPS_C") || !c.Handshake() ||
+        !d.Connect(host,port,"GPS_D") || !d.Handshake()) return false;
+    auto mode=[](Bot& bot,bool individual) { Packets::Scripts::PlayerMissionMode p{}; p.individual=individual; p.vanillaScripts=true; bot.Send(p); };
+    auto pump=[&] { a.Pump(40); b.Pump(40); c.Pump(40); d.Pump(40); a.Pump(40); };
+    mode(a,false); mode(b,false); mode(c,false); mode(d,false);
+    a.SendOnFoot(0,0,3); b.SendOnFoot(0,0,3); c.SendOnFoot(0,0,3); d.SendOnFoot(0,0,3); pump();
+    Packets::Vehicles::VehicleSpawn spawn{}; spawn.vehicleid=vehicleid_t(a.Id(),79); spawn.modelid=400; a.Send(spawn); pump();
+    auto seat=[&](Bot& bot,int n) { Packets::Vehicles::VehicleEnter p{}; p.vehicleid=spawn.vehicleid; p.seatid=n ? n-1 : 0; p.bPassenger=n!=0; p.bForce=true; bot.Send(p); };
+    seat(a,0); seat(b,1); seat(c,2); seat(d,3); pump();
+    auto refresh=[&] {
+        Packets::Vehicles::VehicleDriverUpdate driver{}; driver.vehicleid=spawn.vehicleid; driver.health=1000; a.Send(driver);
+        int n=0; for (auto* bot : {&b,&c,&d}) { Packets::Vehicles::VehiclePassengerUpdate passenger{}; passenger.vehicleid=spawn.vehicleid; passenger.seatid=n++; bot->Send(passenger); }
+        pump();
+    };
+    refresh();
+    Packets::Players::VehicleGps p{}; p.driver=d.Id(); p.vehicle=spawn.vehicleid; p.active=true; p.x=123; p.y=456;
+    a.Send(p); pump();
+    bool ok=Expect(b.gpsEvents.size()==1 && c.gpsEvents.size()==1 && d.gpsEvents.size()==1 && a.gpsEvents.empty(),"(k) GPS reaches three passengers only");
+    ok &= Expect(!b.gpsEvents.empty() && b.gpsEvents.back().driver==a.Id() && b.gpsEvents.back().x==123,"(k) server stamps actual driver and preserves destination");
+    b.Send(p); pump(); ok &= Expect(c.gpsEvents.size()==1,"(k) passenger cannot publish GPS");
+    mode(d,true); pump(); refresh(); a.Send(p); pump();
+    ok &= Expect(b.gpsEvents.size()==2 && d.gpsEvents.size()==1,"(k) individual passenger excluded");
+    mode(a,true); pump(); a.Send(p); pump(); ok &= Expect(b.gpsEvents.size()==2,"(k) individual driver excluded");
+    mode(a,false); pump(); refresh(); p.active=false; a.Send(p); pump();
+    ok &= Expect(b.gpsEvents.size()==3 && !b.gpsEvents.back().active,"(k) removing waypoint reaches passengers");
+    p.vehicle=vehicleid_t(a.Id(),80); a.Send(p); pump(); ok &= Expect(b.gpsEvents.size()==3,"(k) wrong vehicle rejected");
+    p.vehicle=spawn.vehicleid; Packets::Vehicles::VehicleExit exit{}; b.Send(exit); pump(); refresh();
+    // Refresh above reseats B: explicitly exit again before testing the recipient filter.
+    b.Send(exit); pump(); a.Send(p); pump();
+    ok &= Expect(b.gpsEvents.size()==3,"(k) former passenger excluded");
+    a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false);
+    return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
@@ -1140,6 +1180,7 @@ int main(int argc, char* argv[])
     }
     if(scenario=="all" || scenario=="h") { bool pass=ScenarioH(host,port); printf(">>> escenario (h): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "all" || scenario == "i") { bool pass=ScenarioI(host,port); printf(">>> escenario (i): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
+    if (scenario == "all" || scenario == "k") { bool pass=ScenarioK(host,port); printf(">>> escenario (k): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "all" || scenario == "j") { bool pass = ScenarioJ(host, port); printf(">>> escenario (j): %s\n", pass ? "PASS" : "FAIL"); ok &= pass; ++nRun; }
     if (scenario == "d")
     {

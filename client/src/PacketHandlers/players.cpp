@@ -418,3 +418,9 @@ PACKET_HANDLER(ePacketType::REBUILD_PLAYER, Packets::Players::RebuildPlayer* pRe
         //CStatsSync::ApplyLocalContext();
     }
 }
+
+#include "CGpsRoute.h"
+PACKET_HANDLER(ePacketType::VEHICLE_GPS, Packets::Players::VehicleGps* packet)
+{
+    CGpsRoute::OnPacket(*packet);
+}
