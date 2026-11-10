@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CObjectSync.h"
+#include "CHomeInvasion.h"
 #include "COpCodeSync.h"
 #include <CObject.h>
 #include <CCoopMission.h>
@@ -35,6 +36,7 @@ static void DestroyCopy(CObject*& pObject)
 {
     if (pObject && pObject->IsVTableValid())
     {
+        CHomeInvasion::BeforeObjectDelete(pObject);
         CObject* pToDelete = pObject;
         pToDelete->CleanUpOldReference((CEntity**)&pObject);
         CWorld::Remove(pToDelete);
@@ -206,6 +208,8 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
     // CParachuteSync creates these on its own; never spawn a copy of another player's parachute as a mission object
     if (IsParachuteModel(pPacket->modelId))
         return;
+
+    if (CHomeInvasion::IsCarried(pPacket->objectid) && Resolve(pPacket->objectid)) return;
 
     CObject*& pObject = ms_copies[pPacket->objectid];
 

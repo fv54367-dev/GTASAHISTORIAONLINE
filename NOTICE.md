@@ -88,3 +88,9 @@ T69: CHomeInvasion.cpp adapta la balaclava temporal y UpdateOwnNoise de
 copyright y licencia completos arriba). El protocolo por intento, filtrado por
 participantes, protección del guardado y convivencia del HUD son propios.
 T61: server/src/CInternet.* y shared/ConnectionCode.h adaptan UPnP IGD (SSDP/SOAP) y el codec base32 de src/common/api/nat-traversal/NatTraversal.{cpp,h} de Karimov-Akbar/sa-coop (MIT, licencia arriba). Sin dependencias nuevas; sin STUN, senalizacion externa ni TURN.
+
+T71: CHomeInvasion.cpp adapta Held, TakeUp, HandleHold, FollowHolder y PartnerHolds
+de `src/client/features/mission-objects/Objects.cpp`, y CrateAnswer/kGunsTruck de
+`src/client/features/story/missions/Missions.cpp`, Karimov-Akbar/sa-coop (MIT,
+copyright y licencia completos arriba). Arbitraje previo, época y CObjectSync
+adaptados a la autoridad de misión de CoopAndreas.

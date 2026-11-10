@@ -46,8 +46,8 @@ Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de sal
 
 **Lista completa de las 135 misiones (id, nombre, script, si está adaptada y columnas Coop/Individual para ir anotando): `docs/MISIONES_COOP_CHECKLIST.md` (pendiente de crear; anotar por ahora en la tabla de arriba).** 99 scripts están adaptados (sincronizan opcodes); de historia faltan Initial 1/2, Intro, Beefy Baron (ZERO5); César Vialpando pasa a coop con T53 (sin probar).
 
-## Home Invasion / GUNS1 — T64 parcial
-T69 parcial, `coop-home-invasion=true`, protocolo 0.4.33-alpha: blips contra objetos (T64), balaclava/sigilo nativo del invitado con restauración propia y ruido/barra por invitado. Ruido lleno se aplica en el bloque nativo del dueño; despertar con dueño afuera sigue pendiente porque GUNS1 omite ese bloque. Caja única: propiedad, transporte y entrega por invitado siguen SIN IMPLEMENTAR; no hay cola T68 ni respuestas holding/LOCATE habilitadas sin portador. SIN REVISAR / SIN PROBAR / SIN INSTALAR; no marcar esta misión como cooperativa completa.
+## Home Invasion / GUNS1 — T64 / T69 / T71
+T69 + T71, `coop-home-invasion=true`, protocolo 0.4.35-alpha: blips contra objetos, balaclava/sigilo y ruido propios del invitado. Caja única con portador confirmado por el dueño de misión: tarea nativa después de confirmación, seguimiento en espectadores y entrega por el portador mediante condiciones originales de furgoneta/botón (UpdateCompareFlag). Una reserva para 2–4 jugadores; F1/muerte/fallo/desconexión la liberan. Sin cola T68 ni SCM. Con dueño afuera el ruido del invitado no despierta al coronel: limitación aceptada. SIN REVISAR / SIN PROBAR / SIN INSTALAR; falta revisión y prueba en juego.
 
 ## T65 — fotos de misión (SIN REVISAR / SIN PROBAR)
 | Misi?n | Coop | Individual | Pendiente |

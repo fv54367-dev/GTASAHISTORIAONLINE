@@ -48,7 +48,7 @@ Protocolo: Codex es único dueño en esta tanda; 0.4.32 -> 0.4.33-alpha si hay p
   textura 17), PlayerPed::ProcessAnimGroups (wrapper 6098F0, implementación no reescrita
   en esta referencia), Clothes::RebuildPlayer (5A82C0), OnscreenTimer::Add/ClearCounter.
 
-## Qué no quedó resuelto
+## Qué no quedó resuelto al cierre de T69 (histórico; continuado en T71)
 **No se afirma que la caja única sea inviable.** El diseño elimina la cola, pero sigue
 faltando la integración de propiedad/tareas nativas con CObjectSync. No se portó un
 CrateAnswer que conteste holding sin tener un portador confirmado.
@@ -78,3 +78,6 @@ CrateAnswer que conteste holding sin tener un portador confirmado.
 
 
 Cierre: client incremental final OK 2.547 s tras mover Process fuera del gate de autenticación.
+
+## Continuación T71 (2026-11-10)
+Los puntos 1–3 se implementaron en la tanda codex_t71: reserva confirmada por identidad/época, exclusión de ObjectSync, tarea nativa, corrección de área post-SCM y drop antes de destruir. Punto 4: límite aceptado, sin forzar 94@. Protocolo 0.4.35-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR; ver prueba actual en TESTEAR_HOY.md.

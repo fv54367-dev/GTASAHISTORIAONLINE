@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CHomeInvasion.h"
 #include "CActivityChallenge.h"
 #include "CCoopPool.h"
 #include "CMissionSyncRules.h"
@@ -659,6 +660,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    bool crateHandled = false;
+    const bool crateState = CHomeInvasion::FilterCompare(script, opcode, state, crateHandled);
+    if (crateHandled) return crateState;
     bool actionHandled = false;
     const bool actionState = CMissionGuestActions::FilterCompare(script, opcode, state, actionHandled);
     if (actionHandled) return actionState;
