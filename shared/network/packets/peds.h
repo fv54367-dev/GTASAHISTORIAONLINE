@@ -631,4 +631,46 @@ private:
     }
 };
 
+// npc-anim-mirror: the animations an NPC on foot is playing right now in the game of its syncer (the strongest ones,
+// by assoc group and id). Its copies play exactly this set instead of guessing it from the move state.
+class PedAnimSet : public Packet
+{
+    DEFINE_PACKET_TYPE(PedAnimSet, ePacketType::PED_ANIM_SET, ePacketChannel::SYNC);
+
+public:
+    static constexpr int MAX_ANIMS = 6;
+
+    struct SAnim
+    {
+        uint16_t group = 0;
+        uint16_t animId = 0;   // global id (eAnimations.h)
+        uint8_t blend = 0;     // blend amount, 0..255
+        uint8_t time = 0;      // current time as a fraction of the total time, 0..255
+        uint8_t speed = 0;     // speed * 50
+        bool playing = false;
+    };
+
+    pedid_t pedid{};
+    uint8_t count = 0;
+    SAnim anims[MAX_ANIMS]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_int(stream, count, 0, MAX_ANIMS);
+        for (int i = 0; i < count && i < MAX_ANIMS; i++)
+        {
+            serialize_int(stream, anims[i].group, 0, 4095);
+            serialize_int(stream, anims[i].animId, 0, 8191);
+            serialize_int(stream, anims[i].blend, 0, 255);
+            serialize_int(stream, anims[i].time, 0, 255);
+            serialize_int(stream, anims[i].speed, 0, 255);
+            serialize_bool(stream, anims[i].playing);
+        }
+        return true;
+    }
+};
+
 }  // namespace Packets::Peds

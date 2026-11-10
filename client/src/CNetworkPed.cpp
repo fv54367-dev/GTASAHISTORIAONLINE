@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CPedDamageSync.h"
+#include "CJackSync.h"
 #include <CPedModelInfo.h>
 #include "CNetworkPed.h"
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
@@ -368,6 +369,7 @@ void CNetworkPed::DestroyGamePed()
     StopHostedAnim();
     m_nSkipPosSyncUntil = 0;
     m_nDeathRequestedAt = 0;
+    ReleaseMirrorAnimBlocks();
 
     if (m_pPed)
     {
@@ -489,6 +491,7 @@ CNetworkPed::~CNetworkPed()
     // the record goes away (as a copy or because it was taken over by us): the block reference must go too
     ReleaseSyncedAnimBlock();
     StopHostedAnim();
+    ReleaseMirrorAnimBlocks();
 
     if (m_bSyncing)
     {
@@ -741,6 +744,188 @@ void CNetworkPed::ApplyRemoteDeath()
     {
         nLogged++;
         CMissionMirror::LogEventf("ped-remote-death model=%d", ped->m_nModelIndex);
+    }
+}
+
+// npc-anim-mirror: only peds this close to another player send their animation set
+static const float ANIM_MIRROR_RADIUS = 70.0f;
+// npc-anim-mirror: a playing animation is only moved in time when it drifted more than this (seconds)
+static const float ANIM_MIRROR_TIME_DRIFT = 0.15f;
+
+// npc-anim-mirror. The position sync and the move state only tell a copy "walking" or "standing": everything the
+// tasks of the real ped blend on top (fight stance and its steps forward and back, strafes, hits, turns, gestures)
+// was either one whitelisted animation sent at most once a second (npc-task-sync) or nothing, so the copy slid in
+// its walk cycle. The syncer now sends the strongest associations of the clump as they are (group, id, blend, time,
+// speed) ten times a second, and the copy plays that same set.
+void CNetworkPed::SendAnimSet()
+{
+    CPed* ped = m_pPed;
+    if (!m_bSyncing || ped == nullptr || ped->m_pRwClump == nullptr || !ped->IsAlive() ||
+        ped->m_nPedFlags.bInVehicle || !IsNearAnyNetworkPlayer(ped, ANIM_MIRROR_RADIUS))
+        return;
+
+    Packets::Peds::PedAnimSet packet{};
+    packet.pedid = m_pedId;
+    float blends[Packets::Peds::PedAnimSet::MAX_ANIMS]{};
+
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        // the named ones (no assoc group) travel with npc-named-anim-sync
+        if (assoc->m_nAnimGroup == NAMED_ANIM_GROUP || assoc->m_pHierarchy == nullptr || assoc->m_fBlendAmount < 0.02f)
+            continue;
+
+        const int id = NormalizeAnimId(assoc->m_nAnimGroup, assoc->m_nAnimId);
+        if (id < 0 || id > 8191 || assoc->m_nAnimGroup > 4095)
+            continue;
+
+        // keep the strongest ones, sorted
+        int slot = packet.count;
+        while (slot > 0 && blends[slot - 1] < assoc->m_fBlendAmount)
+            slot--;
+        if (slot >= Packets::Peds::PedAnimSet::MAX_ANIMS)
+            continue;
+
+        const int last = std::min<int>(packet.count, Packets::Peds::PedAnimSet::MAX_ANIMS - 1);
+        for (int i = last; i > slot; i--)
+        {
+            packet.anims[i] = packet.anims[i - 1];
+            blends[i] = blends[i - 1];
+        }
+
+        const float total = assoc->m_pHierarchy->m_fTotalTime;
+        Packets::Peds::PedAnimSet::SAnim& anim = packet.anims[slot];
+        anim.group = assoc->m_nAnimGroup;
+        anim.animId = static_cast<uint16_t>(id);
+        anim.blend = static_cast<uint8_t>(std::clamp(assoc->m_fBlendAmount, 0.0f, 1.0f) * 255.0f + 0.5f);
+        anim.time = total > 0.001f
+                        ? static_cast<uint8_t>(std::clamp(assoc->m_fCurrentTime / total, 0.0f, 1.0f) * 255.0f + 0.5f)
+                        : 0;
+        anim.speed = static_cast<uint8_t>(std::clamp(assoc->m_fSpeed, 0.0f, 5.0f) * 50.0f + 0.5f);
+        anim.playing = assoc->m_bPlaying != 0;
+        blends[slot] = assoc->m_fBlendAmount;
+
+        if (packet.count < Packets::Peds::PedAnimSet::MAX_ANIMS)
+            packet.count++;
+    }
+
+    if (packet.count > 0)
+        GetPacketFactory().Send(packet);
+}
+
+void CNetworkPed::ReleaseMirrorAnimBlocks()
+{
+    for (int blockIndex : m_aMirrorAnimBlocks)
+        CAnimManager::RemoveAnimBlockRef(blockIndex);
+    m_aMirrorAnimBlocks.clear();
+}
+
+void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
+{
+    if (!CConfigLoader::ms_bNpcAnimMirror || m_bSyncing || m_bStreamedOut)
+        return;
+
+    // a dead copy keeps its death, a seated one belongs to the car, and the enter / leave car task plays its own
+    CPed* ped = m_pPed;
+    if (ped == nullptr || !ped->IsVTableValid() || ped->m_pRwClump == nullptr || !ped->IsAlive() ||
+        ped->m_fHealth < 1.0f || ped->m_nPedFlags.bInVehicle || IsPosSyncSkipped() ||
+        CJackSync::IsPedJackInProgress(m_pedId))
+        return;
+
+    CAnimBlendAssocGroup* groups = GetAnimAssocGroups();
+    if (groups == nullptr)
+        return;
+
+    CAnimBlendAssociation* kept[Packets::Peds::PedAnimSet::MAX_ANIMS]{};
+    int nKept = 0;
+    bool bFullBody = false;
+
+    for (int i = 0; i < packet.count && i < Packets::Peds::PedAnimSet::MAX_ANIMS; i++)
+    {
+        const Packets::Peds::PedAnimSet::SAnim& anim = packet.anims[i];
+        const int group = anim.group;
+        if (group >= CAnimManager::ms_numAnimAssocDefinitions)
+            continue;
+
+        const int blockIndex = GetAnimBlockIndex(groups[group], group);
+        if (blockIndex < 0 || blockIndex >= CAnimManager::ms_numAnimBlocks)
+            continue;
+
+        // not loaded here yet (fight styles, weapons...): ask for it, a later set plays it
+        if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
+        {
+            CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+            continue;
+        }
+
+        const int animId = NormalizeAnimId(group, anim.animId);
+        if (animId < 0)
+            continue;
+
+        // the association points into the block: keep it in memory while this copy exists (block 0 always is)
+        if (blockIndex != 0 &&
+            std::find(m_aMirrorAnimBlocks.begin(), m_aMirrorAnimBlocks.end(), blockIndex) == m_aMirrorAnimBlocks.end())
+        {
+            CAnimManager::AddAnimBlockRef(blockIndex);
+            m_aMirrorAnimBlocks.push_back(blockIndex);
+        }
+
+        CAnimBlendAssociation* assoc = nullptr;
+        for (CAnimBlendAssociation* it = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); it;
+             it = RpAnimBlendGetNextAssociation(it))
+        {
+            if (it->m_nAnimGroup == group && NormalizeAnimId(group, it->m_nAnimId) == animId)
+            {
+                assoc = it;
+                break;
+            }
+        }
+
+        if (assoc == nullptr)
+        {
+            assoc = CAnimManager::AddAnimation(ped->m_pRwClump, group, animId);
+            if (assoc == nullptr)
+                continue;
+        }
+
+        // plugin-sdk names 0x4 "freeze last frame"; in the game it removes the association once faded out
+        assoc->m_nFlags &= ~(unsigned short)ANIMATION_FREEZE_LAST_FRAME;
+        assoc->m_fBlendAmount = anim.blend / 255.0f;
+        assoc->m_fBlendDelta = 0.0f;
+        assoc->m_bPlaying = anim.playing ? 1 : 0;
+        if (anim.speed > 0)
+            assoc->m_fSpeed = anim.speed / 50.0f;
+
+        if (assoc->m_pHierarchy != nullptr && assoc->m_pHierarchy->m_fTotalTime > 0.001f)
+        {
+            const float total = assoc->m_pHierarchy->m_fTotalTime;
+            const float time = anim.time / 255.0f * total;
+            float drift = std::fabs(assoc->m_fCurrentTime - time);
+            if (assoc->m_bLooped)
+                drift = std::min(drift, total - drift);
+            if (drift > (anim.playing ? ANIM_MIRROR_TIME_DRIFT : 0.03f))
+                assoc->SetCurrentTime(time);
+        }
+
+        if (!assoc->m_bPartial)
+            bFullBody = true;
+        kept[nKept++] = assoc;
+    }
+
+    // nothing of the set could be played here: leave the copy as it is
+    if (!bFullBody)
+        return;
+
+    // the rest fades out the way CAnimManager::BlendAnimation retires the previous animations
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        if (assoc->m_nAnimGroup == NAMED_ANIM_GROUP || std::find(kept, kept + nKept, assoc) != kept + nKept)
+            continue;
+
+        assoc->m_nFlags |= (unsigned short)ANIMATION_FREEZE_LAST_FRAME;
+        if (assoc->m_fBlendDelta > -4.0f)
+            assoc->m_fBlendDelta = -4.0f;
     }
 }
 

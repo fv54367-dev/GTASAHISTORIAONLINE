@@ -133,6 +133,10 @@ void CConfigLoader::Load()
     ms_bRemoteBulletNoForce = readBool("remote-bullet-no-force");
     ms_bPedDamageAuthority = readBool("ped-damage-authority");
     ms_bNpcAimSync = readBool("npc-aim-sync");
+    ms_bNpcAnimMirror = readBool("npc-anim-mirror");
+    ms_bEmergencyDedupe = readBool("emergency-dedupe");
+    ms_bSpawnWatch = readBool("spawn-watch");
+    ms_bPlayerJackNative = readBool("player-jack-native");
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
     ms_bMissionOgLocBikes = readBool("mission-og-loc-bikes");
@@ -257,6 +261,14 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "ped-damage-authority", ms_bPedDamageAuthority ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-aim-sync", ms_bNpcAimSync ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-mirror", ms_bNpcAnimMirror ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "emergency-dedupe", ms_bEmergencyDedupe ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "spawn-watch", ms_bSpawnWatch ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-jack-native", ms_bPlayerJackNative ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-hood-door-open", ms_bMissionHoodDoorOpen ? "true" : "false",
         ms_sDataPath.c_str());

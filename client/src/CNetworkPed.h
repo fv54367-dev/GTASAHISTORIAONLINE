@@ -93,6 +93,8 @@ public:
 	CVector m_vecAimTarget{};
 	bool m_bFireRequested = false;  // a PED_SHOT_SYNC arrived: the gun task plays one shot
 	uint32_t m_nShotAimUntil = 0;  // a shot keeps the copy aiming for a moment even if it was not
+	// npc-anim-mirror (remote copy): anim blocks referenced while the copy plays animations from them
+	std::vector<int> m_aMirrorAnimBlocks;
 
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed();
@@ -127,6 +129,10 @@ public:
 	void ApplyAuthorityHealth(float health);
 	// npc-aim-sync: every frame (CNetworkPedManager::Process)
 	void ProcessAim();
+	// npc-anim-mirror: hosted, send the animations playing now; copy, play exactly that set
+	void SendAnimSet();
+	void ApplyAnimSet(Packets::Peds::PedAnimSet& packet);
+	void ReleaseMirrorAnimBlocks();
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);

@@ -15,6 +15,7 @@
 #include "DamageHooks.h"
 #include "ShadowHooks.h"
 #include "CCarPedGenHooks.h"
+#include "CSpawnWatch.h"
 #include "CutsceneClothesHooks.h"
 #include "CMissionAreaMarkers.h"
 #include "CMissionSyncRules.h"
@@ -38,6 +39,7 @@ void CHook::Init()
     DamageHooks::InjectHooks();
     ShadowHooks::InjectHooks();
     CCarPedGenHooks::InjectHooks();
+    CSpawnWatch::InjectHooks();
     CutsceneClothesHooks::InjectHooks();
     CPickupSync::InjectHooks();
     CMissionAreaMarkers::InjectHooks();

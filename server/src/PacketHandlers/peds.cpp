@@ -475,3 +475,15 @@ PACKET_HANDLER(ePacketType::PED_HIT_PLAYER, Packets::Peds::PedHitPlayer* pPedHit
         GetPacketFactory().Send(*pPedHitPlayer, pTarget);
     }
 }
+
+// npc-anim-mirror: the animations of an NPC, from its syncer to everybody else
+PACKET_HANDLER(ePacketType::PED_ANIM_SET, Packets::Peds::PedAnimSet* pPedAnimSet, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedAnimSet->pedid);
+    if (pNetworkPed == nullptr || pNetworkPed->m_pSyncer != pNetworkPlayer)
+    {
+        return;
+    }
+
+    GetPacketFactory().SendToAll(*pPedAnimSet, pNetworkPlayer);
+}

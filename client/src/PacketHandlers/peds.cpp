@@ -565,3 +565,11 @@ PACKET_HANDLER(ePacketType::PED_HIT_PLAYER, Packets::Peds::PedHitPlayer* pPedHit
 {
     CPedDamageSync::HandleHitPlayer(*pPedHitPlayer);
 }
+
+PACKET_HANDLER(ePacketType::PED_ANIM_SET, Packets::Peds::PedAnimSet* pPedAnimSet)
+{
+    if (CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedAnimSet->pedid))
+    {
+        pNetworkPed->ApplyAnimSet(*pPedAnimSet);
+    }
+}

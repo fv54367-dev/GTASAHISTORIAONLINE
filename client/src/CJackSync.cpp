@@ -17,6 +17,10 @@ namespace
 // how long the in-car jacked animation plays before the local victim is actually placed outside
 constexpr uint32_t LOCAL_JACK_ANIM_MS = 900;
 
+// player-jack-native: the game's own dragged out task takes the victim out; if it is still inside after this
+// long, the old forced exit runs
+constexpr uint32_t NATIVE_JACK_TIMEOUT_MS = 5000;
+
 // if a dragged out ped is still inside this long after the jack started, fall back to the old raw warp
 constexpr uint32_t PED_JACK_TIMEOUT_MS = 6000;
 
@@ -29,6 +33,7 @@ constexpr uint32_t JACKED_ANIM_BLOCK_REF_MS = 5000;
 struct SLocalJack
 {
     bool pending = false;
+    bool native = false;  // the game's dragged out task is taking the victim out
     uint32_t leaveAt = 0;
     vehicleid_t vehicleid{};
     int seatid = -1;
@@ -235,6 +240,34 @@ bool StartNativeDraggedOut(CNetworkPed* networkPed, CVehicle* vehicle, int seati
     return true;
 }
 
+// player-jack-native: a player pulled out by another player gets the same task the game gives the victim of any
+// jacker (CTaskComplexCarSlowBeDraggedOutAndStandUp, see StartNativeDraggedOut): pulled out through the door,
+// thrown to the ground and standing up, instead of a one-shot animation in the seat and a warp outside.
+bool StartNativeDraggedOutPlayer(CPed* ped, CVehicle* vehicle, int seatid, int door)
+{
+    if (ped == nullptr || !ped->IsVTableValid() || ped->m_pIntelligence == nullptr || vehicle == nullptr ||
+        !vehicle->IsVTableValid() || !ped->IsAlive())
+        return false;
+
+    if (IsPedBeingDraggedOut(ped))
+        return true;
+
+    if (seatid >= 0)
+        door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
+
+    // the native task only takes doors 8-11 (see StartNativeDraggedOut)
+    door = SanitizeDoor(door);
+    if (door == TARGET_DOOR_FRONT_LEFT)
+        door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
+
+    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+    if (task == nullptr)
+        return false;
+
+    ped->m_pIntelligence->AddTaskPrimaryMaybeInGroup(task, true);
+    return true;
+}
+
 // C4 fallback (no event could be given): once the ped is out of the car, give it back its normal AI and make it
 // flee from its thief
 void ApplyJackReaction(CNetworkPed* networkPed, playerid_t thiefPlayerId, CVehicle* vehicle)
@@ -421,10 +454,23 @@ void CJackSync::ApplyLocalJacked(vehicleid_t vehicleid, int seatid, int door)
 
     door = SanitizeDoor(door);
 
-    PlayJackedTask(localPlayer, vehicle, seatid, door);
+    const bool bNative =
+        CConfigLoader::ms_bPlayerJackNative && StartNativeDraggedOutPlayer(localPlayer, vehicle, seatid, door);
+    if (bNative)
+    {
+        // everybody was already told by the jacker: our own "being jacked" notice is not needed
+        ms_bSentBeingJacked = true;
+        SuppressWarp(CNetworkPlayerManager::m_localPlayerId, NATIVE_JACK_TIMEOUT_MS);
+        CMissionMirror::LogEventf("player-jacked native seat=%d door=%d", seatid, door);
+    }
+    else
+    {
+        PlayJackedTask(localPlayer, vehicle, seatid, door);
+    }
 
     ms_localJack.pending = true;
-    ms_localJack.leaveAt = GetTickCount() + LOCAL_JACK_ANIM_MS;
+    ms_localJack.native = bNative;
+    ms_localJack.leaveAt = GetTickCount() + (bNative ? NATIVE_JACK_TIMEOUT_MS : LOCAL_JACK_ANIM_MS);
     ms_localJack.vehicleid = vehicleid;
     ms_localJack.seatid = seatid;
     ms_localJack.door = door;
@@ -437,6 +483,11 @@ void CJackSync::PlayRemoteJacked(CPlayerPed* ped, CVehicle* vehicle, int seatid,
 
     // do not move it: only the animation, its own sync keeps sending the position
     if (!ped->m_nPedFlags.bInVehicle || ped->m_pVehicle != vehicle)
+        return;
+
+    // player-jack-native: the copy of the victim goes through the same task here (its warp is suppressed by the
+    // caller, and its own on foot sync places it once it is out)
+    if (CConfigLoader::ms_bPlayerJackNative && StartNativeDraggedOutPlayer(ped, vehicle, seatid, door))
         return;
 
     PlayJackedTask(ped, vehicle, seatid, door);
@@ -566,7 +617,7 @@ void CJackSync::Process()
     }
 
     // the local player is being pulled out by any ped (an NPC, or another player's ped on its own screen)
-    if (beingJacked && !ms_bSentBeingJacked && ms_lastVehicleId.valid() &&
+    if (beingJacked && !ms_bSentBeingJacked && !ms_localJack.pending && ms_lastVehicleId.valid() &&
         static_cast<uint32_t>(now - ms_lastVehicleAt) < 2000)
     {
         Packets::Vehicles::PlayerBeingJacked packet{};
@@ -577,7 +628,7 @@ void CJackSync::Process()
 
         ms_bSentBeingJacked = true;
     }
-    else if (!beingJacked)
+    else if (!beingJacked && !ms_localJack.pending)
     {
         ms_bSentBeingJacked = false;
     }
@@ -652,10 +703,23 @@ void CJackSync::Process()
         }
     }
 
+    // player-jack-native: the game's task took the local victim out by itself; tell everyone once it is standing
+    if (ms_localJack.pending && ms_localJack.native && !localPlayer->m_nPedFlags.bInVehicle &&
+        !IsPedBeingDraggedOut(localPlayer))
+    {
+        ms_localJack.pending = false;
+        ms_localJack.native = false;
+
+        Packets::Vehicles::VehicleExit exitPacket{};
+        exitPacket.bForce = true;
+        GetPacketFactory().Send(exitPacket);
+    }
+
     // the animation is over: place the local victim outside (its on foot sync then removes it everywhere)
     if (ms_localJack.pending && static_cast<int32_t>(now - ms_localJack.leaveAt) >= 0)
     {
         ms_localJack.pending = false;
+        ms_localJack.native = false;
 
         CNetworkVehicle* networkVehicle = CNetworkVehicleManager::GetVehicle(ms_localJack.vehicleid);
         if (networkVehicle != nullptr && networkVehicle->m_pVehicle != nullptr &&

@@ -3,6 +3,7 @@
 #include "CPacketBuffer.h"
 #include "CServerTime.h"
 #include "stdafx.h"
+#include "CSpawnWatch.h"
 #include "CCutsceneMgr.h"
 #include "UI/CDXFont.h"
 
@@ -202,6 +203,7 @@ public:
 
                 CPassengerEnter::Process();
                 CJackSync::Process();
+                CSpawnWatch::Process();
 
                 CPlayerPed* localPlayer = FindPlayerPed(0);
 
