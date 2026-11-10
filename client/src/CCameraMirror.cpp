@@ -90,8 +90,76 @@ void CCameraMirror::OnCommandExecuted(CRunningScript* script, uint16_t opcode)
     }
 }
 
+void CCameraMirror::OnMirroredFade()
+{
+    if (CConfigLoader::ms_bFadeGuard)
+        ms_bFadeArmed = true;
+}
+
+void CCameraMirror::ArmFadeGuard()
+{
+    if (CConfigLoader::ms_bFadeGuard)
+        ms_bFadeArmed = true;
+}
+
+// black and steady (CDraw::FadeValue is the overlay alpha, 255 = black; gta-reversed CCamera::ProcessFade) with nothing of
+// ours that explains it: no cutscene, menu, own minigame, local mission or death/arrest screen
+bool CCameraMirror::IsFadeStuck()
+{
+    if (CDraw::FadeValue != 255 || TheCamera.m_bFading)
+        return false;
+    if (CCutsceneMgr::ms_running || FrontEndMenuManager.m_bMenuActive || CCoopLowrider::OwnContest())
+        return false;
+    if (COpCodeSync::IsLocalMissionRunning() && !COpCodeSync::IsSyncedMissionRunning())
+        return false;
+    auto* player = FindPlayerPed(0);
+    return player && player->m_fHealth > 0.0f && CWorld::Players[0].m_nPlayerState == PLAYERSTATE_PLAYING;
+}
+
+bool CCameraMirror::RestoreFade(const char* why)
+{
+    if (!ms_bFadeArmed || !IsFadeStuck())
+        return false;
+    // CCamera::Fade (gta-reversed 0x50AC20): direction 1 = FADE_OUT = the overlay goes away
+    TheCamera.Fade(0.5f, 1);
+    ms_bFadeArmed = false;
+    ms_nBlackSince = 0;
+    CMissionMirror::LogEventf("fade-stuck-restore why=%s", why);
+    return true;
+}
+
+void CCameraMirror::ProcessFadeGuard()
+{
+    if (!ms_bFadeArmed)
+        return;
+    if (!CConfigLoader::ms_bFadeGuard || CCoopMission::IsScriptAuthority())
+    {
+        ms_bFadeArmed = false;
+        ms_nBlackSince = 0;
+        return;
+    }
+    // the screen is clear again: nothing left to watch
+    if (CDraw::FadeValue == 0 && !TheCamera.m_bFading)
+    {
+        ms_bFadeArmed = false;
+        ms_nBlackSince = 0;
+        return;
+    }
+    if (!IsFadeStuck())
+    {
+        ms_nBlackSince = 0;
+        return;
+    }
+    const uint32_t now = GetTickCount();
+    if (!ms_nBlackSince)
+        ms_nBlackSince = now;
+    else if (now - ms_nBlackSince >= 4000)
+        RestoreFade("watchdog");
+}
+
 void CCameraMirror::Process()
 {
+    ProcessFadeGuard();
     if (CHighStakesRace::OwnMarkers()) {
         if (ms_bCameraTaken) RestoreCamera();
         ms_bActive = ms_bHostWide = ms_bWideForced = false;

@@ -19,8 +19,16 @@ public:
     // after every command of every script (COpCodeSync's BuildAndSendOpcode): notes the scene the synced mission script
     // itself directs, so a garage, a shop or an entry/exit that also moves the camera is not mirrored
     static void OnCommandExecuted(CRunningScript* script, uint16_t opcode);
+    // fade guard (T89): a DO_FADE replayed from the host (or a guest minigame that ended) may leave this client black, because
+    // the fade-in can come from a script that is not synced (the host's DANCE thread)
+    static void OnMirroredFade();
+    static void ArmFadeGuard();
+    // true if it faded back in; `why` goes to the log
+    static bool RestoreFade(const char* why);
 
 private:
+    static void ProcessFadeGuard();
+    static bool IsFadeStuck();
     static bool IsScriptCameraActive(bool bCountWide);
     static void SendHost();
     static void UpdateClientWide();
@@ -28,6 +36,9 @@ private:
     static void ApplyCamera();
     static void RestoreCamera();
     static void ForgetCamera();
+
+    static inline bool ms_bFadeArmed = false;
+    static inline uint32_t ms_nBlackSince = 0;
 
     // host
     static inline bool ms_bScriptWide = false;    // the synced mission script switched the bars on

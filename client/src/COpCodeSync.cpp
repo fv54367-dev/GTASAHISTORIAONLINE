@@ -1519,6 +1519,9 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 
     argCount = 0;
 
+    if ((header.opcode & 0x7FFF) == 0x016A)
+        CCameraMirror::OnMirroredFade();
+
     bProcessingNetworkOpcode = true;
     patch::RedirectJump(0x464080, CRunningScript__CollectParameters_Hook_SwitchParametersContext, false);
     patch::RedirectJump(0x463D50, CRunningScript__ReadTextLabelFromScript_Hook_SwitchParametersContext, false);

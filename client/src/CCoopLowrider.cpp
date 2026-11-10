@@ -2,6 +2,7 @@
 // Engine semantics: gta-reversed AEAudioHardware::GetBeatInfo, AEStreamThread::GetTrackPlayTime.
 #include "stdafx.h"
 #include "CCoopLowrider.h"
+#include "CCameraMirror.h"
 #include "CCoopMission.h"
 #include "CConfigLoader.h"
 #include "CMissionMode.h"
@@ -691,6 +692,7 @@ void Reset(bool restarted) {
             if (started) Var(Quit) = 1;
             else Cmd(0x090F).I(35).Run();
             Send(PacketT::DONE);
+            CCameraMirror::ArmFadeGuard();
         }
     }
     host = guest = started = saw = stopping = false; hold = 0; scores.clear(); run = {};
@@ -750,16 +752,29 @@ void Packet(const PacketT& p) {
         if (p.action == PacketT::STOP) Var(Quit) = 1;
         return;
     }
-    if (p.action != PacketT::PRELOAD || guest || CCoopLowrider::OwnContest() ||
-        !CNetwork::m_bConnected || CCoopMission::IsScriptAuthority() || CMissionMode::IsIndividual() ||
-        CCoopMission::HasLocalLeft() || !CCoopMission::IsLocalParticipant() || COpCodeSync::IsLocalMissionRunning() || Thread()) return;
+    if (p.action != PacketT::PRELOAD || guest) return;
+    // Not joining: the host's MUSIC1 already faded our screen out (mirrored) and its DANCE thread, which is not synced, does the
+    // fade-in only for itself, so give the picture back and watch (T89)
+    auto skip = [](const char* why) {
+        CMissionMirror::LogEventf("dance-skip reason=%s", why);
+        CCameraMirror::RestoreFade("dance-skip");
+    };
+    if (CCoopLowrider::OwnContest()) return;
+    if (!CNetwork::m_bConnected) return skip("offline");
+    if (CCoopMission::IsScriptAuthority()) return skip("authority");
+    if (CMissionMode::IsIndividual()) return skip("individual");
+    if (CCoopMission::HasLocalLeft()) return skip("left");
+    if (!CCoopMission::IsLocalParticipant()) return skip("not-participant");
+    if (COpCodeSync::IsLocalMissionRunning()) return skip("local-mission");
+    if (Thread()) return skip("dance-thread");
     auto me = FindPlayerPed(0); auto owner = CNetworkPlayerManager::GetPlayer(p.owner);
-    if (!me || me->m_fHealth <= 0 || !owner || !owner->m_pPed || me->m_nAreaCode != 0 ||
-        me->m_nAreaCode != owner->m_pPed->m_nAreaCode || !std::isfinite(p.heading) ||
-        !std::isfinite(p.pos.x) || !std::isfinite(p.pos.y) || p.value < 0 || p.value >= 14) return;
+    if (!me || me->m_fHealth <= 0) return skip("dead");
+    if (!owner || !owner->m_pPed) return skip("no-owner");
+    if (me->m_nAreaCode != 0 || me->m_nAreaCode != owner->m_pPed->m_nAreaCode) return skip("area");
+    if (!std::isfinite(p.heading) || !std::isfinite(p.pos.x) || !std::isfinite(p.pos.y) || p.value < 0 || p.value >= 14) return skip("bad-packet");
     const auto delta = me->GetPosition() - p.pos;
-    if (delta.x * delta.x + delta.y * delta.y > 1600) return;
-    for (float c : p.cameras) if (!std::isfinite(c)) return;
+    if (delta.x * delta.x + delta.y * delta.y > 1600) return skip("far");
+    for (float c : p.cameras) if (!std::isfinite(c)) return skip("bad-cameras");
     std::vector<uint64_t> ids{CNetworkPlayerManager::m_localPlayerId.value()};
     for (auto other : CNetworkPlayerManager::m_pPlayers)
         if (other->m_playerId != p.owner && CCoopMission::ShouldIncludeNetworkPlayer(other)) ids.push_back(other->m_playerId.value());
@@ -808,6 +823,7 @@ void Process() {
     if (!saw && NowMs() - since < 5000) return;
     Send(PacketT::DONE); Cmd(0x090F).I(35).Run();
     guest = started = saw = false;
+    CCameraMirror::ArmFadeGuard();
 }
 } // namespace Dance
 } // namespace

@@ -171,6 +171,7 @@ Transversal: confirmar que el inicio y destinos siguen esperando a todos; muerte
 3. Invitado abandona baile, abandona mision o desconecta: deja de sumar sin fallar a los demas; morir/arresto si falla mision colectiva. Dueño cancela: limpia baile/cámara/control en todos.
 4. F1 individual, otro interior, >40 m y coop-dance=false: no iniciar DANCE invitado. Clubes siguen igual. Revisar tambien lowrider T53 por paquete compartido.
 5. Salir/cargar partida durante baile: sin hilos, cámara ni HUD pegados. Sin VS.
+6. T89: el host empieza el baile y el invitado esta lejos (>40 m) o no entra: su pantalla debe volver a verse sola en ~4 s (log `dance-skip reason=...` y `fade-stuck-restore`), nunca negro permanente. Con `fade-guard=false` vuelve el negro anterior.
 
 ## T56 - desafios
 Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero inicia y pulsa U en 20 s; el otro Y. N rechaza o abandona. Cada uno conserva premio propio.

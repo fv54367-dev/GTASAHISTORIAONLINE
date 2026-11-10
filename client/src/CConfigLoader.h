@@ -40,6 +40,7 @@ private:
 		{"coop-side-missions", "true"},
         {"coop-lowrider", "true"},
         {"coop-dance", "true"},
+        {"fade-guard", "true"},
         {"pool-two-players", "true"},
         {"activity-challenge", "true"},
         {"emotes", "true"},
@@ -108,6 +109,8 @@ public:
 	static inline bool ms_bCameraMirror = true;
     static inline bool ms_bCoopLowrider = true;
     static inline bool ms_bCoopDance = true;
+    // a guest left black by a mirrored fade-out gets the screen back after a few seconds
+    static inline bool ms_bFadeGuard = true;
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;
     static inline bool ms_bGpsRoute = true;
