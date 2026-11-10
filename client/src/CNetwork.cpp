@@ -1,4 +1,6 @@
 #include "CCutscenePartners.h"
+#include "CSocialActions.h"
+#include "CMissionMachines.h"
 #include "CPacketFactory.h"
 #include "enet/enet.h"
 #include "stdafx.h"
@@ -16,7 +18,7 @@ void CNetwork::Start()
 DWORD WINAPI CNetwork::InitAsync(LPVOID)
 {
     assert(strcmp(m_IpAddress, "") != 0 && "Wrong IP passed");
-    assert(m_nPort != 0 && "Wrong Port passed");
+    // The endpoint code may supply its own port.
 
     if (enet_initialize() != 0)
     {
@@ -61,8 +63,11 @@ DWORD WINAPI CNetwork::InitAsync(LPVOID)
 
         ENetAddress address;
 
-        enet_address_set_host(&address, m_IpAddress);
         address.port = m_nPort;
+        if (!ParseAddress(m_IpAddress, address) || address.port == 0) {
+            enet_host_destroy(m_pENetHost); m_pENetHost = nullptr;
+            return 0;
+        }
 
         uint32_t packedVersion = semver_parse(COOPANDREAS_VERSION, nullptr);  // v0.1.0-alpha compat
         m_pPeer = enet_host_connect(m_pENetHost, &address, (int)ePacketChannel::COUNT, packedVersion);
@@ -288,6 +293,8 @@ void CNetwork::Disconnect()
 // with fresh ids; the entities we host ourselves are left alone (they keep belonging to this client)
 void CNetwork::ResetSessionState()
 {
+    CSocialActions::Reset();
+    CMissionMachines::Reset();
     CCutscenePartners::Reset();
     CMissionLock::Reset();
     for (CNetworkPlayer* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)

@@ -6,6 +6,8 @@
 #include "network/packets/system.h"
 #include "serialize.h"
 #include "stdafx.h"
+#include "CInternet.h"
+#include "network/packets/voice.h"
 #include <network/packets/vehicles.h>
 #include <network/packets/peds.h>
 #include <network/packets/scripts.h>
@@ -127,6 +129,8 @@ bool CNetwork::Init(unsigned short port)
     }
 
     CServerLog::Printf("[!] : Server started on port %d\n", port);
+
+    CInternet::Start(port);
 
     g_simLatencyMs = CConfigManager::GetConfigSimLatencyMs();
     g_simJitterMs = CConfigManager::GetConfigSimJitterMs();
@@ -360,6 +364,11 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     Packets::System::PlayerHandshake playerHandshake{};
     playerHandshake.yourid = newPlayerId;
     GetPacketFactory().Send(playerHandshake, pNewNetworkPlayer);
+
+    Packets::Voice::Settings voiceSettings{};
+    voiceSettings.enabled = CConfigManager::GetVoiceChat();
+    voiceSettings.range = CConfigManager::GetVoiceRange();
+    GetPacketFactory().Send(voiceSettings, pNewNetworkPlayer);
 
     // the missions that are being played right now
     CMissionLock::SendSnapshot(pNewNetworkPlayer);

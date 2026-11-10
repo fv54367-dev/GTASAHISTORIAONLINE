@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "CModeMenu.h"
 #include "CMissionMode.h"
+#include "CConfigLoader.h"
+#include "CVoice.h"
 #include "imgui.h"
 #include "Debug/CImGui.h"
 
@@ -57,8 +59,21 @@ void CModeMenu::Draw()
         CMissionMode::SetIndividual(true);
 
     ImGui::Separator();
+    bool bGpsRoute = CConfigLoader::ms_bGpsRoute;
+    if (ImGui::Checkbox("GPS: ruta por calles hasta tu punto del mapa", &bGpsRoute) &&
+        bGpsRoute != CConfigLoader::ms_bGpsRoute)
+    {
+        CConfigLoader::ms_bGpsRoute = bGpsRoute;
+        CConfigLoader::Save();
+    }
+
+    ImGui::Separator();
     ImGui::TextUnformatted("Cooperativo: para iniciar hace falta que los demas jugadores en coop esten en el marcador.");
     ImGui::TextUnformatted("Individual: inicias vos solo; los demas no se enteran.");
+
+    ImGui::Separator();
+    ImGui::TextUnformatted("Voz por cercania: mantene F4 para hablar (solo cooperativo).");
+    ImGui::Checkbox("Silenciar a todos (tambien cierra tu microfono)", &CVoice::ms_bMuted);
 
     ImGui::End();
 }

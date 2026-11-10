@@ -16,6 +16,7 @@ enum class ePacketChannel : uint8_t
     SYNC,
     EVENT,
     SCRIPT,
+    VOICE,
 
     COUNT
 };
@@ -24,7 +25,8 @@ constexpr ePacketReliability aChannelReliability[static_cast<uint8_t>(ePacketCha
     ePacketReliability::RELIABLE,    // SYSTEM
     ePacketReliability::UNRELIABLE,  // SYNC
     ePacketReliability::RELIABLE,    // EVENT
-    ePacketReliability::RELIABLE     // SCRIPT
+    ePacketReliability::RELIABLE,    // SCRIPT
+    ePacketReliability::UNRELIABLE   // VOICE
 };
 
 constexpr ePacketReliability GetChannelReliability(ePacketChannel channel)

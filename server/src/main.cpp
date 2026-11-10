@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CServerConsole.h"
+#include "CInternet.h"
 
 #if defined(_WIN32)
 #pragma comment(lib, "ws2_32.lib")
@@ -13,12 +14,16 @@
 #endif
 
 #include <cstdlib>
+#include <atomic>
 
 // E bug 9: the console reader thread blocks on std::getline and cannot be interrupted portably. Exiting through
 // quick_exit skips the static destructors it uses (std::cin, the console queue and its mutex) and, since the thread is
 // not detached, also avoids the std::terminate a joinable std::thread would trigger at shutdown.
 static void ExitWithoutDestructors()
 {
+    static std::atomic<bool> exiting{false};
+    if (exiting.exchange(true)) return;
+    CInternet::Stop();
     std::quick_exit(0);
 }
 

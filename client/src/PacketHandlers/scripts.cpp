@@ -1,3 +1,4 @@
+#include "CSocialActions.h"
 #include "CCoopLowrider.h"
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
@@ -856,3 +857,6 @@ PACKET_HANDLER(ePacketType::CUTSCENE_PARTNERS, Packets::Scripts::CutscenePartner
 {
     CCutscenePartners::HandlePacket(*packet);
 }
+
+PACKET_HANDLER(ePacketType::SOCIAL_ACTION, Packets::Scripts::SocialAction* p) { CSocialActions::OnPacket(*p); }
+PACKET_HANDLER(ePacketType::EMOTE_STATE, Packets::Scripts::EmoteState* p) { CSocialActions::OnAnimation(*p); }

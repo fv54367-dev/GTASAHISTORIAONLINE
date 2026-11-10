@@ -68,9 +68,70 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 - Nativos independientes, dinero/estadisticas propios; critica: la referencia requiere entradas nativas y no separa nuestra autoridad de misiones. Se aislaron estadios/triatlon y validaron sesiones/consentimiento/resultado en servidor. Entradas de mesa/pelota pendientes de juego.
 - Referencia MIT contest/Contest.cpp; pruebas y limitaciones en TANDA_2026-11-10_codex_t56.md.
 
+### T67 — GLM, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- `coop-mission-machines=true` (cliente): el dueño de la misión (cualquiera, no sólo el host) avisa su máquina por `MACHINE_PHASE` con latido de 2 s y vencimiento de 5 s en el invitado. Air Raid (ZERO1): ametralladora propia junto a la del dueño (base invisible 1485, mismo attach de ZERO1 739, spots por rank de invitado para 3-4 jugadores). Supply Lines (ZERO2): RC Baron propio en el mismo techo (kRoof verificado en ZERO2.txt 107-109/196), camera TakeControl de nuevo si una escena la roba, lejos de la tienda se lo trae a la puerta.
+- Lo que la máquina del invitado hace cuenta: el invitado reporta la vida de su copia de cada vehículo de misión compartido (`GUEST_MACHINE_DAMAGE`, 150 ms por vehículo, sólo decreciente) y el dueño aplica la diferencia con el CVehicle::InflictDamage del propio juego (0x6D7C90, arma y muerte nativas: ZERO1 1050 HasBeenDamagedByWeapon y ZERO2 Car.IsDead cuentan solos, una sola vez).
+- Port MIT Karimov-Akbar/sa-coop `features/story/rc-toys/RcToys.cpp`; joinpoint de máquina leído del script sincronizado en curso (nombre) y del attach del dueño (CPed::m_pAttachedTo, 0xFC). Protocolo 0.4.50-alpha: MACHINE_PHASE y GUEST_MACHINE_DAMAGE al final. Testbot: 8 escenarios / 81 chequeos + (d), TODO PASS.
+- **Fuera de T67 (no forzadas), qué falta por misión:**
+  - New Model Army (ZERO4): la mesa es interior (area 10): hace falta el port de cámara/piso de area 10 de RcToys (kParked/kTableView/FloorWait) Y un canal de "objeto movido" para que los barriles que el invitado lleva con el imán se muevan/cuenten en el dueño (los objetos de misión se ven por CObjectSync, pero mover la copia no mueve la del dueño).
+  - Customs Fast Track: la grúa es un CScriptedCrane del script del dueño: hace falta rutear la entrada/controles del invitado al crane del dueño y confirmar los contenedores compartidos.
+  - Up, Up and Away!: torreta propia es la parte fácil (igual que ZERO1); el cabrestante/imán del Leviathan necesita sync de cable/objeto colgado; sin eso el invitado no transporta barriles que el dueño vea.
+  - Robbing Uncle Sam: las cajas existen y se ven (CObjectSync); falta que empujarlas/apilarlas con la carretilla de un invitado mueva la caja del dueño (mismo canal de objeto movido que ZERO4).
+  - Cop Wheels: la moto que entrega el invitado es una copia; hace falta sync de entrada del invitado a vehículos de misión del dueño y que la carga al camión cuente en el dueño.
+
+### T57 — GLM, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- `gps-route=true` (cliente, menú F1): mientras se conduce un vehículo de calle (auto/camión/quad/moto/BMX), el radar dibuja la ruta por calles hasta el punto propio del mapa (roja, debajo de los blips). Búsqueda con el buscador propio del juego (CPathFind::DoPathSearch 0x4515D0, FindNodeClosestToCoors 0x44F460) una vez por segundo (250 ms si cambió el punto o se salió de la ruta >40 m), con pedido de áreas de nodos 1,5 km adelante (MakeRequestForNodesToBeLoaded 0x450D70 / ReleaseRequestedNodes 0x44DD00) y ruta progresiva a mitad/curto si el destino queda lejos (más de 4950 nodos o áreas sin cargar).
+- Dibujo enganchado al sitio de llamada del salto de cola único 0x58AA2D → CRadar::DrawBlips (verificado en el exe con capstone: las dos ramas de CHud::DrawRadar convergen ahí), con `Events::drawBlipsEvent.before`. Se omite en mapa grande del menú (m_bDrawingMap 0xBA67A1), radar sólo blips (m_nRadarMode 0xBA676C), interior (CGame::currArea), cinemática o sin punto; y no busca si el radar lleva 1 s sin dibujarse (HUD oculto). Bandas con CSprite2d::Draw2DPolygon y transformaciones de CRadar de plugin-sdk (mismas direcciones de gta-reversed).
+- Decisión: sin ruta hacia puntos de otros jugadores (ya se ven sus puntos por PLAYER_PLACE_WAYPOINT que ya viaja por red; la ruta queda sólo para el punto propio del dueño). Sin protocolo nuevo; versión queda 0.4.29-alpha.
+- Compilan client/server/testbot. Falta revisión cruzada y juego.
+
+### T60 — GLM, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- `tp-request` (server, default true): `/tp`, `/ir` y `/traer` por nombre fuera del modo prueba con Y/N a 15 s. El server lleva sesion unica por jugador, caduca, revalida al aceptar (vivos, coop, a pie, mismo area, cercania en pareja, sin mision) y ancla posiciones en su propio estado (nunca en el paquete). En modo prueba siguen los comandos viejos sin consentimiento.
+- `emotes` (cliente, default true): F9 (U tomado por T56) o `/anims`; ventana ImGui sin mouse, flechas/Enter. Animaciones propias del juego + 16 de a dos; invitado y anfitrion se colocan enfrentados por geometria del server. Pose remota por latido `EMOTE_STATE` (bloque + hash), misma via del sync de animacion con nombre existente.
+- `.ifp` propios en `coopnims`: leidos y validados antes de entregarlos al juego (ANP2/ANP3, conteos y tiempos sanos), bloque permanente propio `C_XXXXXXXX`, nunca en streaming ni sobre bloque temporal de cinemática; faltante remoto omite la pose.
+- Protocolo 0.4.29-alpha: SOCIAL_ACTION y EMOTE_STATE al final de packet_types.h. Testbot escenario (i): 15 chequeos de consentimiento dirigido, respuesta vieja, tercero, individual, mision entre oferta y aceptacion, pareja, poses a espectadores, cancelacion y desconectado; los 8 escenarios (81 chequeos) TODO PASS.
+- Fix durante la tanda: el server solo guardaba m_bOnMission del host (ON_MISSION_FLAG_SYNC); ahora CNetworkPlayer lleva m_nRunningMission desde PLAYER_MISSION_MODE (que cualquier jugador manda al entrar/salir de mision) y SocialReady bloquea con cualquiera de las dos. El testbot ya simula la mision del invitado por esa via.
+- Referencia MIT Karimov-Akbar/sa-coop `features/teleport/`, `features/anims/`; sin animaciones de terceros. Falta revision cruzada y juego.
+
 ### T58 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
 - Port ScenePartner/SceneMocap MIT, lugares/caminos embebidos, incluye WAY y CAR. Protocolo 0.4.28-alpha, CUTSCENE_PARTNERS al final; default cutscene-partners=true.
 - Crítica: autoridad de misión, READY por escena/cercanía, sesión/secuencia/toma, latidos, filtro individual y limpieza explícita; T48 mantiene protagonista propio con sustitución de dueño en puesto del espectador. Clips en memoria y fallback sin cuts.img; nunca cargar COOPCS encima del bloque temporal de escena. Ver tanda T58 para verificaciones.
+### T59 - alcance y crítica previa (Codex amigo)
+Archivos: shared/config.h, shared/network/packet{,_types}.h, shared/network/packets/voice.h; client/src/CVoice.*, CVoiceAdpcm.h, CConfigLoader.*, Main.cpp, Debug/CImGui.cpp, UI/CModeMenu.cpp, PacketHandlers/voice.cpp; server/src/ConfigManager.*, CNetwork.cpp, CNetworkPlayer.h, PacketHandlers/voice.cpp; NOTICE.md, ESTADO.md, TESTEAR_HOY.md, INTERRUPTORES.md y esta tanda.
+Crítica: negociar permiso del servidor antes de abrir micrófono; nunca confiar en identidad/rango enviados por el cliente. Limitar tramas y colas; descartar audio viejo al soltar, desconectar o cambiar de área.
+Casos: 3-4 voces se mezclan; individual F1 queda excluido según esta tanda; desconexión/muerte cierran captura; áreas distintas y posiciones viejas no se reenvían. Alt-tab y pausa cierran micrófono incluso sin frames del juego. Apagado no abre micrófono ni envía voz. Sin dispositivo avisa una vez.
+
+Alcance adicional T59: client/src/CPacketBuffer.cpp (voz inmediata, sin cola de interpolación del mundo).
+
+### T59 - Estado final (Codex amigo, SIN REVISION CRUZADA / SIN PROBAR)
+- Hecho: voz mono 16 kHz/20 ms con IMA ADPCM MIT, WinMM en hilo propio; mezcla 3-4 voces, colas acotadas y rechazo de secuencias repetidas/viejas.
+- F4 mantenida para hablar (reservada frente al menu de trucos); F1 silencio general y nombres de hablantes en HUD. Sin microfono abierto automatico.
+- Servidor: voice-chat=true, voice-range=50 (1-500 m), misma area, posiciones recientes, identidad impuesta y limite 60 tramas/s; clientes no capturan antes de negociar permiso. Individual excluido por regla comun de esta tanda.
+- Cliente: voice-chat=true; apagado/mute/muerte/arresto/desconexion bloquean voz. Foco, tecla fisica y latido del juego comprobados por el hilo de audio; pausa/alt-tab cierran captura. Sin dispositivo/permisos avisa una vez.
+- Protocolo 0.4.40-alpha; VOICE_SETTINGS/VOICE_FRAME al final del enum, canal VOICE no confiable. NOTICE.md conserva MIT completa y atribucion del port.
+- Compilan client (-r, 32.657 s), server (-r, 7.844 s) y testbot (-r, 2.657 s); CRLF y git diff --check OK. Sin instalar, abrir GTA, reservar tablero ni escribir con git.
+- Criticas/limites: area = m_nAreaCode del SDK + distancia (no hay identidad adicional de interiores). Mezcla con saturacion PCM; calidad, latencia, eco/realimentacion y compatibilidad de drivers WinMM requieren prueba real, no quedaron validados por compilar. La referencia tiene siempre-abierto configurable; aca se conserva solo pulsar para hablar, como pide T59.
+- Pendiente: Claude revisa diff y commitea; usuario prueba los casos agregados a TESTEAR_HOY.md. No se ejecuto testbot contra servidor ni se probaron dispositivos de audio.
+
+### T61 - alcance y critica previa (Codex amigo)
+Archivos: server/src/CInternet.{cpp,h}, ConfigManager.{cpp,h}, Main.cpp, CNetwork.cpp; shared/ConnectionCode.h; client/src/CNetwork.{cpp,h}, CConfigLoader.cpp; NOTICE.md, ESTADO.md, TESTEAR_HOY.md, INTERRUPTORES.md y esta tanda.
+Critica: no aceptar lease permanente; no reemplazar mappings ajenos; renovar con lease finito y limpiar antes de quick_exit. IP privada/CGNAT no garantiza acceso. Punching necesita se?alizacion externa: fase 2 con TURN.
+Casos: 3-4 jugadores/F1/muerte/interiores no cambian transporte; desconectar no cierra puerto del server. Test-commands o puertos 6799/6800 omiten UPnP; apagado conserva VPN/IP. Sin router o conflicto se avisa y sigue por IP. No cambia protocolo.
+
+Alcance adicional T61: client/src/CCustomMenuManager.cpp (entrada de letras/guiones y direccion:puerto, hasta 32 caracteres).
+
+Alcance adicional T61: tools/tests/connection_code.cpp (regresion aislada del codec, sin red/GTA).
+
+### T61 - Estado final (Codex amigo, SIN REVISION CRUZADA / SIN PRUEBA REAL)
+- Hecho: UPnP IGD SSDP/SOAP en hilo propio; upnp=true por defecto, puerto UDP propio y lease 3600 s renovado cada 30 min. Sin fallback permanente, sin dependencias nuevas. IP externa consultada al router, sin servicios de terceros.
+- Mappings existentes no se reemplazan: exige GetSpecificPortMappingEntry=714 antes de crear. Identificador por proceso/arranque e IP/puerto internos se verifican antes de renovar/borrar. Stop se invoca antes de quick_exit (Ctrl+C/cierre de consola); crash depende del lease del router.
+- Test local (test-commands=true, puertos 6799/6800) y upnp=false no intentan descubrimiento. Fallo de router/conflicto/CGNAT se anuncia y ENet sigue disponible por VPN/IP.
+- Cliente: menu IP / code y clave ip del ini admiten codigo base32 XXXX-XXXX-XXXX, prefijo SA-, IPv4 y IPv4:puerto. Entrada de hasta 32 caracteres; codigo/endpoint imponen su puerto incluso con casilla port=0. El codigo revela direccion, no autentica ni cifra.
+- Sin cambios de paquetes/version: conserva 0.4.40-alpha de T59. Port MIT de src/common/api/nat-traversal/NatTraversal.{cpp,h}, referencia local C:/Users/lucia/refs/sa-coop-karimov; NOTICE.md actualizado. No gta-reversed en esta PC; no se agregan hooks/offsets.
+- Compilaciones completas -r: client 31.625 s, server 8.015 s y testbot 2.640 s OK. Test aislado tools/tests/connection_code.cpp: PASS (9999 endpoints y rechazo de entradas malformadas/version/puerto o IP cero/key ajena). CRLF en todos los cpp/h y git diff --check OK.
+- Fase 2: NAT punching necesita intercambio de endpoints/senalizacion (la referencia usa pub/sub externo); TURN necesita relay y credenciales. No entran limpios sin infraestructura externa: quedan sin implementar, no se promete salvar CGNAT/doble NAT.
+- Criticas/limites: IPv4 y HTTP simple del router; solo endpoints de control numericos, descubrimiento por interfaz de ruta predeterminada. Routers sin consulta de mappings/lease finito se rechazan. IGD puede no respetar su lease: hay que medir expiracion real; cierre forzado puede interrumpir limpieza. Cambios de IP WAN requieren reiniciar para emitir codigo nuevo. No probados routers, firewall, acceso externo, renovacion ni cierre real.
+- Pendiente del orquestador: revisar diff y commitear. Usuario prueba TESTEAR_HOY.md. No instalado, no GTA abierto, no testbot ejecutado contra server, no reservas ni escrituras con git.
 
 ### T65 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
 - Fotos nativas de peds/objetos del invitado al dueño, `coop-photos=true`, MISSION_PHOTO fiable y protocolo 0.4.31-alpha. MIT Objects.cpp; semántica gta-reversed TakePhotograph y consumo de flags; sin SCM.

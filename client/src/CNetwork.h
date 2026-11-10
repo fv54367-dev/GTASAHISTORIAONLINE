@@ -3,6 +3,7 @@
 #include "network/packet.h"
 #include <cstddef>
 #include <atomic>
+#include "ConnectionCode.h"
 
 class CNetwork
 {
@@ -36,10 +37,26 @@ public:
     static void SendPacket(
         const uint8_t* data, int dataSize, ePacketChannel packetChannel, ePacketReliability packetReliability);
 
+    static bool ParseAddress(const char* input, ENetAddress& address)
+    {
+        if (ConnectionCode::Decode(input, address.host, address.port)) return true;
+        std::string host(input);
+        auto colon = host.find(':');
+        if (colon != std::string::npos) {
+            std::string number = host.substr(colon + 1);
+            if (number.empty() || number.size() > 5 || number.find_first_not_of("0123456789") != std::string::npos) return false;
+            unsigned long port = std::stoul(number);
+            if (!port || port > 65535) return false;
+            address.port = static_cast<uint16_t>(port);
+            host.resize(colon);
+        }
+        return enet_address_set_host_ip(&address, host.c_str()) >= 0;
+    }
     static bool IsValidIP(const char* ip)
     {
-        ENetAddress temp;
-        return enet_address_set_host_ip(&temp, ip) >= 0;
+        ENetAddress address{};
+        address.port = m_nPort;
+        return ParseAddress(ip, address) && address.port != 0;
     }
 
     static bool IsHandshakePending() { return m_bHandshakePending; }

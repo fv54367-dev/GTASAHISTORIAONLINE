@@ -5,6 +5,22 @@
 
 ## Probar ahora
 
+**T67 — puestos de máquinas para el invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.50-alpha.
+- **Air Raid (ZERO1)**: coop en Zero's, el dueño toma su ametralladora del techo: cada invitado recibe la suya pegada a la del dueño (puestos separados si hay 2 invitados). Los invitados derriban RC Barons y los derribos cuentan para todos (barra de aviones de la misión). La tecla de subir (Enter) deja el puesto y vuelve a CJ; el dueño baja de la torreta y los puestos desaparecen.
+- **Supply Lines... (ZERO2)**: el dueño recibe su RC Baron: cada invitado obtiene el suyo en el mismo techo. Los disparos de los invitados dañan las metas compartidas y el daño cuenta en el dueño (misiones de destruir metas avanzan con tiros de cualquiera). Que un invitado esté lejos de la tienda: se lo trae a la puerta al momento del pedido (como al seguimiento).
+- Casos: invitado muerto, en auto o en misión propia no recibe puesto; invitado desconectado no rompe nada; apagar `coop-mission-machines` en un cliente: ese cliente espectador como hoy.
+- **Quedan fuera de T67 (sin puesto aún)**: New Model Army (imán del Goblin sobre la mesa, interior area 10), Customs Fast Track (grúa), Up, Up and Away! (torreta/cabrestante del Leviathan), Robbing Uncle Sam (cajas de la carretilla) y Cop Wheels (moto al camión). Ver tanda T67 para qué falta por misión.
+
+**T57 — GPS ruta al punto del mapa (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `gps-route=true` (ya viene así; se cambia en F1).
+- En coop, subirse a un auto y marcar un punto en el mapa (pausa → mapa): el radar muestra la ruta por calles hasta el punto, roja y por debajo de los blips. Al salirse de la ruta se recalcula al instante; si el punto está lejos, la ruta avanza por tramos (aún sin calles cargadas adelante).
+- Apagar "GPS" en el menú F1: desaparece y queda guardado en `coopandreas.ini` (`gps-route=false`); encender de nuevo.
+- Casos: a pie no hay ruta; barco/avioneta/helicóptero/tren tampoco; en interior o cinemática no dibuja; punto en isla sin calles conectadas: ruta hasta el nodo alcanzable más cercano o nada, sin cuelgues; radar chico y mapa grande del menú sin romperse; HUD oculto (misión que lo tapa): no busca rutas.
+
+**T60 — TP con pedido y animaciones de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `tp-request=true` en server, `emotes=true` en clientes.
+- Fuera del modo prueba: `/tp <nombre>` (voy hacia el), `/ir <nombre>`, `/traer <nombre>`: al destino le sale el cartel Y/N (15 s). Acepta: teleport anclado a la posicion del server; el que viaja queda 2 m al lado. Rechazo, vencimiento, pedir dos veces, respuesta vieja, tercero que intenta aceptar, mision propia o del destino, individual (F1), desconectado: ninguno teleporta y hay mensaje claro.
+- F9 o `/anims`: ventana (flechas + Enter, N para parar; U sigue siendo del desafio de T56). Animaciones propias se ven al instante; `Izq/Der` elige companero cercano (menos de 4 m). De a dos: uno invita, el otro acepta Y, se colocan enfrentados y los demas cercanos en coop ven la pose en los dos.
+- Poner un `.ifp` propio (ANP2/ANP3) en `coopnims` (mismo archivo en las dos PC): sus clips aparecen en la lista con el nombre del archivo. Archivo dañado o de otra PC: se omite con mensaje, sin crash.
+- Modo prueba (`test-mode=true`): `/tp x y z`, `/traer`, `/ir` de siempre, sin preguntar. `tp-request=false`: TP fuera del modo prueba rechazado con mensaje; `emotes=false`: sin ventana ni poses.
 **T65 — fotos del invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Cliente/server 0.4.31-alpha, `coop-photos=true` en ambos. En `CoopAndreas_mirror.log`: invitado `coop-photos shot ... targets=N`, dueño `coop-photos applied ...`. Las comprobaciones adicionales del script original siguen vigentes.
 1. **Badlands (BCRASH1):** en la etapa de fotografiar al cadáver, dueño sin disparar la cámara; invitado encuadra al reportero y toma la foto. Debe avanzar el objetivo del dueño. Una foto fuera de encuadre no debe contar; después debe poder reintentar.
 2. **Photo Opportunity (SYN1):** desde la posición exigida por la misión, invitado fotografía cada objetivo mientras el dueño no toma fotos; verificar que el script acepta cada objetivo. Probar una foto prematura/mala y luego otra válida del mismo personaje. Anotar si las comprobaciones adicionales de zoom/dirección del dueño bloquean el avance.
@@ -92,6 +108,21 @@ Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero 
 - [ ] Triatlon: U/Y inicia misma variante local; completar y comparar tiempo en ms; comprobar fallo/abandono y carrera VS anterior intacta.
 - [ ] Cuatro clientes: solo destinatario recibe oferta; F1 individual/mision/lejos/otra area excluidos; rechazo, desconectar, morir, N y recargar liberan sin cuelgue. Probar terminar uno y esperar mas de 8 s al otro.
 - [ ] Opcion false: no hay U/Y/N del modulo y vuelven los modos anteriores de estadios/triatlon; baile/lowrider/billar sin cambios.
+## T59 - voz por cercanía (SIN PROBAR / SIN INSTALAR)
+- Dos clientes cooperativos: mantener F4 y comprobar voz y nombre en pantalla; soltar cierra micrófono. Alejarse: volumen baja linealmente hasta silencio a 50 m. Cambiar `voice-range` del servidor y reiniciarlo para verificar el límite nuevo.
+- Tres/cuatro jugadores hablando juntos: se mezclan sin colas crecientes. Probar pérdida de paquetes: las siguientes tramas deben seguir decodificando.
+- Otra área/interior, distancia mayor al rango, F1 individual, muerte o desconexión: no escuchar voz de ese jugador; al reconectar funciona de nuevo. Interiores con el mismo código de área siguen la identificación del juego.
+- F1 -> silenciar a todos: silencio inmediato y micrófono cerrado. Reactivar y probar. Cliente `voice-chat=false` y servidor `voice-chat=false`, por separado (reiniciar): ni captura ni envío de voz; el resto funciona.
+- Mantener F4, alt-tab, soltar afuera y volver; también pausa/chat/F1/F8: micrófono cerrado, sin audio viejo al volver. Sin micrófono/permisos: un aviso en chat, sin crash.
+- Pendiente revisión de Claude y prueba real de calidad/latencia con Windows/3-4 micrófonos. Compilar no valida audio.
+
+## T61 - conexion sin VPN (SIN INSTALAR / SIN PROBAR EN RED REAL)
+- [ ] Router con UPnP: server con `upnp=true`, `test-commands=false`, puerto normal libre. Ver lease y codigo; otro jugador fuera de la LAN entra pegandolo en `IP / code` y luego desde `ip` del ini. Probar 3-4 clientes, y comprobar que puerto del codigo prevalece sobre `port`.
+- [ ] Probar IPv4 y IPv4:puerto, codigo en minusculas, copiar/pegar y editar/borrar letras y guiones. Rechazar codigo largo/invalido/puerto 0 sin conectar. Comprobar menu con 32 caracteres.
+- [ ] Router sin UPnP, lease permanente solamente, puerto ya mapeado por otro proceso, CGNAT/doble NAT: aviso claro y VPN/IP sigue funcionando; no reemplaza reglas existentes.
+- [ ] Dos servers con puertos distintos: cada uno crea/renueva/borra solo su regla. Con `upnp=false`, `test-commands=true`, 6799 o 6800 no hace descubrimiento ni mapping.
+- [ ] Cerrar con Ctrl+C y cerrar consola: desaparece su regla. Forzar crash y verificar expiracion en <=3600 s; dejar vivo >30 min para verificar renovacion. Comprobar que una regla reemplazada por otro programa no se renueve ni borre.
+- Prueba automatica del codec: `tools/tests/connection_code.cpp`, compilar con MSVC /EHsc /std:c++17 /Ishared; ejecutada: PASS (9999 roundtrips y entradas malformadas). No se ejecuto testbot contra server ni se abrieron puertos reales.
 
 ## T66 — acciones con botón del invitado (sin instalar / sin probar)
 Activar `mission-guest-actions=true` en todos los clientes; cliente y servidor 0.4.32-alpha. Solo scripts originales. Revisión cruzada pendiente.

@@ -13,6 +13,7 @@ private:
 
 	static inline std::unordered_map<std::string, std::string> ms_umDefaultConfig =
 	{
+		{"voice-chat", "true"},
 		{"nickname", ""},
 		{"ip", ""},
 		{"port", std::to_string(Config::DEFAULT_PORT)},
@@ -40,6 +41,9 @@ private:
         {"coop-dance", "true"},
         {"pool-two-players", "true"},
         {"activity-challenge", "true"},
+        {"emotes", "true"},
+        {"gps-route", "true"},
+        {"coop-mission-machines", "true"},
         {"cutscene-partners", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
@@ -78,6 +82,7 @@ private:
 	};
 	
 public:
+    inline static bool ms_bVoiceChat = true;
 	static inline const std::string CONFIG_SECTION = "config";
 	static inline const std::string CONFIG_FILE_NAME = "coopandreas.ini";
 
@@ -100,6 +105,9 @@ public:
     static inline bool ms_bCoopLowrider = true;
     static inline bool ms_bCoopDance = true;
     static inline bool ms_bPoolTwoPlayers = true;
+    static inline bool ms_bEmotes = true;
+    static inline bool ms_bGpsRoute = true;
+    static inline bool ms_bCoopMissionMachines = true;
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;
     static inline bool ms_bMissionGuestCounts = true;

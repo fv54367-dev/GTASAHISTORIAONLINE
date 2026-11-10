@@ -83,7 +83,7 @@ void CConfigLoader::Load()
 
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "nickname", "", CLocalPlayer::m_Name, sizeof(CLocalPlayer::m_Name),
         ms_sDataPath.c_str());
-    GetPrivateProfileString(CONFIG_SECTION.c_str(), "ip", "", CNetwork::m_IpAddress, 16, ms_sDataPath.c_str());
+    GetPrivateProfileString(CONFIG_SECTION.c_str(), "ip", "", CNetwork::m_IpAddress, sizeof(CNetwork::m_IpAddress), ms_sDataPath.c_str());
     CNetwork::m_nPort =
         GetPrivateProfileInt(CONFIG_SECTION.c_str(), "port", Config::DEFAULT_PORT, ms_sDataPath.c_str());
 
@@ -116,12 +116,16 @@ void CConfigLoader::Load()
     ms_bCoopDance = readBool("coop-dance");
     ms_bPoolTwoPlayers = readBool("pool-two-players");
     ms_bActivityChallenge = readBool("activity-challenge");
+    ms_bEmotes = readBool("emotes");
+    ms_bGpsRoute = readBool("gps-route");
+    ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");
     ms_bMissionHunters = readBool("mission-hunters", "false");
     ms_bMirrorBlips = readBool("mirror-blips");
+    ms_bVoiceChat = readBool("voice-chat");
     ms_bTrainSync = readBool("train-sync");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bMissionGuestCounts = readBool("mission-guest-counts");
@@ -175,8 +179,8 @@ void CConfigLoader::Load()
     szCheatKey[7] = 0;
     CCheatMenu::ms_nToggleKey = ParseFunctionKey(szCheatKey);
     bool bSaveCheatKey = cheatKeyLength == 0;  // bind it in the file the first time
-    // the game, the chat (F6) and the debug views (F9, F10) already use these
-    if (CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
+    // Voice (F4), chat (F6) and debug views (F9, F10) already use these.
+    if (CCheatMenu::ms_nToggleKey == VK_F4 || CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
         CCheatMenu::ms_nToggleKey = VK_F8;
 
     if (bSaveCheatKey)
@@ -242,6 +246,11 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "auto-reconnect", ms_bAutoReconnect ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "clear-messages", ms_bClearMessages ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "gps-route", ms_bGpsRoute ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "coop-mission-machines", ms_bCoopMissionMachines ? "true" : "false",
+        ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "native-markers", ms_bNativeMarkers ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

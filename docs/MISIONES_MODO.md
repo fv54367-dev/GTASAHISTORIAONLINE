@@ -21,6 +21,9 @@
 | Autoescuela náutica | BOAT (119) | **solo individual** | |
 | Autoescuela de aviación | DESERT5 (83) | **solo individual** | despegue, aterrizaje, vuelta a la pista, destruir objetivos, rizo, túnel, paracaídas |
 | Carreras (LS, SF, LV, aeropuerto) | CPRACE (35) | individual **o batalla VS** (lobby con invitación) | en VS solo participan los que aceptan, **sin NPCs**; cada uno corre su copia (`CVsLobby`, `CVsRace`) |
+| Air Raid (ZERO1) | coop e individual | igual | T67 SIN REVISAR / SIN PROBAR: coop-mission-machines=true, ametralladora propia por invitado junto a la del dueño; los derribos del invitado cuentan en el dueño (InflictDamage). Apagado: espectador como hoy |
+| Supply Lines... (ZERO2) | coop e individual | igual | T67 SIN REVISAR / SIN PROBAR: RC Baron propio por invitado en el mismo techo; el daño a las metas compartidas cuenta en el dueño. Apagado: espectador como hoy |
+| New Model Army (ZERO4), Customs Fast Track, Up, Up and Away!, Robbing Uncle Sam, Cop Wheels | coop e individual | igual | T67 las deja fuera (sin puesto de invitado aún): qué falta por misión en la tanda T67 |
 | Cesar Vialpando | SWEET6 (19) | **coop (puntaje en equipo) e individual** | T53 SIN REVISAR / SIN PROBAR: coop-lowrider=true, concurso local de cada invitado y suma al dueño; apagado conserva individual y CMissionLock |
 | Life's a Beach | MUSIC1 | coop (baile en equipo) e individual | T54 SIN REVISAR / SIN PROBAR: coop-dance=true, DANCE local por invitado y suma al dueño; clubes intactos |
 | Resto de la historia | — | coop e individual | revisar caso por caso las que no se puedan en coop |

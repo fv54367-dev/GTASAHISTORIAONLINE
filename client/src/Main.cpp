@@ -1,4 +1,7 @@
-﻿#include "CCoopLowrider.h"
+﻿#include "CSocialActions.h"
+#include "CGpsRoute.h"
+#include "CMissionMachines.h"
+#include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
 #include "CPacketBuffer.h"
@@ -23,6 +26,7 @@
 #include <CNetworkAnimQueue.h>
 #include <CNetworkCheckpoint.h>
 #include <CTrainSync.h>
+#include "CVoice.h"
 #include <UI/CNetworkPlayerList.h>
 #include <CNetworkStaticBlip.h>
 #include <COpCodeSync.h>
@@ -91,9 +95,9 @@ public:
         Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
         gameShutdownEvent.before += [] { CCutscenePartners::Reset(); };
         Events::shutdownRwEvent += []
-			{
-				
-			};
+        {
+            CVoice::Shutdown();
+        };
         Events::gameProcessEvent.before += []
         {
             CHangWatchdog::Start();
@@ -144,6 +148,7 @@ public:
         };
         Events::gameProcessEvent += []
         {
+            CVoice::Process();
             CNetworkAnimQueue::Process();
             CEntryExitTransitionSync::Process();
             CEntryExitMarkerSync::Process();
@@ -155,6 +160,9 @@ public:
             CCoopLowrider::Process();
             CCoopPool::Process();
             CActivityChallenge::Process();
+            CSocialActions::Process();
+            CGpsRoute::Process();
+            CMissionMachines::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.
@@ -406,6 +414,7 @@ public:
             CMissionAreaMarkers::Process();
             CNetworkCheckpoint::Process();
         };
+        Events::drawBlipsEvent.before += [] { CGpsRoute::Draw(); };  // the route lies under the blips
         Events::drawBlipsEvent += []
         {
             CNetworkPlayerMapPin::Process();

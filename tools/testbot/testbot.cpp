@@ -102,6 +102,12 @@ public:
     // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
     const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
+    std::vector<Packets::Scripts::SocialAction> socialEvents;
+    std::vector<Packets::Scripts::EmoteState> emoteEvents;
+    const Packets::Scripts::SocialAction* LastSocial(uint8_t action) const {
+        for (auto it = socialEvents.rbegin(); it != socialEvents.rend(); ++it) if (it->action == action) return &*it;
+        return nullptr;
+    }
     std::vector<Packets::Scripts::MissionPhoto> photoEvents;
     std::vector<Packets::Scripts::CutscenePartners> sceneEvents;
     std::vector<Packets::Scripts::ActivityChallenge> challengeEvents;
@@ -414,6 +420,8 @@ void Bot::HandlePacket(const uint8_t* data, int size)
         return;
     }
 
+    if(type==ePacketType::SOCIAL_ACTION) { socialEvents.push_back(*static_cast<Packets::Scripts::SocialAction*>(packet)); return; }
+    if(type==ePacketType::EMOTE_STATE) { emoteEvents.push_back(*static_cast<Packets::Scripts::EmoteState*>(packet)); return; }
     if (type == ePacketType::MISSION_PHOTO) { photoEvents.push_back(*static_cast<Packets::Scripts::MissionPhoto*>(packet)); return; }
     if(type==ePacketType::CUTSCENE_PARTNERS) { sceneEvents.push_back(*static_cast<Packets::Scripts::CutscenePartners*>(packet)); return; }
     if (type == ePacketType::ACTIVITY_CHALLENGE) {
@@ -920,7 +928,7 @@ bool ScenarioG(const char* host, uint16_t port) {
 }
 
 // Photo routing and real packet serialization with four clients; no GTA required.
-bool ScenarioI(const char* host, uint16_t port)
+bool ScenarioJ(const char* host, uint16_t port)
 {
     using P = Packets::Scripts::MissionPhoto;
     Bot a, b, c, d;
@@ -933,28 +941,28 @@ bool ScenarioI(const char* host, uint16_t port)
     mode(a, false); mode(b, false); mode(c, false); mode(d, true); pump();
     P p{}; p.owner = a.Id(); p.epoch = 65; p.mission = 25; p.request = true;
     a.Send(p); pump();
-    bool ok = Expect(b.photoEvents.empty(), "(i) no photo session outside mission");
+    bool ok = Expect(b.photoEvents.empty(), "(j) no photo session outside mission");
     Packets::Scripts::OnMissionFlagSync mission{}; mission.bOnMission = true; a.Send(mission); pump();
     a.Send(p); pump();
     ok &= Expect(b.photoEvents.size() == 1 && c.photoEvents.size() == 1 && d.photoEvents.empty(),
-        "(i) session reaches coop partners, excludes individual");
+        "(j) session reaches coop partners, excludes individual");
     b.Send(p); pump();
-    ok &= Expect(c.photoEvents.size() == 1, "(i) guest cannot announce authority session");
+    ok &= Expect(c.photoEvents.size() == 1, "(j) guest cannot announce authority session");
     p.request = false; p.shotAt = 0xF2345678; p.ped = pedid_t(a.Id(), 0x12345678); p.senderPlayerid = a.Id();
     b.Send(p); pump();
     ok &= Expect(a.photoEvents.size() == 1 && a.photoEvents.back().senderPlayerid.value == b.Id() &&
         a.photoEvents.back().ped == p.ped && a.photoEvents.back().epoch == 65 && a.photoEvents.back().shotAt == p.shotAt,
-        "(i) full ped identity and epoch survive; sender is sealed");
-    ok &= Expect(c.photoEvents.size() == 1, "(i) guest photo is directed only to owner");
+        "(j) full ped identity and epoch survive; sender is sealed");
+    ok &= Expect(c.photoEvents.size() == 1, "(j) guest photo is directed only to owner");
     p.object = true; p.entity = 0xF1234567; p.ped = pedid_t{}; c.Send(p); pump();
     ok &= Expect(a.photoEvents.size() == 2 && a.photoEvents.back().object && a.photoEvents.back().entity == p.entity,
-        "(i) object identity keeps all 32 bits");
+        "(j) object identity keeps all 32 bits");
     d.Send(p); pump();
-    ok &= Expect(a.photoEvents.size() == 2, "(i) individual photo is rejected");
+    ok &= Expect(a.photoEvents.size() == 2, "(j) individual photo is rejected");
     p.epoch = 0; b.Send(p); pump();
-    ok &= Expect(a.photoEvents.size() == 2, "(i) empty session rejected");
+    ok &= Expect(a.photoEvents.size() == 2, "(j) empty session rejected");
     p.epoch = 65; mission.bOnMission = false; a.Send(mission); pump(); b.Send(p); pump();
-    ok &= Expect(a.photoEvents.size() == 2, "(i) mission end stops late photos");
+    ok &= Expect(a.photoEvents.size() == 2, "(j) mission end stops late photos");
     a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false);
     return ok;
 }
@@ -1008,6 +1016,63 @@ bool ScenarioH(const char* host,uint16_t port) {
     auto oldOwner=b.Id(); b.Disconnect(true); a.Pump(150); c.Pump(150); d.Pump(150);
     p.owner=oldOwner; a.Send(p); a.Pump(150); c.Pump(150); d.Pump(150);
     ok &= Expect(c.sceneEvents.size()==1,"(h) dueno desconectado no deja decisiones validas");
+    a.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
+}
+
+bool ScenarioI(const char* host, uint16_t port) {
+    using P = Packets::Scripts::SocialAction;
+    Bot a,b,c,d;
+    if (!OpenPair(a,b,host,port,"SOC_A","SOC_B") || !c.Connect(host,port,"SOC_C") || !c.Handshake() ||
+        !d.Connect(host,port,"SOC_D") || !d.Handshake()) return false;
+    auto mode=[](Bot& b,bool solo) { Packets::Scripts::PlayerMissionMode p{}; p.individual=solo; p.vanillaScripts=true; b.Send(p); };
+    mode(a,false); mode(b,false); mode(c,false); mode(d,true);
+    auto ready=[&] { a.SendOnFoot(0,0,GROUND_Z); b.SendOnFoot(1,0,GROUND_Z); c.SendOnFoot(2,0,GROUND_Z); d.SendOnFoot(3,0,GROUND_Z);
+        Packets::Players::KeyPressed p{}; a.Send(p); b.Send(p); c.Send(p); d.Send(p); };
+    auto pump=[&] { ready(); a.Pump(70); b.Pump(70); c.Pump(70); d.Pump(70); a.Pump(70); };
+    pump();
+    P p{}; p.owner=a.Id(); p.partner=b.Id(); p.session=600; p.kind=P::GO;
+    a.Send(p); pump();
+    bool ok=Expect(b.LastSocial(P::OFFER) && c.socialEvents.empty() && d.socialEvents.empty(),"(i) TP dirigido solo al destino");
+    p.action=P::ACCEPT; c.Send(p); pump();
+    ok &= Expect(!a.LastSocial(P::START),"(i) tercero no acepta por el destino");
+    p.session=599; b.Send(p); pump();
+    ok &= Expect(!a.LastSocial(P::START),"(i) respuesta vieja no ejecuta TP");
+    p.session=600; p.pos={999,999,999}; b.Send(p); pump();
+    ok &= Expect(a.LastSocial(P::START) && b.LastSocial(P::START) && a.LastSocial(P::START)->pos.x==1,
+        "(i) consentimiento ejecuta con coordenadas del servidor");
+    a.socialEvents.clear(); b.socialEvents.clear(); b.Send(p); pump();
+    ok &= Expect(!a.LastSocial(P::START),"(i) no repetir TP consumido");
+    p.action=P::OFFER; p.session=601; p.partner=d.Id(); a.Send(p); pump();
+    ok &= Expect(d.socialEvents.empty() && a.LastSocial(P::CANCEL),"(i) individual no recibe TP");
+    p.partner=b.Id(); p.session=602; a.Send(p); pump();
+    // a non-host reports his mission through PLAYER_MISSION_MODE (the server stores ON_MISSION only for the host)
+    Packets::Scripts::PlayerMissionMode inmission{}; inmission.individual=false; inmission.vanillaScripts=true; inmission.runningMission=7; b.Send(inmission); pump();
+    p.action=P::ACCEPT; b.Send(p); pump();
+    ok &= Expect(!a.LastSocial(P::START),"(i) entrar en mision invalida pedido pendiente");
+    inmission.runningMission=-1; b.Send(inmission); pump();
+    a.socialEvents.clear(); b.socialEvents.clear();
+    p.action=P::OFFER; p.kind=P::PAIR; p.session=603; p.emote=15; a.Send(p); pump();
+    ok &= Expect(b.LastSocial(P::OFFER) && b.LastSocial(P::OFFER)->emote==15,"(i) pareja transmite el clip 16");
+    P other=p; other.owner=c.Id(); other.partner=b.Id(); other.session=604; c.Send(other); pump();
+    ok &= Expect(c.LastSocial(P::CANCEL),"(i) dos ofertas no se apropian del mismo jugador");
+    p.action=P::ACCEPT; b.Send(p); pump();
+    ok &= Expect(a.LastSocial(P::START) && b.LastSocial(P::START),"(i) pareja inicia solo tras aceptar");
+    Packets::Scripts::EmoteState anim{}; anim.player=d.Id(); anim.session=603; anim.sequence=1; anim.active=true;
+    anim.hash=123; strcpy_s(anim.block,"GANGS"); a.Send(anim); pump();
+    ok &= Expect(b.emoteEvents.size()==1 && c.emoteEvents.size()==1 && d.emoteEvents.empty() && b.emoteEvents.back().player==a.Id(),
+        "(i) pose por nombre llega a espectadores coop y sella remitente");
+    anim.time=std::numeric_limits<float>::infinity(); a.Send(anim); pump();
+    ok &= Expect(b.emoteEvents.size()==1,"(i) tiempo no finito no llega al motor");
+    p.action=P::CANCEL; b.Send(p); pump();
+    ok &= Expect(a.LastSocial(P::CANCEL),"(i) cualquiera de la pareja puede terminar");
+    p.action=P::OFFER; p.kind=P::BRING; p.session=605; a.Send(p); pump();
+    p.action=P::ACCEPT; b.Send(p); pump();
+    ok &= Expect(b.LastSocial(P::START) && b.LastSocial(P::START)->kind==P::BRING && b.LastSocial(P::START)->pos.x==0,
+        "(i) traer usa al solicitante como ancla");
+    p.action=P::OFFER; p.session=606; a.Send(p); pump();
+    auto gone=b.Id(); b.Disconnect(true); a.Pump(100); c.Pump(100); d.Pump(100);
+    p.action=P::ACCEPT; p.partner=gone; c.Send(p); a.Pump(100); c.Pump(100); d.Pump(100);
+    ok &= Expect(!a.LastSocial(P::START) || a.LastSocial(P::START)->session!=606,"(i) desconectado no autoriza teletransporte");
     a.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
 }
 
@@ -1074,7 +1139,8 @@ int main(int argc, char* argv[])
         ok &= pass; ++nRun;
     }
     if(scenario=="all" || scenario=="h") { bool pass=ScenarioH(host,port); printf(">>> escenario (h): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
-    if (scenario == "all" || scenario == "i") { bool pass = ScenarioI(host, port); printf(">>> escenario (i): %s\n", pass ? "PASS" : "FAIL"); ok &= pass; ++nRun; }
+    if (scenario == "all" || scenario == "i") { bool pass=ScenarioI(host,port); printf(">>> escenario (i): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
+    if (scenario == "all" || scenario == "j") { bool pass = ScenarioJ(host, port); printf(">>> escenario (j): %s\n", pass ? "PASS" : "FAIL"); ok &= pass; ++nRun; }
     if (scenario == "d")
     {
         bool pass = ScenarioD(host, port);

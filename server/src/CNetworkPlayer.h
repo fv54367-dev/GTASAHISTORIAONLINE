@@ -28,6 +28,7 @@ public:
     bool m_bLateForMission = false;
     // plays the missions alone (F1, PLAYER_MISSION_MODE): no packet of the authority's mission reaches him
     bool m_bIndividualMode = false;
+    int m_nRunningMission = -1;  // the mission this player runs (PLAYER_MISSION_MODE), -1: none
     // plays with the original main.scm (PLAYER_MISSION_MODE): the missions of a player with the other scripts aren't his
     bool m_bVanillaScripts = false;
     int8_t m_nSeatId = -1;
@@ -40,6 +41,10 @@ public:
     // B1: where the server last saw the player (updated by his on-foot / driver / passenger updates)
     CVector m_vecPos{};
     uint8_t m_nAreaCode = 0;
+    bool m_bSocialAlive = false;
+    bool m_bSocialControls = false;
+    uint32_t m_nVoiceWindow = 0;
+    uint32_t m_nVoiceFrames = 0;
     uint32_t m_nPosTime = 0;  // g_serverTime (ms) of the last position update
 
     // G2: invalid packets received from this player (bad type, size or deserialization) and the start of the
