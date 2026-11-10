@@ -33,6 +33,7 @@
 
 #include "eScriptCommands.h"
 #include "stdafx.h"
+#include "CMissionMode.h"
 #include "CMissionSyncRules.h"
 #include "COpCodeSync.h"
 #include <CUserDisplay.h>
@@ -593,6 +594,9 @@ void COpCodeSync::ProcessOnscreenTimerSync()
 
 bool COpCodeSync::IsScriptSynced(CRunningScript* script)
 {
+    if (script && _strnicmp(script->m_szName, "SWEET6", 8) == 0 &&
+        (!CConfigLoader::ms_bCoopLowrider || !CConfigLoader::ms_bVanillaScripts || CMissionMode::IsPlayingAlone()))
+        return false;
     if (!script)
         return false;
 
@@ -607,18 +611,8 @@ bool COpCodeSync::IsScriptSynced(CRunningScript* script)
 
 bool COpCodeSync::IsSyncedMissionRunning()
 {
-    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
-    {
-        if (!script->m_bIsMission)
-            continue;
-
-        for (size_t i = 0; i < ms_iFreeSyncedScript; ++i)
-        {
-            if (strnicmp(ms_aszSyncedScripts[i], script->m_szName, 7) == 0)
-                return true;
-        }
-    }
-
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        if (script->m_bIsMission && IsScriptSynced(script)) return true;
     return false;
 }
 

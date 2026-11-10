@@ -813,4 +813,31 @@ private:
     }
 };
 
+// Team lowrider contest; session separates repeated attempts, sender is stamped by the server.
+class CoopLowrider : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopLowrider, ePacketType::COOP_LOWRIDER, ePacketChannel::SCRIPT);
+public:
+    enum : uint8_t { PRELOAD = 1, PLAY, STOP, TIME, JOIN, POINTS, DONE };
+    playerid_t owner{}, sender{};
+    uint32_t session = 0;
+    uint8_t action = PRELOAD;
+    int32_t value = 0, beat = 0;
+    CVector pos{};
+    float heading = 0;
+private:
+    template <typename Stream> bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, owner);
+        serialize_playerid(stream, sender);
+        serialize_uint32(stream, session);
+        serialize_int(stream, action, PRELOAD, DONE);
+        serialize_int(stream, value, 0, 3600000);
+        serialize_int(stream, beat, 0, 100000);
+        serialize_vector(stream, pos);
+        serialize_float(stream, heading);
+        return session != 0 && (action != PRELOAD || value < 14) && (action != POINTS || value <= 500);
+    }
+};
+
 }  // namespace Packets::Scripts

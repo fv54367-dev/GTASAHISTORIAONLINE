@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CCoopLowrider.h"
 #include "CMissionMirror.h"
 #include "CMirrorPolicy.h"
 #include "CMirrorBlips.h"
@@ -222,7 +223,7 @@ void OnMissionLaunched(CRunningScript* pLauncher)
         ForgetMission();
         return;
     }
-    if (CNetwork::m_bConnected && ms_mission.GetMissionId() == 19)
+    if (CNetwork::m_bConnected && ms_mission.GetMissionId() == 19 && !CCoopLowrider::Enabled())
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esta mision es individual: la jugas solo.");
     CStoryProgress::OnMissionLaunched();
 }
@@ -466,6 +467,7 @@ void CMissionMirror::OnPlayerJoined(playerid_t playerId)
 
 void CMissionMirror::OnHostMissionEnded(bool bHostLost)
 {
+    CCoopLowrider::Reset(false);
     if (!CCoopMission::IsScriptAuthority())
     {
         CleanUpAfterHostMission(bHostLost);
@@ -499,6 +501,7 @@ int CMissionMirror::GetRunningMissionId()
 
 void CMissionMirror::OnReceiverReset()
 {
+    CCoopLowrider::Reset(false);
     // a new owner starts empty (its own table comes with its next mission or its join snapshot)
     ms_szHostTable[0] = '\0';
     ms_bMirroredFlash = false;
@@ -507,6 +510,7 @@ void CMissionMirror::OnReceiverReset()
 
 void CMissionMirror::OnGameRestarted()
 {
+    CCoopLowrider::Reset(true);
     // the HUD was reset. The mission itself is left to UpdateMission
     ms_objective.Clear();
     ms_help.Clear();
@@ -534,6 +538,7 @@ bool CMissionMirror::WantsCommand(CRunningScript* pScript, uint16_t opcode)
 void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    CCoopLowrider::AfterCommand(pScript, opcode);
     if (pScript == nullptr)
     {
         return;
@@ -647,6 +652,10 @@ bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)
     {
         return true;
     }
+    if (CCoopLowrider::OwnContest() &&
+        ((view.textCount > 0 && strncmp(view.texts[0], "DNC_", 4) == 0) ||
+        view.opcode == 0x015F || view.opcode == 0x0160 || view.opcode == 0x02EB || view.opcode == 0x0373))
+        return false;
     if (!MirrorPolicy::IsTextCommand(view.opcode))
     {
         return true;

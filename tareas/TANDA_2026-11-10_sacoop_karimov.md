@@ -26,6 +26,11 @@ Su modelo es "la historia es del host": guardan el progreso/dinero/skills del co
 
 Trenes: los hizo GLM (`TANDA_2026-11-10_glm_sync_trenes.md`, mismo diseño que `features/trains/Trains.cpp` de ellos); se revisan y commitean aparte. Manejar la copia del tren (su `TRAIN_DRIVE`/`TRAIN_ENTER`) queda para la T5 de esa tanda.
 
+## Reparto y tablero (coordinado por Claude, 2026-11-10)
+- PC del dueño (Codex local, en `main`): T53, T54, T55, T56, T58, T60.
+- PC del amigo (`DESKTOP-HHVSGP3`, su Codex, rama `tanda/2026-11-10-amigo-sacoop`): T59, T61, T57.
+- **En esta tanda el tablero se usa solo con archivos concretos, nunca con carpetas** (`client/` bloquearía a la otra PC). Los archivos compartidos (`packet_types.h`, `config.h`, `CConfigLoader.*`, `UI/CModeMenu.*`, `INTERRUPTORES.md`, `TESTEAR_HOY.md`, `NOTICE.md`) los tocan las dos: está coordinado y Claude resuelve los conflictos al mergear la rama. Si `red reservar` dice "Choca con" por uno de esos archivos compartidos, seguí igual.
+
 ## Protocolo
 Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION` en `shared/config.h` a la siguiente de la que encuentre (los trenes dejan 0.4.23-alpha), agrega los paquetes **al final** de `packet_types.h` y recompila `testbot`.
 
@@ -38,3 +43,9 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 
 ## Estado
 (cada tarea agrega acá su resumen y críticas)
+
+### T53 — Codex, SIN REVISAR / SIN PROBAR
+- Implementado concurso por equipos con coop-lowrider=true, protocolo 0.4.24-alpha y atribución MIT en NOTICE.md; sin SCM, instalación ni VS.
+- Juicio/BDISPLY local, reloj del dueño (también con stream local trabado), suma por sesión/beat y limpieza por participante.
+- Crítica: la referencia supone host fijo y no separa intentos; se adaptó autoridad/participantes y se agregó sesión. Reloj negativo local no debe congelar flechas. La espera final está acotada a 3 s para no bloquear por desconexión.
+- Client/server/testbot compilan. Pendiente revisión cruzada y juego; verificar hidráulica remota y distribución del dinero.

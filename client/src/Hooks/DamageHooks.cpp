@@ -39,7 +39,7 @@ bool DamageHooks::ShouldDiscardAllyEvent(void* event, CPed* ped)
             const bool authority = CCoopMission::IsRunning() ? player->m_playerId == CCoopMission::GetOwnerId() : player->m_bIsHost;
             if (authority && CCoopMission::ShouldIncludeNetworkPlayer(player) && player->m_nRunningMission >= 11 &&
                 player->m_nRunningMission <= 112 && !IsSideMissionId(player->m_nRunningMission) &&
-                !IsIndividualOnlyMissionId(player->m_nRunningMission))
+                !IsIndividualOnlyMissionId(player->m_nRunningMission, CConfigLoader::ms_bCoopLowrider && CConfigLoader::ms_bVanillaScripts))
                 storyRunning = true;
         }
     }

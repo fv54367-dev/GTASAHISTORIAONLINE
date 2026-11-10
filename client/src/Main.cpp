@@ -1,4 +1,5 @@
-﻿#include "CLocalPlayer.h"
+﻿#include "CCoopLowrider.h"
+#include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
 #include "CPacketBuffer.h"
 #include "CServerTime.h"
@@ -144,6 +145,7 @@ public:
             CDebugVehicleSpawner::Process();
 
             CCameraMirror::Process();
+            CCoopLowrider::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.

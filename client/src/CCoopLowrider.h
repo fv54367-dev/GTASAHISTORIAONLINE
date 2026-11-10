@@ -1,0 +1,14 @@
+#pragma once
+#include <cstdint>
+class CRunningScript;
+namespace Packets::Scripts { class CoopLowrider; }
+class CCoopLowrider
+{
+public:
+    static bool Enabled();
+    static void Reset(bool gameRestarted);
+    static bool OwnContest();
+    static void Process();
+    static void AfterCommand(CRunningScript* script, uint16_t opcode);
+    static void OnPacket(const Packets::Scripts::CoopLowrider& packet);
+};

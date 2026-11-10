@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CCoopLowrider.h"
 #include "CCameraMirror.h"
 #include <COpCodeSync.h>
 #include <CCoopMission.h>
@@ -220,6 +221,12 @@ void CCameraMirror::UpdateClientWide()
 
 void CCameraMirror::UpdateClient()
 {
+    if (CCoopLowrider::OwnContest())
+    {
+        ms_bCameraTaken = false;
+        ms_bHasSmoothed = false;
+        return;
+    }
     uint32_t now = GetTickCount();
 
     bool fresh = ms_bActive && ms_bHasSnapshot && ms_nLastPacketTick != 0 &&

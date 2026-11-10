@@ -20,6 +20,8 @@
 
 - [ ] **Trenes T62 (sin instalar)**: con dos clientes y `train-sync=true`, ver el mismo tren completo y subir/bajar; conectar al invitado con el tren ya circulando. Al borrar/descarrilar no quedan ocupantes ni referencias al techo; si vuelve a los rieles se reconstruye. Con `train-sync=false` en ambos, cada juego conserva sus randoms y los blips siguen por posición. El invitado todavía no conduce.
 
+- [ ] **César T53 (sin instalar)**: dos clientes en coop y `coop-lowrider=true`: el marcador espera a ambos; cada uno salta con auto/chica/flechas propios y ambos suman contra el rival. Ver auto remoto saltando y resultado/dinero de cada uno. Repetir con 3–4, un invitado individual, abandono/desconexión, muerte y cancelación del dueño; no deben quedar chica/auto prestado/cámara/frenos ni flechas. Probar `coop-lowrider=false` en todos: individual como antes. Confirmar hidráulica remota y reloj con audio local trabado.
+
 ## Seguir la historia en scripts originales
 > Ya probado OK: Big Smoke, Ryder, Sweet & Kendl, Tagging Up Turf, Cleaning the Hood, Drive-Thru, Nines and AKs, Drive-By, Sweet's Girl y Smoke.
 - [ ] **Misiones siguientes**: las que entran a interiores (casino, Madd Dogg's), las que mueven al host en medio (log `rule-teleport`) y las de las otras cadenas (Smoke, Ryder, OG Loc, Tenpenny, Catalina, Truth, Woozie): arrancan solo con todos en el marcador (log `rule-start-wait`). Anotar cuáles funcionan en `docs/MISIONES_MODO.md`; las que fallen, con `.log`/`.dmp` y qué pasó.

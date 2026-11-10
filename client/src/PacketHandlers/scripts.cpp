@@ -1,3 +1,4 @@
+#include "CCoopLowrider.h"
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
@@ -819,4 +820,9 @@ PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore
 PACKET_HANDLER(ePacketType::RACE_VS_LOBBY, Packets::Scripts::RaceVsLobby* pRaceVsLobby)
 {
 	CVsLobby::OnPacket(*pRaceVsLobby);
+}
+
+PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packet)
+{
+    CCoopLowrider::OnPacket(*packet);
 }

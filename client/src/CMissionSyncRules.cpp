@@ -33,7 +33,7 @@ static const char* const aszSyncedScripts[] = {"BCESAR4", "BCRASH1", "CASIN10", 
     "HEIST1", "HEIST2", "HEIST3", "HEIST4", "HEIST5", "HEIST9", "HOODS5", "INT", "INTRO1", "INTRO2", "LA1FIN2", "MAF4",
     "MANSIO1", "MANSIO2", "MANSIO3", "MANSON5", "MUSIC1", "MUSIC2", "MUSIC3", "MUSIC5", "POOL2", "RIOT1", "RIOT2", "RYDER2",
     "RYDER3", "SCRASH2", "SCRASH3", "SMOKE2", "SMOKE3", "STEAL1", "STEAL2", "STEAL4", "STEAL5", "SWEET1", "SWEET1B",
-    "SWEET2", "SWEET3", "SWEET4", "SWEET7", "SYN1", "SYN2", "SYN3", "SYN5", "SYN6", "SYN7", "SYND4", "TORENO1", "TORENO2",
+    "SWEET2", "SWEET3", "SWEET4", "SWEET6", "SWEET7", "SYN1", "SYN2", "SYN3", "SYN5", "SYN6", "SYN7", "SYND4", "TORENO1", "TORENO2",
     "TRUTH1", "TRUTH2", "TWAR7", "VCR2", "VCRASH1", "WUZI1", "WUZI2", "WUZI5", "ZERO1", "ZERO2", "ZERO4"};
 
 static bool bRegistered = false;
@@ -128,7 +128,8 @@ static bool FilterMissionStart(CRunningScript* script)
     const int sweetCounter = bSweet ? *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) : -1;
     if (bSweet && sweetCounter >= 0 && sweetCounter <= 255)
         CMissionMode::UpdateSweetProgress(sweetCounter);
-    const bool bIndividualOnly = bSweet && sweetCounter == 6;
+    const bool bIndividualOnly = bSweet && sweetCounter == 6 &&
+        !(CConfigLoader::ms_bCoopLowrider && CConfigLoader::ms_bVanillaScripts);
     const int missionId = (bSweet && sweetCounter >= 0 && sweetCounter <= 6) ? 13 + sweetCounter : -1;
 
     if (CMissionLock::IsLaunchBlocked(script, missionId))
@@ -915,6 +916,9 @@ bool CMissionSyncRules::IsEnabled()
 bool CMissionSyncRules::IsStoryScript(CRunningScript* pScript)
 {
     if (pScript == nullptr)
+        return false;
+    if (_strnicmp(pScript->m_szName, "SWEET6", 8) == 0 &&
+        (!CConfigLoader::ms_bCoopLowrider || !CConfigLoader::ms_bVanillaScripts))
         return false;
     for (const char* szName : aszSyncedScripts)
     {

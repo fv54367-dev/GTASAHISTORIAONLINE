@@ -235,3 +235,19 @@ PACKET_HANDLER(ePacketType::PERFORM_TASK_SEQUENCE, Packets::Scripts::PerformTask
     ids::WritePlayerId(&pPerformTaskSequence->buffer[0], pNetworkPlayer->m_playerId);
     GetPacketFactory().SendToAll(*pPerformTaskSequence, pNetworkPlayer);
 }
+
+PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packet, CNetworkPlayer* sender)
+{
+    auto owner = CNetworkPlayerManager::GetPlayer(packet->owner);
+    if (!owner || !owner->m_bOnMission || !owner->m_bVanillaScripts ||
+        !CCoopMission::IsScriptAuthority(owner) || !CCoopMission::CanReceiveMissionPacket(sender))
+        return;
+    packet->sender = sender->m_playerId;
+    if (packet->action <= Packets::Scripts::CoopLowrider::TIME)
+    {
+        if (sender == owner)
+            CCoopMission::Relay(*packet, owner, owner);
+    }
+    else if (sender != owner && !sender->m_bIndividualMode && sender->m_nAreaCode == owner->m_nAreaCode)
+        GetPacketFactory().Send(*packet, owner);
+}

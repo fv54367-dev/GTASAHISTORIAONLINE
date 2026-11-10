@@ -112,6 +112,7 @@ void CConfigLoader::Load()
     ms_bZonePopulation = readBool("zone-population");
     ms_bPolicePerPlayer = readBool("police-per-player");
     ms_bCoopSideMissions = readBool("coop-side-missions");
+    ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");

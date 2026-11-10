@@ -21,9 +21,9 @@ inline bool IsRaceMissionId(int missionId)
 }
 
 // docs/MISIONES_MODO.md: story missions that are only played alone (any player alone in the marker starts them)
-inline bool IsIndividualOnlyMissionId(int missionId)
+inline bool IsIndividualOnlyMissionId(int missionId, bool coopLowrider = false)
 {
-    return missionId == 19;  // Cesar Vialpando
+    return missionId == 19 && !coopLowrider;  // Cesar Vialpando
 }
 
 // the side-mission scripts (Coop.ChooseSideMissionMode) that are only played alone: taxi, pimping, the driving, bike, boat

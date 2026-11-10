@@ -21,14 +21,14 @@
 | Autoescuela náutica | BOAT (119) | **solo individual** | |
 | Autoescuela de aviación | DESERT5 (83) | **solo individual** | despegue, aterrizaje, vuelta a la pista, destruir objetivos, rizo, túnel, paracaídas |
 | Carreras (LS, SF, LV, aeropuerto) | CPRACE (35) | individual **o batalla VS** (lobby con invitación) | en VS solo participan los que aceptan, **sin NPCs**; cada uno corre su copia (`CVsLobby`, `CVsRace`) |
-| Cesar Vialpando | SWEET6 (19) | **solo individual** | inicio individual conserva CMissionLock. T45: autos ya en red, peds locales; espectador protegido NO implementado por riesgo de dano/robo y cambio de syncer; investigacion pendiente de revision en la tanda. Baile/salto de lowriders fuera de alcance |
+| Cesar Vialpando | SWEET6 (19) | **coop (puntaje en equipo) e individual** | T53 SIN REVISAR / SIN PROBAR: coop-lowrider=true, concurso local de cada invitado y suma al dueño; apagado conserva individual y CMissionLock |
 | Resto de la historia | — | coop e individual | revisar caso por caso las que no se puedan en coop |
 
 ## Estado por misión en coop (completar con lo que confirme el usuario)
 | Misión | Coop | Individual | Notas |
 |---|---|---|---|
 | Sweet's Girl (HOODS5) | OK (2026-10-21) | | wanted 0,2 sincronizado |
-| Cesar Vialpando | - | falla inicio invitado (reporte 2026-11-09) | T43 sin revisar / sin probar: faltaba hilo SWEET en invitado; guest-story-launchers lo recupera, conserva lock y Cesar individual |
+| Cesar Vialpando | - | falla inicio invitado (reporte 2026-11-09) | T43 sin revisar / sin probar: faltaba hilo SWEET en invitado; guest-story-launchers lo recupera, conserva lock; T53 agrega concurso coop con interruptor |
 | Taxi | — | OK (2026-10-21) | siempre individual |
 | Vigilante | OK (iniciado por el host) | OK | |
 | Paramédico | OK (falta la recompensa de salud del invitado) | OK | |
@@ -40,4 +40,4 @@
 
 Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.
 
-**Lista completa de las 135 misiones (id, nombre, script, si está adaptada y columnas Coop/Individual para ir anotando): `docs/MISIONES_COOP_CHECKLIST.md` (pendiente de crear; anotar por ahora en la tabla de arriba).** 99 scripts están adaptados (sincronizan opcodes); de historia faltan Initial 1/2, Intro, Beefy Baron (ZERO5) y Cesar Vialpando (individual).
+**Lista completa de las 135 misiones (id, nombre, script, si está adaptada y columnas Coop/Individual para ir anotando): `docs/MISIONES_COOP_CHECKLIST.md` (pendiente de crear; anotar por ahora en la tabla de arriba).** 99 scripts están adaptados (sincronizan opcodes); de historia faltan Initial 1/2, Intro, Beefy Baron (ZERO5); César Vialpando pasa a coop con T53 (sin probar).
