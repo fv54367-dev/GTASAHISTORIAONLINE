@@ -1,5 +1,6 @@
 ﻿#include "CSocialActions.h"
 #include "CGpsRoute.h"
+#include "CGarageSync.h"
 #include "CMissionMachines.h"
 #include "CMissionObjectMoves.h"
 #include "CMissionWarTable.h"
@@ -164,6 +165,7 @@ public:
             CActivityChallenge::Process();
             CSocialActions::Process();
             CGpsRoute::Process();
+            CGarageSync::Process();
             CMissionMachines::Process();
             CMissionObjectMoves::Process();
             CMissionWarTable::Process();

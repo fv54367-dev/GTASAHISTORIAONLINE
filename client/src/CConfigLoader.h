@@ -45,6 +45,7 @@ private:
         {"activity-challenge", "true"},
         {"emotes", "true"},
         {"gps-route", "true"},
+        {"garage-sync", "true"},
         {"coop-mission-machines", "true"},
         {"cutscene-partners", "true"},
         {"high-stakes-coop", "true"},
@@ -114,6 +115,7 @@ public:
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;
     static inline bool ms_bGpsRoute = true;
+    static inline bool ms_bGarageSync = true;
     static inline bool ms_bCoopMissionMachines = true;
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;

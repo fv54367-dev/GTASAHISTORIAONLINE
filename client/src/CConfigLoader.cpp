@@ -120,6 +120,7 @@ void CConfigLoader::Load()
     ms_bActivityChallenge = readBool("activity-challenge");
     ms_bEmotes = readBool("emotes");
     ms_bGpsRoute = readBool("gps-route");
+    ms_bGarageSync = readBool("garage-sync");
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bHighStakesCoop = readBool("high-stakes-coop");
@@ -255,6 +256,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "clear-messages", ms_bClearMessages ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "gps-route", ms_bGpsRoute ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "garage-sync", ms_bGarageSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "coop-mission-machines", ms_bCoopMissionMachines ? "true" : "false",
         ms_sDataPath.c_str());

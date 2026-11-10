@@ -4,6 +4,9 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**T90 - garajes sincronizados (SIN PROBAR):**
+- [ ] Con 2 jugadores en una mision con garaje de script (por ejemplo el garaje de Sweet o un lockup): uno dispara la apertura/cierre y el otro ve la misma puerta moverse. Un tercero que entra con la puerta ya abierta la ve abierta. Pay 'n' Spray y tuneo siguen locales. `garage-sync=false` vuelve a lo de antes.
+
 **High Stakes Low-Rider (PR #4, 0.4.40-alpha), SIN PROBAR:**
 - [ ] Con 2 jugadores, intentar iniciar faltando uno, uno sin auto, en auto comun o pasajero: espera y avisa. Conductor de lowrider por jugador cerca del marcador: inicia. Repetir con 3-4; F1 individual no cuenta.
 - [ ] Seguir a Cesar al segundo marcador: no aparece menu de secundaria/VS, cada uno conserva su lowrider y tiene lugar propio en la salida. Una cuenta atras comun; NPC presentes y comunes, sin duplicados.

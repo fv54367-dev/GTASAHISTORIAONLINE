@@ -3,6 +3,7 @@
 #include "network/packet_handler.h"
 #include "network/packets/world.h"
 #include "CCoopMission.h"
+#include <map>
 
 PACKET_HANDLER(ePacketType::FIRE_START, Packets::World::FireStart* pFireStart, CNetworkPlayer* pNetworkPlayer)
 {
@@ -88,4 +89,31 @@ PACKET_HANDLER(ePacketType::UPDATE_MOON_SIZE, Packets::World::UpdateMoonSize* pU
 PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync, CNetworkPlayer* pNetworkPlayer)
 {
 	GetPacketFactory().SendToAll(*pCheatSync, pNetworkPlayer);
+}
+
+// T90: last known door state of the script-driven garages, relayed to everybody (sender included: when two players
+// flip the same door at once, all of them end with the order the server saw) and replayed to late joiners
+static std::map<uint8_t, Packets::World::GarageDoor> s_garageDoors;
+
+PACKET_HANDLER(ePacketType::GARAGE_DOOR, Packets::World::GarageDoor* pGarageDoor, CNetworkPlayer* pNetworkPlayer)
+{
+	if (pNetworkPlayer->m_bIndividualMode)
+		return;
+	s_garageDoors[pGarageDoor->index] = *pGarageDoor;
+	for (CNetworkPlayer* pPlayer : CNetworkPlayerManager::m_pPlayers)
+	{
+		if (!pPlayer->m_bIndividualMode)
+			GetPacketFactory().Send(*pGarageDoor, pPlayer);
+	}
+}
+
+void SendGarageDoorsTo(CNetworkPlayer* pNewPlayer)
+{
+	if (CNetworkPlayerManager::m_pPlayers.size() <= 1)
+	{
+		s_garageDoors.clear();  // nobody else is playing: a new world starts from its own doors
+		return;
+	}
+	for (auto& [index, packet] : s_garageDoors)
+		GetPacketFactory().Send(packet, pNewPlayer);
 }

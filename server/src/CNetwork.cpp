@@ -6,6 +6,8 @@
 #include "network/packets/system.h"
 #include "serialize.h"
 #include "stdafx.h"
+
+void SendGarageDoorsTo(CNetworkPlayer* pNewPlayer);  // PacketHandlers/world.cpp (T90)
 #include "CInternet.h"
 #include "network/packets/voice.h"
 #include <network/packets/vehicles.h>
@@ -484,6 +486,7 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
 
     // F: a late joiner learns the coop side mission that is active (he is not a participant of it)
     CCoopMission::SendCurrentStateTo(pNewNetworkPlayer);
+    SendGarageDoorsTo(pNewNetworkPlayer);  // T90
 
      if (Packets::Scripts::g_pLastEnExPlayerOwner)
      {

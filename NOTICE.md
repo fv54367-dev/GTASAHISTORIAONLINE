@@ -100,3 +100,7 @@ de `src/client/features/mission-objects/Objects.cpp`, y CrateAnswer/kGunsTruck d
 `src/client/features/story/missions/Missions.cpp`, Karimov-Akbar/sa-coop (MIT,
 copyright y licencia completos arriba). Arbitraje previo, época y CObjectSync
 adaptados a la autoridad de misión de CoopAndreas.
+
+T90: client/src/CGarageSync.* adapta los tipos de garaje de script (ScriptDoor/DoorShared) y el manejo del estado de
+puerta de `src/client/features/garages/Garages.cpp`, Karimov-Akbar/sa-coop (MIT, copyright y licencia completos
+arriba). Paquete GARAGE_DOOR, orden por servidor, reenvío a quien entra tarde y hash de nombre son propios.

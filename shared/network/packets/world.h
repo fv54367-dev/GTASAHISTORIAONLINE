@@ -400,4 +400,25 @@ private:
     }
 };
 
+// T90: a script-driven garage door opened or closed by a player; the name hash guards against a different garage list
+class GarageDoor : public Packet
+{
+    DEFINE_PACKET_TYPE(GarageDoor, ePacketType::GARAGE_DOOR, ePacketChannel::EVENT);
+
+public:
+    uint8_t index{};
+    uint32_t nameHash{};
+    bool open{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_int(stream, index, 0, 63);
+        serialize_bits(stream, nameHash, 32);
+        serialize_bool(stream, open);
+        return true;
+    }
+};
+
 }  // namespace Packets::World

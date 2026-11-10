@@ -21,6 +21,7 @@
 #include "TestbotPackets.h"
 #include "network/packets/mission_photos.h"
 #include "network/packets/gps.h"
+#include "network/packets/world.h"
 #include "network/packets/vehicles.h"
 
 #include "enet/enet.h"
@@ -112,6 +113,7 @@ public:
         return nullptr;
     }
     std::vector<Packets::Players::VehicleGps> gpsEvents;
+    std::vector<Packets::World::GarageDoor> garageEvents;
     std::vector<Packets::Scripts::MissionPhoto> photoEvents;
     std::vector<Packets::Scripts::CutscenePartners> sceneEvents;
     std::vector<Packets::Scripts::ActivityChallenge> challengeEvents;
@@ -427,6 +429,7 @@ void Bot::HandlePacket(const uint8_t* data, int size)
 
     if(type==ePacketType::SOCIAL_ACTION) { socialEvents.push_back(*static_cast<Packets::Scripts::SocialAction*>(packet)); return; }
     if(type==ePacketType::EMOTE_STATE) { emoteEvents.push_back(*static_cast<Packets::Scripts::EmoteState*>(packet)); return; }
+    if (type == ePacketType::GARAGE_DOOR) { garageEvents.push_back(*static_cast<Packets::World::GarageDoor*>(packet)); return; }
     if (type == ePacketType::VEHICLE_GPS) { gpsEvents.push_back(*static_cast<Packets::Players::VehicleGps*>(packet)); return; }
     if (type == ePacketType::MISSION_PHOTO) { photoEvents.push_back(*static_cast<Packets::Scripts::MissionPhoto*>(packet)); return; }
     if(type==ePacketType::CUTSCENE_PARTNERS) { sceneEvents.push_back(*static_cast<Packets::Scripts::CutscenePartners*>(packet)); return; }
@@ -1122,6 +1125,33 @@ bool ScenarioK(const char* host, uint16_t port) {
     return ok;
 }
 
+bool ScenarioN(const char* host, uint16_t port)
+{
+    printf("\n=== (n) T90: garajes sincronizados ===\n");
+    Bot a, b;
+    if (!OpenPair(a,b,host,port,"GAR_A","GAR_B")) return false;
+    auto mode = [](Bot& bot, bool individual) {
+        Packets::Scripts::PlayerMissionMode m{}; m.individual = individual; m.vanillaScripts = true; bot.Send(m);
+    };
+    mode(a,false); mode(b,false);
+    auto pump = [&] { a.Pump(100); b.Pump(100); a.Pump(100); };
+    pump();
+    Packets::World::GarageDoor g{}; g.index = 3; g.nameHash = 0xABCD1234u; g.open = true;
+    a.Send(g); pump();
+    bool ok = Expect(b.garageEvents.size() == 1 && b.garageEvents.back().open && b.garageEvents.back().index == 3,
+        "(n) la puerta abierta llega al otro jugador");
+    ok &= Expect(a.garageEvents.size() == 1, "(n) el emisor recibe el orden del servidor");
+    mode(b,true); pump(); g.open = false; a.Send(g); pump();
+    ok &= Expect(b.garageEvents.size() == 1, "(n) F1 individual no recibe puertas");
+    mode(b,false); pump();
+    Bot c;
+    if (!c.Connect(host,port,"GAR_C") || !c.Handshake()) return false;
+    c.Pump(300); a.Pump(100);
+    ok &= Expect(c.garageEvents.size() == 1 && !c.garageEvents.back().open && c.garageEvents.back().nameHash == 0xABCD1234u,
+        "(n) quien entra tarde recibe el estado actual");
+    a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); return ok;
+}
+
 bool ScenarioL(const char* host, uint16_t port)
 {
     using P = Packets::Scripts::StoryRace;
@@ -1280,6 +1310,7 @@ int main(int argc, char* argv[])
         bool pass = ScenarioL(host, port); printf(">>> escenario (l): %s\n", pass ? "PASS" : "FAIL");
         ok &= pass; ++nRun;
     }
+    if (scenario == "all" || scenario == "n") { bool pass=ScenarioN(host,port); printf(">>> escenario (n): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "all" || scenario == "m") { bool pass=ScenarioM(host,port); printf(">>> escenario (m): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "d")
     {

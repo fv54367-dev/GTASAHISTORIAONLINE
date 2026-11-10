@@ -151,3 +151,9 @@ PACKET_HANDLER(ePacketType::UPDATE_MOON_SIZE, Packets::World::UpdateMoonSize* pU
 {
 	CMoonSync::HandlePacket(pUpdateMoonSize);
 }
+
+#include <CGarageSync.h>
+PACKET_HANDLER(ePacketType::GARAGE_DOOR, Packets::World::GarageDoor* pGarageDoor)
+{
+    CGarageSync::HandlePacket(*pGarageDoor);
+}
