@@ -5,17 +5,13 @@
 
 ## Probar ahora
 
-**Sync visual de NPC (T47, `npc-aim-sync`)** — en modo libre, con ballas o policías armados:
-- [ ] **1. El NPC que le dispara al invitado**: el invitado lo ve apuntar con el brazo estirado y hacer la animación de cada tiro (antes se veía quieto, solo con el fogonazo). Mirarlo también cuando le dispara al host.
-- [ ] **2. Deja de disparar**: baja el arma y vuelve a caminar o correr normal, sin quedar con el brazo estirado.
-- [ ] **3. El daño sigue igual**: al invitado le baja la vida cuando el host ve que le pegan, y no le pegan tiros de más.
-- Si algo falla: no cerrar los GTA y avisar. Apagar: `npc-aim-sync = false` en el que lo ve mal.
-
-**CJ propio en las cinemáticas (T48)** — antes las cinemáticas cruzaban los CJ (el invitado veía el del host, ropa bugeada, cuerpo deforme):
-- [ ] **1. Caso básico**: entran los dos y arrancan una misión con cinemática: cada uno ve SU propio CJ con SU ropa y SU cuerpo (el host ya no tiene que ver el CJ estándar).
-- [ ] **2. El caso gatillo**: el host se compra ropa llamativa y el INVITADO arranca una cinemática enseguida: el invitado tiene que ver su propio CJ, no la ropa nueva del host (esto reproducía el bug).
-- [ ] **3. El buzo**: en la misión del traje de buzo se ve "grande" en ambas pantallas, sin cuerpo flaco ni deformaciones.
-- Si algo falla: no cerrar los GTA y avisar.
+**Sync de NPC, tanda del 2026-11-10 (T49-T51)** — modo libre, dos jugadores cerca:
+- [ ] **1. Pelea cuerpo a cuerpo de NPC** (pegarle a un balla desde el host y mirar desde el invitado, y al revés): los dos ven la pose de pelea, los pasos adelante y atrás y los golpes; el NPC no se desliza.
+- [ ] **2. NPC en general**: caminar, correr, girar, agacharse, huir con las manos arriba: se ve igual en los dos. Anotar cualquier NPC que quede en pose rara (brazos abiertos) o que parpadee entre dos animaciones.
+- [ ] **3. Bomberos y ambulancias**: prender fuego un auto o dejar un muerto en la calle con los dos jugadores cerca: llega un solo camión o una sola ambulancia (log `emergency-skip` en el que no lo genera).
+- [ ] **4. Robo de vehículo entre jugadores**: el invitado le saca el auto al host y al revés: a la víctima la sacan por la puerta, cae y se levanta, sin saltos. Probar también de acompañante.
+- [ ] **5. Policías y peatones duplicados**: no hay arreglo todavía, solo registro. Jugar normal con estrellas; si ves duplicados, avisar y no cerrar los GTA (logs `dup-ped`, `dup-vehicle`, `cop-watch`).
+- Si algo se ve peor que antes, apagar de a uno en `coopandreas.ini`: `npc-anim-mirror`, `emergency-dedupe`, `player-jack-native` (= false).
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
