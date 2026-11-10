@@ -5,6 +5,12 @@
 
 ## Probar ahora
 
+**T70 - Robbing Uncle Sam coop (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.36-alpha.
+- Coop en Ryder (deposito nacional): cuando el dueño tiene la carretilla del deposito, cada invitado recibe la suya al lado (separadas si son 2). El invitado sube, levanta cajas de madera con las horquillas y las lleva a los carritos de carga: la caja cuenta en el dueño y desaparece con su efecto en todos.
+- Dos invitados con cajas distintas a la vez: cada caja la mueve uno solo (el otro la ve seguirla); si el que la lleva se baja, muere o se desconecta, la caja queda donde estaba y el otro puede tomarla.
+- Las cajas de botin que se abren a tiros siguen siendo del dueño (los tiros de invitados no abren cajas todavia: ver tanda T70).
+- Apagar `coop-mission-machines`: espectador como hoy.
+
 **Instalado el 2026-11-10 (protocolo 0.4.35-alpha, cliente y server iguales).** Todo tiene interruptor en `coopandreas.ini` / `server-config.ini` (ver `INTERRUPTORES.md`): si algo anda peor, apagarlo y avisar.
 
 **Orden sugerido:** 1) jugar libre un rato (trenes, NPC, que no crashee); 2) una cinemática con compañero (T58: Big Smoke al empezar); 3) César en coop (T53); 4) Home Invasion (T69+T71); 5) el resto en el orden que quieras.

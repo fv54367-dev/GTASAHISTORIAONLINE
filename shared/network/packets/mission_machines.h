@@ -18,6 +18,7 @@ public:
         TURRET,     // ZERO1 "Air Raid": the owner's minigun turret on Zero's roof (its invisible base object)
         RC_BARON,   // ZERO2 "Supply Lines...": the owner's RC Baron, given on Zero's roof
         RC_GOBLIN,  // ZERO4 "New Model Army" (defined for later work: not emitted yet, the table is an interior)
+        FORKLIFT,   // RYDER2 "Robbing Uncle Sam": the forklift of the depot (T70), crates move with the move channel
     };
     SenderPlayerId senderPlayerid{};
     playerid_t owner{};  // filled by the server: the script authority
@@ -30,11 +31,11 @@ public:
     {
         serialize_object(stream, senderPlayerid);
         serialize_playerid(stream, owner);
-        serialize_int(stream, kind, 0, 3);
+        serialize_int(stream, kind, 0, 4);
         serialize_vector(stream, pos);
         serialize_float(stream, heading);
         serialize_int(stream, area, 0, 255);
-        return kind <= RC_GOBLIN && std::isfinite(heading) && std::isfinite(pos.x) && std::isfinite(pos.y) &&
+        return kind <= FORKLIFT && std::isfinite(heading) && std::isfinite(pos.x) && std::isfinite(pos.y) &&
             std::isfinite(pos.z);
     }
 };
@@ -63,6 +64,36 @@ public:
         serialize_vector(stream, pos);
         return std::isfinite(health) && health >= 0.0f && health <= 100000.0f && std::isfinite(pos.x) &&
             std::isfinite(pos.y) && std::isfinite(pos.z);
+    }
+};
+
+// T70: where a guest's copy of a mission object now stands (a crate of "Robbing Uncle Sam" he is moving with
+// his own machine). The authority applies it to the real object, so the mission counts natively; while the
+// guest keeps reporting (150 ms at most), nobody else moves it, and a guest who stops or disconnects leaves the
+// object where his last report put it.
+class GuestObjectMove : public Packet
+{
+    DEFINE_PACKET_TYPE(GuestObjectMove, ePacketType::GUEST_OBJECT_MOVE, ePacketChannel::SCRIPT);
+
+public:
+    SenderPlayerId senderPlayerid{};
+    uint32_t objectid = 0;  // CObjectSync id of the object
+    CVector pos{};
+    CVector right{};
+    CVector forward{};  // CMatrix::up holds the forward axis, as in ObjectSync
+    uint8_t area = 0;
+
+    template <typename Stream> bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_bits(stream, objectid, 32);
+        serialize_vector(stream, pos);
+        serialize_vector(stream, right);
+        serialize_vector(stream, forward);
+        serialize_int(stream, area, 0, 255);
+        return std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z) &&
+            std::isfinite(right.x) && std::isfinite(right.y) && std::isfinite(right.z) &&
+            std::isfinite(forward.x) && std::isfinite(forward.y) && std::isfinite(forward.z);
     }
 };
 }  // namespace Packets::Scripts
