@@ -9,8 +9,8 @@
 
 ## Pendiente (revisión y prueba)
 - **T30, auto de 4 puertas en Sweet's Girl:** el dueño decidió dejarlo como está (2026-11-09).
-- **Invitados y misiones de historia (punto 8):** Sweet y Cesar probados OK. Ryder, Smoke y OG Loc agregados en T44, sin probar en juego.
-- **Ver la mision individual de otro (T45, NO implementado):** hace falta reservar el control de los actores de la mision en el server y protegerlos de golpes y robos tambien en el dueño; detalle en `tareas/TANDA_2026-11-09_claude.md`.
+- **Invitados y misiones de historia:** Sweet, Cesar, Ryder, Smoke y OG Loc probados OK (2026-11-09). Otras cadenas (San Fierro en adelante) no tienen lanzador para invitados.
+- **Ver Cesar Vialpando de otro jugador:** el dueño decidió dejarlo como está (2026-11-09). Conclusiones en `tareas/TANDA_2026-11-09_claude.md`, T45.
 - **T28, aliados e interiores, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: recuperacion del grupo por cambio de area, ventana 3 s, interruptor `mission-ally-follow-area=true`; referencia gta-reversed EntryExit.cpp WarpGangWithPlayer (0x43F1F0) y Entity.h SetAreaCode. CHandover excluye MISSION_CHAR del traspaso automatico: no confirma que Ryder cambie de propietario; area anterior explica invisibilidad, causa exacta pendiente de log en juego. Invitado conserva salida por CEntryExitMarkerSync occupied/mission-interior-safety al salir la autoridad.
 - **T26, bala remota, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: CColPoint inicializado, normal validada (largo 0.9..1.1) con respaldo opuesto al disparo; impacto a >15 m del vehiculo usa su centro. Referencias: SDK CColPoint sin constructor y gta-reversed Weapon.cpp:617 (ApplyForce).
 - **T25, SET_CHAR_AMMO, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: 017B replica ajuste exacto solo si el invitado tiene esa arma; protocolo fuente 0.4.19-alpha, BUILD sin cambios; client 27.5 s, server 6.875 s, testbot -r 2.484 s OK. Referencia gta-reversed CharacterCommands.cpp SetCharAmmo y Ped.cpp SetAmmo; CRLF y diff --check OK.

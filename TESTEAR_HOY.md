@@ -3,12 +3,7 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
-## Probar ahora (build 2026-11-09.7, protocolo 0.4.20-alpha)
-
-**Invitado solo: Ryder, Smoke y OG Loc**
-1. Invitado en individual (F1) entra al marcador de Smoke (habilitado después de Nines and AKs): arranca la misión que corresponde.
-2. Lo mismo con Ryder (después de Drive-By). Tiene horario, como en el juego original.
-3. Lo mismo con OG Loc (después de la misión OG Loc). Tiene horario, como en el juego original.
+## Probar ahora
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
