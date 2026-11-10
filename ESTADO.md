@@ -90,6 +90,7 @@ Cómo funciona cada sistema ya hecho (movido): **docs/SISTEMAS.md**.
 - **Anotado para más adelante:** indicaciones distintas por invitado (ej. "volvé a subirte a tu bici" solo para el que se bajó), con scripts originales.
 
 ## Lecciones (para no repetir)
+- **Eventos de plugin-sdk antes de `CCore::Init`:** el primer `+=` instala el gancho en ese momento; si después un `RedirectCall` pisa la misma dirección (`PatchSCM` en 0x748CFB), el evento no corre nunca. Pasó con `initGameEvent` (T58): sin red ni parches temporales, nadie se conectaba (arreglado 2026-11-10). Registrar `initGameEvent` solo después de `CCore::Init`.
 - `FailCurrentMission` solo actúa en scripts "únicos"; para fallar la misión del dueño se usa el camino de muerte (`CCoopMission::RequestMissionFail` → hook `DoDeatharrestCheck`).
 - `GetAsyncKeyState` es global: con 2 GTA en una PC lo ven los dos (usar `CTestMode::IsGameWindowFocused`).
 - Un guardado hecho con `$onmission = 1` y sin el script `PSAVE1` esperando deja al jugador "en misión" para siempre.

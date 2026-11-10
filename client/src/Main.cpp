@@ -94,7 +94,6 @@ public:
         };
 
         CCutscenePartners::Init();
-        Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
         gameShutdownEvent.before += [] { CCutscenePartners::Reset(); };
         Events::shutdownRwEvent += []
         {
@@ -724,5 +723,7 @@ public:
             }
         };
         CCore::Init();
+        // after CCore::Init: PatchSCM redirects 0x748CFB, which would wipe an initGameEvent hook installed earlier
+        Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
     };
 } CoopAndreasPlugin;
