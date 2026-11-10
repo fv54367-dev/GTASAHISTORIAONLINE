@@ -52,6 +52,7 @@ private:
 		{"mission-hunters", "false"},
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
+        {"intro-independent", "true"},
         {"mission-guest-counts", "true"},
         {"mission-guest-actions", "true"},
         {"coop-photos", "true"},
@@ -157,6 +158,7 @@ public:
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
+    static inline bool ms_bIntroIndependent = true;
 	// a small fixed place of the mission with no marker (the pizza counter in Ryder) waits until every player of the
 	// mission is in the same place as the authority (same interior, or outside); off = only the way out of an interior
 	static inline bool ms_bMissionWaitSamePlace = true;

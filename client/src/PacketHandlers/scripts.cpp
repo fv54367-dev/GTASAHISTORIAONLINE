@@ -4,6 +4,7 @@
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CMissionLock.h"
 #include "CHomeInvasion.h"
 #include "CActivityChallenge.h"
 #include "CCutscenePartners.h"
@@ -36,6 +37,8 @@ void ClearNetworkMissionHud();
 // packets already on their way when the mode changed)
 static bool IsOutOfHostMission()
 {
+    if (CMissionLock::IsLocalIntroRunning())
+        return true;
 	if (CCoopMission::IsScriptAuthority())
 		return false;
 	if (CMissionMode::IsIndividual())

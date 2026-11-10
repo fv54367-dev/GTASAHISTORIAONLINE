@@ -13,6 +13,13 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T81 — intro para todos (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Con `intro-independent=true` en todos, iniciar partida nueva simultáneamente y luego con unos segundos de diferencia: cada uno ve/juega su aeropuerto completo, sin cartel de misión ocupada ni saltos causados por otro. Saltear solo en uno: no saltea al otro ni aparecen copias de jugadores en su escena.
+- Terminar uno antes e intentar Big Smoke: el marcador espera al que sigue en INTRO incluso si su copia quedó cerca de Grove; terminar y acudir juntos permite arrancar normalmente. Repetir con host en INTRO e invitado afuera, F1 individual y 3–4 jugadores.
+- Desconectar al invitado durante la intro y, en otra prueba, al host: la intro del que queda sigue con cámara/controles propios; después vuelve a las reglas normales. Verificar progreso y llegada normal a Grove, sin copiar guardados.
+- `intro-independent=false` en todos restaura el bloqueo anterior. Logs `mission-start id=2` sin `mission-blocked id=2` al estar activado; las demás misiones conservan sus locks. Testbot solo cubre regresión del servidor.
+
+
 **T80 — trenes sin copias huérfanas (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Con `train-sync=true`, dos clientes: esperar varios trenes y viajar por el mapa; ambos deben ver las mismas cadenas, sin copias quietas ni trenes extra en sentido contrario. Conectar al invitado cuando ya circulan.
 - Subir/bajar; borrar/descarrilar un tren con invitado dentro o encima: queda fuera sin crash, sin vagones sueltos; si se reconstruye hay una sola copia. Repetir entrando/saliendo de interiores y con uno en F1 individual.

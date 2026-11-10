@@ -34,6 +34,7 @@
 
 #include "eScriptCommands.h"
 #include "stdafx.h"
+#include "CMissionLock.h"
 #include "CCoopPool.h"
 #include "CActivityChallenge.h"
 #include "CMissionMode.h"
@@ -1097,6 +1098,9 @@ bool IsOpcodeRequiresStrictCheck(uint16_t opcode)
 
 void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 {
+    if (CMissionLock::IsLocalIntroRunning())
+        return;
+
     if (!buffer || bufferSize < sizeof(OpcodeSyncHeader))
     {
         return;

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CMissionLock.h"
 #include "CCoopMission.h"
 
 #include "COpCodeSync.h"
@@ -146,6 +147,9 @@ const char* CCoopMission::GetTitle()
 
 bool CCoopMission::IsScriptAuthority()
 {
+    if (CMissionLock::IsLocalIntroRunning())
+        return false;
+
     // while the coop mission runs its owner runs the script; during the 12 s offer (nothing is synced yet) and with no
     // mission at all the host keeps it, so a story mission in flight is never interrupted
     if (IsRunning())
@@ -157,6 +161,9 @@ bool CCoopMission::IsScriptAuthority()
 
 bool CCoopMission::IsLocalIndividualMission()
 {
+    if (CMissionLock::IsLocalIntroRunning())
+        return true;
+
     if (IsRunning())
         return false;
 

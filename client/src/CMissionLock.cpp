@@ -1,8 +1,28 @@
 #include "stdafx.h"
 #include "CMissionLock.h"
 #include "CCoopMission.h"
+#include "CConfigLoader.h"
+#include "CMissionMirror.h"
 #include <network/packets/scripts.h>
 #include <mission_ids.h>
+
+bool CMissionLock::IsIndependentIntro(int missionId)
+{
+    return CConfigLoader::ms_bIntroIndependent && missionId == 2;
+}
+
+bool CMissionLock::IsLocalIntroRunning()
+{
+    if (!CConfigLoader::ms_bIntroIndependent)
+        return false;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script->m_bIsMission && (CMissionMirror::GetRunningMissionId() == 2 ||
+            _strnicmp(script->m_szName, "INTRO", 8) == 0))
+            return true;
+    }
+    return false;
+}
 
 // ends a mission script that has just been launched, as terminate_this_script would, and gives back what its launcher took
 void CMissionLock::AbortMission(CRunningScript* pScript)
@@ -61,7 +81,7 @@ bool CMissionLock::IsLaunchBlocked(CRunningScript* pLauncher, int missionId)
     if (missionId < 0 && ms_nBlockedMission >= 0 && strncmp(ms_szBlockedLauncher, pLauncher->m_szName, 7) == 0)
         missionId = ms_nBlockedMission;
 
-    if (missionId < 0 || missionId >= MAX_MISSIONS || IsSideMissionId(missionId))
+    if (missionId < 0 || missionId >= MAX_MISSIONS || IsSideMissionId(missionId) || IsIndependentIntro(missionId))
         return false;
 
     const playerid_t owner = ms_owner[missionId];
@@ -81,7 +101,8 @@ bool CMissionLock::IsLaunchBlocked(CRunningScript* pLauncher, int missionId)
 bool CMissionLock::OnMissionStarted(int missionId, CRunningScript* pScript)
 {
     // side missions are never locked: several players can play the same one
-    if (!CNetwork::m_bAuthenticated || missionId < 0 || missionId >= MAX_MISSIONS || IsSideMissionId(missionId))
+    if (!CNetwork::m_bAuthenticated || missionId < 0 || missionId >= MAX_MISSIONS ||
+        IsSideMissionId(missionId) || IsIndependentIntro(missionId))
         return false;
 
     const playerid_t owner = ms_owner[missionId];
@@ -123,7 +144,7 @@ void CMissionLock::OnMissionEnded()
 
 void CMissionLock::HandleState(int missionId, bool locked, playerid_t ownerId)
 {
-    if (missionId < 0 || missionId >= MAX_MISSIONS)
+    if (missionId < 0 || missionId >= MAX_MISSIONS || IsIndependentIntro(missionId))
         return;
 
     const playerid_t newOwner = locked ? ownerId : playerid_t{};

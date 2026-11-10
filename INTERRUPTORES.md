@@ -196,3 +196,9 @@ T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no 
 
 - T79: `gps-route` tambien controla compartir el punto del conductor y dibujar su ruta como pasajero coop. Apagado no envia ni dibuja; caduca en otros clientes en 2,5 s. Sin punto del conductor no hay ruta para pasajeros; su punto propio se conserva.
 - Cliente `[config]`: `high-stakes-coop = true`. Solo scripts originales y sesion autenticada: adapta High Stakes (CESAR1 -> CPRACE), espera lowriders, evita oferta VS, conserva NPC y usa checkpoint por invitado con espera final. `false` deja el comportamiento anterior. Mismo valor en todos los clientes; protocolo 0.4.40-alpha. Logs `high-stakes-start-wait`, `high-stakes-race-start`, `high-stakes-finish`, `high-stakes-all-finished`. SIN REVISAR / SIN PROBAR.
+
+## T81: intro independiente
+- Cliente, `UserFiles\coopandreas.ini`, sección habitual: `intro-independent=true` (default). Usar el mismo valor en todos.
+- INTRO (id 2) corre local sin lock ni autoridad: no espeja y rechaza paquetes de misión entrantes durante su ejecución. No cambia F1, progreso, dinero ni estrellas.
+- Big Smoke y demás marcadores esperan al jugador todavía en INTRO aunque está cerca. Al terminar vuelve a las reglas normales. CCutscenePartners no incorpora compañeros; CCutsceneSkipVote oculta las copias durante cinemáticas.
+- `false`: comportamiento anterior, incluido bloqueo de la intro. Sin cambios de protocolo ni SCM.

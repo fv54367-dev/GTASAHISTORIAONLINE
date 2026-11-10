@@ -6,6 +6,8 @@ class CMissionLock
 {
 public:
     static constexpr int MAX_MISSIONS = 201;
+    static bool IsIndependentIntro(int missionId);
+    static bool IsLocalIntroRunning();
 
     // a mission script was just launched by load_and_launch_mission; true = it was ended (somebody else has that mission)
     static bool OnMissionStarted(int missionId, CRunningScript* pScript);

@@ -88,8 +88,8 @@ static bool AreMissionPlayersNear(const CVector& center, float radius, float hei
     {
         if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
             continue;
-        const bool bNear = IsPedNearMissionLocate(networkPlayer->m_pPed, center, radius, height, b3D,
-            localPlayer->m_nAreaCode, minReach);
+        const bool bNear = !CMissionLock::IsIndependentIntro(networkPlayer->m_nRunningMission) &&
+            IsPedNearMissionLocate(networkPlayer->m_pPed, center, radius, height, b3D, localPlayer->m_nAreaCode, minReach);
         if (!bNear)
         {
             if (!missing.empty())
