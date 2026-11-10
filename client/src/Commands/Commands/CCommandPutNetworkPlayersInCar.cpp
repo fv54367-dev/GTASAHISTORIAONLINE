@@ -440,11 +440,13 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     const bool driveBy = strcmp(rule, "drive-by") == 0;
     const bool sepulcros = strcmp(rule, "los-sepulcros") == 0;
     const bool runningDog = strcmp(rule, "running-dog") == 0;
+    const bool tracks = strcmp(rule, "wrong-side-tracks") == 0;
+    const bool bike = perVehicle == 2 || (tracks && vehicle->m_nModelIndex == 468);
     std::vector<CNetworkPlayer*> guests;
     for (auto player : CNetworkPlayerManager::m_pPlayers)
         if (player->m_pPed && player->m_pPed->m_fHealth > 0.0f &&
             player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
-            (!(driveBy || sepulcros || runningDog) || (!player->m_pPed->m_nPedFlags.bInVehicle &&
+            (!(driveBy || sepulcros || runningDog || tracks) || (!player->m_pPed->m_nPedFlags.bInVehicle &&
                 DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f)))
             guests.push_back(player);
     const float carOffsets[][2] = {{6,0},{9,0},{0,4},{0,-4},{6,4},{6,-4},{9,4},{9,-4}};
@@ -454,8 +456,8 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     for (size_t first = 0; first < guests.size(); first += perVehicle)
     {
         CVector pos;
-        if (!FindGuestVehiclePosition(vehicle, pos, perVehicle == 2 ? bikeOffsets : carOffsets, 8,
-            perVehicle == 2 ? 1.2f : 2.5f, perVehicle == 2 ? 0.7f : 1.2f,
+        if (!FindGuestVehiclePosition(vehicle, pos, bike ? bikeOffsets : carOffsets, 8,
+            bike ? 1.2f : 2.5f, bike ? 0.7f : 1.2f,
             strcmp(rule, "drive-thru") == 0 ? &avoid : nullptr)) break;
         int handle = 0;
         Command<Commands::CREATE_CAR>(vehicle->m_nModelIndex, pos.x, pos.y, pos.z, &handle);
@@ -469,7 +471,7 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
         {
             guestBoarding.push_back({guests[first + seat]->m_playerId, handle, CPools::GetVehicleRef(vehicle),
                 seat == 0 ? GUEST_DRIVER_SEAT : (int)seat - 1, GetTickCount(), 0, waitForHost,
-                script, runningDog ? &CConfigLoader::ms_bCoopRunningDog : sepulcros ? &CConfigLoader::ms_bCoopLosSepulcros : driveBy ? &CConfigLoader::ms_bCoopDriveBy : waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
+                script, tracks ? &CConfigLoader::ms_bCoopWrongSideTracks : runningDog ? &CConfigLoader::ms_bCoopRunningDog : sepulcros ? &CConfigLoader::ms_bCoopLosSepulcros : driveBy ? &CConfigLoader::ms_bCoopDriveBy : waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
                 (strcmp(rule, "drive-thru") == 0 ? &CConfigLoader::ms_bMissionDriveThruGuestCar : &CConfigLoader::ms_bMissionOgLocGuestCar)});
         }
     }
