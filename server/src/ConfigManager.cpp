@@ -1,5 +1,7 @@
 #include "ConfigManager.h"
 
+bool CConfigManager::GetUpnp() { return ms_pReader->GetBoolean("", "upnp", true); }
+
 void CConfigManager::Init()
 {
 	if (!HasConfigExists())

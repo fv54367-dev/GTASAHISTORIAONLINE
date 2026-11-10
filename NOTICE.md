@@ -63,3 +63,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+T61: server/src/CInternet.* y shared/ConnectionCode.h adaptan UPnP IGD (SSDP/SOAP) y el codec base32 de src/common/api/nat-traversal/NatTraversal.{cpp,h} de Karimov-Akbar/sa-coop (MIT, licencia arriba). Sin dependencias nuevas; sin STUN, senalizacion externa ni TURN.

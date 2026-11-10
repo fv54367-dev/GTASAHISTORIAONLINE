@@ -10,6 +10,8 @@
 - Chat: **T** o F6. `/mision` (siguiente misión de Sweet propia y de los demás), `/igualar <jugador>` (pasa tu progreso de Sweet al suyo; repetir para confirmar), `/guardar` (menú de guardado del juego), `/guardarsv` (guardado del estado en el server), `/municion`, `/ayuda`. **F1**: modo de misiones (coop / individual). F8: trucos.
 
 ## Pendiente (revisión y prueba)
+- **T61 conexion sin VPN (Codex amigo): SIN REVISION CRUZADA / SIN PROBAR EN RED REAL.** UPnP opcional default true, lease finito y codigo en menu/ini. Sin cambios de paquetes (sigue 0.4.40-alpha). Claude revisa diff; usuario prueba otra red, router sin UPnP/CGNAT, renovacion/cierre/crash y VPN apagando `upnp`. Referencia MIT Karimov-Akbar/sa-coop NatTraversal.cpp (sin gta-reversed en esta PC; sin hooks ni offsets nuevos). Ver tanda y TESTEAR_HOY.md.
+
 - **T59 voz por cercania (Codex amigo), SIN REVISAR / SIN PROBAR / SIN INSTALAR**: protocolo 0.4.40-alpha; F4 pulsar para hablar, F1 silencio general, volumen por distancia, filtro de area/rango en servidor y permiso negociado antes de capturar. WinMM en hilo propio, mezcla de voces, colas acotadas y ADPCM independiente (sa-coop Karimov-Akbar, MIT, NOTICE.md). Ver tanda y TESTEAR_HOY.md; calidad de audio/dispositivos pendientes del usuario.
 
 - **T62 trenes GLM, SIN REVISIÓN CRUZADA / SIN PROBAR / SIN INSTALAR**: protocolo 0.4.23-alpha; ocho hallazgos corregidos (tabla uint32 comprobada en exe, rebuild conservando identidad, autoridad host de conexión, apagado compatible, referencias al borrar, secuencia inicial, blips y validación). Referencia gta-reversed Train.cpp RemoveOneMissionTrain/NumTrackNodes y diseño project_gta_sa_coop docs/design/trains.md. Invitado aún no conduce (T5). Ver tandas GLM/T62 para validación y pruebas.

@@ -6,6 +6,7 @@
 #include "network/packets/system.h"
 #include "serialize.h"
 #include "stdafx.h"
+#include "CInternet.h"
 #include "network/packets/voice.h"
 #include <network/packets/vehicles.h>
 #include <network/packets/peds.h>
@@ -128,6 +129,8 @@ bool CNetwork::Init(unsigned short port)
     }
 
     CServerLog::Printf("[!] : Server started on port %d\n", port);
+
+    CInternet::Start(port);
 
     g_simLatencyMs = CConfigManager::GetConfigSimLatencyMs();
     g_simJitterMs = CConfigManager::GetConfigSimJitterMs();

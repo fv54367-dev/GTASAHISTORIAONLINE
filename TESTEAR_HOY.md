@@ -45,3 +45,11 @@
 - F1 -> silenciar a todos: silencio inmediato y micrófono cerrado. Reactivar y probar. Cliente `voice-chat=false` y servidor `voice-chat=false`, por separado (reiniciar): ni captura ni envío de voz; el resto funciona.
 - Mantener F4, alt-tab, soltar afuera y volver; también pausa/chat/F1/F8: micrófono cerrado, sin audio viejo al volver. Sin micrófono/permisos: un aviso en chat, sin crash.
 - Pendiente revisión de Claude y prueba real de calidad/latencia con Windows/3-4 micrófonos. Compilar no valida audio.
+
+## T61 - conexion sin VPN (SIN INSTALAR / SIN PROBAR EN RED REAL)
+- [ ] Router con UPnP: server con `upnp=true`, `test-commands=false`, puerto normal libre. Ver lease y codigo; otro jugador fuera de la LAN entra pegandolo en `IP / code` y luego desde `ip` del ini. Probar 3-4 clientes, y comprobar que puerto del codigo prevalece sobre `port`.
+- [ ] Probar IPv4 y IPv4:puerto, codigo en minusculas, copiar/pegar y editar/borrar letras y guiones. Rechazar codigo largo/invalido/puerto 0 sin conectar. Comprobar menu con 32 caracteres.
+- [ ] Router sin UPnP, lease permanente solamente, puerto ya mapeado por otro proceso, CGNAT/doble NAT: aviso claro y VPN/IP sigue funcionando; no reemplaza reglas existentes.
+- [ ] Dos servers con puertos distintos: cada uno crea/renueva/borra solo su regla. Con `upnp=false`, `test-commands=true`, 6799 o 6800 no hace descubrimiento ni mapping.
+- [ ] Cerrar con Ctrl+C y cerrar consola: desaparece su regla. Forzar crash y verificar expiracion en <=3600 s; dejar vivo >30 min para verificar renovacion. Comprobar que una regla reemplazada por otro programa no se renueve ni borre.
+- Prueba automatica del codec: `tools/tests/connection_code.cpp`, compilar con MSVC /EHsc /std:c++17 /Ishared; ejecutada: PASS (9999 roundtrips y entradas malformadas). No se ejecuto testbot contra server ni se abrieron puertos reales.

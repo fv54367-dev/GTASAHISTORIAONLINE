@@ -14,7 +14,7 @@
 #define ROW_CONNECT (4)
 
 static const int MAX_ROWS = 5;
-static char* aRows[MAX_ROWS] = { "Nickname:", "IP:", "Port:", "Back", "Connect" };
+static char* aRows[MAX_ROWS] = { "Nickname:", "IP / code:", "Port:", "Back", "Connect" };
 static const int MAX_INPUT_ROWS = 3;
 static int iLastHovered = ROW_NICKNAME;
 static int iActiveInputRow = ROW_UNSELECTED;
@@ -237,7 +237,7 @@ void DrawCustomScreen_NicknamePortIp(CMenuManager* This)
 			}
 			else if (iLastHovered == ROW_CONNECT)
 			{
-				if (CNetwork::m_nPort != 0 && strlen(CLocalPlayer::m_Name) && CNetwork::IsValidIP(CNetwork::m_IpAddress))
+				if (strlen(CLocalPlayer::m_Name) && CNetwork::IsValidIP(CNetwork::m_IpAddress))
 				{
 					CConfigLoader::Save();
 					This->SwitchToNewScreen(1);
@@ -411,7 +411,7 @@ void __fastcall CMenuManager__UserInput_Hook(CMenuManager* This)
 void CCustomMenuManager::UpdateFromConfig()
 {
 	strncpy_s(aRowContent[ROW_NICKNAME], 32, CLocalPlayer::m_Name, 32);
-	strncpy_s(aRowContent[ROW_IP], 15, CNetwork::m_IpAddress, 15);
+	strncpy_s(aRowContent[ROW_IP], 33, CNetwork::m_IpAddress, 32);
 	_itoa_s(static_cast<int>(CNetwork::m_nPort), aRowContent[ROW_PORT], 10);
 }
 
@@ -452,7 +452,7 @@ void CCustomMenuManager::Init()
 	patch::SetUChar(0x58014E, 0x74);
 }
 
-static const int MAX_LENGTH_PER_ROW[MAX_INPUT_ROWS] = { Config::MAX_NICKNAME_LENGTH, 15, 5 }; // nickname, ip, port
+static const int MAX_LENGTH_PER_ROW[MAX_INPUT_ROWS] = { Config::MAX_NICKNAME_LENGTH, 32, 5 }; // nickname, ip, port
 
 void InsertCharToRow(char c)
 {
@@ -477,59 +477,13 @@ void InsertCharToRow(char c)
 	}
 	case ROW_IP:
 	{
-		if (length == 0 && c == '.')
-		{
-			return;
-		}
-
-		if ((c >= '0' && c <= '9') || c == '.')
-		{
-			if (c == '.')
-			{
-				int dots = 0;
-				for (int i = 0; i < length; i++)
-				{
-					if (aRowContent[iActiveInputRow][i] == '.')
-					{
-						if (++dots >= 3)
-						{
-							return;
-						}
-					}
-				}
-			}
-
-			if (length > 0 && c == '.' && aRowContent[iActiveInputRow][length - 1] == '.')
-			{
-				return;
-			}
-
-			if (c != '.')
-			{
-				int segValue = 0;
-				int i = length - 1;
-
-				while (i >= 0 && aRowContent[iActiveInputRow][i] != '.')
-				{
-					i--;
-				}
-
-				for (int j = i + 1; j < length; j++)
-				{
-					segValue = segValue * 10 + (aRowContent[iActiveInputRow][j] - '0');
-				}
-				segValue = segValue * 10 + (c - '0');
-				if (segValue > 255)
-				{
-					return;
-				}
-			}
-
-			aRowContent[iActiveInputRow][length] = c;
-			aRowContent[iActiveInputRow][length + 1] = '\0';
-			strncpy_s(CNetwork::m_IpAddress, aRowContent[iActiveInputRow], MAX_LENGTH_PER_ROW[iActiveInputRow]);
-		}
-		break;
+        // Validate the complete endpoint on connect; allow invite codes while typing.
+        if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '.' || c == '-' || c == ':') {
+            aRowContent[iActiveInputRow][length] = c;
+            aRowContent[iActiveInputRow][length + 1] = '\0';
+            strncpy_s(CNetwork::m_IpAddress, aRowContent[iActiveInputRow], MAX_LENGTH_PER_ROW[iActiveInputRow]);
+        }
+        break;
 	}
 
 	case ROW_PORT:

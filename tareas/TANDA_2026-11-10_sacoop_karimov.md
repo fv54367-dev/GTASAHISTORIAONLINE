@@ -55,3 +55,23 @@ Alcance adicional T59: client/src/CPacketBuffer.cpp (voz inmediata, sin cola de 
 - Compilan client (-r, 32.657 s), server (-r, 7.844 s) y testbot (-r, 2.657 s); CRLF y git diff --check OK. Sin instalar, abrir GTA, reservar tablero ni escribir con git.
 - Criticas/limites: area = m_nAreaCode del SDK + distancia (no hay identidad adicional de interiores). Mezcla con saturacion PCM; calidad, latencia, eco/realimentacion y compatibilidad de drivers WinMM requieren prueba real, no quedaron validados por compilar. La referencia tiene siempre-abierto configurable; aca se conserva solo pulsar para hablar, como pide T59.
 - Pendiente: Claude revisa diff y commitea; usuario prueba los casos agregados a TESTEAR_HOY.md. No se ejecuto testbot contra servidor ni se probaron dispositivos de audio.
+
+### T61 - alcance y critica previa (Codex amigo)
+Archivos: server/src/CInternet.{cpp,h}, ConfigManager.{cpp,h}, Main.cpp, CNetwork.cpp; shared/ConnectionCode.h; client/src/CNetwork.{cpp,h}, CConfigLoader.cpp; NOTICE.md, ESTADO.md, TESTEAR_HOY.md, INTERRUPTORES.md y esta tanda.
+Critica: no aceptar lease permanente; no reemplazar mappings ajenos; renovar con lease finito y limpiar antes de quick_exit. IP privada/CGNAT no garantiza acceso. Punching necesita se?alizacion externa: fase 2 con TURN.
+Casos: 3-4 jugadores/F1/muerte/interiores no cambian transporte; desconectar no cierra puerto del server. Test-commands o puertos 6799/6800 omiten UPnP; apagado conserva VPN/IP. Sin router o conflicto se avisa y sigue por IP. No cambia protocolo.
+
+Alcance adicional T61: client/src/CCustomMenuManager.cpp (entrada de letras/guiones y direccion:puerto, hasta 32 caracteres).
+
+Alcance adicional T61: tools/tests/connection_code.cpp (regresion aislada del codec, sin red/GTA).
+
+### T61 - Estado final (Codex amigo, SIN REVISION CRUZADA / SIN PRUEBA REAL)
+- Hecho: UPnP IGD SSDP/SOAP en hilo propio; upnp=true por defecto, puerto UDP propio y lease 3600 s renovado cada 30 min. Sin fallback permanente, sin dependencias nuevas. IP externa consultada al router, sin servicios de terceros.
+- Mappings existentes no se reemplazan: exige GetSpecificPortMappingEntry=714 antes de crear. Identificador por proceso/arranque e IP/puerto internos se verifican antes de renovar/borrar. Stop se invoca antes de quick_exit (Ctrl+C/cierre de consola); crash depende del lease del router.
+- Test local (test-commands=true, puertos 6799/6800) y upnp=false no intentan descubrimiento. Fallo de router/conflicto/CGNAT se anuncia y ENet sigue disponible por VPN/IP.
+- Cliente: menu IP / code y clave ip del ini admiten codigo base32 XXXX-XXXX-XXXX, prefijo SA-, IPv4 y IPv4:puerto. Entrada de hasta 32 caracteres; codigo/endpoint imponen su puerto incluso con casilla port=0. El codigo revela direccion, no autentica ni cifra.
+- Sin cambios de paquetes/version: conserva 0.4.40-alpha de T59. Port MIT de src/common/api/nat-traversal/NatTraversal.{cpp,h}, referencia local C:/Users/lucia/refs/sa-coop-karimov; NOTICE.md actualizado. No gta-reversed en esta PC; no se agregan hooks/offsets.
+- Compilaciones completas -r: client 31.625 s, server 8.015 s y testbot 2.640 s OK. Test aislado tools/tests/connection_code.cpp: PASS (9999 endpoints y rechazo de entradas malformadas/version/puerto o IP cero/key ajena). CRLF en todos los cpp/h y git diff --check OK.
+- Fase 2: NAT punching necesita intercambio de endpoints/senalizacion (la referencia usa pub/sub externo); TURN necesita relay y credenciales. No entran limpios sin infraestructura externa: quedan sin implementar, no se promete salvar CGNAT/doble NAT.
+- Criticas/limites: IPv4 y HTTP simple del router; solo endpoints de control numericos, descubrimiento por interfaz de ruta predeterminada. Routers sin consulta de mappings/lease finito se rechazan. IGD puede no respetar su lease: hay que medir expiracion real; cierre forzado puede interrumpir limpieza. Cambios de IP WAN requieren reiniciar para emitir codigo nuevo. No probados routers, firewall, acceso externo, renovacion ni cierre real.
+- Pendiente del orquestador: revisar diff y commitear. Usuario prueba TESTEAR_HOY.md. No instalado, no GTA abierto, no testbot ejecutado contra server, no reservas ni escrituras con git.
