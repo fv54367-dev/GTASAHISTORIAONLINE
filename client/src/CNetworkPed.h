@@ -34,6 +34,9 @@ public:
 
 	// stream in/out (see CStreamingSync): a remote ambient ped far away keeps only this record
 	int m_nModelId = 0;
+	int m_nLocalModelId = -1;
+	uint32_t m_nCopyRetryAt = 0;
+	std::vector<std::string> m_aCopyReasons;
 	char m_szSpecialModelName[8]{};
 	CVector m_vecLastPos{};
 	bool m_bStreamedOut = false;
@@ -97,7 +100,9 @@ public:
 	std::vector<int> m_aMirrorAnimBlocks;
 
 	bool CreateGamePed(CVector pos);
-	void DestroyGamePed();
+	void DestroyGamePed(const char* reason = "destroy");
+	void LogCopyReason(const char* reason, int slot = -1);
+	void ValidateCopyModel();
 	void StreamOut();
 	bool StreamIn();
 	// B2 handover: let the game destroy the ped but keep the record as a remote streamed out copy, and tell the

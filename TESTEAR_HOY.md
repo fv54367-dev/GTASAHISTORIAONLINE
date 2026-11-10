@@ -13,6 +13,11 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T82 - NPC de mision visibles (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Dos clientes, scripts originales: iniciar Cleaning the Hood y comprobar Ryder desde el inicio en el invitado; terminar Tagging up Turf y comprobar Sweet en la cinematica final. Repetir tras cambiar de mision para reutilizar especiales.
+- Guardar CoopAndreas_mirror.log de ambos antes de actualizar. Buscar ped-copy-fail y ped-copy-created: identifican ped, modelo remoto, nombre, slot local, refs, area real/local y visibilidad. special-slots-busy espera un slot; special-missing, area-mismatch, hidden, interior-suppressed, removed-by-game y special-reassigned distinguen causas. El exito posterior aparece como ped-copy-created; un motivo no se repite por frame.
+- Repetir con 3-4 jugadores, uno en F1 individual, interiores, muerte y desconexion. Los personajes locales del individual deben conservarse. Con diez especiales ocupados/reservados por SCM, no borrar ninguno: copia pendiente hasta liberar un slot. Cinematica con especial local reservado debe conservarlo. Testbot valida servidor, no creacion/render de GTA.
+
 **T81 — intro para todos (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Con `intro-independent=true` en todos, iniciar partida nueva simultáneamente y luego con unos segundos de diferencia: cada uno ve/juega su aeropuerto completo, sin cartel de misión ocupada ni saltos causados por otro. Saltear solo en uno: no saltea al otro ni aparecen copias de jugadores en su escena.
 - Terminar uno antes e intentar Big Smoke: el marcador espera al que sigue en INTRO incluso si su copia quedó cerca de Grove; terminar y acudir juntos permite arrancar normalmente. Repetir con host en INTRO e invitado afuera, F1 individual y 3–4 jugadores.

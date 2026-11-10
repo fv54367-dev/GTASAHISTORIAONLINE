@@ -27,6 +27,15 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
     bool createNow =
         !suppress && CStreamingSync::ShouldCreatePedAt(pPedSpawn->createdBy, pPedSpawn->pos);
 
+    if (auto pOldNetworkPed = CNetworkPedManager::GetPed(pPedSpawn->pedid))
+    {
+        // duplicated id: drop the old one locally without telling the server to remove the new one
+        pOldNetworkPed->m_bSyncing = false;
+        pOldNetworkPed->LogCopyReason("spawn-replaced");
+        CNetworkPedManager::Remove(pOldNetworkPed);
+        delete pOldNetworkPed;
+    }
+
     CNetworkPed* pNetworkPed = new CNetworkPed(pPedSpawn->pedid, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos,
         pPedSpawn->createdBy, pPedSpawn->specialModelName, createNow);
 
@@ -36,18 +45,12 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
         return;
     }
 
+    if (!createNow) pNetworkPed->LogCopyReason(suppress ? "spawn-interior-suppressed" : "spawn-distance");
+
     if (suppress)
         pNetworkPed->SuppressDuplicate(CStreamingSync::GetLocalInteriorArea());
     else if (creatorArea != 0)
         pNetworkPed->m_nAreaCode = creatorArea;
-
-    if (auto pOldNetworkPed = CNetworkPedManager::GetPed(pPedSpawn->pedid))
-    {
-        // duplicated id: drop the old one locally without telling the server to remove the new one
-        pOldNetworkPed->m_bSyncing = false;
-        CNetworkPedManager::Remove(pOldNetworkPed);
-        delete pOldNetworkPed;
-    }
 
     CNetworkPedManager::Add(pNetworkPed);
 }
@@ -67,6 +70,7 @@ PACKET_HANDLER(ePacketType::PED_REMOVE, Packets::Peds::PedRemove* pPedRemove)
     CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedRemove->pedid);
     if (pNetworkPed)
     {
+        pNetworkPed->LogCopyReason("server-remove");
         CNetworkPedManager::Remove(pNetworkPed);
         delete pNetworkPed;
     }

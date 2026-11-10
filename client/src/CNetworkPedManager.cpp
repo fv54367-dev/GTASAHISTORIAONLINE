@@ -248,6 +248,8 @@ void CNetworkPedManager::Process()
 {
     for (auto networkPed : m_pPeds)
     {
+        networkPed->ValidateCopyModel();
+
         // D npc-named-anim-sync: a state whose animation block is still loading is retried here
         if (networkPed->m_bPendingTaskState)
             networkPed->RetryPendingTaskState();

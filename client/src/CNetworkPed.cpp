@@ -238,11 +238,54 @@ CNetworkPed::CNetworkPed(pedid_t pedid, int modelId, ePedType pedType, CVector p
         return;
     }
 
-    CreateGamePed(pos);
+    m_bStreamedOut = !CreateGamePed(pos);
+}
+
+void CNetworkPed::LogCopyReason(const char* reason, int slot)
+{
+    if (m_bSyncing || std::find(m_aCopyReasons.begin(), m_aCopyReasons.end(), reason) != m_aCopyReasons.end())
+        return;
+    m_aCopyReasons.emplace_back(reason);
+    if (slot < 0) slot = m_nLocalModelId;
+    auto info = slot >= 0 && slot < 300 ? CModelInfo::ms_modelInfoPtrs[slot] : nullptr;
+    CMissionMirror::LogEventf("ped-copy-fail reason=%s model=%d special=%s slot=%d refs=%d ped=%s area=%u local-area=%d visible=%d pos=%.1f,%.1f,%.1f",
+        reason, m_nModelId, m_szSpecialModelName, slot, info ? info->m_nRefCount : -1,
+        to_string(m_pedId).c_str(), m_pPed ? m_pPed->m_nAreaCode : m_nAreaCode,
+        FindPlayerPed(0) ? FindPlayerPed(0)->m_nAreaCode : -1, m_pPed ? m_pPed->m_bIsVisible : 0,
+        m_vecLastPos.x, m_vecLastPos.y, m_vecLastPos.z);
+}
+
+void CNetworkPed::ValidateCopyModel()
+{
+    if (m_bSyncing) return;
+    if (m_pPed && m_nCreatedBy == MISSION_CHAR)
+    {
+        auto local = FindPlayerPed(0);
+        if (local && local->m_nAreaCode != m_pPed->m_nAreaCode) LogCopyReason("area-mismatch");
+        if (!m_pPed->m_bIsVisible) LogCopyReason("hidden");
+    }
+    if (m_pPed && m_nModelId >= 290 && m_nModelId <= 299 && m_szSpecialModelName[0] &&
+        (m_pPed->m_nModelIndex != m_nLocalModelId || m_nLocalModelId < 290 || m_nLocalModelId > 299 ||
+         !CModelInfo::ms_modelInfoPtrs[m_nLocalModelId] ||
+         CModelInfo::ms_modelInfoPtrs[m_nLocalModelId]->m_nKey != CKeyGen::GetUppercaseKey(m_szSpecialModelName)))
+    {
+        m_vecLastPos = m_pPed->GetPosition();
+        DestroyGamePed("special-reassigned");
+        m_bStreamedOut = true;
+    }
+    if (!m_pPed && !m_bStreamedOut)
+    {
+        LogCopyReason("removed-by-game");
+        m_bStreamedOut = true;
+    }
 }
 
 bool CNetworkPed::CreateGamePed(CVector pos)
 {
+    if (m_nCopyRetryAt && (int32_t)(CTimer::m_snTimeInMilliseconds - m_nCopyRetryAt) < 0)
+        return false;
+    m_nCopyRetryAt = CTimer::m_snTimeInMilliseconds + 1000;
+    auto fail = [this](const char* reason, int slot) { LogCopyReason(reason, slot); return false; };
     int modelId = m_nModelId;
     ePedType pedType = m_nPedType;
     char* specialModelName = m_szSpecialModelName;
@@ -250,7 +293,7 @@ bool CNetworkPed::CreateGamePed(CVector pos)
     // reject ids that are not ped models (a corrupted/foreign packet would crash the streaming code)
     if (modelId < 0 || modelId > 299 || !CModelInfo::ms_modelInfoPtrs[modelId]
         || CModelInfo::ms_modelInfoPtrs[modelId]->GetModelType() != MODEL_INFO_PED)
-        return false;
+        return fail("invalid-model", modelId);
 
     if (modelId >= 290 && modelId <= 299)
     {
@@ -260,15 +303,32 @@ bool CNetworkPed::CreateGamePed(CVector pos)
         unsigned int offset = 0, size = 0;
         if (!specialModelName[0] || !CStreaming::ms_pExtraObjectsDir
             || !CStreaming::ms_pExtraObjectsDir->FindItem(specialModelName, offset, size) || !size)
-            return false;
+            return fail("special-missing", modelId);
 
-        // a different special char in this slot that is still in use (local mission ped): swapping it would
-        // delete those peds (RequestSpecialModel removes every ped/object using the slot)
-        CBaseModelInfo* specialInfo = CModelInfo::ms_modelInfoPtrs[modelId];
-        if (CKeyGen::GetUppercaseKey(specialModelName) != specialInfo->m_nKey && specialInfo->m_nRefCount > 0)
-            return false;
+        // Streaming.cpp 0x409D10 deletes users of a reassigned slot. Resolve by name locally.
+        const auto key = CKeyGen::GetUppercaseKey(specialModelName);
+        int freeSlot = -1, matchingSlot = -1;
+        for (int slot = 290; slot <= 299; ++slot)
+        {
+            auto info = CModelInfo::ms_modelInfoPtrs[slot];
+            if (!info || info->GetModelType() != MODEL_INFO_PED) continue;
+            auto& stream = CStreaming::ms_aInfoForModel[slot];
+            if (info->m_nKey == key && stream.m_nCdSize != 0)
+            {
+                matchingSlot = slot;
+                break;
+            }
+            // A zero-ref slot can still belong to LOAD_SPECIAL_CHARACTER or a cutscene.
+            if (freeSlot < 0 && !info->m_nRefCount && !(stream.m_nFlags & 0x3E) &&
+                (stream.m_nLoadState == LOADSTATE_NOT_LOADED || stream.m_nLoadState == LOADSTATE_LOADED))
+                freeSlot = slot;
+        }
+        modelId = matchingSlot >= 0 ? matchingSlot : freeSlot;
+        if (modelId < 0)
+            return fail("special-slots-busy", m_nModelId);
 
         CStreaming::RequestSpecialModel(modelId, specialModelName, 0);
+        strcpy_s(PedHooks::ms_aszLoadedSpecialModels[modelId - 290], m_szSpecialModelName);
     }
     else
         CStreaming::RequestModel(modelId, 0);
@@ -276,16 +336,18 @@ bool CNetworkPed::CreateGamePed(CVector pos)
     CStreaming::LoadAllRequestedModels(false);
 
     if (CStreaming::ms_aInfoForModel[modelId].m_nLoadState != LOADSTATE_LOADED)
-        return false;
+        return fail("load-failed", modelId);
 
     // CPed::CPed indexes the stats table with the ped type (a garbage type crashes inside the constructor)
     if ((unsigned)pedType >= 32)
-        return false;
+        return fail("invalid-ped-type", modelId);
 
     // CPed::CPed reads the stats table with the model's stat id: a model slot that is not fully set up (special
     // models whose name did not arrive, a stale slot) has a garbage id and the game crashes inside the constructor
     if (((CPedModelInfo*)CModelInfo::ms_modelInfoPtrs[modelId])->m_nStatType >= 64)
-        return false;
+        return fail("invalid-stat-type", modelId);
+
+    m_nLocalModelId = modelId;
 
     if (pedType == PED_TYPE_COP)
     {
@@ -322,9 +384,9 @@ bool CNetworkPed::CreateGamePed(CVector pos)
         m_pPed = new CCivilianPed(pedType, modelId);
     }
 
-    // ped pool limit reached; the caller drops this network ped
+    // Keep the record so streaming can retry after the pool has room.
     if (!m_pPed)
-        return false;
+        return fail("ped-pool-full", m_nLocalModelId);
 
     m_pPed->RegisterReference((CEntity**)&m_pPed);
 
@@ -354,14 +416,17 @@ bool CNetworkPed::CreateGamePed(CVector pos)
 
     m_pPed->m_fHealth = m_fHealth;
     m_bStreamedOut = false;
+    CMissionMirror::LogEventf("ped-copy-created ped=%s model=%d special=%s slot=%d area=%u",
+        to_string(m_pedId).c_str(), m_nModelId, m_szSpecialModelName, m_nLocalModelId, m_nAreaCode);
 
     // a copy that died while streamed out falls again instead of coming back standing
     ApplyRemoteDeath();
     return true;
 }
 
-void CNetworkPed::DestroyGamePed()
+void CNetworkPed::DestroyGamePed(const char* reason)
 {
+    if (m_pPed) LogCopyReason(reason);
     // the association belongs to the clump that is going away, and the block it played from must be free again
     ReleaseSyncedAnimBlock();
     m_pSyncedAnim = nullptr;
@@ -404,7 +469,7 @@ void CNetworkPed::StreamOut()
 
     m_vecLastPos = m_pPed->GetPosition();
     m_fHealth = m_pPed->m_fHealth;
-    DestroyGamePed();
+    DestroyGamePed("distance-stream-out");
     m_bHasPosError = false;
     m_bStreamedOut = true;
 }
@@ -416,7 +481,10 @@ bool CNetworkPed::StreamIn()
 
     // suppressed interior duplicate: keep only the record until its condition goes away
     if (m_bSuppressedDuplicate)
+    {
+        LogCopyReason("interior-suppressed");
         return false;
+    }
 
     return CreateGamePed(m_vecLastPos);
 }
@@ -475,8 +543,9 @@ void CNetworkPed::SuppressDuplicate(unsigned char areaCode)
         m_fHealth = m_pPed->m_fHealth;
         if (m_pPed->m_nAreaCode != 0)
             m_nAreaCode = m_pPed->m_nAreaCode;
-        DestroyGamePed();
+        DestroyGamePed("interior-suppressed");
     }
+    LogCopyReason("interior-suppressed");
 
     if (areaCode != 0)
         m_nAreaCode = areaCode;
@@ -540,6 +609,7 @@ CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)
     {
         strcpy_s(packet.specialModelName, PedHooks::ms_aszLoadedSpecialModels[packet.modelId - MODEL_SPECIAL01]);
         packet.specialModelName[7] = '\0';
+        strcpy_s(networkPed->m_szSpecialModelName, packet.specialModelName);
     }
     GetPacketFactory().Send(packet);
 
