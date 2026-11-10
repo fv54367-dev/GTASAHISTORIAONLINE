@@ -12,6 +12,8 @@
 
 ## Pendiente (revisión y prueba)
 
+- **T93 Los Sepulcros, SIN REVISAR / SIN PROBAR EN JUEGO / SIN INSTALAR:** `coop-los-sepulcros=true`, SWEET7: autos individuales T40 para invitados a pie (492 inicial/445 huida), marcadores con minimo 50 m, SWEET7A rutas/mocap y escenas de camara fija fuera de plano por T86. Dano/bajas por T63/T46 existentes; proximidad tactica de Kane conserva dueno. Sin SCM/protocolo/git. Evidencia gta-reversed World.cpp::FindGroundZFor3DCoord (0x5696C0), TestSphereAgainstWorld (0x569E20), GetIsLineOfSightClear (0x56A490), CharacterCommands.cpp::HasCharBeenDamagedByChar/IsCharDead y RunningScript::UpdateCompareFlag. Compilacion y regresion en tanda T93; falta revision cruzada y prueba visual con 2-4.
+
 - **T92 Drive-By, SIN REVISAR / SIN PROBAR EN JUEGO / SIN INSTALAR:** `coop-drive-by=true`, sin protocolo/SCM: auto 492 por invitado a pie cercano, equipo por canal existente, esperas minimas de 50 m y excepcion local del taller; escenas SWEET4A con rutas/mocap y escenas de auto lleno fuera de plano. T46 conserva bajas autoritativas. Evidencia gta-reversed World.cpp::FindGroundZFor3DCoord (0x5696C0), TestSphereAgainstWorld (0x569E20), GetIsLineOfSightClear (0x56A490), Ped.cpp::GiveWeapon (0x5E6080), CharacterCommands.cpp::IsCharDead y RunningScript::UpdateCompareFlag. Referencia SWEET4 del fork contiene Coop.*: no se usan sus offsets. Client/server/testbot compilan; regresion aislada ENet: 121 + 3 chequeos TODO PASS. Falta revision cruzada y calibracion visual por el usuario; ver tanda T92 y TESTEAR_HOY.
 
 

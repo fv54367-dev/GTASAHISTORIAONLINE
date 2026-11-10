@@ -250,7 +250,8 @@ void CCutscenePartners::Render() {
         auto pos = principal->GetPosition();
         scripted = (mission == 14 && DistanceBetweenPoints(pos, CVector(2517.5f, -1678.5f, 13.4f)) < 12.0f) ||
             (mission == 11 && DistanceBetweenPoints(pos, CVector(2498.4f, -1689.2f, 14.2f)) < 130.0f) ||
-            (mission == 17 && CConfigLoader::ms_bCoopDriveBy);
+            (mission == 17 && CConfigLoader::ms_bCoopDriveBy) ||
+            (mission == 20 && CConfigLoader::ms_bCoopLosSepulcros);
     }
     if (scripted) {
         if (!scriptedHeld) { Restore(); scriptedHeld=true; CMissionMirror::LogEventf("scene-script-rule mission=%d",mission); }
@@ -261,7 +262,7 @@ void CCutscenePartners::Render() {
                 ped->m_nAreaCode != principal->m_nAreaCode ||
                 (!saved.count(p->m_playerId) && DistanceBetweenPoints(ped->GetPosition(),principal->GetPosition()) > 150.0f)) continue;
             // The authority already occupies its native seat in scripted scenes.
-            if ((mission == 11 || mission == 17) && p->m_playerId == Owner()) continue;
+            if ((mission == 11 || mission == 17 || mission == 20) && p->m_playerId == Owner()) continue;
             if (saved.count(p->m_playerId) && CPools::GetPed(saved.at(p->m_playerId).handle) != ped) { Restore(); scriptedHeld=false; return; }
             included.insert(p->m_playerId);
             int rank = CNetworkPlayerManager::m_localPlayerId != Owner() && CNetworkPlayerManager::m_localPlayerId < p->m_playerId ? 1 : 0;

@@ -163,6 +163,7 @@ void CConfigLoader::Load()
     ms_bMissionOgLocGuestCar = readBool("mission-og-loc-guest-car");
     ms_bMissionDriveThruGuestCar = readBool("mission-drive-thru-guest-car");
     ms_bCoopDriveBy = readBool("coop-drive-by");
+    ms_bCoopLosSepulcros = readBool("coop-los-sepulcros");
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
     ms_bMirrorPickups = readBool("mirror-pickups");
@@ -323,6 +324,7 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-drive-thru-guest-car", ms_bMissionDriveThruGuestCar ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-drive-by", ms_bCoopDriveBy ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-los-sepulcros", ms_bCoopLosSepulcros ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-car-copies", ms_bMissionGuestCarCopies ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-exit", ms_bMissionScriptedExit ? "true" : "false",
