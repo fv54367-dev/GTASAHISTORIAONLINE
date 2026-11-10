@@ -52,6 +52,7 @@ private:
 		{"mission-hood-door-open", "true"},
 		{"remote-bullet-no-force", "true"},
 		{"ped-damage-authority", "true"},
+		{"npc-aim-sync", "true"},
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
 		{"mission-og-loc-bikes", "true"},
@@ -141,6 +142,8 @@ public:
 	static inline bool ms_bRemoteBulletNoForce = true;
 	// the syncer of an NPC decides its health, its death and its hits on players (see CPedDamageSync)
 	static inline bool ms_bPedDamageAuthority = true;
+	// the copy of an NPC keeps its gun task under control every frame, so it aims and plays its shots
+	static inline bool ms_bNpcAimSync = true;
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;

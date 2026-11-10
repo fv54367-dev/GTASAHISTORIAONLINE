@@ -269,6 +269,10 @@ void CNetworkPedManager::Process()
         if (!bTaskSync)
             networkPed->EnsureBaseAnimation();
 
+        // npc-aim-sync: the gun task of a copy needs its command every frame
+        if (CConfigLoader::ms_bNpcAimSync && !bTaskSync)
+            networkPed->ProcessAim();
+
         if (networkPed->m_bHasPosError)
         {
             if (CConfigLoader::ms_bSmoothOnFoot && !ped->m_nPedFlags.bInVehicle && !bTaskSync)

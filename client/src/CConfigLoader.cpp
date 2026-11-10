@@ -132,6 +132,7 @@ void CConfigLoader::Load()
     ms_bMissionHoodDoorOpen = readBool("mission-hood-door-open");
     ms_bRemoteBulletNoForce = readBool("remote-bullet-no-force");
     ms_bPedDamageAuthority = readBool("ped-damage-authority");
+    ms_bNpcAimSync = readBool("npc-aim-sync");
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
     ms_bMissionOgLocBikes = readBool("mission-og-loc-bikes");
@@ -254,6 +255,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "remote-bullet-no-force", ms_bRemoteBulletNoForce ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "ped-damage-authority", ms_bPedDamageAuthority ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-aim-sync", ms_bNpcAimSync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-hood-door-open", ms_bMissionHoodDoorOpen ? "true" : "false",
         ms_sDataPath.c_str());

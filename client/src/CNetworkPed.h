@@ -88,6 +88,11 @@ public:
 	uint32_t m_nDeadMismatchSince = 0;
 	// ped-damage-authority (remote copy): when its death was asked through a damage event (0 = not asked)
 	uint32_t m_nDeathRequestedAt = 0;
+	// npc-aim-sync (remote copy): what its syncer does with its gun
+	bool m_bAiming = false;
+	CVector m_vecAimTarget{};
+	bool m_bFireRequested = false;  // a PED_SHOT_SYNC arrived: the gun task plays one shot
+	uint32_t m_nShotAimUntil = 0;  // a shot keeps the copy aiming for a moment even if it was not
 
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed();
@@ -120,6 +125,8 @@ public:
 	void ApplyRemoteDeath();
 	// health sent by the syncer: kept in the record and given to the copy (see CPedDamageSync)
 	void ApplyAuthorityHealth(float health);
+	// npc-aim-sync: every frame (CNetworkPedManager::Process)
+	void ProcessAim();
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);

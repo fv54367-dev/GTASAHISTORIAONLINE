@@ -5,9 +5,11 @@
 
 ## Probar ahora
 
-**Sync de NPC** (daño de T46 confirmado el 2026-11-10; queda lo visual)
-- [N] **El NPC que dispara se ve quieto**: el daño llega, pero la copia no muestra el brazo estirado ni la animación de disparo. Sin arreglar todavía.
-- [I] **Copia que tarda en caer**: a veces el NPC que mata el host queda parado 1 o 2 segundos en el invitado antes de caer (log `ped-copy-kill` seguido de `ped-remote-death`).
+**Sync visual de NPC (T47, `npc-aim-sync`)** — en modo libre, con ballas o policías armados:
+- [ ] **1. El NPC que le dispara al invitado**: el invitado lo ve apuntar con el brazo estirado y hacer la animación de cada tiro (antes se veía quieto, solo con el fogonazo). Mirarlo también cuando le dispara al host.
+- [ ] **2. Deja de disparar**: baja el arma y vuelve a caminar o correr normal, sin quedar con el brazo estirado.
+- [ ] **3. El daño sigue igual**: al invitado le baja la vida cuando el host ve que le pegan, y no le pegan tiros de más.
+- Si algo falla: no cerrar los GTA y avisar. Apagar: `npc-aim-sync = false` en el que lo ve mal.
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.

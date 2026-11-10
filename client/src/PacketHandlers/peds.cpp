@@ -273,8 +273,15 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
         task.ProcessPed(pPed);
     }
 
-    // TODO reimplement ped aim sync
+    pNetworkPed->m_bAiming = pPedOnFoot->bAiming;
     if (pPedOnFoot->bAiming)
+        pNetworkPed->m_vecAimTarget = pPedOnFoot->weaponAim;
+
+    if (CConfigLoader::ms_bNpcAimSync && pPedOnFoot->bAiming)
+    {
+        // npc-aim-sync: the task is created and commanded every frame (CNetworkPed::ProcessAim)
+    }
+    else if (pPedOnFoot->bAiming)
     {
         CTaskSimpleUseGun* useGun = pPed->m_pIntelligence->GetTaskUseGun();
         if (!useGun)
@@ -482,6 +489,15 @@ PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotS
     if (pNetworkPed && pNetworkPed->m_pPed)
     {
         CPed* pPed = pNetworkPed->m_pPed;
+
+        // npc-aim-sync: the gun task of the copy plays this shot (its own bullet is cut by CWeapon__Fire_Hook)
+        if (CConfigLoader::ms_bNpcAimSync && !pNetworkPed->m_bSyncing)
+        {
+            pNetworkPed->m_bFireRequested = true;
+            pNetworkPed->m_vecAimTarget = pPedShotSync->target;
+            pNetworkPed->m_nShotAimUntil = (CConfigLoader::GetSyncTime() + 400) | 1;
+        }
+
         if (pPed->GetWeapon().m_eWeaponType != pPedShotSync->weaponType)
         {
             pPed->SetCurrentWeapon(pPedShotSync->weaponType);

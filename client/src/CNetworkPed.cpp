@@ -744,6 +744,59 @@ void CNetworkPed::ApplyRemoteDeath()
     }
 }
 
+// npc-aim-sync. CTaskSimpleUseGun only lives while something commands it every frame: ControlGun (0x61E040) sets
+// m_IsInControl and the command, ProcessPed (0x62A380) consumes them, and without control the task counts down and
+// ends (gta-reversed TaskSimpleUseGun.cpp). On the syncer the AI of the NPC does it. The copy has no AI: its task was
+// created by PED_ONFOOT and only got a new target every 50 ms, so it ended and was created again and the copy never
+// held its aim; the shots (PED_SHOT_SYNC) called CWeapon::Fire directly and played no animation. Here the copy
+// commands its own task: aim while its syncer aims, fire once per shot received. The bullet of the task itself is
+// cut by CWeapon__Fire_Hook (PedHooks): what hits is decided by the syncer (ped-damage-authority).
+void CNetworkPed::ProcessAim()
+{
+    CPed* ped = m_pPed;
+    if (m_bSyncing || ped == nullptr || ped->m_pIntelligence == nullptr)
+        return;
+
+    bool bAim = m_bAiming;
+    if (m_nShotAimUntil != 0)
+    {
+        if ((int32_t)(m_nShotAimUntil - CConfigLoader::GetSyncTime()) > 0)
+            bAim = true;
+        else
+            m_nShotAimUntil = 0;
+    }
+
+    if (!bAim || !ped->IsAlive() || ped->m_fHealth < 1.0f || ped->m_nPedFlags.bInVehicle)
+    {
+        m_bFireRequested = false;
+        return;
+    }
+
+    CTaskSimpleUseGun* useGun = ped->m_pIntelligence->GetTaskUseGun();
+    if (useGun == nullptr)
+    {
+        ped->m_pIntelligence->m_TaskMgr.SetTaskSecondary(
+            new CTaskSimpleUseGun(nullptr, m_vecAimTarget, 1 /* AIM */, 1, false), TASK_SECONDARY_ATTACK);
+        useGun = ped->m_pIntelligence->GetTaskUseGun();
+        if (useGun == nullptr)
+            return;
+    }
+
+    // same as ControlGun(ped, nullptr, command) with a position as target
+    const unsigned char nCommand = m_bFireRequested ? 2 /* FIRE */ : 1 /* AIM */;
+    m_bFireRequested = false;
+    if (useGun->m_pTarget != nullptr)
+    {
+        useGun->m_pTarget = nullptr;
+        useGun->m_ArmIKInUse = false;
+        useGun->m_LookIKInUse = false;
+    }
+    useGun->m_vecTarget = m_vecAimTarget;
+    useGun->m_bIsInControl = true;
+    if (useGun->m_nNextCommand < nCommand)
+        useGun->m_nNextCommand = nCommand;
+}
+
 // ped-damage-authority: the health of the syncer always goes to the record, but it must not heal a copy the local
 // player just hurt (its PED_DAMAGE is still on its way) nor give health to a copy that already fell: that one is
 // rebuilt by CPedDamageSync::ProcessCopy if its syncer keeps it alive.
