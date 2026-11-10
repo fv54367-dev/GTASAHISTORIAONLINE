@@ -544,6 +544,7 @@ void CCoopPool::Process() {
     }
     auto pool = Pool();
     if (g.owning) {
+        if (!g.active && g.partner.valid() && Now() - g.heard >= 5000) g.partner = {};
         if (!pool || (g.active && Local(178) != 1)) { Send(P::END); Stop(); return; }
         if (!g.active && Local(35) != 3) { Send(P::END); Stop(); return; }
         if (g.active) {
