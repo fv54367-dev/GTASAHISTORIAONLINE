@@ -127,6 +127,7 @@ void CConfigLoader::Load()
     ms_bVoiceChat = readBool("voice-chat");
     ms_bTrainSync = readBool("train-sync");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
+    ms_bMissionGuestCounts = readBool("mission-guest-counts");
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");
     ms_bMissionWaitOnEntry = readBool("mission-wait-on-entry");
     ms_bMissionShopOneAtATime = readBool("mission-shop-one-at-a-time");

@@ -53,6 +53,7 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 `client/src/CSocialActions.cpp`, `client/src/CEmoteIfp.h`: consentimiento de teletransporte de `src/client/features/teleport/` y animaciones de a dos y lectura de IFP de `src/client/features/anims/{Emotes,Anims,Ifp}.cpp` de Karimov-Akbar/sa-coop (MIT). Mismo origen https://github.com/Karimov-Akbar/sa-coop. Adaptado a sesiones validadas por el server, coordenadas del server y animaciones del propio juego; sin animaciones de terceros.
 
 T59: client/src/CVoiceAdpcm.h portado de src/client/features/voice/Adpcm.h. CVoice.cpp adapta el diseño WinMM sin callbacks y colas acotadas de Voice.cpp. https://github.com/Karimov-Akbar/sa-coop
+T63: `client/src/CMissionGuestCounts.cpp` adapta `Ask`, `Answer` y una selección conservadora de `kSpots` de `src/client/features/story/mission-rules/MissionRules.cpp` (Karimov-Akbar/sa-coop, MIT, mismo origen indicado arriba). Autoridad de misión, reconsultas aisladas, participantes y protocolo propios.
 
 MIT License
 

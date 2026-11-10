@@ -2,6 +2,7 @@
 #include "CActivityChallenge.h"
 #include "CCoopPool.h"
 #include "CMissionSyncRules.h"
+#include "CMissionGuestCounts.h"
 #include "CMissionMirror.h"
 #include "CMirrorBlips.h"
 #include "COpCodeSync.h"
@@ -660,6 +661,11 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     state = CActivityChallenge::FilterCompare(script, opcode, state);
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
+    // T63 has an explicit allowlist; its spots must not enter the all-player wait below.
+    bool guestHandled = false;
+    const bool guestState = CMissionGuestCounts::FilterCompare(script, opcode, state, guestHandled);
+    if (guestHandled || guestState != state)
+        return guestState;
     // BARB runs locally, outside mission authority and synchronization rules.
     if (opcode == 0x0102 && _strnicmp(script->m_szName, "BARB", 8) == 0 &&
         !COpCodeSync::bProcessingNetworkOpcode)
