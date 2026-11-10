@@ -81,3 +81,9 @@ Cierre: client incremental final OK 2.547 s tras mover Process fuera del gate de
 
 ## Continuación T71 (2026-11-10)
 Los puntos 1–3 se implementaron en la tanda codex_t71: reserva confirmada por identidad/época, exclusión de ObjectSync, tarea nativa, corrección de área post-SCM y drop antes de destruir. Punto 4: límite aceptado, sin forzar 94@. Protocolo 0.4.35-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR; ver prueba actual en TESTEAR_HOY.md.
+
+## Continuacion T74 (reemplaza el diseno de ruido anterior)
+Una sola barra: aportes parciales acumulativos de invitados a 167@ en BAD5A,
+valor/visibilidad por HUD espejo existente. Sin contador propio ni aviso booleano lleno.
+94@=0 descarta aportes; no mide con dueno afuera ni fuerza SCM.
+Balaclava y cajas conservadas. Protocolo 0.4.36-alpha; ver tanda T74.

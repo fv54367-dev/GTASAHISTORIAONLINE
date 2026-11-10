@@ -11,7 +11,8 @@ public:
     SenderPlayerId senderPlayerid{};
     playerid_t owner{};
     uint32_t epoch = 0, sequence = 0;
-    bool snapshot = false, active = false, mask = false, house = false, loud = false;
+    bool snapshot = false, active = false, mask = false, house = false;
+    uint32_t noiseTotal = 0;
     playerid_t holder{};
     uint32_t crate = 0, crates[7]{};
     uint8_t liftable = 0;
@@ -26,7 +27,7 @@ public:
         serialize_bool(stream, active);
         serialize_bool(stream, mask);
         serialize_bool(stream, house);
-        serialize_bool(stream, loud);
+        serialize_bits(stream, noiseTotal, 32);
         serialize_playerid(stream, holder);
         serialize_bits(stream, crate, 32);
         for (auto& id : crates) serialize_bits(stream, id, 32);

@@ -8,14 +8,13 @@
 #include "COpCodeSync.h"
 #include "Commands/CommandHooks.h"
 #include "network/packets/home_invasion.h"
-#include <CUserDisplay.h>
 #include <algorithm>
 #include <cmath>
 #include <map>
 
 // Adapted from Karimov-Akbar/sa-coop Missions.cpp (MIT): mission look and UpdateOwnNoise.
 // gta-reversed: PedClothesDesc::GetIsWearingBalaclava, CClothes::RebuildPlayer,
-// CPlayerPed::ProcessAnimGroups and COnscreenTimer::AddCounter/ClearCounter.
+// CPlayerPed::ProcessAnimGroups; Events/EventGlobalGroup.cpp::GetSoundLevel.
 namespace
 {
 using P = Packets::Scripts::HomeInvasion;
@@ -24,11 +23,11 @@ P session;
 CRunningScript* active = nullptr;
 uint32_t nextEpoch = 0, inputSequence = 0;
 DWORD announced = 0, heard = 0, sent = 0, lastFrame = 0;
-float noise = 0.0f;
-bool ownLook = false, ownCounter = false;
+uint32_t noiseTotal = 0;
+bool ownLook = false;
 uint32_t ownModel = 0, ownTexture = 0;
 int dressedPed = -1;
-struct Input { uint32_t sequence = 0; DWORD at = 0; bool loud = false; bool holding = false; DWORD enterAt = 0; };
+struct Input { uint32_t sequence = 0; DWORD at = 0; uint32_t noiseTotal = 0; float pendingNoise = 0; bool holding = false; DWORD enterAt = 0; };
 uint32_t appliedCrate = 0;
 playerid_t appliedHolder;
 DWORD liftedAt = 0;
@@ -285,30 +284,9 @@ void Dress(bool on)
     CClothes::RebuildPlayer(me, false);
     CMissionMirror::LogEventf("home-invasion mask=%d", on);
 }
-void Counter(bool on)
-{
-    auto& timer = CUserDisplay::OnscnTimer;
-    if (!on)
-    {
-        if (ownCounter) timer.ClearCounter(noiseVar);
-        ownCounter = false;
-        return;
-    }
-    for (auto& c : timer.m_aCounters)
-        if (c.m_nVarId == noiseVar) { ownCounter = true; return; }
-    for (unsigned short i = 0; i < 4; ++i)
-        if (!timer.m_aCounters[i].m_nVarId)
-        {
-            char key[] = "GUNS1_5";
-            timer.AddCounter(noiseVar, 1, key, i);
-            timer.m_aCounters[i].m_bFlashWhenFirstDisplayed = false;
-            ownCounter = true;
-            return;
-        }
-}
 void CleanGuest()
 {
-    Dress(false); Counter(false); noise = 0.0f;
+    Dress(false);
 }
 void EndOwner()
 {
@@ -341,7 +319,6 @@ bool HouseStage()
 }
 }
 
-bool CHomeInvasion::OwnsNoise() { return GuestSession(); }
 
 void CHomeInvasion::StripMissionLook(CPedClothesDesc& clothes)
 {
@@ -371,16 +348,17 @@ void CHomeInvasion::OnCommandExecuted(CRunningScript* s, uint16_t op)
     if (!Enabled() || COpCodeSync::bProcessingNetworkOpcode || !CCoopMission::IsScriptAuthority() ||
         !active || s != active || op != 0x0090 || !HouseStage() ||
         CommandHooks::GetCurrentCommandIP() != s->m_pBaseIP + 0xBAD5A - 0xB69A0) return;
-    // GUNS1 just converted 167@ to $26820; its native check follows at BAD66.
-    for (const auto& [id, input] : inputs)
+    // Add each guest's unconsumed contribution to the native accumulator, not only its HUD.
+    auto& value = CTheScripts::LocalVariablesForCurrentMission[167].fParam;
+    for (auto& [id, input] : inputs)
     {
         auto player = CNetworkPlayerManager::GetPlayer(id);
-        if (input.loud && GetTickCount() - input.at < 600 && Eligible(player) && House(player->m_pPed))
-        {
-            *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[noiseVar]) = 100;
-            break;
-        }
+        if (CTheScripts::LocalVariablesForCurrentMission[94].iParam == 1 &&
+            GetTickCount() - input.at < 600 && Eligible(player) && House(player->m_pPed))
+            value = std::min(value + input.pendingNoise * 0.99f, 1000.0f);
+        input.pendingNoise = 0;
     }
+    *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[noiseVar]) = static_cast<int>(value);
 }
 void CHomeInvasion::Process()
 {
@@ -410,12 +388,14 @@ void CHomeInvasion::Process()
             announced = now - 200;
         }
         if (!active) return;
+        if (!HouseStage() || CTheScripts::LocalVariablesForCurrentMission[94].iParam != 1)
+            for (auto& [id, input] : inputs) input.pendingNoise = 0;
         OwnerCrates();
         if (now - announced >= 200)
         {
             announced = now;
             session.mask = Clothes() && Clothes()->m_anModelKeys[9] == MaskKey();
-            session.house = HouseStage();
+            session.house = HouseStage() && CTheScripts::LocalVariablesForCurrentMission[94].iParam == 1;
             ++session.sequence;
             GetPacketFactory().Send(session);
         }
@@ -425,8 +405,7 @@ void CHomeInvasion::Process()
     Follow();
     Dress(session.mask);
     const bool inside = session.house && House(me);
-    Counter(inside);
-    // Once per game frame; use the original frame-based decay, including at low FPS.
+    // Sample once per game frame; the owner script applies decay to the shared accumulator.
     if (lastFrame != CTimer::m_snTimeInMilliseconds)
     {
         lastFrame = CTimer::m_snTimeInMilliseconds;
@@ -437,12 +416,9 @@ void CHomeInvasion::Process()
             auto pos = me->GetPosition();
             plugin::Command<Commands::GET_SOUND_LEVEL_AT_COORDS>(-1, pos.x, pos.y, pos.z, &level);
             level = std::isfinite(level) ? level * 1.6f : 0.0f;
-            if (level > 20) noise += level - 20;
-            noise = std::min(noise * 0.99f, 1000.0f);
+            if (level > 20) noiseTotal += static_cast<uint32_t>(std::min(level - 20, 1000.0f) * 1000.0f);
         }
-        else noise = 0;
     }
-    *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[noiseVar]) = std::clamp(static_cast<int>(noise), 0, 100);
     const bool enterDown = CTestMode::IsGameWindowFocused() && CPad::GetPad(0)->NewState.ButtonTriangle;
     const bool press = enterDown && !wasEnter;
     wasEnter = enterDown;
@@ -450,7 +426,7 @@ void CHomeInvasion::Process()
     {
         sent = now;
         P input; input.owner = session.owner; input.epoch = session.epoch;
-        input.sequence = ++inputSequence; input.loud = inside && noise >= 100;
+        input.sequence = ++inputSequence; input.noiseTotal = noiseTotal;
         input.crate = session.crate;
         input.holding = session.holder == CNetworkPlayerManager::m_localPlayerId && Held(me) == Object(session.crate);
         input.enter = press;
@@ -475,7 +451,7 @@ void CHomeInvasion::Receive(const P& p)
             sender->m_nRunningMission != 24 || COpCodeSync::IsLocalMissionRunning()) return;
         if (session.owner == p.owner && (p.epoch < session.epoch ||
             (p.epoch == session.epoch && p.sequence <= session.sequence))) return;
-        if (p.owner != session.owner || p.epoch != session.epoch) { Release(); CleanGuest(); }
+        if (p.owner != session.owner || p.epoch != session.epoch) { Release(); CleanGuest(); noiseTotal = 0; }
         session = p; heard = GetTickCount();
         if (!p.active) { Release(); CleanGuest(); }
     }
@@ -483,7 +459,13 @@ void CHomeInvasion::Receive(const P& p)
     {
         auto& input = inputs[sender->m_playerId];
         if (p.sequence <= input.sequence) return;
-        input.sequence = p.sequence; input.at = GetTickCount(); input.loud = p.loud;
+        if (GetTickCount() - input.at >= 600) input.pendingNoise = 0;
+        const uint32_t delta = p.noiseTotal - input.noiseTotal;
+        input.noiseTotal = p.noiseTotal;
+        input.sequence = p.sequence; input.at = GetTickCount();
+        if (HouseStage() && CTheScripts::LocalVariablesForCurrentMission[94].iParam == 1 && House(sender->m_pPed))
+            input.pendingNoise = std::min(input.pendingNoise + std::min(delta / 1000.0f, 1000.0f), 1000.0f);
+        else input.pendingNoise = 0;
         if (p.crate == session.crate && session.holder == sender->m_playerId)
         {
             input.holding = p.holding;

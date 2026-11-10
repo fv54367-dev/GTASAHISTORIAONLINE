@@ -734,17 +734,6 @@ static void ApplyNetworkCounter(int index, Packets::Scripts::SOnscreenCounterSta
 
     COnscreenCounterEntry& counter = CUserDisplay::OnscnTimer.m_aCounters[index];
 
-    // The guest owns GUNS1's noise value and its counter, including outside the house.
-    if (CHomeInvasion::OwnsNoise())
-    {
-        if (abCounterFromNetwork[index] && aNetworkCounterVarId[index] == 26820)
-        {
-            if (counter.m_nVarId == 26820) CUserDisplay::OnscnTimer.ClearCounter(26820);
-            abCounterFromNetwork[index] = false;
-        }
-        if ((state.enabled && state.varOffset == 26820) || counter.m_nVarId == 26820) return;
-    }
-
     if (!state.enabled || !IsValidOnscreenVarOffset(state.varOffset))
     {
         if (abCounterFromNetwork[index] && counter.m_nVarId == aNetworkCounterVarId[index])

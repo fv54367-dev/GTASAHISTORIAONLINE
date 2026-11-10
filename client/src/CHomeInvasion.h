@@ -14,6 +14,5 @@ public:
     static void OnCommandStart(CRunningScript* script, uint16_t opcode);
     static void OnCommandExecuted(CRunningScript* script, uint16_t opcode);
     static void Receive(const Packets::Scripts::HomeInvasion& packet);
-    static bool OwnsNoise();
     static void StripMissionLook(CPedClothesDesc& clothes);
 };

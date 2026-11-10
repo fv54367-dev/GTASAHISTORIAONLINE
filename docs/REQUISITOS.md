@@ -17,6 +17,8 @@ Dichos por el usuario (2026-10-19 y 2026-10-20). Si algo choca con el código ac
 - Mensajes claros siempre ("misión en curso por X", "saliste de la misión", "cancelaste…").
 
 ## 2. Todos ven lo mismo (coop)
+- **Barras y contadores de una mision coop: uno solo para todos** (pedido del 2026-11-10). En Home Invasion el ruido de invitados se suma a la barra del dueno; todos ven su mismo valor y visibilidad.
+
 En una misión coop **todos los participantes ven lo que ve el que la inició**:
 - **Cinemáticas**, ángulos de cámara, fades, widescreen: iguales y a la vez. El **CJ de una cinemática lleva la ropa del host** en todos.
 - **Textos**: objetivos, diálogos/subtítulos, help boxes, "mission passed/failed", HUD (reloj y contadores).
