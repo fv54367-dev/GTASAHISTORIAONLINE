@@ -12,6 +12,9 @@
 
 ## Pendiente (revisión y prueba)
 
+- **T92 Drive-By, SIN REVISAR / SIN PROBAR EN JUEGO / SIN INSTALAR:** `coop-drive-by=true`, sin protocolo/SCM: auto 492 por invitado a pie cercano, equipo por canal existente, esperas minimas de 50 m y excepcion local del taller; escenas SWEET4A con rutas/mocap y escenas de auto lleno fuera de plano. T46 conserva bajas autoritativas. Evidencia gta-reversed World.cpp::FindGroundZFor3DCoord (0x5696C0), TestSphereAgainstWorld (0x569E20), GetIsLineOfSightClear (0x56A490), Ped.cpp::GiveWeapon (0x5E6080), CharacterCommands.cpp::IsCharDead y RunningScript::UpdateCompareFlag. Referencia SWEET4 del fork contiene Coop.*: no se usan sus offsets. Client/server/testbot compilan; regresion aislada ENet: 121 + 3 chequeos TODO PASS. Falta revision cruzada y calibracion visual por el usuario; ver tanda T92 y TESTEAR_HOY.
+
+
 - **T87 puerta de cinematica, SIN REVISAR / SIN PROBAR / SIN INSTALAR:** `cutscene-hide-extras=true`; captura REMOVE antes de HideRequestedObjects y registra modelo/posicion/entidades de pools a 30 m, origen conocido, visibilidad y referencias nativas al inicio y +2 s. Reevalua cada frame, oculta extras visibles a 2 m y restaura solo los propios con referencias estables y handles; excluye decorados CUTSCENE. Evidencia gta-reversed CutsceneMgr::HideRequestedObjects/DeleteCutsceneData, DummyObject::CreateObject y Object(CDummyObject*); exe 1.0 US confirma llamada 0x5B176A y reset de contador 0x5AFADD. No demuestra aun la causa T21: proximos logs la confirman/refutan. Sin SCM ni protocolo. Client/server/testbot compilan (incluye rebuild completo); testbot 12 escenarios/113 chequeos TODO PASS; CRLF y diff OK. Revision Claude y prueba Drive-Thru pendientes.
 
 

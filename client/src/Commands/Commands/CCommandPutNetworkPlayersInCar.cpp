@@ -437,10 +437,13 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     const char* rule, int perVehicle, bool waitForHost)
 {
     if (!vehicle || !script || perVehicle < 1 || perVehicle > 3) return 0;
+    const bool driveBy = strcmp(rule, "drive-by") == 0;
     std::vector<CNetworkPlayer*> guests;
     for (auto player : CNetworkPlayerManager::m_pPlayers)
         if (player->m_pPed && player->m_pPed->m_fHealth > 0.0f &&
-            player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player))
+            player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
+            (!driveBy || (!player->m_pPed->m_nPedFlags.bInVehicle &&
+                DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f)))
             guests.push_back(player);
     const float carOffsets[][2] = {{6,0},{9,0},{0,4},{0,-4},{6,4},{6,-4},{9,4},{9,-4}};
     const float bikeOffsets[][2] = {{0,3},{0,-3},{4,3},{4,-3},{7,0},{7,3},{7,-3},{10,0}};
@@ -457,13 +460,16 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
         if (!CPools::GetVehicle(handle)) break;
         Command<Commands::SET_CAR_HEADING>(handle, vehicle->GetHeading() * 57.2957795f);
         Command<Commands::CHANGE_CAR_COLOUR>(handle, vehicle->m_nPrimaryColor, vehicle->m_nSecondaryColor);
+        if (driveBy) Command<Commands::SET_CAR_HEALTH>(handle, 1450);
         AddParkedCopy(handle, script);
         ++vehicles;
         for (size_t seat = 0; seat < (size_t)perVehicle && first + seat < guests.size(); ++seat)
+        {
             guestBoarding.push_back({guests[first + seat]->m_playerId, handle, CPools::GetVehicleRef(vehicle),
                 seat == 0 ? GUEST_DRIVER_SEAT : (int)seat - 1, GetTickCount(), 0, waitForHost,
-                script, waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
+                script, driveBy ? &CConfigLoader::ms_bCoopDriveBy : waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
                 (strcmp(rule, "drive-thru") == 0 ? &CConfigLoader::ms_bMissionDriveThruGuestCar : &CConfigLoader::ms_bMissionOgLocGuestCar)});
+        }
     }
     CMissionMirror::LogEventf("rule-guest-vehicle case=%s guests=%d vehicles=%d", rule, (int)guests.size(), vehicles);
     return vehicles;

@@ -1,5 +1,6 @@
 // Adapted from Karimov-Akbar/sa-coop (MIT), features/story/cutscene-partner/ScenePartner.cpp; see NOTICE.md.
 #include "SceneCompat/ScenePartner.h"
+#include "CConfigLoader.h"
 
 #include <windows.h>
 #undef near  // windows.h's macros, and names here
@@ -3016,6 +3017,15 @@ bool SceneRule(Spot& out) {
         {"SWEET1B", LOW_SHOT}, {"SWEET1C", LOW_SHOT},
         {"SWEET3B", WALK_WITH_CJ},
     };
+    if (CConfigLoader::ms_bCoopDriveBy && !_strnicmp(name, "SWEET4A", 8)) {
+        const Way* way = WayOf(name, out.rank);
+        Walker w;
+        if (MocapWalkCount() && MocapCount() > 1 && way && WayAt(*way, tr.time, w)) {
+            out.ground = w.feet; out.heading = w.heading;
+            out.pose = POSE_WAY; out.walk = false;
+        } else { out.pose = POSE_HIDDEN; out.walk = false; }
+        return true;
+    }
     for (const auto& rule : rules) {
         if (_strnicmp(name, rule.scene, 8)) continue;
         if (rule.rule == LOW_SHOT) {

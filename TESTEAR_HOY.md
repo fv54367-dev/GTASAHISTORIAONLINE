@@ -4,6 +4,16 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+
+### Drive-By / SWEET4 (17), T92 - SIN REVISAR / SIN PROBAR
+- [ ] `coop-drive-by=true`, `vanilla-scripts=true`, `mission-sync-rules`, `mission-player-equipment`, `ped-damage-authority`, espejo y `cutscene-partners` activos en todos. Con 2 y luego 3-4 jugadores: al montar CJ su auto con los tres aliados, cada invitado a pie recibe un auto cercano, separado y fuera de estructuras; si ya usa uno, lo conserva. Tec9 con municion; conductor dispara a los lados, pasajero puede disparar.
+- [ ] SWEET4A completa y saltada: rutas separadas, caminar y escuchar con mocap; sin clips/ruta, oculto. Llegada a Ballas (GDB_CAR_PLY) y regreso (GDB_CAR2_PLY): nadie atraviesa el auto lleno ni tapa la toma; recuperar visibilidad/control al salir o fallar.
+- [ ] Invitados matan Ballas de los cuatro grupos, incluso simultaneamente: baja/contador/vida/textos/blips comunes, sin doble conteo. Uno a mas de 50 m demora la escena, cerca permite seguir; otro interior no satisface espera.
+- [ ] Dueno repinta sin meter todos los autos al taller: no bloquear ayuda ni progreso. Estrellas del invitado no cambian por las del dueno. Regresar juntos a Grove (alcance minimo 50 m).
+- [ ] F1 individual no participa; muerte/arresto de un participante falla para todos; mantener 2 sale solo ese invitado; desconexion deja continuar a presentes. Fallar y reintentar vuelve a crear solo una copia por invitado; sin sitio seguro revisar `rule-guest-vehicle` (no crear atravesando edificios).
+- [ ] `coop-drive-by=false` en todos: transporte, escena y esperas anteriores; sin excepciones T92. Sin instalar en esta PC.
+
+
 **High Stakes Low-Rider (PR #4, 0.4.40-alpha), SIN PROBAR:**
 - [ ] Con 2 jugadores, intentar iniciar faltando uno, uno sin auto, en auto comun o pasajero: espera y avisa. Conductor de lowrider por jugador cerca del marcador: inicia. Repetir con 3-4; F1 individual no cuenta.
 - [ ] Seguir a Cesar al segundo marcador: no aparece menu de secundaria/VS, cada uno conserva su lowrider y tiene lugar propio en la salida. Una cuenta atras comun; NPC presentes y comunes, sin duplicados.
