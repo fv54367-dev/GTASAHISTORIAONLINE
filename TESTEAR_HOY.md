@@ -39,3 +39,10 @@
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
 
+
+## T54 — Life's a Beach (SIN REVISAR / SIN PROBAR / SIN INSTALAR)
+1. Con 2-4 en coop y coop-dance=true, llegar al baile MUSIC1: cada uno en lugar distinto, flechas, música, pasos y feedback propios; el dueño suma los puntos de todos y resuelve los 2500 para todos. Mirar que CJ baile en las otras pantallas (no verificado; usa sync existente).
+2. Terminar cancion con invitados algo atrasados: ultimos puntos llegan antes del resultado, espera maxima 3 s. Repetir mision: no reutiliza puntos del intento anterior.
+3. Invitado abandona baile, abandona mision o desconecta: deja de sumar sin fallar a los demas; morir/arresto si falla mision colectiva. Dueño cancela: limpia baile/cámara/control en todos.
+4. F1 individual, otro interior, >40 m y coop-dance=false: no iniciar DANCE invitado. Clubes siguen igual. Revisar tambien lowrider T53 por paquete compartido.
+5. Salir/cargar partida durante baile: sin hilos, cámara ni HUD pegados. Sin VS.

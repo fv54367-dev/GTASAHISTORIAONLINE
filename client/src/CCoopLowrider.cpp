@@ -508,15 +508,168 @@ bool HostRunning() {
 void ReleaseHold() {
     if (g_hold) { Var(kLowRunning) = 0; g_hold = 0; }
 }
+
+// MUSIC1 only. Reuses T53's command builder, packet routing and mission lifecycle.
+namespace Dance {
+constexpr uint32_t Flags = 21180, Score = 21184, Quit = 21192, Cams = 21260;
+bool Enabled() { return CConfigLoader::ms_bCoopDance && CConfigLoader::ms_bVanillaScripts; }
+bool host = false, guest = false, started = false, saw = false, stopping = false;
+PacketT run{};
+uint64_t since = 0, hold = 0, heartbeat = 0, heard = 0;
+int sent = 0;
+struct ScoreState { int total = 0; bool done = false; };
+std::map<uint64_t, ScoreState> scores;
+bool Music() {
+    if (!CCoopMission::IsScriptAuthority() || CMissionMode::IsPlayingAlone()) return false;
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (s->m_bIsMission && !_strnicmp(s->m_szName, "MUSIC1", 8)) return true;
+    return false;
+}
+CRunningScript* Thread() {
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (!_strnicmp(s->m_szName, "DANCE", 8)) return s;
+    return nullptr;
+}
+void Send(uint8_t action, int value = 0) {
+    auto p = run; p.action = action; p.value = value; GetPacketFactory().Send(p);
+}
+void Release() { if (hold) Var(Flags) &= 0x7fffffff; hold = 0; }
+void Reset(bool restarted) {
+    if (!restarted) {
+        Release();
+        if (guest) {
+            if (started) Var(Quit) = 1;
+            else Cmd(0x090F).I(35).Run();
+            Send(PacketT::DONE);
+        }
+    }
+    host = guest = started = saw = stopping = false; hold = 0; scores.clear(); run = {};
+}
+void After(CRunningScript* script, uint16_t opcode) {
+    if (!script || COpCodeSync::bProcessingNetworkOpcode) return;
+    if (guest && started && !_strnicmp(script->m_szName, "DANCE", 8) && Var(Score) > sent) {
+        sent = Var(Score); Send(PacketT::POINTS, sent);
+    }
+    if (!Enabled() || !Music()) return;
+    if (opcode == 0x0913 && !_strnicmp(script->m_szName, "MUSIC1", 8) ) {
+        auto dance = CTheScripts::pActiveScripts;
+        if (!dance || (_strnicmp(dance->m_szName, "noname", 8) && _strnicmp(dance->m_szName, "dance", 8))) return;
+        // StartNewStreamedScript (gta-reversed 0x470890) puts the external thread at the active head.
+        const auto code = dance->m_pBaseIP;
+        if (!code || code[0] != 0xa4 || code[1] != 3 || code[2] != 9 ||
+            _strnicmp(reinterpret_cast<const char*>(code + 3), "DANCE", 5) ||
+            dance->m_aLocalVars[5].iParam != -1) return;
+        run = {}; run.kind = 2; run.owner = CNetworkPlayerManager::m_localPlayerId;
+        run.session = uint32_t(NowMs()) | 1u;
+        memcpy(&run.pos.x, &dance->m_aLocalVars[0], 4);
+        memcpy(&run.pos.y, &dance->m_aLocalVars[1], 4);
+        memcpy(&run.pos.z, &dance->m_aLocalVars[2], 4);
+        memcpy(&run.heading, &dance->m_aLocalVars[3], 4);
+        run.value = dance->m_aLocalVars[4].iParam;
+        if (run.value < 0 || run.value >= 14) return;
+        memcpy(run.cameras, &Var(Cams), sizeof run.cameras);
+        scores.clear(); host = true; stopping = false; hold = 0;
+        Send(PacketT::PRELOAD, run.value);
+        CMissionMirror::LogEventf("dance-start session=%u", run.session);
+    }
+    if (host && !stopping && opcode == 0x08C0 && !_strnicmp(script->m_szName, "DANCE", 8) &&
+        !(uint32_t(Var(Flags)) & 0x80000000u)) {
+        stopping = true;
+        if (!scores.empty()) { Var(Flags) |= int32_t(0x80000000u); hold = NowMs() + 3000; }
+    }
+}
+void Packet(const PacketT& p) {
+    if (!Enabled()) return;
+    if (p.action >= PacketT::JOIN) {
+        auto remote = CNetworkPlayerManager::GetPlayer(p.sender);
+        if (!host || (stopping && !hold) || !Music() || p.owner != run.owner || p.session != run.session || !remote ||
+            !CCoopMission::ShouldIncludeNetworkPlayer(remote)) return;
+        if (p.action == PacketT::JOIN) { scores.emplace(p.sender.value(), ScoreState{}); return; }
+        auto it = scores.find(p.sender.value());
+        if (it == scores.end() || it->second.done) return;
+        auto& score = it->second;
+        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000) {
+            Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
+            score.total = p.value;
+        } else if (p.action == PacketT::DONE) score.done = true;
+        return;
+    }
+    if (p.sender != p.owner || !Authority(p.owner)) return;
+    if (guest && p.owner == run.owner && p.session == run.session) {
+        heard = NowMs();
+        if (p.action == PacketT::STOP) Var(Quit) = 1;
+        return;
+    }
+    if (p.action != PacketT::PRELOAD || guest || CCoopLowrider::OwnContest() ||
+        !CNetwork::m_bConnected || CCoopMission::IsScriptAuthority() || CMissionMode::IsIndividual() ||
+        CCoopMission::HasLocalLeft() || !CCoopMission::IsLocalParticipant() || COpCodeSync::IsLocalMissionRunning() || Thread()) return;
+    auto me = FindPlayerPed(0); auto owner = CNetworkPlayerManager::GetPlayer(p.owner);
+    if (!me || me->m_fHealth <= 0 || !owner || !owner->m_pPed || me->m_nAreaCode != 0 ||
+        me->m_nAreaCode != owner->m_pPed->m_nAreaCode || !std::isfinite(p.heading) ||
+        !std::isfinite(p.pos.x) || !std::isfinite(p.pos.y) || p.value < 0 || p.value >= 14) return;
+    const auto delta = me->GetPosition() - p.pos;
+    if (delta.x * delta.x + delta.y * delta.y > 1600) return;
+    for (float c : p.cameras) if (!std::isfinite(c)) return;
+    std::vector<uint64_t> ids{CNetworkPlayerManager::m_localPlayerId.value()};
+    for (auto other : CNetworkPlayerManager::m_pPlayers)
+        if (other->m_playerId != p.owner && CCoopMission::ShouldIncludeNetworkPlayer(other)) ids.push_back(other->m_playerId.value());
+    std::sort(ids.begin(), ids.end());
+    int slot = int(std::find(ids.begin(), ids.end(), CNetworkPlayerManager::m_localPlayerId.value()) - ids.begin());
+    const float offset = (slot % 2 ? -1.f : 1.f) * (3.f + (slot / 2) * 3.f);
+    const float angle = p.heading * 0.0174533f;
+    CVector shift(cosf(angle) * offset, sinf(angle) * offset, 0);
+    run = p; run.pos += shift;
+    for (int i = 0; i < 30; ++i) run.cameras[i] += (i / 5 % 3 == 0 ? shift.x : i / 5 % 3 == 1 ? shift.y : 0.f);
+    if (me->m_nPedFlags.bInVehicle) {
+        auto at = me->GetPosition(); Cmd(0x0362).I(GetPedRef(me)).F(at.x).F(at.y).F(at.z + 1).Run();
+    }
+    guest = true; started = saw = false; since = heard = NowMs(); sent = 0;
+    Cmd(0x08A9).I(35).Run();
+    CMissionMirror::LogEventf("dance-join session=%u slot=%d", run.session, slot);
+}
+void Process() {
+    if (host) {
+        if (!Enabled() || !CNetwork::m_bConnected || !Music()) { Send(PacketT::STOP); Release(); host = false; scores.clear(); }
+        else {
+            for (auto it = scores.begin(); it != scores.end();) {
+                auto p = CNetworkPlayerManager::GetPlayer(playerid_t(it->first));
+                if (!p || !CCoopMission::ShouldIncludeNetworkPlayer(p)) it = scores.erase(it); else ++it;
+            }
+            if (hold && (NowMs() >= hold || std::all_of(scores.begin(), scores.end(), [](auto& v) { return v.second.done; }))) Release();
+            if (NowMs() - heartbeat >= 500) { heartbeat = NowMs(); Send(PacketT::TIME); }
+        }
+    }
+    if (!guest) return;
+    auto me = FindPlayerPed(0);
+    bool cancel = !Enabled() || !CNetwork::m_bConnected || !Authority(run.owner) ||
+        CCoopMission::HasLocalLeft() || !CCoopMission::IsLocalParticipant() || CMissionMode::IsIndividual() ||
+        !me || me->m_fHealth <= 0 || NowMs() - heard > 5000;
+    if (!started) {
+        if (cancel || NowMs() - since > 10000) { Reset(false); return; }
+        if (!Cmd(0x08AB).I(35).Run()) return;
+        memcpy(&Var(Cams), run.cameras, sizeof run.cameras); Var(Quit) = 0; Var(Score) = 0;
+        Cmd(0x0913).I(35).F(run.pos.x).F(run.pos.y).F(-100.f).F(run.heading).I(run.value).I(-1).End().Run();
+        started = true; since = NowMs(); Send(PacketT::JOIN); return;
+    }
+    if (cancel) Var(Quit) = 1;
+    // Final score must precede DONE on the reliable SCRIPT channel.
+    if (Var(Score) > sent) { sent = Var(Score); Send(PacketT::POINTS, sent); }
+    if (Thread()) { saw = true; return; }
+    if (!saw && NowMs() - since < 5000) return;
+    Send(PacketT::DONE); Cmd(0x090F).I(35).Run();
+    guest = started = saw = false;
+}
+} // namespace Dance
 } // namespace
 
 bool CCoopLowrider::Enabled() {
     return CConfigLoader::ms_bCoopLowrider && CConfigLoader::ms_bVanillaScripts;
 }
-bool CCoopLowrider::OwnContest() { return g_part.kind != 0; }
+bool CCoopLowrider::OwnContest() { return g_part.kind != 0 || Dance::guest; }
 void CCoopLowrider::Reset(bool gameRestarted) {
+    Dance::Reset(gameRestarted);
     if (!gameRestarted) {
-        if (OwnContest()) FinishLowrider();
+        if (g_part.kind) FinishLowrider();
         ReleaseHold();
     }
     g_part = {}; g_clock = {}; g_took.clear();
@@ -524,6 +677,7 @@ void CCoopLowrider::Reset(bool gameRestarted) {
 }
 
 void CCoopLowrider::AfterCommand(CRunningScript* script, uint16_t opcode) {
+    Dance::After(script, opcode);
     if (!Enabled() || !script || COpCodeSync::bProcessingNetworkOpcode || !HostRunning()) return;
     const bool sweet = _strnicmp(script->m_szName, "SWEET6", 8) == 0;
     if (opcode == 0x0952 && sweet) {
@@ -547,6 +701,7 @@ void CCoopLowrider::AfterCommand(CRunningScript* script, uint16_t opcode) {
 }
 
 void CCoopLowrider::OnPacket(const PacketT& p) {
+    if (p.kind == 2) { Dance::Packet(p); return; }
     if (!Enabled()) return;
     if (p.action >= PacketT::JOIN) {
         auto remote = CNetworkPlayerManager::GetPlayer(p.sender);
@@ -575,6 +730,7 @@ void CCoopLowrider::OnPacket(const PacketT& p) {
 }
 
 void CCoopLowrider::Process() {
+    Dance::Process();
     static bool hooked = false;
     if (Enabled() && !hooked) {
         // Only replace the game's own call site; do not overwrite another plugin's hook.
@@ -604,7 +760,7 @@ void CCoopLowrider::Process() {
             }
         }
     }
-    if (!OwnContest()) return;
+    if (!g_part.kind) return;
     if (!GuestEligible() || !Authority(g_owner) || !GetVehicle(g_part.car) ||
         !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0 || NowMs() - g_lastPacket > 5000) {
         FinishLowrider(); return;

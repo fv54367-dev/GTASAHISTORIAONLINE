@@ -37,6 +37,7 @@ private:
 		{"police-per-player", "true"},
 		{"coop-side-missions", "true"},
         {"coop-lowrider", "true"},
+        {"coop-dance", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
 		{"native-markers", "true"},
@@ -90,6 +91,7 @@ public:
 	// clients mirror the host's script camera during the scenes of a synced mission
 	static inline bool ms_bCameraMirror = true;
     static inline bool ms_bCoopLowrider = true;
+    static inline bool ms_bCoopDance = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;
 	// D: animations of interiors with a name (dancing, bar, strip, casino, food...) plus the animation-block-by-name

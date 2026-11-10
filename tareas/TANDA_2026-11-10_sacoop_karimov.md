@@ -49,3 +49,8 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 - Juicio/BDISPLY local, reloj del dueño (también con stream local trabado), suma por sesión/beat y limpieza por participante.
 - Crítica: la referencia supone host fijo y no separa intentos; se adaptó autoridad/participantes y se agregó sesión. Reloj negativo local no debe congelar flechas. La espera final está acotada a 3 s para no bloquear por desconexión.
 - Client/server/testbot compilan. Pendiente revisión cruzada y juego; verificar hidráulica remota y distribución del dinero.
+
+### T54 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- DANCE nativo solo desde MUSIC1, coop-dance=true, puestos por id, cámaras trasladadas desde dueño y juicio por reproduccion local. Reutiliza modulo/paquete T53, kind=2; protocolo 0.4.25-alpha.
+- Puntaje acumulado deduplicado por participante/sesión, cierre con espera maxima 3 s, salida nativa en abandono/cancelaci?n. Clubes intactos; animacion remota pendiente de juego.
+- Adaptado de sa-coop Karimov-Akbar (MIT), Minigames.cpp; licencia ya completa en NOTICE.md. Sem?ntica de hilo externo: gta-reversed StreamedScripts.cpp StartNewStreamedScript (0x470890).

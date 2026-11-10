@@ -822,6 +822,8 @@ public:
     playerid_t owner{}, sender{};
     uint32_t session = 0;
     uint8_t action = PRELOAD;
+    uint8_t kind = 1; // 1 lowrider, 2 MUSIC1 dance
+    float cameras[30]{};
     int32_t value = 0, beat = 0;
     CVector pos{};
     float heading = 0;
@@ -832,11 +834,14 @@ private:
         serialize_playerid(stream, sender);
         serialize_uint32(stream, session);
         serialize_int(stream, action, PRELOAD, DONE);
+        serialize_int(stream, kind, 1, 2);
+        if (kind == 2 && action == PRELOAD)
+            for (auto& camera : cameras) serialize_float(stream, camera);
         serialize_int(stream, value, 0, 3600000);
         serialize_int(stream, beat, 0, 100000);
         serialize_vector(stream, pos);
         serialize_float(stream, heading);
-        return session != 0 && (action != PRELOAD || value < 14) && (action != POINTS || value <= 500);
+        return session != 0 && (action != PRELOAD || value < 14) && (action != POINTS || value <= (kind == 2 ? 1000000 : 500));
     }
 };
 

@@ -22,6 +22,7 @@
 | Autoescuela de aviación | DESERT5 (83) | **solo individual** | despegue, aterrizaje, vuelta a la pista, destruir objetivos, rizo, túnel, paracaídas |
 | Carreras (LS, SF, LV, aeropuerto) | CPRACE (35) | individual **o batalla VS** (lobby con invitación) | en VS solo participan los que aceptan, **sin NPCs**; cada uno corre su copia (`CVsLobby`, `CVsRace`) |
 | Cesar Vialpando | SWEET6 (19) | **coop (puntaje en equipo) e individual** | T53 SIN REVISAR / SIN PROBAR: coop-lowrider=true, concurso local de cada invitado y suma al dueño; apagado conserva individual y CMissionLock |
+| Life's a Beach | MUSIC1 | coop (baile en equipo) e individual | T54 SIN REVISAR / SIN PROBAR: coop-dance=true, DANCE local por invitado y suma al dueño; clubes intactos |
 | Resto de la historia | — | coop e individual | revisar caso por caso las que no se puedan en coop |
 
 ## Estado por misión en coop (completar con lo que confirme el usuario)
