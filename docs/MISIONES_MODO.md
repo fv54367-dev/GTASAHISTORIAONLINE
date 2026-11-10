@@ -41,6 +41,7 @@
 | Paramédico | OK (falta la recompensa de salud del invitado) | OK | |
 | Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
+| Drive-By (SWEET4, 17) | T92 sin revisar / sin probar | sin cambios | coop-drive-by=true: auto por invitado cercano a pie, Tec9; bajas por T46, espera minima 50 m salvo taller; SWEET4A rutas/mocap y GDB_CAR/GDB_CAR2 fuera de plano; sin protocolo/SCM |
 | Drive-Thru (SWEET3, 15) | T40 sin revisar / sin probar | sin cambios | mission-drive-thru-guest-car=true: un auto de red compartido para 1-3 invitados tras Cluckin Bell; subida automatica (conductor + pasajeros), blip por mirror y liberacion al terminar |
 | OG Loc (TWAR7, 27) | T40 sin revisar / sin probar | sin cambios | mission-og-loc-bikes=true: 1 moto por cada 2 invitados tras heading final; suben cuando monta el host. mission-og-loc-guest-car=true: auto compartido tras prision, escena o salteo, con subida automatica |
 | Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T44 sin revisar / sin probar / sin instalar: recupera SWEET, RYDER (Sweet >=5), SMOKE (Sweet >=4) y STRAP/OG Loc (Smoke >=1); contador del host conocido, nunca baja el propio; conserva F1, bloqueo y horarios nativos, sin blips propios; otras cadenas pendientes |

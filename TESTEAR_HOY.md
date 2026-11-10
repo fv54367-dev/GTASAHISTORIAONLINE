@@ -7,6 +7,15 @@
 **T90 - garajes sincronizados (SIN PROBAR):**
 - [ ] Con 2 jugadores en una mision con garaje de script (por ejemplo el garaje de Sweet o un lockup): uno dispara la apertura/cierre y el otro ve la misma puerta moverse. Un tercero que entra con la puerta ya abierta la ve abierta. Pay 'n' Spray y tuneo siguen locales. `garage-sync=false` vuelve a lo de antes.
 
+### Drive-By / SWEET4 (17), T92 - SIN REVISAR / SIN PROBAR
+- [ ] `coop-drive-by=true`, `vanilla-scripts=true`, `mission-sync-rules`, `mission-player-equipment`, `ped-damage-authority`, espejo y `cutscene-partners` activos en todos. Con 2 y luego 3-4 jugadores: al montar CJ su auto con los tres aliados, cada invitado a pie recibe un auto cercano, separado y fuera de estructuras; si ya usa uno, lo conserva. Tec9 con municion; conductor dispara a los lados, pasajero puede disparar.
+- [ ] SWEET4A completa y saltada: rutas separadas, caminar y escuchar con mocap; sin clips/ruta, oculto. Llegada a Ballas (GDB_CAR_PLY) y regreso (GDB_CAR2_PLY): nadie atraviesa el auto lleno ni tapa la toma; recuperar visibilidad/control al salir o fallar.
+- [ ] Invitados matan Ballas de los cuatro grupos, incluso simultaneamente: baja/contador/vida/textos/blips comunes, sin doble conteo. Uno a mas de 50 m demora la escena, cerca permite seguir; otro interior no satisface espera.
+- [ ] Dueno repinta sin meter todos los autos al taller: no bloquear ayuda ni progreso. Estrellas del invitado no cambian por las del dueno. Regresar juntos a Grove (alcance minimo 50 m).
+- [ ] F1 individual no participa; muerte/arresto de un participante falla para todos; mantener 2 sale solo ese invitado; desconexion deja continuar a presentes. Fallar y reintentar vuelve a crear solo una copia por invitado; sin sitio seguro revisar `rule-guest-vehicle` (no crear atravesando edificios).
+- [ ] `coop-drive-by=false` en todos: transporte, escena y esperas anteriores; sin excepciones T92. Sin instalar en esta PC.
+
+
 **High Stakes Low-Rider (PR #4, 0.4.40-alpha), SIN PROBAR:**
 - [ ] Con 2 jugadores, intentar iniciar faltando uno, uno sin auto, en auto comun o pasajero: espera y avisa. Conductor de lowrider por jugador cerca del marcador: inicia. Repetir con 3-4; F1 individual no cuenta.
 - [ ] Seguir a Cesar al segundo marcador: no aparece menu de secundaria/VS, cada uno conserva su lowrider y tiene lugar propio en la salida. Una cuenta atras comun; NPC presentes y comunes, sin duplicados.
@@ -119,11 +128,11 @@
 3. **Balaclava y sigilo en invitado:** ropa propia distinta del dueño, caminar en la casa. Terminar/fallar/abandonar, F1, muerte/arresto, desconectar y reintentar: recuperar ropa propia y limpiar barra. Repetir con dueño distinto del host y 3–4 participantes. `/guardarsv` no debe guardar la máscara temporal. Comparar apagado en todos.
 4. **Ruido compartido (T74, ajustado en T91):** dueno quieto y ambos en casa: el invitado hace ruido y sube la barra que ven todos; si se llena se despierta el coronel. Comparar valor, visibilidad y descenso en todos, tambien con 3-4 sumando. Dueno afuera: ver T91 punto 3 (la barra sigue para los de adentro). Individual/abandono/desconexion no suman; fin/reintento no reutiliza aportes. Comparar interruptor apagado.
 
-**T91 � Home Invasion, ajustes (SIN REVISAR / SIN PROBAR)**. Cliente/server 0.4.42-alpha (protocolo cambia: recompilar los tres); mismo `coop-home-invasion=true`.
-1. **Entrar por cuenta propia:** el host entra primero a la casa; el invitado NO se mueve ni cambia de interior ni de c�mara y entra solo por la puerta cuando quiere. Lo mismo al salir y con 3-4. Log del invitado sin `teleport-area ... source=packet` y del host sin `rule-teleport`. Con `coop-home-invasion=false`, igual que antes.
+**T91 — Home Invasion, ajustes (SIN REVISAR / SIN PROBAR)**. Cliente/server 0.4.42-alpha (protocolo cambia: recompilar los tres); mismo `coop-home-invasion=true`.
+1. **Entrar por cuenta propia:** el host entra primero a la casa; el invitado NO se mueve ni cambia de interior ni de cámara y entra solo por la puerta cuando quiere. Lo mismo al salir y con 3-4. Log del invitado sin `teleport-area ... source=packet` y del host sin `rule-teleport`. Con `coop-home-invasion=false`, igual que antes.
 2. **Cajas en paralelo:** host e invitado(s) levantan cajas distintas a la vez, cada uno la suya (logs `home-invasion grant`). Dos a la misma caja: solo la toma el primero. Con una caja en la mano de otro, pedir otra funciona. Morir/desconectar con caja: queda donde estaba y otro la toma.
-3. **Barra de ruido:** el host sale de la casa y el invitado se queda adentro: la barra sigue visible (una sola, igual en todos) y sube con su ruido; si llega a 100 la misi�n falla para todos (`home-invasion woke-outside`). El host vuelve a entrar y la barra no se duplica.
-4. **Entrega sin esperar:** el host entrega su caja en la furgoneta con el invitado todav�a adentro (sin "Esperando a ... salga"); un invitado entrega la suya con el host adentro. Las entregas del script salen una por vez.
+3. **Barra de ruido:** el host sale de la casa y el invitado se queda adentro: la barra sigue visible (una sola, igual en todos) y sube con su ruido; si llega a 100 la misión falla para todos (`home-invasion woke-outside`). El host vuelve a entrar y la barra no se duplica.
+4. **Entrega sin esperar:** el host entrega su caja en la furgoneta con el invitado todavía adentro (sin "Esperando a ... salga"); un invitado entrega la suya con el host adentro. Las entregas del script salen una por vez.
 
 
 **T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.

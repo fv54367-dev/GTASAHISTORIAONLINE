@@ -850,12 +850,18 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         }
     }
 
+    const bool driveBy = CConfigLoader::ms_bCoopDriveBy && CConfigLoader::ms_bVanillaScripts &&
+        !_strnicmp(script->m_szName, "SWEET4", 8);
+    // The spray-shop checks guide the authority's car, not a convoy inside one garage.
+    if (driveBy && locate.bFixedPlace && locate.b3D && locate.radius <= 20.0f &&
+        ((DistanceBetweenPoints(locate.center, CVector(2075.55f, -1831.09f, 12.21f)) < 0.2f) ||
+         (DistanceBetweenPoints(locate.center, CVector(1024.55f, -1039.09f, 35.21f)) < 0.2f))) return state;
     std::string missing;
     if (locate.bSphere || (bGuestDrivenCar && locate.radius <= 20.0f))
     {
         // a marker of the mission (red cylinder, also for a car or around a char): everybody of the mission in it, the
         // NOT form included (`not locate` loops until the player arrives)
-        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing))
+        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, driveBy ? 50.0f : 12.0f))
             return state;
 
         static DWORD nLastMessage = 0;
@@ -1332,6 +1338,46 @@ static bool IsMissionNpcEnteringVehicle(CVehicle* vehicle)
     return false;
 }
 
+// SWEET4 needs all three passenger seats for its scripted allies.
+static void ProcessDriveByGuestCars()
+{
+    static CRunningScript* attempt = nullptr;
+    static bool distributed = false;
+    CRunningScript* active = nullptr;
+    if (CConfigLoader::ms_bCoopDriveBy && CConfigLoader::ms_bVanillaScripts &&
+        CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority())
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && !_strnicmp(script->m_szName, "SWEET4", 8) &&
+                COpCodeSync::IsScriptSynced(script)) active = script;
+    if (!active || active != attempt) distributed = false;
+    attempt = active;
+    auto* host = FindPlayerPed(0);
+    if (!active || distributed || !host || host->m_fHealth <= 0.0f ||
+        CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn ||
+        !host->m_nPedFlags.bInVehicle || !host->m_pVehicle) return;
+    auto* car = host->m_pVehicle;
+    if (car->m_nModelIndex != 492 || car->m_nCreatedBy != MISSION_VEHICLE ||
+        car->m_pDriver != host || car->m_fHealth <= 0.0f ||
+        DistanceBetweenPoints(car->GetPosition(), CVector(2517.0f, -1676.0f, 13.0f)) > 80.0f) return;
+    distributed = true;
+    bTeleportPending = false;
+    // Existing vehicles remain usable; every nearby participant can shoot from them too.
+    for (auto guest : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(guest) || !guest->m_pPed ||
+            guest->m_bDead || guest->m_pPed->m_fHealth <= 0.0f ||
+            guest->m_pPed->m_nAreaCode != car->m_nAreaCode ||
+            DistanceBetweenPoints(guest->m_pPed->GetPosition(), car->GetPosition()) > 120.0f) continue;
+        Packets::Scripts::MissionPlayerEquipment equipment{};
+        equipment.playerid = guest->m_playerId;
+        equipment.weaponType = WEAPON_TEC9;
+        equipment.ammo = 1000;
+        GetPacketFactory().Send(equipment);
+    }
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "drive-by", 1);
+}
+
 static void ProcessMissionBoarding()
 {
     static int vehicleRef = -1;
@@ -1347,6 +1393,7 @@ static void ProcessMissionBoarding()
         distributed = false;
         return;
     }
+    if (CConfigLoader::ms_bCoopDriveBy && CMissionMirror::GetRunningMissionId() == 17) return;
     CVehicle* vehicle = player->m_pVehicle;
     const int currentRef = CPools::GetVehicleRef(vehicle);
     if (vehicleRef != currentRef)
@@ -1502,6 +1549,7 @@ void CMissionSyncRules::Process()
     ProcessGuestCar();
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
+    ProcessDriveByGuestCars();
     ProcessMissionBoarding();
     ProcessOgLocGuestCar();
     CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();
