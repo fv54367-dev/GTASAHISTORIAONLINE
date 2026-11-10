@@ -2,6 +2,7 @@
 #include "CGpsRoute.h"
 #include "CMissionMachines.h"
 #include "CMissionObjectMoves.h"
+#include "CMissionWarTable.h"
 #include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
@@ -165,6 +166,7 @@ public:
             CGpsRoute::Process();
             CMissionMachines::Process();
             CMissionObjectMoves::Process();
+            CMissionWarTable::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.

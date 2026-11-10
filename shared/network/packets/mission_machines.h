@@ -82,6 +82,7 @@ public:
     CVector right{};
     CVector forward{};  // CMatrix::up holds the forward axis, as in ObjectSync
     uint8_t area = 0;
+    uint8_t released = 0;  // T75: the guest let go of it here (his last report): the real one falls from there
 
     template <typename Stream> bool Serialize(Stream& stream)
     {
@@ -91,6 +92,7 @@ public:
         serialize_vector(stream, right);
         serialize_vector(stream, forward);
         serialize_int(stream, area, 0, 255);
+        serialize_int(stream, released, 0, 1);
         return std::isfinite(pos.x) && std::isfinite(pos.y) && std::isfinite(pos.z) &&
             std::isfinite(right.x) && std::isfinite(right.y) && std::isfinite(right.z) &&
             std::isfinite(forward.x) && std::isfinite(forward.y) && std::isfinite(forward.z);

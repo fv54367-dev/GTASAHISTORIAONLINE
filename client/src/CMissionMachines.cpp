@@ -7,6 +7,7 @@
 #include "stdafx.h"
 #include "CMissionMachines.h"
 #include "CMissionObjectMoves.h"
+#include "CMissionWarTable.h"
 #include "CObjectSync.h"
 #include "CConfigLoader.h"
 #include "CCoopMission.h"
@@ -36,6 +37,11 @@ constexpr int kCrate = 1224;        // #WOODENBOX: the crates the forklift carri
 // Zero's roof, where ZERO2 gives its player the RC Baron (ZERO2.txt 107-109, heading 40.09 at its line 196)
 const CVector kRoof{-2205.44f, 128.99f, 57.33f};
 constexpr float kRoofHeading = 40.09f;
+// the war table of ZERO4 "New Model Army" (T75): where it gives its player the RC Goblin (ZERO4.txt 736-739, heading
+// 90), an interior (area 10) the guest goes into for his own (CMissionWarTable)
+const CVector kTable{-973.759f, 1077.152f, 1350.399f};
+constexpr float kTableHeading = 90.0f;
+constexpr uint8_t kTableArea = 10;
 // the street at the shop's door: between where ZERO2 and ZERO4 put their player back, in neither
 const CVector kDoor{-2244.55f, 134.5f, 34.32f};
 constexpr float kNearShop = 300.0f;  // a guest farther from Zero's shop is brought to its door
@@ -106,9 +112,10 @@ P AuthorityPhase()
     auto script = MissionScript();
     auto me = FindPlayerPed(0);
     if (!script || !me) return p;
-    if (!_strnicmp(script->m_szName, "ZERO1", 8))
+    if (!_strnicmp(script->m_szName, "ZERO1", 8) || !_strnicmp(script->m_szName, "HEIST5", 8))
     {
-        // the turret: the invisible object CJ is fixed to (CPed::m_pAttachedTo, AttachPedToEntity 0x5E7CB0)
+        // the turret: the invisible object CJ is fixed to (CPed::m_pAttachedTo, AttachPedToEntity 0x5E7CB0); the
+        // same in HEIST5 "Up, Up and Away!" at the fuel depot (HEIST5.txt 246/863, #MINIGUN_BASE, T75)
         auto on = game::Field<CEntity*>(me, 0xFC);
         if (on && on->m_nType == ENTITY_TYPE_OBJECT && on->m_matrix)
         {
@@ -143,8 +150,19 @@ P AuthorityPhase()
             }
         }
     }
-    // "New Model Army" (ZERO4) stays out of this tanda: its table is an interior (area 10) and its magnet moves
-    // mission objects, which needs the object-move channel (see the tanda)
+    else if (!_strnicmp(script->m_szName, "ZERO4", 8))
+    {
+        // "New Model Army" (T75): the RC Goblin over the war table (RC.TakeCar of its 70@); the guest's own
+        // magnet moves the barrels and planks through the object-move channel (CMissionWarTable)
+        auto toy = Toy();
+        if (toy && toy->IsVTableValid() && toy->m_nModelIndex == kGoblin)
+        {
+            p.kind = P::RC_GOBLIN;
+            p.pos = kTable;
+            p.heading = kTableHeading;
+            p.area = kTableArea;
+        }
+    }
     return p;
 }
 
@@ -291,6 +309,7 @@ void GiveTurret(CPed* me, int rank)
 // the check keeps clear of the authority's toy by rank)
 bool ToyPlace(CVector& out, int rank)
 {
+    const float below = phase.area ? 7.0f : 1.5f;  // the war table lies 5 m under the owner's toy (sa-coop, T75)
     for (float r : {6.0f, 4.0f, 8.0f})
         for (int k = 0; k < 12; ++k)
         {
@@ -299,7 +318,7 @@ bool ToyPlace(CVector& out, int rank)
             bool found = false;
             float z = scene_game::Call<0x5696C0, float>(p.x, p.y, phase.pos.z + 1.0f, &found,
                                                        (CEntity**)nullptr);  // CWorld::FindGroundZFor3DCoord
-            if (!found || z < phase.pos.z - 1.5f || z > phase.pos.z + 1.0f) continue;
+            if (!found || z < phase.pos.z - below || z > phase.pos.z + 1.0f) continue;
             CVector body{p.x, p.y, z + 1.2f};
             if (scene_game::Call<0x569E20, CEntity*>(body, 1.0f, (CEntity*)nullptr, true, true, false, true, false,
                                                      false))  // CWorld::TestSphereAgainstWorld
@@ -314,11 +333,15 @@ void Launch(const CVector& at)
 {
     Cmd(0x046E).I(0).F(at.x).F(at.y).F(at.z).F(phase.heading).I(phase.kind == P::RC_GOBLIN ? kGoblin : kBaron)
         .Run();  // GIVE_REMOTE_CONTROLLED_MODEL_TO_PLAYER
+    // made in area 0: at the war table a toy nobody saw, its guest included (sa-coop); ZERO4 sets its own there (T75)
+    if (phase.area && Toy()) Cmd(0x0840).I(CPools::GetVehicleRef(Toy())).I(phase.area).Run();  // SET_VEHICLE_AREA_VISIBLE
     Cmd(0x048A).I(0).Run();              // SET_ENABLE_RC_DETONATE off, as ZERO2 (on, the fire button blew it up)
     Cmd(0x04D6).I(0).Run();              // SET_ENABLE_RC_DETONATE_ON_CONTACT off
     own.out = true;
     own.camera = false;  // CRemote puts the camera on the toy
-    Message("Tu propio avion a radiocontrol. Ayudales a derribar las metas. La tecla de subir te devuelve a CJ.");
+    Message(phase.kind == P::RC_GOBLIN
+                ? "Tu propio helicoptero a radiocontrol con iman. Disparar levanta y suelta barriles y tablas. La tecla de subir te devuelve a CJ."
+                : "Tu propio avion a radiocontrol. Ayudales a derribar las metas. La tecla de subir te devuelve a CJ.");
 }
 
 // waiting for the floor under the toy's place: at once when it is there, 8 s at most
@@ -359,6 +382,7 @@ void GiveToy(CPed* me, int rank)
     own.weapon = me->GetWeapon().m_eWeaponType;
     Cmd(0x01B9).I(h).I(0).Run();  // SET_CURRENT_CHAR_WEAPON: bare hands, the fire button fires the toy's gun
     Cmd(0x04D7).I(h).I(1).Run();  // FREEZE_CHAR_POSITION: the sticks drive the toy, not CJ
+    if (phase.area) CMissionWarTable::Enter(me, phase.pos, phase.area);  // the war table: CJ into its area first (T75)
     own.waitUntil = GetTickCount() + 8000;
     ToyWait(me, rank);
 }
@@ -396,7 +420,8 @@ void PartnerUpdate(CPed* me, int rank)
         now - own.goneMs < 8000)
         return;
     const bool turret = phase.kind == P::TURRET;
-    if ((me->GetPosition() - kRoof).Magnitude2D() > kNearShop)
+    // the toys are Zero's (a guest far from the shop is brought to its door); a turret is wherever the owner's is
+    if ((me->GetPosition() - (turret ? phase.pos : kRoof)).Magnitude2D() > kNearShop)
     {
         if (!turret && !own.cameOver) ComeOver(me);
         return;
@@ -624,6 +649,8 @@ void CMissionMachines::Process()
         PartnerUpdate(me, GuestRank(phase.owner));
     ReportDamage();
 }
+
+bool CMissionMachines::GuestToyPending() { return own.out || own.waitUntil != 0; }
 
 void CMissionMachines::OnPhase(const P& p)
 {

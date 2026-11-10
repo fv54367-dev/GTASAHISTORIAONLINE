@@ -11,5 +11,6 @@ public:
     static void Reset();    // the machines go away when the session ends
     static void Process();  // once a frame
     static void OnPhase(const Packets::Scripts::MachinePhase& p);
+    static bool GuestToyPending();  // T75: our own toy is out, or its floor is awaited (CMissionWarTable)
     static void OnDamage(const Packets::Scripts::GuestMachineDamage& p);
 };
