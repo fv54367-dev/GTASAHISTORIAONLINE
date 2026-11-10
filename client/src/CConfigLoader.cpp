@@ -117,6 +117,7 @@ void CConfigLoader::Load()
     ms_bPoolTwoPlayers = readBool("pool-two-players");
     ms_bActivityChallenge = readBool("activity-challenge");
     ms_bEmotes = readBool("emotes");
+    ms_bGpsRoute = readBool("gps-route");
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
@@ -239,6 +240,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "auto-reconnect", ms_bAutoReconnect ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "clear-messages", ms_bClearMessages ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "gps-route", ms_bGpsRoute ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "native-markers", ms_bNativeMarkers ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

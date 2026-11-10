@@ -5,6 +5,11 @@
 
 ## Probar ahora
 
+**T57 — GPS ruta al punto del mapa (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `gps-route=true` (ya viene así; se cambia en F1).
+- En coop, subirse a un auto y marcar un punto en el mapa (pausa → mapa): el radar muestra la ruta por calles hasta el punto, roja y por debajo de los blips. Al salirse de la ruta se recalcula al instante; si el punto está lejos, la ruta avanza por tramos (aún sin calles cargadas adelante).
+- Apagar "GPS" en el menú F1: desaparece y queda guardado en `coopandreas.ini` (`gps-route=false`); encender de nuevo.
+- Casos: a pie no hay ruta; barco/avioneta/helicóptero/tren tampoco; en interior o cinemática no dibuja; punto en isla sin calles conectadas: ruta hasta el nodo alcanzable más cercano o nada, sin cuelgues; radar chico y mapa grande del menú sin romperse; HUD oculto (misión que lo tapa): no busca rutas.
+
 **T60 — TP con pedido y animaciones de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `tp-request=true` en server, `emotes=true` en clientes.
 - Fuera del modo prueba: `/tp <nombre>` (voy hacia el), `/ir <nombre>`, `/traer <nombre>`: al destino le sale el cartel Y/N (15 s). Acepta: teleport anclado a la posicion del server; el que viaja queda 2 m al lado. Rechazo, vencimiento, pedir dos veces, respuesta vieja, tercero que intenta aceptar, mision propia o del destino, individual (F1), desconectado: ninguno teleporta y hay mensaje claro.
 - F9 o `/anims`: ventana (flechas + Enter, N para parar; U sigue siendo del desafio de T56). Animaciones propias se ven al instante; `Izq/Der` elige companero cercano (menos de 4 m). De a dos: uno invita, el otro acepta Y, se colocan enfrentados y los demas cercanos en coop ven la pose en los dos.

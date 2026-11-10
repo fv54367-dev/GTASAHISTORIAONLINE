@@ -41,6 +41,7 @@ private:
         {"pool-two-players", "true"},
         {"activity-challenge", "true"},
         {"emotes", "true"},
+        {"gps-route", "true"},
         {"cutscene-partners", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
@@ -98,6 +99,7 @@ public:
     static inline bool ms_bCoopDance = true;
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;
+    static inline bool ms_bGpsRoute = true;
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)

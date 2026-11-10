@@ -1,4 +1,5 @@
 ﻿#include "CSocialActions.h"
+#include "CGpsRoute.h"
 #include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
@@ -157,6 +158,7 @@ public:
             CCoopPool::Process();
             CActivityChallenge::Process();
             CSocialActions::Process();
+            CGpsRoute::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.
@@ -408,6 +410,7 @@ public:
             CMissionAreaMarkers::Process();
             CNetworkCheckpoint::Process();
         };
+        Events::drawBlipsEvent.before += [] { CGpsRoute::Draw(); };  // the route lies under the blips
         Events::drawBlipsEvent += []
         {
             CNetworkPlayerMapPin::Process();
