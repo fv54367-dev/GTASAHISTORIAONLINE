@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CNetworkVehicle.h"
+#include <CTrainSync.h>
 #include <CAutomobile.h>
 #include <CKeySync.h>
 #include <COpCodeSync.h>
@@ -193,6 +194,10 @@ void CNetworkVehicleManager::UpdateIdle()
 	{
 		CVehicle* pVehicle = pNetworkVehicle->m_pVehicle;
 		if (pVehicle == nullptr || pVehicle->m_matrix == nullptr)
+			continue;
+
+		// a carriage is driven by TRAIN_STATE: no idle update (the receiver would move the copy)
+		if (pNetworkVehicle->m_bSyncing && !pNetworkVehicle->HasDriver() && CTrainSync::IsSyncedCarriage(pNetworkVehicle))
 			continue;
 
 		if (pNetworkVehicle->m_bSyncing && !pNetworkVehicle->HasDriver())

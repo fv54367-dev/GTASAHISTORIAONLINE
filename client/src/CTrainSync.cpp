@@ -1,0 +1,999 @@
+#include "stdafx.h"
+#include "CTrainSync.h"
+#include "CNetwork.h"
+#include "CNetworkVehicle.h"
+#include "CNetworkVehicleManager.h"
+#include "CNetworkPlayer.h"
+#include "CNetworkPlayerManager.h"
+#include "CNetworkPedManager.h"
+#include "CLocalPlayer.h"
+#include "CConfigLoader.h"
+#include <CTrain.h>
+#include <CPopulation.h>
+#include <cmath>
+
+using namespace Packets::Trains;
+
+// gta_sa.exe 1.0 US, checked against gta-reversed (Train.cpp: pTrackNodes 0xC38024, NumTrackNodes 0xC38014,
+// arrTotalTrackLength 0xC37FEC; Train.h: GenTrain_* 0xC38000+) and the design read from the bytes
+// (_refs project_gta_sa_coop docs/design/trains.md):
+// - sixteen train configurations at 0x8D44F8, 64 bytes each, model ids terminated by 0
+// - CTrain::DoTrainGenerationAndRemoval 0x6F7900, called at 0x43426D inside CCarCtrl::GenerateRandomCars
+// - CTrain::ProcessControl 0x6F86A0 (its audio call at 0x6F86B6 is NOPed in CPatch::FixCrashes)
+namespace
+{
+constexpr int MAX_TRAINS = 32;
+constexpr int MAX_CARRIAGES = Packets::Trains::STrainSpawnDesc::MAX_CARRIAGES;
+constexpr float GENERATOR_KEEP_RADIUS = 220.0f;  // the generator deletes non-mission trains at 220 m from its camera
+constexpr float SNAP_DISTANCE = 25.0f;           // display error above this snaps to the state
+constexpr float JUMP_DISTANCE = 5.0f;            // state off its own prediction more than this = teleport
+constexpr uint32_t STATE_HOLD_MS = 500;          // no fresh state for this long: the copy holds
+constexpr uint32_t REBUILD_COOLDOWN_MS = 3000;   // after a local loss, wait before rebuilding (own DELETE_ALL_TRAINS)
+
+struct STrainMirror
+{
+    Packets::Trains::STrainSpawnDesc desc{};
+    CTrain* pHead = nullptr;      // follower: the bound copy engine (null = lost, rebuild at the next state)
+    bool bBound = false;          // follower: the copy exists
+    uint32_t nLostAt = 0;         // follower: when the copy was lost locally (rebuild cooldown)
+    // host bookkeeping
+    uint8_t jumpCounter = 0;
+    uint8_t hostSeq = 0;
+    float fLastSentDistance = 0.0f;
+    float fLastSentSpeed = 0.0f;
+    // follower: applied host state
+    float fHostDistance = 0.0f;
+    float fHostSpeed = 0.0f;      // m per 1/50 s step, signed along the track
+    uint8_t fGas = 0;             // applied gas/brake of the host's engine (the copy's audio reads them)
+    uint8_t fBrake = 0;
+    uint8_t hostFlags = 0;
+    uint8_t lastSeq = 0;
+    uint8_t appliedJump = 0;      // follower: last applied jump counter
+    bool bHasState = false;
+    bool bHasSequence = false;
+    uint32_t nStateTime = 0;
+    float fDisplayDistance = 0.0f;  // dead-reckoned rail distance the copy is pinned to
+};
+
+STrainMirror ms_trains[MAX_TRAINS];
+bool ms_used[MAX_TRAINS] = {};
+uint8_t ms_nextTrainId = 0;
+
+// a TRAIN_STATE (SYNC channel) can arrive before its TRAIN_EVENT SPAWN (EVENT channel): keep the latest per id
+Packets::Trains::TrainState ms_pending[MAX_TRAINS];
+bool ms_pendingUsed[MAX_TRAINS] = {};
+
+float TrackLength(uint8_t track)
+{
+    float* lengths = (float*)0xC37FEC;  // arrTotalTrackLength[4]
+    return track < 4 ? lengths[track] : 0.0f;
+}
+
+float WrapDistance(float d, float length)
+{
+    if (length <= 0.0f)
+        return d;
+    d = fmodf(d, length);
+    if (d < 0.0f)
+        d += length;
+    return d;
+}
+
+// shortest difference modulo the track length
+float WrapError(float target, float current, float length)
+{
+    if (length <= 0.0f)
+        return target - current;
+    float err = fmodf(target - current, length);
+    if (err > length * 0.5f)
+        err -= length;
+    if (err < -length * 0.5f)
+        err += length;
+    return err;
+}
+
+bool SeqNewer(uint8_t candidate, uint8_t last)
+{
+    return candidate != last && (uint8_t)(candidate - last) < 128;
+}
+
+bool IsKnownOccupant(CPed* pPed)
+{
+    if (pPed == nullptr)
+        return false;
+    if (pPed->IsPlayer())
+        return true;
+    return CNetworkPlayerManager::GetPlayer((CEntity*)pPed) != nullptr ||
+        CNetworkPedManager::GetPed((CEntity*)pPed) != nullptr;
+}
+
+STrainMirror* FindById(uint8_t trainid)
+{
+    return trainid < MAX_TRAINS && ms_used[trainid] ? &ms_trains[trainid] : nullptr;
+}
+
+// the head vehicle of a bound follower copy
+STrainMirror* FindByHeadVehicle(CVehicle* pVehicle)
+{
+    for (int id = 0; id < MAX_TRAINS; id++)
+    {
+        if (!ms_used[id] || !ms_trains[id].bBound)
+            continue;
+
+        CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(ms_trains[id].desc.carriages[0].vehicleid);
+        if (pRecord != nullptr && pRecord->m_pVehicle == pVehicle)
+            return &ms_trains[id];
+    }
+    return nullptr;
+}
+
+STrainMirror* FindByCarriageId(vehicleid_t vehicleid)
+{
+    if (!vehicleid.valid())
+        return nullptr;
+
+    for (int id = 0; id < MAX_TRAINS; id++)
+    {
+        if (!ms_used[id])
+            continue;
+
+        for (int i = 0; i < MAX_CARRIAGES; i++)
+        {
+            if (ms_trains[id].desc.carriages[i].vehicleid == vehicleid)
+                return &ms_trains[id];
+        }
+    }
+    return nullptr;
+}
+
+bool SameDescriptor(const Packets::Trains::STrainSpawnDesc& a, const Packets::Trains::STrainSpawnDesc& b)
+{
+    if (a.track != b.track || a.config != b.config || a.count != b.count ||
+        (a.flags & TRAINFLAG_CLOCKWISE) != (b.flags & TRAINFLAG_CLOCKWISE))
+        return false;
+
+    for (int i = 0; i < a.count && i < MAX_CARRIAGES; i++)
+    {
+        if (a.carriages[i].vehicleid != b.carriages[i].vehicleid || a.carriages[i].modelid != b.carriages[i].modelid)
+            return false;
+    }
+    return true;
+}
+
+// Configuration rows contain sixteen uint32 model ids, terminated by zero.
+int GetConfigModels(int config, uint16_t* out)
+{
+    const uint32_t* row = (const uint32_t*)0x8D44F8 + config * 16;
+    int count = 0;
+    while (count < MAX_CARRIAGES && row[count] != 0)
+    {
+        out[count] = (uint16_t)row[count];
+        count++;
+    }
+    return count;
+}
+
+bool ValidDescriptor(const Packets::Trains::STrainSpawnDesc& desc)
+{
+    if (desc.trainid >= MAX_TRAINS || desc.track >= 4 || desc.config >= 16 ||
+        desc.count == 0 || desc.count > MAX_CARRIAGES || !std::isfinite(desc.railDistance))
+        return false;
+    const int* nodes = (const int*)0xC38014;
+    const void* const* tracks = (const void* const*)0xC38024;
+    float length = TrackLength(desc.track);
+    if (!tracks[desc.track] || nodes[desc.track] <= 0 || desc.node >= nodes[desc.track] ||
+        !std::isfinite(length) || length <= 0.0f || desc.railDistance < 0.0f || desc.railDistance >= length)
+        return false;
+    uint16_t models[MAX_CARRIAGES];
+    if (GetConfigModels(desc.config, models) != desc.count)
+        return false;
+    for (int i = 0; i < desc.count; i++)
+    {
+        if (!desc.carriages[i].vehicleid.valid() || !IsTrainModel(desc.carriages[i].modelid) ||
+            desc.carriages[i].modelid != models[i])
+            return false;
+        for (int j = 0; j < i; j++)
+            if (desc.carriages[i].vehicleid == desc.carriages[j].vehicleid)
+                return false;
+    }
+    return true;
+}
+
+// the chain must have been built from a vanilla configuration for the copy to be exact (CreateMissionTrain only
+// builds whole configurations); odd remnants (a Car.Delete on an engine) stay unsynced
+int MatchConfig(int count, const uint16_t* models)
+{
+    for (int config = 0; config < 16; config++)
+    {
+        uint16_t configModels[MAX_CARRIAGES];
+        int configCount = GetConfigModels(config, configModels);
+        if (configCount != count)
+            continue;
+
+        bool same = true;
+        for (int i = 0; i < count; i++)
+        {
+            if (configModels[i] != models[i])
+            {
+                same = false;
+                break;
+            }
+        }
+        if (same)
+            return config;
+    }
+    return -1;
+}
+
+bool BuildDescriptor(CTrain* pHead, Packets::Trains::STrainSpawnDesc& desc)
+{
+    uint16_t models[MAX_CARRIAGES];
+    int count = 0;
+    CTrain* pCarriage = pHead;
+    while (pCarriage != nullptr && count < MAX_CARRIAGES)
+    {
+        models[count++] = (uint16_t)pCarriage->m_nModelIndex;
+        pCarriage = pCarriage->m_pNextCarriage;
+    }
+
+    int config = MatchConfig(count, models);
+    if (config < 0 || pHead->m_nNodeIndex < 0 || pHead->m_nTrackId < 0)
+        return false;
+
+    desc.track = (uint8_t)pHead->m_nTrackId;
+    desc.config = (uint8_t)config;
+    desc.flags = pHead->m_nTrainFlags.bClockwiseDirection ? TRAINFLAG_CLOCKWISE : 0;
+    desc.node = (uint16_t)pHead->m_nNodeIndex;
+    desc.count = (uint8_t)count;
+    desc.railDistance = pHead->m_fCurrentRailDistance;
+    desc.speed = (int16_t)std::clamp((int)(pHead->m_fTrainSpeed * 10000.0f), -10000, 10000);
+    desc.jumpCounter = 0;
+    desc.gas = (uint8_t)std::clamp(pHead->m_fTrainGas, 0.0f, 255.0f);
+    desc.brake = (uint8_t)std::clamp(pHead->m_fTrainBrake, 0.0f, 255.0f);
+
+    pCarriage = pHead;
+    for (int i = 0; i < count && pCarriage != nullptr; i++)
+    {
+        desc.carriages[i].vehicleid = vehicleid_t();  // filled by the caller from the records
+        desc.carriages[i].modelid = models[i];
+        desc.carriages[i].lock = (uint8_t)pCarriage->m_eDoorLock;
+        pCarriage = pCarriage->m_pNextCarriage;
+    }
+    return true;
+}
+
+// refresh the state part of the descriptor from the live head (used for snapshots)
+void UpdateDescState(STrainMirror* pTrain)
+{
+    CNetworkVehicle* pHeadRecord = CNetworkVehicleManager::GetVehicle(pTrain->desc.carriages[0].vehicleid);
+    CTrain* pHead = pHeadRecord && pHeadRecord->m_pVehicle ? (CTrain*)pHeadRecord->m_pVehicle : nullptr;
+    if (pHead == nullptr)
+        return;
+
+    pTrain->desc.railDistance = pHead->m_fCurrentRailDistance;
+    pTrain->desc.speed = (int16_t)std::clamp((int)(pHead->m_fTrainSpeed * 10000.0f), -10000, 10000);
+    pTrain->desc.jumpCounter = pTrain->jumpCounter;
+    pTrain->desc.gas = (uint8_t)std::clamp(pHead->m_fTrainGas, 0.0f, 255.0f);
+    pTrain->desc.brake = (uint8_t)std::clamp(pHead->m_fTrainBrake, 0.0f, 255.0f);
+    pTrain->desc.flags = (pTrain->desc.flags & TRAINFLAG_CLOCKWISE) |
+        (pHead->m_nTrainFlags.bNotOnARailRoad ? TRAINFLAG_DERAILED : 0) |
+        ((pHead->m_pDriver != nullptr && !IsKnownOccupant(pHead->m_pDriver)) ? TRAINFLAG_ENGINE_HAS_NPC_DRIVER : 0) |
+        (pHead->m_nTrainFlags.bStoppedAtStation ? TRAINFLAG_STOPPED_AT_STATION : 0);
+}
+
+// host: send the head's state (the jump counter goes up on a teleport or a direction change so the copy snaps)
+void SendState(int id, STrainMirror* pTrain)
+{
+    CNetworkVehicle* pHeadRecord = CNetworkVehicleManager::GetVehicle(pTrain->desc.carriages[0].vehicleid);
+    CTrain* pHead = pHeadRecord && pHeadRecord->m_pVehicle ? (CTrain*)pHeadRecord->m_pVehicle : nullptr;
+    if (pHead == nullptr)
+        return;
+
+    float distance = pHead->m_fCurrentRailDistance;
+    float speed = std::clamp(pHead->m_fTrainSpeed, -1.0f, 1.0f);
+    float length = TrackLength(pTrain->desc.track);
+    float expected = WrapDistance(pTrain->fLastSentDistance + pTrain->fLastSentSpeed * 10.0f, length);  // 200 ms = 10 steps
+    float err = WrapError(distance, expected, length);
+
+    bool bJump = fabsf(err) > JUMP_DISTANCE;
+    bool bDirChanged = pTrain->fLastSentSpeed != 0.0f && speed != 0.0f &&
+        (pTrain->fLastSentSpeed > 0.0f) != (speed > 0.0f);
+    if (bJump || bDirChanged)
+        pTrain->jumpCounter++;
+
+    Packets::Trains::TrainState packet{};
+    packet.trainid = (uint8_t)id;
+    packet.seq = pTrain->hostSeq++;
+    packet.track = pTrain->desc.track;
+    packet.flags = (pTrain->desc.flags & TRAINFLAG_CLOCKWISE) |
+        (pHead->m_nTrainFlags.bNotOnARailRoad ? TRAINFLAG_DERAILED : 0) |
+        ((pHead->m_pDriver != nullptr && !IsKnownOccupant(pHead->m_pDriver)) ? TRAINFLAG_ENGINE_HAS_NPC_DRIVER : 0) |
+        (pHead->m_nTrainFlags.bStoppedAtStation ? TRAINFLAG_STOPPED_AT_STATION : 0);
+    packet.jumpCounter = pTrain->jumpCounter;
+    packet.railDistance = distance;
+    packet.speed = (int16_t)std::clamp((int)(speed * 10000.0f), -10000, 10000);
+    packet.gas = (uint8_t)std::clamp(pHead->m_fTrainGas, 0.0f, 255.0f);
+    packet.brake = (uint8_t)std::clamp(pHead->m_fTrainBrake, 0.0f, 255.0f);
+    GetPacketFactory().Send(packet);
+
+    pTrain->fLastSentDistance = distance;
+    pTrain->fLastSentSpeed = speed;
+}
+
+// host: register a chain head the scan found. Returns the new train id or -1
+int RegisterTrain(CTrain* pHead)
+{
+    Packets::Trains::STrainSpawnDesc desc;
+    if (!BuildDescriptor(pHead, desc))
+    {
+        logger::info("train-sync: chain with no matching configuration, left local (head model %d)",
+            pHead->m_nModelIndex);
+        return -1;
+    }
+
+    int id = -1;
+    for (int i = 0; i < MAX_TRAINS; i++)
+    {
+        int candidate = (ms_nextTrainId + i) % MAX_TRAINS;
+        if (!ms_used[candidate])
+        {
+            id = candidate;
+            break;
+        }
+    }
+    if (id < 0)
+        return -1;
+    ms_nextTrainId = (uint8_t)((id + 1) % MAX_TRAINS);
+
+    STrainMirror* pTrain = &ms_trains[id];
+    *pTrain = STrainMirror{};
+    ms_used[id] = true;
+    pTrain->desc = desc;
+    pTrain->desc.trainid = (uint8_t)id;
+
+    CTrain* pCarriage = pHead;
+    for (int i = 0; i < desc.count && pCarriage != nullptr; i++)
+    {
+        CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pCarriage);
+        if (pRecord == nullptr)
+            pRecord = CNetworkVehicle::CreateHosted(pCarriage);
+        if (pRecord == nullptr)
+        {
+            logger::info("train-sync: no record for carriage %d, train not synced", i);
+            ms_used[id] = false;
+            return -1;
+        }
+        pTrain->desc.carriages[i].vehicleid = pRecord->m_vehicleId;
+        pCarriage = pCarriage->m_pNextCarriage;
+    }
+
+    Packets::Trains::TrainEvent packet{};
+    packet.kind = Packets::Trains::TrainEvent::KIND_SPAWN;
+    packet.count = 1;
+    packet.trains[0] = pTrain->desc;
+    GetPacketFactory().Send(packet);
+
+    pTrain->fLastSentDistance = desc.railDistance;
+    pTrain->fLastSentSpeed = desc.speed / 10000.0f;
+    SendState(id, pTrain);
+    logger::info("train-sync: host registered train %d (config %d, %d carriages)", id, desc.config, desc.count);
+    return id;
+}
+
+// follower: build the copy with the game's own CreateMissionTrain and bind the carriages to their records
+bool CreateCopy(STrainMirror* pTrain)
+{
+    Packets::Trains::STrainSpawnDesc& desc = pTrain->desc;
+
+    for (int i = 0; i < desc.count; i++)
+    {
+        int modelid = desc.carriages[i].modelid;
+        unsigned char oldFlags = CStreaming::ms_aInfoForModel[modelid].m_nFlags;
+        CStreaming::RequestModel(modelid, GAME_REQUIRED);
+        CStreaming::LoadAllRequestedModels(false);
+        if (CStreaming::ms_aInfoForModel[modelid].m_nLoadState != LOADSTATE_LOADED)
+        {
+            logger::info("train-sync: model %d not loaded, copy not built", modelid);
+            return false;
+        }
+        if (!(oldFlags & GAME_REQUIRED))
+        {
+            CStreaming::SetModelIsDeletable(modelid);
+            CStreaming::SetModelTxdIsDeletable(modelid);
+        }
+    }
+
+    CTrain* pFirst = nullptr;
+    CTrain* pLast = nullptr;
+    CTrain::CreateMissionTrain(CVector(0.0f, 0.0f, 0.0f), (desc.flags & TRAINFLAG_CLOCKWISE) != 0, desc.config,
+        &pFirst, &pLast, desc.node, desc.track, false);
+
+    if (pFirst == nullptr)
+        return false;
+
+    // the chain must match the descriptor carriage by carriage (models and count)
+    CTrain* pCarriage = pFirst;
+    for (int i = 0; i < desc.count; i++)
+    {
+        if (pCarriage == nullptr || pCarriage->m_nModelIndex != desc.carriages[i].modelid)
+        {
+            logger::info("train-sync: copy chain mismatch (train %d), removed", desc.trainid);
+            CTrain::RemoveOneMissionTrain(pFirst);
+            return false;
+        }
+        pCarriage = pCarriage->m_pNextCarriage;
+    }
+
+    // bind each carriage to its record (same model, record without a live vehicle)
+    CTrain* aCarriages[MAX_CARRIAGES] = {};
+    pCarriage = pFirst;
+    for (int i = 0; i < desc.count; i++)
+    {
+        CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(desc.carriages[i].vehicleid);
+        if (pRecord == nullptr || pRecord->m_pVehicle != nullptr || pRecord->m_nModelId != desc.carriages[i].modelid)
+        {
+            logger::info("train-sync: record for carriage %d missing or taken, copy not built", i);
+            CTrain::RemoveOneMissionTrain(pFirst);
+            return false;
+        }
+        aCarriages[i] = pCarriage;
+        pCarriage = pCarriage->m_pNextCarriage;
+    }
+
+    for (int i = 0; i < desc.count; i++)
+    {
+        CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(desc.carriages[i].vehicleid);
+        pRecord->m_pVehicle = aCarriages[i];
+        aCarriages[i]->RegisterReference((CEntity**)&pRecord->m_pVehicle);
+        pRecord->m_bStreamedOut = false;
+        pRecord->m_nCreatedBy = aCarriages[i]->m_nCreatedBy;
+
+        // the mission flag protects the copy from this game's removal paths and switches the streak coaches'
+        // random passengers off; the copy never drives itself
+        aCarriages[i]->m_nTrainFlags.bMissionTrain = true;
+        aCarriages[i]->m_nTrainFlags.bStopsAtStations = false;
+        aCarriages[i]->m_nTrainFlags.bForceSlowDown = false;
+        aCarriages[i]->m_eDoorLock = (eDoorLock)desc.carriages[i].lock;
+    }
+
+    pTrain->pHead = pFirst;
+    pTrain->bBound = true;
+    pTrain->nLostAt = 0;
+
+    // CreateMissionTrain gave the engine an NPC driver; the host's state says whether his train has one
+    if (!(pTrain->hostFlags & TRAINFLAG_ENGINE_HAS_NPC_DRIVER))
+        CTrainSync::EvictCosmeticDriver(pFirst);
+
+    logger::info("train-sync: copy %d built (config %d, %d carriages)", desc.trainid, desc.config, desc.count);
+    return true;
+}
+
+// follower: remove the copy chain (players are taken out by the record destructor); the descriptor stays until
+// TRAIN_EVENT REMOVE forgets the whole entry
+void RemoveCopy(STrainMirror* pTrain, bool forgetRecords = false)
+{
+    if (pTrain->bBound || forgetRecords)
+    {
+        // last first: the carriages behind a deleted carriage would roll on as orphans for a frame
+        for (int i = pTrain->desc.count - 1; i >= 0; i--)
+        {
+            CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pTrain->desc.carriages[i].vehicleid);
+            if (pRecord == nullptr)
+                continue;
+
+            if (pRecord->m_bSyncing)
+                continue;  // host entries refer to its own simulation
+            pRecord->DestroyGameVehicle();  // occupants warped out; keep identity for rebuild
+            if (forgetRecords)
+            {
+                CNetworkVehicleManager::Remove(pRecord);
+                delete pRecord;
+            }
+        }
+    }
+
+    pTrain->pHead = nullptr;
+    pTrain->bBound = false;
+}
+
+void FreeAll()
+{
+    for (int id = 0; id < MAX_TRAINS; id++)
+    {
+        if (ms_used[id])
+            RemoveCopy(&ms_trains[id], true);
+        ms_used[id] = false;
+        ms_pendingUsed[id] = false;
+    }
+}
+
+// host: while DoTrainGenerationAndRemoval runs it only knows the host's own camera: a random train a network
+// player is near would be deleted under him (T-D3). The mission flag makes it invisible to that removal
+CTrain* ms_aKeptHeads[8];
+int ms_nKeptCount = 0;
+
+void KeepTrainsNearNetworkPlayers()
+{
+    ms_nKeptCount = 0;
+    if (CNetworkPlayerManager::m_pPlayers.empty())
+        return;
+
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (!vehicle || vehicle->m_nVehicleSubType != VEHICLE_TRAIN)
+            continue;
+
+        CTrain* pHead = (CTrain*)vehicle;
+        if (pHead->m_pPrevCarriage != nullptr || pHead->m_nTrainFlags.bMissionTrain)
+            continue;
+
+        // any carriage within the generator's removal radius of a network player?
+        bool bKeep = false;
+        for (CTrain* pCarriage = pHead; pCarriage != nullptr && !bKeep; pCarriage = pCarriage->m_pNextCarriage)
+        {
+            CVector pos = pCarriage->GetPosition();
+            for (CNetworkPlayer* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+            {
+                if (pNetworkPlayer->m_pPed == nullptr || pNetworkPlayer->m_pPed->m_matrix == nullptr)
+                    continue;
+                if (DistanceBetweenPoints(pos, pNetworkPlayer->m_pPed->GetPosition()) < GENERATOR_KEEP_RADIUS)
+                {
+                    bKeep = true;
+                    break;
+                }
+            }
+        }
+        if (!bKeep || ms_nKeptCount >= 8)
+            continue;
+
+        for (CTrain* pCarriage = pHead; pCarriage != nullptr; pCarriage = pCarriage->m_pNextCarriage)
+            pCarriage->m_nTrainFlags.bMissionTrain = true;
+        ms_aKeptHeads[ms_nKeptCount++] = pHead;
+    }
+}
+
+void RestoreKeptTrains()
+{
+    for (int i = 0; i < ms_nKeptCount; i++)
+    {
+        CTrain* pHead = ms_aKeptHeads[i];
+        for (CTrain* pCarriage = pHead; pCarriage != nullptr; pCarriage = pCarriage->m_pNextCarriage)
+            pCarriage->m_nTrainFlags.bMissionTrain = false;
+    }
+    ms_nKeptCount = 0;
+}
+
+// host: is any carriage of this chain already part of a registered train?
+bool IsAnyCarriageRegistered(CTrain* pHead)
+{
+    for (CTrain* pCarriage = pHead; pCarriage != nullptr; pCarriage = pCarriage->m_pNextCarriage)
+    {
+        CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pCarriage);
+        if (pRecord != nullptr && FindByCarriageId(pRecord->m_vehicleId) != nullptr)
+            return true;
+    }
+    return false;
+}
+
+// host: find new chains, forget gone ones, send the state of every registered train
+void HostProcess()
+{
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (!vehicle || vehicle->m_nVehicleSubType != VEHICLE_TRAIN)
+            continue;
+
+        CTrain* pHead = (CTrain*)vehicle;
+        if (pHead->m_pPrevCarriage != nullptr)
+            continue;
+
+        if (!IsAnyCarriageRegistered(pHead))
+            RegisterTrain(pHead);
+    }
+
+    for (int id = 0; id < MAX_TRAINS; id++)
+    {
+        if (!ms_used[id])
+            continue;
+
+        STrainMirror* pTrain = &ms_trains[id];
+        CNetworkVehicle* pHeadRecord = CNetworkVehicleManager::GetVehicle(pTrain->desc.carriages[0].vehicleid);
+        if (pHeadRecord == nullptr || pHeadRecord->m_pVehicle == nullptr ||
+            !pHeadRecord->m_pVehicle->IsVTableValid())
+        {
+            // the host's train is gone: the per-carriage VEHICLE_REMOVEs went out through the CWorld::Remove
+            // redirects; the copy chains learn it from this event
+            Packets::Trains::TrainEvent packet{};
+            packet.kind = Packets::Trains::TrainEvent::KIND_REMOVE;
+            packet.trainid = (uint8_t)id;
+            GetPacketFactory().Send(packet);
+
+            logger::info("train-sync: host train %d gone, REMOVE sent", id);
+            ms_used[id] = false;
+            continue;
+        }
+
+        SendState(id, pTrain);
+    }
+}
+
+// follower: a chain this game destroyed locally (its own scripts, a restart) is rebuilt from the descriptor at
+// the next state, after a cooldown so a local DELETE_ALL_TRAINS does not fight the rebuild
+void FollowerWatchdog()
+{
+    uint32_t now = GetTickCount();
+    for (int id = 0; id < MAX_TRAINS; id++)
+    {
+        if (!ms_used[id] || !ms_trains[id].bBound)
+            continue;
+
+        STrainMirror* pTrain = &ms_trains[id];
+        for (int i = 0; i < pTrain->desc.count && i < MAX_CARRIAGES; i++)
+        {
+            CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pTrain->desc.carriages[i].vehicleid);
+            if (pRecord == nullptr || pRecord->m_pVehicle == nullptr)
+            {
+                logger::info("train-sync: copy %d lost locally, waiting to rebuild", id);
+                RemoveCopy(pTrain);
+                pTrain->nLostAt = now;
+                break;
+            }
+        }
+    }
+}
+}  // namespace
+
+bool CTrainSync::IsEnabled()
+{
+    return CConfigLoader::ms_bTrainSync && CNetwork::m_bAuthenticated;
+}
+
+bool CTrainSync::IsSyncedCarriage(const CNetworkVehicle* pVehicle)
+{
+    // records of trains only exist while train-sync keeps them (the spawn handler drops them otherwise)
+    return Packets::Trains::IsTrainModel(pVehicle->m_nModelId);
+}
+
+void CTrainSync::Process()
+{
+    if (!IsEnabled())
+    {
+        FreeAll();  // switch off or disconnected: nothing of ours must survive
+        return;
+    }
+
+    if (CLocalPlayer::m_bIsHost)
+        HostProcess();
+    else
+        FollowerWatchdog();
+}
+
+void CTrainSync::SendSnapshot()
+{
+    if (!IsEnabled() || !CLocalPlayer::m_bIsHost)
+        return;
+
+    Packets::Trains::TrainEvent packet{};
+    packet.kind = Packets::Trains::TrainEvent::KIND_SNAPSHOT;
+    for (int id = 0; id < MAX_TRAINS && packet.count < 8; id++)
+    {
+        if (!ms_used[id])
+            continue;
+
+        UpdateDescState(&ms_trains[id]);
+        packet.trains[packet.count++] = ms_trains[id].desc;
+    }
+    if (packet.count == 0)
+        return;
+
+    GetPacketFactory().Send(packet);
+}
+
+void CTrainSync::OnBecameHost()
+{
+    // any copies (and ids) from a previous authority go; the scan starts fresh from this game's own trains
+    FreeAll();
+}
+
+void CTrainSync::OnBecameFollower()
+{
+    FreeAll();
+    if (!IsEnabled())
+        return;
+
+    // delete the random trains this game generated while it was on its own (or before joining): they would
+    // duplicate the host's. Mission trains of a running local mission stay (T-D6)
+    CTrain* aHeads[16];
+    int nHeads = 0;
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (!vehicle || vehicle->m_nVehicleSubType != VEHICLE_TRAIN || nHeads >= 16)
+            continue;
+
+        CTrain* pHead = (CTrain*)vehicle;
+        if (pHead->m_pPrevCarriage != nullptr || pHead->m_nTrainFlags.bMissionTrain)
+            continue;
+        aHeads[nHeads++] = pHead;
+    }
+
+    for (int i = 0; i < nHeads; i++)
+    {
+        CTrain* pHead = aHeads[i];
+        if (!pHead->IsVTableValid())
+            continue;
+
+        // skip a train somebody known is riding; collect the rest (last first)
+        CTrain* aChain[MAX_CARRIAGES];
+        int nCount = 0;
+        bool bSkip = false;
+        for (CTrain* pCarriage = pHead; pCarriage != nullptr && nCount < MAX_CARRIAGES;
+            pCarriage = pCarriage->m_pNextCarriage)
+        {
+            aChain[nCount++] = pCarriage;
+            if (IsKnownOccupant(pCarriage->m_pDriver))
+                bSkip = true;
+            for (int seat = 0; seat < 8 && seat < pCarriage->m_nMaxPassengers; seat++)
+            {
+                if (IsKnownOccupant(pCarriage->m_apPassengers[seat]))
+                    bSkip = true;
+            }
+        }
+        if (bSkip)
+            continue;
+
+        logger::info("train-sync: follower deletes its own train (head model %d)", pHead->m_nModelIndex);
+        for (int c = nCount - 1; c >= 0; c--)
+        {
+            CTrain* pCarriage = aChain[c];
+
+            // the record of a formerly hosted carriage goes with it (the destructor sends VEHICLE_REMOVE); it
+            // must be taken BEFORE the delete: ResolveReferences nulls its m_pVehicle as the entity dies
+            CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pCarriage);
+
+            if (pCarriage->m_pDriver != nullptr && !IsKnownOccupant(pCarriage->m_pDriver))
+                CPopulation::RemovePed(pCarriage->m_pDriver);
+            CWorld::RemoveReferencesToDeletedObject(pCarriage);
+            CWorld::Remove(pCarriage);
+            delete pCarriage;
+
+            if (pRecord != nullptr)
+            {
+                CNetworkVehicleManager::Remove(pRecord);
+                delete pRecord;  // m_pVehicle is null already: no CleanUpOldReference, just the remove packet
+            }
+        }
+    }
+}
+
+void CTrainSync::HandleSpawn(Packets::Trains::TrainEvent* pPacket)
+{
+    if (!IsEnabled())
+        return;
+
+    for (int i = 0; i < pPacket->count && i < 8; i++)
+    {
+        Packets::Trains::STrainSpawnDesc& desc = pPacket->trains[i];
+        if (!ValidDescriptor(desc))
+            continue;
+
+        STrainMirror* pTrain = &ms_trains[desc.trainid];
+        if (ms_used[desc.trainid] && pTrain->bBound && SameDescriptor(pTrain->desc, desc))
+        {
+            // known copy, same train: nothing to rebuild (the state keeps it in place)
+            continue;
+        }
+
+        if (ms_used[desc.trainid] && pTrain->bBound)
+            RemoveCopy(pTrain);  // the descriptor changed: rebuild from the new one
+
+        if (!ms_used[desc.trainid])
+        {
+            *pTrain = STrainMirror{};
+            ms_used[desc.trainid] = true;
+        }
+        pTrain->desc = desc;
+        pTrain->desc.trainid = desc.trainid;
+        pTrain->hostFlags = desc.flags;
+        pTrain->fHostDistance = desc.railDistance;
+        pTrain->fHostSpeed = desc.speed / 10000.0f;
+        pTrain->fGas = desc.gas;
+        pTrain->fBrake = desc.brake;
+        pTrain->fDisplayDistance = desc.railDistance;
+        pTrain->bHasState = true;
+        pTrain->bHasSequence = false;
+        pTrain->appliedJump = desc.jumpCounter;
+        pTrain->nStateTime = GetTickCount();
+
+        // a state may already be cached (it arrived before this SPAWN)
+        if (ms_pendingUsed[desc.trainid])
+        {
+            Packets::Trains::TrainState pending = ms_pending[desc.trainid];
+            ms_pendingUsed[desc.trainid] = false;
+            HandleState(&pending);
+            if (pTrain->bBound)
+                continue;
+        }
+
+        // derailed on the host (descriptor or cached state): no copy until the host removes the train
+        if (pTrain->hostFlags & TRAINFLAG_DERAILED)
+            continue;
+
+        if (!CreateCopy(pTrain))
+            pTrain->fDisplayDistance = pTrain->fHostDistance;  // rebuilt at the next state
+    }
+}
+
+void CTrainSync::HandleRemove(Packets::Trains::TrainEvent* pPacket)
+{
+    STrainMirror* pTrain = FindById(pPacket->trainid);
+    if (pTrain == nullptr)
+        return;
+
+    RemoveCopy(pTrain, true);
+    ms_used[pPacket->trainid] = false;
+    ms_pendingUsed[pPacket->trainid] = false;
+    logger::info("train-sync: train %d removed by the host", pPacket->trainid);
+}
+
+void CTrainSync::HandleState(Packets::Trains::TrainState* pPacket)
+{
+    if (!IsEnabled() || CLocalPlayer::m_bIsHost || pPacket->trainid >= MAX_TRAINS ||
+        pPacket->track >= 4 || !std::isfinite(pPacket->railDistance) ||
+        !std::isfinite(TrackLength(pPacket->track)) || TrackLength(pPacket->track) <= 0.0f ||
+        pPacket->railDistance < 0.0f || pPacket->railDistance >= TrackLength(pPacket->track))
+        return;
+
+    STrainMirror* pTrain = &ms_trains[pPacket->trainid];
+    if (!ms_used[pPacket->trainid])
+    {
+        // cache until the descriptor arrives (SYNC and EVENT have no mutual order)
+        if (!ms_pendingUsed[pPacket->trainid] || SeqNewer(pPacket->seq, ms_pending[pPacket->trainid].seq))
+        {
+            ms_pending[pPacket->trainid] = *pPacket;
+            ms_pendingUsed[pPacket->trainid] = true;
+        }
+        return;
+    }
+
+    if (pPacket->track != pTrain->desc.track)
+        return;
+
+    if (pTrain->bHasSequence && !SeqNewer(pPacket->seq, pTrain->lastSeq))
+        return;
+
+    pTrain->fHostDistance = pPacket->railDistance;
+    pTrain->fHostSpeed = pPacket->speed / 10000.0f;
+    pTrain->fGas = pPacket->gas;
+    pTrain->fBrake = pPacket->brake;
+    pTrain->hostFlags = pPacket->flags;
+    pTrain->lastSeq = pPacket->seq;
+    pTrain->bHasSequence = true;
+    pTrain->bHasState = true;
+    pTrain->nStateTime = GetTickCount();
+
+    // derailed on the host: the copy goes and stays gone until the bit clears (no rebuild loop)
+    if (pPacket->flags & TRAINFLAG_DERAILED)
+    {
+        if (pTrain->bBound)
+        {
+            logger::info("train-sync: train %d derailed on the host, copy removed", pPacket->trainid);
+            RemoveCopy(pTrain);
+        }
+        pTrain->nLostAt = GetTickCount();
+        return;
+    }
+
+    if (!pTrain->bBound)
+    {
+        // lost copy: rebuild from the kept descriptor (cooldown so a local DELETE_ALL_TRAINS doesn't loop)
+        if (GetTickCount() - pTrain->nLostAt > REBUILD_COOLDOWN_MS && CreateCopy(pTrain))
+            pTrain->fDisplayDistance = pTrain->fHostDistance;
+        return;
+    }
+
+    // a jump (teleport, direction change) snaps the display straight to the state
+    if (pPacket->jumpCounter != pTrain->appliedJump)
+    {
+        pTrain->appliedJump = pPacket->jumpCounter;
+        pTrain->fDisplayDistance = pTrain->fHostDistance;
+    }
+}
+
+bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
+{
+    if (!IsEnabled() || CLocalPlayer::m_bIsHost)
+        return false;
+    if (pVehicle->m_nVehicleSubType != VEHICLE_TRAIN)
+        return false;
+
+    STrainMirror* pTrain = FindByHeadVehicle(pVehicle);
+    if (pTrain == nullptr || !pTrain->bBound || !pTrain->bHasState)
+        return false;
+    if (pTrain->hostFlags & TRAINFLAG_DERAILED)
+        return false;
+
+    CTrain* pTrainEngine = (CTrain*)pVehicle;
+    float length = TrackLength(pTrain->desc.track);
+    uint32_t now = GetTickCount();
+    float dt = CTimer::ms_fTimeStep;  // in 1/50 s units
+
+    bool bFreshState = now - pTrain->nStateTime <= STATE_HOLD_MS;
+    if (bFreshState)
+    {
+        // dead reckon from the last state
+        pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + pTrain->fHostSpeed * dt, length);
+
+        // correct toward the state's prediction, spread over ~0.5 s and never against the direction of motion
+        float stepsSinceState = (now - pTrain->nStateTime) / 20.0f;  // ms -> 1/50 s steps
+        float predicted = WrapDistance(pTrain->fHostDistance + pTrain->fHostSpeed * stepsSinceState, length);
+        float err = WrapError(predicted, pTrain->fDisplayDistance, length);
+        if (fabsf(err) > SNAP_DISTANCE)
+        {
+            pTrain->fDisplayDistance = predicted;
+        }
+        else if (err != 0.0f)
+        {
+            float fraction = std::clamp(CTimer::ms_fTimeStep * 0.02f / 0.5f, 0.0f, 1.0f);
+            if (pTrain->fHostSpeed == 0.0f || (err > 0.0f) == (pTrain->fHostSpeed > 0.0f))
+                pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + err * fraction, length);
+        }
+    }
+
+    plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&pTrainEngine->m_vehicleAudio);
+
+    char savedCruise = pTrainEngine->m_autoPilot.m_nCruiseSpeed;
+    unsigned char savedStatus = pTrainEngine->m_nStatus;
+
+    // pin the engine for the original call: speed 0 and cruise 0 under status 4 integrate nothing (no pad, no
+    // station logic, no derail check); the original still places every carriage from the rail distance
+    pTrainEngine->m_fCurrentRailDistance = pTrain->fDisplayDistance;
+    pTrainEngine->m_fTrainSpeed = 0.0f;
+    pTrainEngine->m_autoPilot.m_nCruiseSpeed = 0;
+    pTrainEngine->m_nStatus = 4;
+    plugin::CallMethodDyn<CVehicle*>(0x6F86A0, pTrainEngine);
+    pTrainEngine->m_nStatus = savedStatus;
+    pTrainEngine->m_autoPilot.m_nCruiseSpeed = savedCruise;
+    pTrainEngine->m_fTrainSpeed = pTrain->fHostSpeed;  // the carriages behind and scripts follow this
+    pTrainEngine->m_fTrainGas = (float)pTrain->fGas;
+    pTrainEngine->m_fTrainBrake = (float)pTrain->fBrake;
+    return true;
+}
+
+void CTrainSync::ProcessGeneration()
+{
+    // follower with train sync on: no own random trains and no far-removal (copies are mission-flagged anyway)
+    if (IsEnabled() && !CLocalPlayer::m_bIsHost)
+        return;
+
+    bool bKeep = IsEnabled() && CLocalPlayer::m_bIsHost;
+    if (bKeep)
+        KeepTrainsNearNetworkPlayers();
+
+    CTrain::DoTrainGenerationAndRemoval();
+
+    if (bKeep)
+        RestoreKeptTrains();
+}
+
+bool CTrainSync::OnCarriageRecordRemoved(CNetworkVehicle* pRecord)
+{
+    STrainMirror* pTrain = FindByCarriageId(pRecord->m_vehicleId);
+    if (pTrain == nullptr || CLocalPlayer::m_bIsHost)
+        return false;
+
+    // the whole copy goes (the host removed its train or a carriage); TRAIN_EVENT REMOVE arrives right behind
+    // on the same reliable channel, and until then the rebuild cooldown blocks a stale state from resurrecting it
+    RemoveCopy(pTrain, true);
+    ms_used[pTrain->desc.trainid] = false;
+    ms_pendingUsed[pTrain->desc.trainid] = false;
+    return true;
+}
+
+void CTrainSync::EvictCosmeticDriver(CVehicle* pVehicle)
+{
+    CPed* pDriver = pVehicle->m_pDriver;
+    if (pDriver == nullptr || IsKnownOccupant(pDriver))
+        return;
+
+    CPopulation::RemovePed(pDriver);
+}

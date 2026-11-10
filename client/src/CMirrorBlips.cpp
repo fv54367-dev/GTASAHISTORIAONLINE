@@ -1,6 +1,7 @@
 // Ported from project_gta_sa_coop (sametozbalkan, GPL-3.0), package M2, and adapted.
 #include "stdafx.h"
 #include "CMirrorBlips.h"
+#include "CConfigLoader.h"
 #include "CMirrorBlipsPolicy.h"
 #include "CMissionMirror.h"
 #include "CCoopMission.h"
@@ -279,8 +280,9 @@ bool CaptureBlip(int index, SBlipState& state)
                 return false;
             }
             SetPosition(state, pVehicle->GetPosition());
-            // the other games don't create trains (CNetworkVehicle::CreateVehicle): a train blip follows the position
-            if (pVehicle->m_nVehicleSubType != static_cast<unsigned int>(VEHICLE_TRAIN))
+            // without train sync the other games have no train copy: the blip follows the position
+            if (pVehicle->m_nVehicleSubType != static_cast<unsigned int>(VEHICLE_TRAIN) ||
+                CConfigLoader::ms_bTrainSync)
             {
                 if (CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicle))
                 {

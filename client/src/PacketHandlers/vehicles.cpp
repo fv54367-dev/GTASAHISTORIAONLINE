@@ -1,6 +1,7 @@
 #include "network/packets/vehicles.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include <CTrainSync.h>
 #include "CJackSync.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
@@ -129,9 +130,19 @@ PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVeh
         new CNetworkVehicle(pVehicleSpawn->vehicleid, pVehicleSpawn->modelid, pVehicleSpawn->pos,
             pVehicleSpawn->rot.m_angle, pVehicleSpawn->color1, pVehicleSpawn->color2, pVehicleSpawn->createdBy, createNow);
 
-    // invalid model, train or vehicle pool full
+    // invalid model or vehicle pool full
     if (!pNetworkVehicle->m_pVehicle && !pNetworkVehicle->m_bStreamedOut)
     {
+        // a train never creates its vehicle here: keep the record as a shell for CTrainSync to bind the copy
+        // into (with the switch off it is dropped, as trains always were)
+        if (Packets::Trains::IsTrainModel(pVehicleSpawn->modelid) && CConfigLoader::ms_bTrainSync)
+        {
+            pNetworkVehicle->m_bStreamedOut = true;
+            pNetworkVehicle->m_bGhost = false;
+            CNetworkVehicleManager::Add(pNetworkVehicle);
+            return;
+        }
+
         delete pNetworkVehicle;
         return;
     }
@@ -151,6 +162,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_REMOVE, Packets::Vehicles::VehicleRemove* pV
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleRemove->vehicleid);
     if (pNetworkVehicle)
     {
+        // a bound copy carriage: the whole copy chain goes with it
+        if (CTrainSync::OnCarriageRecordRemoved(pNetworkVehicle))
+            return;
+
         CNetworkVehicleManager::Remove(pNetworkVehicle);
         delete pNetworkVehicle;
     }
@@ -288,11 +303,22 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     LeavePassengerSeatIfVehicleWarps(pVehicle, pVehicleDriverUpdate->pos);
 
     // a victim that is being jacked must not be put back in the seat by its own driver sync
+    // the copy's cosmetic NPC driver goes before a real occupant warps in (the warp would leave it loose)
+    if (CTrainSync::IsSyncedCarriage(pNetworkVehicle))
+        CTrainSync::EvictCosmeticDriver(pVehicle);
+
     if (!CJackSync::IsWarpSuppressed(pVehicleDriverUpdate->senderPlayerid.value) &&
         (pNetworkPlayer->m_pPed->m_pVehicle != pVehicle || !pNetworkPlayer->m_pPed->m_nPedFlags.bInVehicle) &&
         !IsSeatHeldLocally(pVehicle, -1, pNetworkPlayer->m_pPed))
     {
         pNetworkPlayer->WarpIntoVehicleDriver(pVehicle);
+    }
+
+    // a carriage's motion belongs to TRAIN_STATE: the seat above applies, the transform below does not
+    if (CTrainSync::IsSyncedCarriage(pNetworkVehicle))
+    {
+        pNetworkVehicle->m_playerDriverSnapshot = *pVehicleDriverUpdate;
+        return;
     }
 
     pNetworkVehicle->ApplyNetworkPosition(pVehicleDriverUpdate->pos);
@@ -654,6 +680,13 @@ PACKET_HANDLER(ePacketType::ASSIGN_VEHICLE, Packets::Vehicles::AssignVehicleSync
     // explicit state: a repeated or out of order packet can't flip it back
     if (pNetworkVehicle->m_bSyncing == pAssignVehicleSyncer->syncing)
     {
+        return;
+    }
+
+    // a carriage never recreates or takes over: its motion is the authority's TRAIN_STATE
+    if (CTrainSync::IsSyncedCarriage(pNetworkVehicle))
+    {
+        pNetworkVehicle->m_bSyncing = pAssignVehicleSyncer->syncing;
         return;
     }
 

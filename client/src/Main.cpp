@@ -18,6 +18,7 @@
 #include <CGeneral.h>
 #include <CNetworkAnimQueue.h>
 #include <CNetworkCheckpoint.h>
+#include <CTrainSync.h>
 #include <UI/CNetworkPlayerList.h>
 #include <CNetworkStaticBlip.h>
 #include <COpCodeSync.h>
@@ -64,6 +65,7 @@ unsigned int lastPickupSyncTickRate = 0;
 unsigned int lastCollectibleSyncTickRate = 0;
 unsigned int lastStreamingSyncTickRate = 0;
 unsigned int lastFireSyncTickRate = 0;
+unsigned int lastTrainSyncTickRate = 0;
 unsigned int lastPlayerAimSyncTickRate = 0;
 bool bBeenConnected;
 bool lastOnMissionFlag;
@@ -306,6 +308,12 @@ public:
                 {
                     CFireSync::Process();
                     lastFireSyncTickRate = tickCount;
+                }
+
+                if (tickCount > lastTrainSyncTickRate + 200)
+                {
+                    CTrainSync::Process();
+                    lastTrainSyncTickRate = tickCount;
                 }
 
                 if (tickCount > lastStreamingSyncTickRate + 500)

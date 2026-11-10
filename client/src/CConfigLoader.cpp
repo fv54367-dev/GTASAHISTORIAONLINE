@@ -117,6 +117,7 @@ void CConfigLoader::Load()
     ms_bNativeMarkers = readBool("native-markers");
     ms_bMissionHunters = readBool("mission-hunters", "false");
     ms_bMirrorBlips = readBool("mirror-blips");
+    ms_bTrainSync = readBool("train-sync");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");
     ms_bMissionWaitOnEntry = readBool("mission-wait-on-entry");

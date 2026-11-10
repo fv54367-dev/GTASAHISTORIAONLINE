@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CStreamingSync.h"
+#include "network/packets/train.h"
 #include "CNetworkVehicle.h"
 #include "CNetworkPed.h"
 #include <COpCodeSync.h>
@@ -219,6 +220,10 @@ void CStreamingSync::Process()
 
     for (CNetworkVehicle* networkVehicle : CNetworkVehicleManager::m_pVehicles)
     {
+        // train records are owned by CTrainSync: no stream in/out (CreateVehicle refuses trains)
+        if (Packets::Trains::IsTrainModel(networkVehicle->m_nModelId))
+            continue;
+
         bool aircraft = IsAircraftModel(networkVehicle->m_nModelId);
         float streamIn = aircraft ? AIRCRAFT_STREAM_IN : VEHICLE_STREAM_IN;
         float streamOut = aircraft ? AIRCRAFT_STREAM_OUT : VEHICLE_STREAM_OUT;

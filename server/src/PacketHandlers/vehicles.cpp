@@ -2,6 +2,7 @@
 #include "stdafx.h"
 #include "network/packet_handler.h"
 #include "network/packets/vehicles.h"
+#include "network/packets/train.h"
 #include "CHandover.h"
 #include "CCoopMission.h"
 
@@ -143,7 +144,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
         pNetworkVehicle->m_vecPosition = pVehicleDriverUpdate->pos;
         pNetworkVehicle->m_vecRotation = pVehicleDriverUpdate->rot;
         pNetworkVehicle->m_bUsedByPed = false;
-        pNetworkVehicle->ReassignSyncer(pNetworkPlayer);
+        // a carriage keeps its syncer (the train authority): a friend sitting in a locomotive must not take
+        // the train over (his leaving or restarting would remove it on the host's game too)
+        if (!Packets::Trains::IsTrainModel(pNetworkVehicle->m_nModelId))
+            pNetworkVehicle->ReassignSyncer(pNetworkPlayer);
 
         // B1: the server tracks where each player is (the car's position while driving)
         pNetworkPlayer->m_vecPos = pVehicleDriverUpdate->pos;
@@ -218,8 +222,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
         if (pNetworkVehicle->m_jackedVictimId == pNetworkPlayer->m_playerId)
             pNetworkVehicle->m_jackedVictimId = playerid_t();
 
-        // the ex-driver must not keep syncing the car: the driver still inside, or the first passenger, takes it
-        if (pNetworkVehicle->m_nCreatedBy != MISSION_VEHICLE && !pNetworkVehicle->m_bUsedByPed)
+        // the ex-driver must not keep syncing the car: the driver still inside, or the first passenger, takes it.
+        // A carriage is always the authority's: its syncer never moves
+        if (pNetworkVehicle->m_nCreatedBy != MISSION_VEHICLE && !pNetworkVehicle->m_bUsedByPed &&
+            !Packets::Trains::IsTrainModel(pNetworkVehicle->m_nModelId))
             pNetworkVehicle->SyncToOccupant();
     }
 }
@@ -312,7 +318,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_PASSENGER_UPDATE,
         pVehiclePassengerUpdate->senderPlayerid = pNetworkPlayer->m_playerId;
         GetPacketFactory().SendToAll(*pVehiclePassengerUpdate, pNetworkPlayer);
 
-        if (pNetworkVehicle->m_nCreatedBy == MISSION_VEHICLE)
+        if (pNetworkVehicle->m_nCreatedBy == MISSION_VEHICLE ||
+            Packets::Trains::IsTrainModel(pNetworkVehicle->m_nModelId))  // carriage: always the authority's
         {
             return;
         }

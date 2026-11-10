@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CVsRace.h"
+#include <CTrainSync.h>
 #include "VehicleHooks.h"
 #include "CKeySync.h"
 #include "CAimSync.h"
@@ -89,6 +90,10 @@ void __fastcall CVehicle__ProcessControl_Hook()
 
     // only the vtables above are hooked (see InjectHooks), anything else would call address 0
     if (call_addr == 0)
+        return;
+
+    // a train copy of the host is placed by CTrainSync (rail distance), never by this game's physics
+    if (CTrainSync::OverrideCopyProcessControl(vehicle))
         return;
 
     // a null driver must never match a missing local ped: it would run the local player branch for an empty car
@@ -659,6 +664,12 @@ static void CCarCtrl__SteerAICarWithPhysics_Hook(CVehicle* pVehicle)
     CCarCtrl::SteerAICarWithPhysics(pVehicle);
 }
 
+// train-sync: a follower skips the random-train generator, the host keeps trains near network players
+static void __fastcall CTrainSync__Generation_Hook()
+{
+    CTrainSync::ProcessGeneration();
+}
+
 static void CCarCtrl__UpdateCarOnRails_Hook(CVehicle* pVehicle)
 {
     if (pVehicle->m_pDriver)
@@ -744,6 +755,12 @@ void VehicleHooks::InjectHooks()
     patch::RedirectCall(0x434251, CCarCtrl__GenerateOneRandomCar_Hook);
     patch::RedirectCall(0x434263, CCarCtrl__GenerateOneRandomCar_Hook);
     patch::RedirectCall(0x434268, CCarCtrl__GenerateOneRandomCar_Hook);
+
+    // train-sync: the random-train generator call runs only on the train authority (CTrainSync::ProcessGeneration)
+    if (*(uint8_t*)0x43426D == 0xE8)
+        patch::RedirectCall(0x43426D, CTrainSync__Generation_Hook);
+    else
+        logger::warn("train-sync: unexpected bytes at 0x43426D, generator not wrapped");
 
     // zone-population: the creation point of the traffic cars is split between the players
     patch::RedirectCall(0x430455, CCarCtrl__GenerateCarCreationCoors2_Hook);

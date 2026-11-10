@@ -6,17 +6,19 @@
 ## Probar ahora
 
 **Sync de NPC, tanda del 2026-11-10 (T49-T51)** — modo libre, dos jugadores cerca:
-- [ ] **1. Pelea cuerpo a cuerpo de NPC** (pegarle a un balla desde el host y mirar desde el invitado, y al revés): los dos ven la pose de pelea, los pasos adelante y atrás y los golpes; el NPC no se desliza.
-- [ ] **2. NPC en general**: caminar, correr, girar, agacharse, huir con las manos arriba: se ve igual en los dos. Anotar cualquier NPC que quede en pose rara (brazos abiertos) o que parpadee entre dos animaciones.
-- [ ] **3. Bomberos y ambulancias**: prender fuego un auto o dejar un muerto en la calle con los dos jugadores cerca: llega un solo camión o una sola ambulancia (log `emergency-skip` en el que no lo genera).
-- [ ] **4. Robo de vehículo entre jugadores**: el invitado le saca el auto al host y al revés: a la víctima la sacan por la puerta, cae y se levanta, sin saltos. Probar también de acompañante.
-- [ ] **5. Policías y peatones duplicados**: no hay arreglo todavía, solo registro. Jugar normal con estrellas; si ves duplicados, avisar y no cerrar los GTA (logs `dup-ped`, `dup-vehicle`, `cop-watch`).
+- [x] **1. Pelea cuerpo a cuerpo de NPC** (pegarle a un balla desde el host y mirar desde el invitado, y al revés): los dos ven la pose de pelea, los pasos adelante y atrás y los golpes; el NPC no se desliza.
+- [x] **2. NPC en general**: caminar, correr, girar, agacharse, huir con las manos arriba: se ve igual en los dos. Anotar cualquier NPC que quede en pose rara (brazos abiertos) o que parpadee entre dos animaciones.
+- [x] **3. Bomberos y ambulancias**: prender fuego un auto o dejar un muerto en la calle con los dos jugadores cerca: llega un solo camión o una sola ambulancia (log `emergency-skip` en el que no lo genera).
+- [N] **4. Robo de vehículo entre jugadores**: el invitado le saca el auto al host y al revés: a la víctima la sacan por la puerta, cae y se levanta, sin saltos. Probar también de acompañante. (se tpean ahora afuera al jugador que lo quieren sacar del vehiculo)
+- [ ] **5. Policías y peatones duplicados**: no hay arreglo todavía, solo registro. Jugar normal con estrellas; si ves duplicados, avisar y no cerrar los GTA (logs `dup-ped`, `dup-vehicle`, `cop-watch`). (sacar nomas, lo arreglaremos mucho mas a futuro)
 - Si algo se ve peor que antes, apagar de a uno en `coopandreas.ini`: `npc-anim-mirror`, `emergency-dedupe`, `player-jack-native` (= false).
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 - [ ] **Vigilante en coop (T19)**: el premio nativo del que hace la misión (p. ej. +50 de chaleco con 055F) les llega también a los incluidos, una vez por misión (log `rule-oddjob-reward`; requiere `coop-side-missions=true`).
-- [ ] **Cazadores apagados por defecto (T17)**: en una misión con enemigos, los enemigos ya no atacan "de la nada" a los invitados por defecto; con `mission-hunters = true` en el ini vuelven (antes venía prendido).
+- [ ] **Cazadores apagados por defecto (T17)**: en una misión con enemigos, los enemigos ya no atacan "de la nada" a los invitados por defecto; con `mission-hunters = true` en el ini vuelven (antes venía prendido). (sacar ya de aca) 
+
+- [ ] **Trenes T62 (sin instalar)**: con dos clientes y `train-sync=true`, ver el mismo tren completo y subir/bajar; conectar al invitado con el tren ya circulando. Al borrar/descarrilar no quedan ocupantes ni referencias al techo; si vuelve a los rieles se reconstruye. Con `train-sync=false` en ambos, cada juego conserva sus randoms y los blips siguen por posición. El invitado todavía no conduce.
 
 ## Seguir la historia en scripts originales
 > Ya probado OK: Big Smoke, Ryder, Sweet & Kendl, Tagging Up Turf, Cleaning the Hood, Drive-Thru, Nines and AKs, Drive-By, Sweet's Girl y Smoke.
@@ -29,7 +31,7 @@
 - [ ] **Pickups de misión** (armas/salud que deja la misión): el invitado los ve; si los agarra él, la misión del host avanza y desaparecen para todos. Log `pickups own/copy/collected/collected-by-guest`. Apagar: `mirror-pickups = false`.
 
 ## Bugs conocidos
-- [x] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`). (solucionado)
+- [x] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`). (solucionado, quitar ya de aca)
 
 ## Crashes y congelamientos
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.

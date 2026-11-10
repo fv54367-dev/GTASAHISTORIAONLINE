@@ -1,8 +1,10 @@
 #include "network/packets/peds.h"
+#include "network/packets/train.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
 #include "CPedDamageSync.h"
 #include "CJackSync.h"
+#include <CTrainSync.h>
 #include "CPatientHandover.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
@@ -367,6 +369,10 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
         return;
     }
 
+    // a carriage's motion belongs to TRAIN_STATE: its cosmetic NPC driver goes before the warp below
+    if (Packets::Trains::IsTrainModel(pNetworkVehicle->m_nModelId))
+        CTrainSync::EvictCosmeticDriver(pVehicle);
+
     // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
     if (!bTaskSync && !CJackSync::IsPedJackInProgress(pNetworkPed->m_pedId) &&
@@ -374,6 +380,11 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
     {
         pNetworkPed->WarpIntoVehicleDriver(pVehicle);
     }
+
+    // a carriage's transform is TRAIN_STATE's: the seat above applied, the rest below does not
+    if (Packets::Trains::IsTrainModel(pNetworkVehicle->m_nModelId))
+        return;
+
     pNetworkVehicle->ApplyNetworkPosition(pPedDriverUpdate->pos);
     pNetworkVehicle->ApplyNetworkRotation(pPedDriverUpdate->roll, pPedDriverUpdate->rot);
     pNetworkPed->m_vecVelocity = pPedDriverUpdate->velocity;

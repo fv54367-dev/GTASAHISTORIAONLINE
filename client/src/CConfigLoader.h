@@ -124,6 +124,8 @@ public:
 	static inline bool ms_bMissionHunters = false;
 	// the blips the script authority's mission creates reach the other players as they are (CMirrorBlips, mirror layer M2);
 	// the Coop.*Blip* commands then send nothing
+	// track-mirror train sync (CTrainSync): the host simulates every train, the others hold copies
+	static inline bool ms_bTrainSync = true;
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;

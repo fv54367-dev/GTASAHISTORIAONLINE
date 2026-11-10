@@ -3,6 +3,7 @@
 
 #include "network/packets/peds.h"
 #include "network/packets/vehicles.h"
+#include "network/packets/train.h"
 
 namespace
 {
@@ -268,7 +269,8 @@ void CHandover::ReleaseVehicle(
         if (VehicleHasPlayer(pVehicle))
             return;
 
-        if (pVehicle->m_nCreatedBy != MISSION_VEHICLE && HandoverCooldownPassed(pVehicle->m_nLastHandoverTime, reason))
+        if (pVehicle->m_nCreatedBy != MISSION_VEHICLE && !Packets::Trains::IsTrainModel(pVehicle->m_nModelId) &&
+            HandoverCooldownPassed(pVehicle->m_nLastHandoverTime, reason))
         {
             CNetworkPlayer* pCandidate = FindCandidate(pSender, vecPos, areaCode,
                 (float)CConfigManager::GetConfigHandoverVehicleRadius(), pVehicle->m_vTried);
@@ -347,7 +349,9 @@ void CHandover::HandoverVehiclesFrom(CNetworkPlayer* pPlayer)
             }
         }
 
-        if (handover && pOccupant != nullptr)
+        bool isTrainCarriage = Packets::Trains::IsTrainModel(pVehicle->m_nModelId);
+
+        if (handover && !isTrainCarriage && pOccupant != nullptr)
         {
             AssignVehicleTo(pVehicle, pOccupant, pVehicle->m_vecPosition);
             MoveNearbyPedsTo(pPlayer, pVehicle->m_vecPosition, pOccupant);
@@ -356,7 +360,7 @@ void CHandover::HandoverVehiclesFrom(CNetworkPlayer* pPlayer)
         }
 
         CNetworkPlayer* pCandidate = nullptr;
-        if (handover && pVehicle->m_nCreatedBy != MISSION_VEHICLE)
+        if (handover && !isTrainCarriage && pVehicle->m_nCreatedBy != MISSION_VEHICLE)
             pCandidate = FindCandidate(pPlayer, pVehicle->m_vecPosition, pVehicle->m_nAreaCode,
                 (float)CConfigManager::GetConfigHandoverVehicleRadius(), pVehicle->m_vTried);
 

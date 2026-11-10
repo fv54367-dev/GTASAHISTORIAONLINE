@@ -147,6 +147,9 @@ void CNetworkVehicle::DestroyGameVehicle()
     if (m_pVehicle && m_pVehicle->IsVTableValid())
     {
         RemoveOccupants(m_pVehicle);
+        // Clear roof/support references after occupants have left, before freeing a carriage.
+        if (m_pVehicle->m_nVehicleSubType == VEHICLE_TRAIN)
+            CWorld::RemoveReferencesToDeletedObject(m_pVehicle);
         m_pVehicle->CleanUpOldReference((CEntity**)&m_pVehicle);
 
         if (m_nBlipHandle != -1)

@@ -12,6 +12,7 @@
 #include <CGangSync.h>
 #include <CMissionMirror.h>
 #include <CCoopMission.h>
+#include <CTrainSync.h>
 #include <game_sa/CTagManager.h>
 
 PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* pPlayerConnected)
@@ -47,6 +48,7 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
     // TODO REFACTOR
     if (CLocalPlayer::m_bIsHost)
     {
+        CTrainSync::SendSnapshot();  // the newcomer (and everyone) gets the host's trains as they are
         CObjectSync::ResendAll();
         CNetworkStaticBlip::ms_bNeedToSendAfterThisFrame = true;
         CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame = true;
@@ -176,6 +178,7 @@ PACKET_HANDLER(ePacketType::PLAYER_ASSIGN_HOST, Packets::System::PlayerAssignHos
         CLocalPlayer::m_bIsHost = true;
 
         CPatch::RevertTemporaryPatchesForHost();  // TODO is this needed?
+        CTrainSync::OnBecameHost();
 
         CNetworkPedManager::AssignHost();
         CWeatherSync::SyncCurrentState();
@@ -198,6 +201,7 @@ PACKET_HANDLER(ePacketType::PLAYER_ASSIGN_HOST, Packets::System::PlayerAssignHos
     }
 
     CLocalPlayer::m_bIsHost = false;
+    CTrainSync::OnBecameFollower();  // drop own random trains and any leftover copy state
 }
 
 PACKET_HANDLER(ePacketType::PLAYER_CHAT_MESSAGE, Packets::System::ChatMessage* pChatMessage)

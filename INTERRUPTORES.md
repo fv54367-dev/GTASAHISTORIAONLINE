@@ -146,3 +146,6 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - Cliente [config]: mission-nines-far-boarding = true (requiere mission-scripted-boarding): solo SWEET2/mision 16, invitados a >=25 m con asiento libre se warpean de pasajeros; conserva reservas de NPC entrando. false restaura omision de lejanos. SIN REVISAR / SIN PROBAR.
 
 - `guest-story-launchers=true` (cliente): con scripts originales, invitado conectado, vivo y fuera de mision/escena, sube su contador Sweet hasta el del host sin bajarlo y recupera el hilo SWEET ausente una vez por partida. Requiere `mission-sync-rules`; apagado no recupera el hilo ni ajusta el contador. Firma ausente/ambigua: log y sin reintento hasta cargar otra partida.
+
+## Trenes (T62)
+- Cliente `train-sync=true` (predeterminado): host de conexión simula; invitados reciben copias reales y blips por vagón. `false`: sin TRAIN_*, sin borrado de randoms al conectar, trenes locales y blips por posición como antes. No habilita conducción del invitado. Requiere protocolo 0.4.23-alpha en todos.
