@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include <CEntryExit.h>
 #include <CGame.h>
 
@@ -982,7 +983,8 @@ private:
         serialize_int(stream, kind, GO, PAIR); serialize_int(stream, emote, 0, 15);
         serialize_int(stream, reason, 0, 4); serialize_vector(stream, pos);
         serialize_float(stream, heading); serialize_int(stream, area, 0, 255);
-        return session != 0 && owner != partner;
+        return session != 0 && owner != partner && std::isfinite(pos.x) && std::isfinite(pos.y) &&
+            std::isfinite(pos.z) && std::isfinite(heading);
     }
 };
 // Same block name / hierarchy key used by the existing named NPC animation sync.

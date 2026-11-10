@@ -239,25 +239,77 @@ PACKET_HANDLER(ePacketType::PERFORM_TASK_SEQUENCE, Packets::Scripts::PerformTask
     GetPacketFactory().SendToAll(*pPerformTaskSequence, pNetworkPlayer);
 }
 
+namespace {
+struct LowriderGuest { int32_t total = 0, beat = -1; bool done = false; };
+struct LowriderSession {
+    uint32_t id = 0, tick = 0, began = 0;
+    uint8_t kind = 0;
+    bool playing = false, stopped = false;
+    std::map<uint32_t, LowriderGuest> guests;
+};
+std::map<uint32_t, LowriderSession> lowriderSessions;
+bool LowriderEligible(CNetworkPlayer* owner, CNetworkPlayer* guest) {
+    return owner && guest && owner != guest && !guest->m_bIndividualMode && guest->m_bVanillaScripts && guest->m_bSocialAlive &&
+        guest->m_nAreaCode == owner->m_nAreaCode && CCoopMission::CanReceiveMissionPacket(guest);
+}
+}
 PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packet, CNetworkPlayer* sender)
 {
+    using P = Packets::Scripts::CoopLowrider;
+    for (auto it = lowriderSessions.begin(); it != lowriderSessions.end();)
+        if (!CNetworkPlayerManager::GetPlayer(playerid_t(it->first)) || uint32_t(g_serverTime - it->second.tick) > 10000)
+            it = lowriderSessions.erase(it);
+        else ++it;
     auto owner = CNetworkPlayerManager::GetPlayer(packet->owner);
-    if (!owner || !owner->m_bOnMission || !owner->m_bVanillaScripts ||
-        !CCoopMission::IsScriptAuthority(owner) || !CCoopMission::CanReceiveMissionPacket(sender))
-        return;
+    if (!owner || !packet->session || !owner->m_bOnMission || !owner->m_bVanillaScripts ||
+        !CCoopMission::IsScriptAuthority(owner) || !CCoopMission::CanReceiveMissionPacket(sender)) return;
     packet->sender = sender->m_playerId;
-    if (packet->action <= Packets::Scripts::CoopLowrider::TIME)
-    {
-        if (sender == owner)
-            CCoopMission::Relay(*packet, owner, owner);
+    auto it = lowriderSessions.find(packet->owner.value());
+    if (packet->action == P::PRELOAD) {
+        if (sender != owner || !std::isfinite(packet->pos.x) || !std::isfinite(packet->pos.y) ||
+            !std::isfinite(packet->pos.z) || !std::isfinite(packet->heading)) return;
+        if (it == lowriderSessions.end() || it->second.id != packet->session) {
+            LowriderSession s; s.id = packet->session; s.kind = packet->kind; s.began = g_serverTime; s.playing = packet->kind == 2;
+            it = lowriderSessions.insert_or_assign(packet->owner.value(), s).first;
+        }
+        if (it->second.kind != packet->kind || it->second.stopped) return;
+        it->second.tick = g_serverTime;
+        CCoopMission::Relay(*packet, owner, owner); return;
     }
-    else if (sender != owner && !sender->m_bIndividualMode && sender->m_nAreaCode == owner->m_nAreaCode)
-        GetPacketFactory().Send(*packet, owner);
+    if (it == lowriderSessions.end() || it->second.id != packet->session || it->second.kind != packet->kind) return;
+    auto& s = it->second;
+    for (auto guest = s.guests.begin(); guest != s.guests.end();)
+        if (!LowriderEligible(owner, CNetworkPlayerManager::GetPlayer(playerid_t(guest->first)))) guest = s.guests.erase(guest);
+        else ++guest;
+    if (packet->action <= P::TIME) {
+        if (sender != owner || s.stopped) return;
+        if (packet->action == P::PLAY) s.playing = true;
+        if (packet->action == P::STOP) s.stopped = true;
+        s.tick = g_serverTime; CCoopMission::Relay(*packet, owner, owner); return;
+    }
+    if (!LowriderEligible(owner, sender)) return;
+    if (packet->action == P::JOIN) {
+        if (s.stopped || uint32_t(g_serverTime - s.began) > 30000 || s.guests.count(sender->m_playerId.value())) return;
+        s.guests.emplace(sender->m_playerId.value(), LowriderGuest{});
+        GetPacketFactory().Send(*packet, owner); return;
+    }
+    auto guest = s.guests.find(sender->m_playerId.value());
+    if (guest == s.guests.end() || guest->second.done || !s.playing ||
+        (s.stopped && uint32_t(g_serverTime - s.tick) > 3000)) return;
+    auto& score = guest->second;
+    if (packet->action == P::POINTS) {
+        if (packet->value < 0 || (packet->kind == 1 && (packet->value > 500 || packet->beat <= score.beat)) ||
+            (packet->kind == 2 && (packet->value < score.total || packet->value - score.total > 500))) return;
+        score.beat = packet->beat; score.total = packet->value;
+    } else if (packet->action == P::DONE) score.done = true;
+    else return;
+    GetPacketFactory().Send(*packet, owner);
 }
 
 namespace {
 struct PoolSession {
-    uint32_t id = 0, tick = 0;
+    uint32_t id = 0, tick = 0, joined = 0, inputAt = 0;
+    float mouseX = 0, mouseY = 0;
     playerid_t partner{};
     bool active = false;
 };
@@ -309,9 +361,10 @@ PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* p, CNetworkPl
     }
     if (it == poolSessions.end() || it->second.id != p->session) return;
     auto& s = it->second;
+    if (!s.active && s.partner.valid() && uint32_t(g_serverTime - s.joined) >= 5000) s.partner = {};
     if (p->action == P::JOIN) {
         if (s.active || s.partner.valid() || !PoolNear(owner, sender) || PoolBusy(sender->m_playerId, p->owner.value())) return;
-        s.partner = sender->m_playerId; p->partner = s.partner; GetPacketFactory().Send(*p, owner); return;
+        s.partner = sender->m_playerId; s.joined = g_serverTime; p->partner = s.partner; GetPacketFactory().Send(*p, owner); return;
     }
     if (p->action == P::START) {
         auto partner = CNetworkPlayerManager::GetPlayer(s.partner);
@@ -320,7 +373,14 @@ PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* p, CNetworkPl
     }
     if (!s.active || p->partner != s.partner) return;
     if (p->action == P::INPUT) {
-        if (sender->m_playerId == s.partner && PoolNear(owner, sender)) GetPacketFactory().Send(*p, owner);
+        if (sender->m_playerId != s.partner || !PoolNear(owner, sender) ||
+            !std::isfinite(p->mouseX) || !std::isfinite(p->mouseY)) return;
+        s.mouseX = std::clamp(s.mouseX + p->mouseX, -200.0f, 200.0f);
+        s.mouseY = std::clamp(s.mouseY + p->mouseY, -200.0f, 200.0f);
+        if (!s.inputAt || uint32_t(g_serverTime - s.inputAt) >= 20) {
+            p->mouseX = s.mouseX; p->mouseY = s.mouseY; s.mouseX = s.mouseY = 0;
+            s.inputAt = g_serverTime; GetPacketFactory().Send(*p, owner);
+        }
     } else if ((p->action == P::VIEW || p->action == P::RESULT) && sender == owner) {
         s.tick = g_serverTime; PoolRelay(*p, owner);
     }

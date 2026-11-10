@@ -69,6 +69,7 @@ static std::string XmlTag(const std::string& xml, const std::string& tag, size_t
         size_t p = lx.find(":" + Lower(tag) + ">", from);
         if (p == std::string::npos) return "";
         a = lx.rfind('<', p);
+        if (a == std::string::npos) return "";
         lo = lx.substr(a, p + tag.size() + 2 - a);
         lc = "</" + lo.substr(1);
     }
@@ -324,19 +325,32 @@ void Start(uint16_t port) {
         CServerLog::Printf("[UPnP] Disabled (config/local test). VPN/IP available.\n"); return;
     }
     std::lock_guard<std::mutex> lock(mutex);
-    if (stopping) return;
+    if (worker.joinable()) return;
+    stopping = false;
+    mapping = {};
     mappedPort = port;
     worker = std::thread([port] {
-        std::unique_lock<std::mutex> lock(mutex);
-        if (stopping) return;
-        mapping = coop::nat::UpnpMapPort(port, "CoopAndreas-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
-        if (!mapping.ok) { CServerLog::Printf("[UPnP] %s. Use VPN/IP or manual forwarding.\n", mapping.error.c_str()); return; }
-        ENetAddress ep{};
-        if (enet_address_set_host_ip(&ep, mapping.externalIp.c_str()) == 0 && !coop::nat::IsPrivateIp(ep.host))
-            CServerLog::Printf("[UPnP] UDP %u open (lease 3600s). Connection code: %s\n", port, ConnectionCode::Encode(ep.host, port).c_str());
-        else CServerLog::Printf("[UPnP] UDP mapped but WAN IP is private/invalid (CGNAT/double NAT). Use VPN/IP.\n");
-        while (!wake.wait_for(lock, std::chrono::minutes(30), [] { return stopping; }))
-            if (!coop::nat::Renew(mapping, port)) CServerLog::Printf("[UPnP] Lease renewal failed; expires within 3600s. Use VPN/IP.\n");
+        try {
+            auto result = coop::nat::UpnpMapPort(port, "CoopAndreas-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
+            std::unique_lock<std::mutex> lock(mutex);
+            mapping = result;
+            if (!mapping.ok) { CServerLog::Printf("[UPnP] %s. Use VPN/IP or manual forwarding.\n", mapping.error.c_str()); return; }
+            ENetAddress ep{};
+            if (enet_address_set_host_ip(&ep, mapping.externalIp.c_str()) == 0 && !coop::nat::IsPrivateIp(ep.host))
+                CServerLog::Printf("[UPnP] UDP %u open (lease 3600s). Connection code: %s\n", port, ConnectionCode::Encode(ep.host, port).c_str());
+            else CServerLog::Printf("[UPnP] UDP mapped but WAN IP is private/invalid (CGNAT/double NAT). Use VPN/IP.\n");
+            while (!wake.wait_for(lock, std::chrono::minutes(30), [] { return stopping; })) {
+                auto lease = mapping;
+                lock.unlock();
+                const bool renewed = coop::nat::Renew(lease, port);
+                lock.lock();
+                if (!renewed) CServerLog::Printf("[UPnP] Lease renewal failed; expires within 3600s. Use VPN/IP.\n");
+            }
+        } catch (const std::exception& e) {
+            CServerLog::Printf("[UPnP] Worker failed: %s. Use VPN/IP.\n", e.what());
+        } catch (...) {
+            CServerLog::Printf("[UPnP] Worker failed. Use VPN/IP.\n");
+        }
     });
 }
 void Stop() {

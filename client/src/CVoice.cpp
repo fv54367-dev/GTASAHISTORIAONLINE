@@ -3,6 +3,7 @@
 #include "CVoice.h"
 #include "CVoiceAdpcm.h"
 #include "CMissionMode.h"
+#include "CTestMode.h"
 #include "UI/CModeMenu.h"
 #include "imgui.h"
 #include <mmsystem.h>
@@ -23,7 +24,7 @@ std::map<playerid_t, Heard> heard;
 std::thread worker;
 std::atomic<bool> running{false}, active{false}, wantMic{false}, micFailed{false};
 std::atomic<DWORD> lastGameTick{0};
-HWND gameWindow = nullptr;
+std::atomic<HWND> gameWindow{nullptr};
 bool allowed = false, warned = false;
 uint32_t configuredSession = 0;
 uint16_t sequence = 0;
@@ -77,7 +78,7 @@ void AudioThread()
     {
         // Check the physical key here too: the game may stop processing while alt-tabbed.
         bool record = active && wantMic && GetTickCount() - lastGameTick.load() < 250 &&
-                      GetForegroundWindow() == gameWindow &&
+                      GetForegroundWindow() == gameWindow.load() &&
                       (GetAsyncKeyState(VK_F4) & 0x8000) && !micFailed;
         if (!record && input) closeInput();
         if (record && !input)
@@ -188,6 +189,8 @@ void AudioThread()
 
 void CVoice::Configure(const Packets::Voice::Settings& settings)
 {
+    micFailed = false;
+    warned = false;
     allowed = settings.enabled;
     configuredSession = CNetwork::m_nSessionId.load();
 }
@@ -195,6 +198,7 @@ void CVoice::Configure(const Packets::Voice::Settings& settings)
 void CVoice::Process()
 {
     lastGameTick = GetTickCount();
+    gameWindow = RsGlobal.ps ? RsGlobal.ps->window : nullptr;
     auto* ped = FindPlayerPed();
     static int lastArea = -1;
     const int area = ped ? ped->m_nAreaCode : -1;
@@ -214,7 +218,7 @@ void CVoice::Process()
     active = enabled;
     wantMic = enabled && !CChat::m_bInputActive && !FrontEndMenuManager.m_bMenuActive &&
         !CModeMenu::ms_bOpen && !CCheatMenu::ms_bOpen &&
-        GetForegroundWindow() == RsGlobal.ps->window && (GetAsyncKeyState(VK_F4) & 0x8000);
+        CTestMode::IsGameWindowFocused() && (GetAsyncKeyState(VK_F4) & 0x8000);
     if (enabled && !worker.joinable())
     {
         gameWindow = RsGlobal.ps->window;

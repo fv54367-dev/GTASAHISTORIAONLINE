@@ -438,6 +438,7 @@ void PlayLowrider() {
 
 
 bool StartLowrider(const PacketT& packet) {
+    if (!std::isfinite(packet.pos.x) || !std::isfinite(packet.pos.y) || !std::isfinite(packet.pos.z)) return false;
     if (!g_origPlayTime) { CMissionMirror::LogEvent("lowrider-clock-hook-unavailable"); return false; }
     auto me = FindPlayerPed(0);
     auto host = CNetworkPlayerManager::GetPlayer(packet.owner);
@@ -588,7 +589,7 @@ void Packet(const PacketT& p) {
         auto it = scores.find(p.sender.value());
         if (it == scores.end() || it->second.done) return;
         auto& score = it->second;
-        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000) {
+        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000 && p.value - score.total <= 500) {
             Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
             score.total = p.value;
         } else if (p.action == PacketT::DONE) score.done = true;
@@ -720,6 +721,7 @@ void CCoopLowrider::OnPacket(const PacketT& p) {
     if (!GuestEligible() || p.sender != p.owner || !Authority(p.owner)) return;
     if (p.action == PacketT::PRELOAD) {
         if (!OwnContest()) StartLowrider(p);
+        if (OwnContest() && p.owner == g_owner && p.session == g_session) g_lastPacket = NowMs();
         return;
     }
     if (!OwnContest() || p.session != g_session || p.owner != g_owner) return;
@@ -762,7 +764,7 @@ void CCoopLowrider::Process() {
     }
     if (!g_part.kind) return;
     if (!GuestEligible() || !Authority(g_owner) || !GetVehicle(g_part.car) ||
-        !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0 || NowMs() - g_lastPacket > 5000) {
+        !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0 || (g_part.play && NowMs() - g_lastPacket > 5000)) {
         FinishLowrider(); return;
     }
     if (g_part.stage == 1) {

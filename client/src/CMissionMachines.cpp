@@ -47,6 +47,9 @@ uint32_t phaseAt = 0;  // guest: when the last phase arrived (5 s without one tu
 struct Own
 {
     bool out = false, turret = false, camera = false, declined = false, cameOver = false;
+    bool pending = false;
+    int pedRef = -1;
+    bool bullet = false, fire = false, collision = false, melee = false, explosion = false;
     int base = -1;                       // our turret's invisible base object
     int heavy = 0, heavyAmmo = 0;        // what the minigun's slot held before
     int weapon = 0;                      // the gun CJ held
@@ -149,20 +152,36 @@ P AuthorityPhase()
 
 void Back(CPed* me)
 {
+    own.pending = true;
+    if (!me || !CPools::ms_pPedPool || !CPools::ms_pPedPool->IsObjectValid(me) || !me->IsVTableValid() ||
+        me->m_fHealth <= 0 || me->m_nPedFlags.bInVehicle || CCutsceneMgr::ms_running ||
+        CCutsceneMgr::ms_cutsceneLoadStatus || TheCamera.m_bWideScreenOn) return;
+    if (own.pedRef >= 0 && CPools::GetPed(own.pedRef) != me)
+    {
+        if (own.base >= 0) Cmd(0x0108).I(own.base).Run();
+        own = Own{};
+        return;
+    }
+    own.pending = false;
     int h = CPools::GetPedRef(me);
     if (own.turret)
     {
         Cmd(0x0465).I(h).Run();  // DETACH_CHAR_FROM_CAR, from an object too: the engine puts the held gun back
         if (own.base >= 0) Cmd(0x0108).I(own.base).Run();  // DELETE_OBJECT
         Cmd(0x0555).I(h).I(kGun).Run();  // REMOVE_WEAPON_FROM_CHAR: the minigun was the turret's
-        if (own.heavy > 0 && own.heavyAmmo > 0)
+        if (own.heavy > 0)
         {
             int model = -1;
             Cmd(0x0781).I(own.heavy).Out(&model).Run();  // GET_WEAPONTYPE_MODEL
+            if (model > 0 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
+            {
+                CStreaming::RequestModel(model, eStreamingFlags::MISSION_REQUIRED);
+                CStreaming::LoadAllRequestedModels(false);
+            }
             if (model > 0 && CStreaming::ms_aInfoForModel[model].m_nLoadState == LOADSTATE_LOADED)
                 Cmd(0x01B2).I(h).I(own.heavy).I(own.heavyAmmo).Run();  // GIVE_WEAPON_TO_CHAR
         }
-        Cmd(0x02AB).I(h).I(0).I(0).I(0).I(0).I(0).Run();  // SET_CHAR_PROOFS off
+        Cmd(0x02AB).I(h).I(own.bullet).I(own.fire).I(own.explosion).I(own.collision).I(own.melee).Run();  // restore saved proofs
         Cmd(0x00A1).I(h).F(own.stood.x).F(own.stood.y).F(own.stood.z - 1.0f).Run();  // SET_CHAR_COORDINATES (feet)
         own.base = -1;
         own.turret = false;
@@ -192,6 +211,8 @@ void TakeAway(CPed* me)
 {
     own.declined = own.cameOver = false;  // the authority's next part offers one again
     if (!own.out && !own.waitUntil) return;
+    if (!me || me->m_fHealth <= 0 || me->m_nPedFlags.bInVehicle || CCutsceneMgr::ms_running ||
+        CCutsceneMgr::ms_cutsceneLoadStatus || TheCamera.m_bWideScreenOn) { own.pending = true; return; }
     if (Toy()) DropToy();
     Back(me);
 }
@@ -245,6 +266,7 @@ void GiveTurret(CPed* me, int rank)
     int h = CPools::GetPedRef(me);
     Cmd(0x0107).I(kTurretBase).F(at.x).F(at.y).F(at.z).Out(&own.base).Run();  // CREATE_OBJECT
     if (own.base < 0) return;
+    own.pedRef = CPools::GetPedRef(me);
     own.stood = me->GetPosition();
     own.weapon = me->GetWeapon().m_eWeaponType;
     auto info = CWeaponInfo::GetWeaponInfo((eWeaponType)kGun, (unsigned char)1);
@@ -258,6 +280,8 @@ void GiveTurret(CPed* me, int rank)
     Cmd(0x04F4).I(h).I(own.base).F(-0.25f).F(-0.5f).F(1.25f).I(2).F(360.0f).I(kGun).Run();  // ATTACH_CHAR_TO_OBJECT
     Cmd(0x01B9).I(h).I(kGun).Run();                    // SET_CURRENT_CHAR_WEAPON
     Cmd(0x0858).I(0).F(270.0f).F(300.0f).Run();        // SET_HEADING_FOR_ATTACHED_PLAYER, as ZERO1
+    own.bullet = me->m_nPhysicalFlags.bBulletProof; own.fire = me->m_nPhysicalFlags.bFireProof; own.explosion = me->m_nPhysicalFlags.bExplosionProof;
+    own.collision = me->m_nPhysicalFlags.bCollisionProof; own.melee = me->m_nPhysicalFlags.bMeleeProof;
     Cmd(0x02AB).I(h).I(1).I(1).I(1).I(1).I(1).Run();   // SET_CHAR_PROOFS: Berkley's planes bomb the roof
     own.out = own.turret = true;
     Message("Tu propio bunker de minigun junto al de la mision. La tecla de subir borra tu puesto.");
@@ -330,6 +354,7 @@ void ComeOver(CPed* me)
 void GiveToy(CPed* me, int rank)
 {
     int h = CPools::GetPedRef(me);
+    own.pedRef = CPools::GetPedRef(me);
     own.stood = me->GetPosition();
     own.weapon = me->GetWeapon().m_eWeaponType;
     Cmd(0x01B9).I(h).I(0).Run();  // SET_CURRENT_CHAR_WEAPON: bare hands, the fire button fires the toy's gun
@@ -400,7 +425,7 @@ void ReportDamage()
     {
         if (!networkVehicle || networkVehicle->m_bSyncing) continue;  // our own vehicles are the others' worry
         auto vehicle = networkVehicle->m_pVehicle;
-        if (!vehicle || !vehicle->IsVTableValid() || vehicle->m_nCreatedBy != MISSION_VEHICLE) continue;
+        if (!vehicle || !CPools::ms_pVehiclePool || !CPools::ms_pVehiclePool->IsObjectValid(vehicle) || !vehicle->IsVTableValid() || vehicle->m_nCreatedBy != MISSION_VEHICLE) continue;
         const float health = std::max(vehicle->m_fHealth, 0.0f);
         const uint64_t id = networkVehicle->m_vehicleId.packed();
         auto it = told.find(id);
@@ -562,6 +587,7 @@ void CMissionMachines::Reset()
 void CMissionMachines::Process()
 {
     auto me = FindPlayerPed(0);
+    if (own.pending) { TakeAway(me); if (own.pending) return; }
     if (!On() || !Connected() || !me || !me->IsVTableValid())
     {
         if (me) TakeAway(me);
@@ -606,9 +632,10 @@ void CMissionMachines::OnPhase(const P& p)
     {
         if (auto me = FindPlayerPed(0))
         {
-            TakeAway(me);
+            if (own.out) TakeAway(me);
             GuestForkliftEnd(me);
         }
+        else if (own.out) own.pending = true;
     }
     phase = p;
     phaseAt = GetTickCount();
@@ -619,15 +646,16 @@ void CMissionMachines::OnDamage(const D& p)
     if (!On() || !Connected() || !CCoopMission::IsScriptAuthority() || !CCoopMission::IsRunning()) return;
     auto networkVehicle = CNetworkVehicleManager::GetVehicle(p.vehicleid);
     auto vehicle = networkVehicle ? networkVehicle->m_pVehicle : nullptr;
-    if (!vehicle || !vehicle->IsVTableValid() || !networkVehicle->m_bSyncing) return;  // only my own hosted ones
+    if (!vehicle || !CPools::ms_pVehiclePool || !CPools::ms_pVehiclePool->IsObjectValid(vehicle) || !vehicle->IsVTableValid() || !networkVehicle->m_bSyncing) return;  // only my own hosted ones
     if (vehicle->m_nCreatedBy != MISSION_VEHICLE || vehicle->m_fHealth <= 0.0f) return;
     const float delta = vehicle->m_fHealth - p.health;
     if (delta <= 0.0f) return;
     auto player = CNetworkPlayerManager::GetPlayer(p.senderPlayerid);
-    if (!player || !player->m_pPed || !player->m_pPed->IsVTableValid()) return;
+    if (!player || !player->m_pPed || !CPools::ms_pPedPool ||
+        !CPools::ms_pPedPool->IsObjectValid(player->m_pPed) || !player->m_pPed->IsVTableValid()) return;
     // the game's own damage path: records the weapon, explodes at 0 (gta-reversed Vehicle.cpp InflictDamage)
     reinterpret_cast<void(__thiscall*)(CVehicle*, CEntity*, int, float, float, float, float)>(0x6D7C90)(
-        vehicle, player->m_pPed, p.weapon, delta, p.pos.x, p.pos.y, p.pos.z);
+        vehicle, player->m_pPed, kGun, delta, p.pos.x, p.pos.y, p.pos.z);
     CMissionMirror::LogEventf("machine-damage vehicle=%llu player=%u delta=%.0f", (unsigned long long)p.vehicleid.packed(),
                               p.senderPlayerid.value.value(), delta);
 }

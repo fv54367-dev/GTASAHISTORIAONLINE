@@ -269,6 +269,10 @@ void CMissionGuestActions::OnCommandStart(CRunningScript* s, uint16_t op)
 void CMissionGuestActions::Process()
 {
     const DWORD now = GetTickCount();
+    for (auto it = inputs.begin(); it != inputs.end();)
+        if (!CNetworkPlayerManager::GetPlayer(it->first)) it = inputs.erase(it); else ++it;
+    for (auto it = lastAnimation.begin(); it != lastAnimation.end();)
+        if (!CNetworkPlayerManager::GetPlayer(it->first)) it = lastAnimation.erase(it); else ++it;
     if (!Enabled()) { Reset(active && Mission() == active); return; }
     if (CCoopMission::IsScriptAuthority())
     {
