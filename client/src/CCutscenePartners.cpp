@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <map>
 #include <set>
+#include <CAutomobile.h>
 
 namespace {
 using Snapshot = Packets::Scripts::CutscenePartners;
@@ -25,6 +26,96 @@ struct Saved {
     bool dontAcceptLookAts;
 };
 std::map<playerid_t, Saved> saved;
+playerid_t Owner();
+struct EntryRide { int pedHandle = -1; int model = -1; unsigned char c1 = 0, c2 = 0; };
+std::map<playerid_t, EntryRide> beforeMission, entryRides;
+struct DecorRide { int handle; CVehicle* vehicle; };
+std::map<playerid_t, DecorRide> decorRides;
+int observedMission = -1;
+bool scriptedHeld = false;
+
+int MissionId() {
+    if (CCoopMission::IsScriptAuthority()) return CMissionMirror::GetRunningMissionId();
+    auto owner = CNetworkPlayerManager::GetPlayer(Owner());
+    return owner ? owner->m_nRunningMission : -1;
+}
+void ObserveEntryRides() {
+    int mission = MissionId();
+    if (mission != observedMission) {
+        entryRides = beforeMission;
+        observedMission = mission;
+        if (mission == 15) for (const auto& [id, ride] : entryRides)
+            CMissionMirror::LogEventf("scene-entry-car player=%u model=%d ped=%d",id.value(),ride.model,ride.pedHandle);
+    }
+    auto remember = [](playerid_t id, CPed* ped) {
+        EntryRide ride;
+        if (ped) ride.pedHandle = CPools::GetPedRef(ped);
+        if (ped && ped->m_nPedFlags.bInVehicle && ped->m_pVehicle &&
+            CPools::ms_pVehiclePool->IsObjectValid(ped->m_pVehicle)) {
+            auto* car = ped->m_pVehicle;
+            auto* info = static_cast<CVehicleModelInfo*>(CModelInfo::ms_modelInfoPtrs[car->m_nModelIndex]);
+            if (info && info->m_nVehicleType == VEHICLE_AUTOMOBILE) {
+                ride.model = car->m_nModelIndex; ride.c1 = car->m_nPrimaryColor; ride.c2 = car->m_nSecondaryColor;
+            }
+        }
+        beforeMission[id] = ride;
+    };
+    beforeMission.clear();
+    remember(CNetworkPlayerManager::m_localPlayerId, FindPlayerPed(0));
+    for (auto p : CNetworkPlayerManager::m_pPlayers) remember(p->m_playerId, p->m_pPed);
+}
+void DeleteDecorRides() {
+    for (auto& [id, ride] : decorRides) if (CPools::GetVehicle(ride.handle) == ride.vehicle) {
+        CWorld::Remove(ride.vehicle);
+        delete ride.vehicle;
+    }
+    decorRides.clear();
+}
+// Seat dummies are the native GetFrontSeatPosn/GetBackSeatPosn (gta-reversed VehicleModelInfo.h).
+CVector Seat(CVehicle* car, int seat) {
+    auto* info = static_cast<CVehicleModelInfo*>(CModelInfo::ms_modelInfoPtrs[car->m_nModelIndex]);
+    if (!info || !info->m_pVehicleStruct) return {};
+    CVector pos = info->m_pVehicleStruct->m_avDummyPos[seat == 0 ? 4 : 5];
+    pos.x = (seat == 1 ? -1.0f : 1.0f) * fabsf(pos.x);
+    return pos;
+}
+bool DecorateRide(playerid_t slot, CPed* ped, int rank) {
+    auto entry = entryRides.find(slot);
+    if (entry == entryRides.end() || entry->second.model < 0) return false;
+    auto source = CNetworkPlayerManager::GetPlayer(slot);
+    auto* sourcePed = slot == CNetworkPlayerManager::m_localPlayerId ? FindPlayerPed(0) : source ? source->m_pPed : nullptr;
+    if (!sourcePed || CPools::GetPed(entry->second.pedHandle) != sourcePed) return false;
+    auto it = decorRides.find(slot);
+    if (it == decorRides.end()) {
+        int model = entry->second.model;
+        if (CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED ||
+            CPools::ms_pVehiclePool->GetNoOfFreeSpaces() < 12) return false;
+        auto* car = new CAutomobile(model, MISSION_VEHICLE, true);
+        if (!car) return false;
+        car->m_nPrimaryColor = entry->second.c1; car->m_nSecondaryColor = entry->second.c2;
+        car->m_bUsesCollision = false; car->m_bIsVisible = false;
+        car->m_nPhysicalFlags.bDisableMoveForce = true;
+        car->m_nPhysicalFlags.bDisableTurnForce = true;
+        it = decorRides.emplace(slot, DecorRide{CPools::GetVehicleRef(car), car}).first;
+        // Direct CWorld::Add bypasses the SCM/traffic call sites which publish network vehicles.
+        CWorld::Add(car);
+        CMissionMirror::LogEventf("scene-decor-car slot=%u model=%d handle=%d rank=%d",slot.value(),model,it->second.handle,rank);
+    }
+    auto* car = it->second.vehicle;
+    if (CPools::GetVehicle(it->second.handle) != car) return false;
+    auto* local = FindPlayerPed(0);
+    if (!local) return false;
+    car->m_nAreaCode = local->m_nAreaCode;
+    auto* col = car->GetColModel();
+    float length = col ? col->m_boundBox.m_vecMax.y - col->m_boundBox.m_vecMin.y : 5.0f;
+    if (!coop::scene::CarBehind(reinterpret_cast<scene_game::CEntity*>(car), rank, length)) return false;
+    auto seat = Seat(car, 0);
+    seat.x = -fabsf(seat.x);  // driver of the decorative car
+    car->m_vecMoveSpeed = {}; car->m_vecTurnSpeed = {};
+    coop::scene::HoldVehicleSeat(reinterpret_cast<scene_game::CPed*>(ped),
+        reinterpret_cast<scene_game::CEntity*>(car), {seat.x, seat.y, seat.z});
+    return true;
+}
 playerid_t Owner() {
     if (CCoopMission::IsRunning()) return CCoopMission::GetOwnerId();
     if (CCoopMission::IsScriptAuthority()) return CNetworkPlayerManager::m_localPlayerId;
@@ -56,6 +147,7 @@ void Store(const coop::scene::Spot& s, float at) {
 }
 void Restore() {
     coop::scene::ReleaseAll();
+    DeleteDecorRides();
     for(auto& [id,s] : saved) {
         auto p=CNetworkPlayerManager::GetPlayer(id);
         if(!p || !p->m_pPed || CPools::GetPed(s.handle)!=p->m_pPed) continue;
@@ -95,7 +187,7 @@ void CCutscenePartners::Init() {
 }
 
 bool CCutscenePartners::ControlsPed(CPed* ped) {
-    if (!ped || !Eligible() || !running || !SameScene(current)) return false;
+    if (!ped || !Eligible() || (!scriptedHeld && (!running || !SameScene(current)))) return false;
     for (const auto& [id, state] : saved)
         if (CPools::GetPed(state.handle)==ped) return true;
     return false;
@@ -104,18 +196,26 @@ bool CCutscenePartners::ControlsPed(CPed* ped) {
 void CCutscenePartners::Reset() {
     Restore(); current=Snapshot{}; ready.clear(); prepared=false; running=false;
     preparedName[0]=0; lastSequence=lastReceive=lastReady=0;
+    scriptedHeld=false;
+    if (!CNetwork::m_bAuthenticated) { beforeMission.clear(); entryRides.clear(); observedMission=-1; }
 }
 
 void CCutscenePartners::Process() {
     // Start extraction before a mission; load only below the temporary cutscene block.
     if(CConfigLoader::ms_bCutscenePartners && CNetwork::m_bAuthenticated) coop::scene::ProcessMocap();
-    if (!Eligible()) { if(prepared || running || current.session) Reset(); return; }
+    if (CConfigLoader::ms_bCutscenePartners && CNetwork::m_bAuthenticated) ObserveEntryRides();
+    if (!Eligible()) { if(prepared || running || current.session || scriptedHeld) Reset(); return; }
     if(current.owner.valid() && current.owner!=Owner()) Reset();
     const bool loaded=CCutsceneMgr::ms_cutsceneLoadStatus != 0 && CCutsceneMgr::ms_cutsceneName[0];
     if(loaded && (!prepared || _strnicmp(preparedName,CCutsceneMgr::ms_cutsceneName,8))) {
         if(prepared && _strnicmp(preparedName,CCutsceneMgr::ms_cutsceneName,8)) Reset();
         Restore(); prepared=true; strncpy_s(preparedName,CCutsceneMgr::ms_cutsceneName,8);
         coop::scene::Prepare(preparedName);
+        if (!_strnicmp(preparedName,"SWEET2B",8)) {
+            for (const auto& [id, ride] : entryRides)
+                if (ride.model >= 0) CStreaming::RequestModel(ride.model, 0);
+            CStreaming::LoadAllRequestedModels(false);
+        }
     }
     if(!CCutsceneMgr::ms_running) {
         if(running) {
@@ -141,6 +241,62 @@ void CCutscenePartners::Process() {
 }
 
 void CCutscenePartners::Render() {
+    bool scripted = false;
+    int mission = MissionId();
+    auto* local = FindPlayerPed(0);
+    auto owner = CNetworkPlayerManager::GetPlayer(Owner());
+    auto* principal = CCoopMission::IsScriptAuthority() ? local : owner ? owner->m_pPed : nullptr;
+    if (Eligible() && !CCutsceneMgr::ms_running && principal && TheCamera.m_bWideScreenOn && principal->m_nAreaCode == 0) {
+        auto pos = principal->GetPosition();
+        scripted = (mission == 14 && DistanceBetweenPoints(pos, CVector(2517.5f, -1678.5f, 13.4f)) < 12.0f) ||
+            (mission == 11 && DistanceBetweenPoints(pos, CVector(2498.4f, -1689.2f, 14.2f)) < 130.0f);
+    }
+    if (scripted) {
+        if (!scriptedHeld) { Restore(); scriptedHeld=true; CMissionMirror::LogEventf("scene-script-rule mission=%d",mission); }
+        std::set<playerid_t> included;
+        for (auto p : CNetworkPlayerManager::m_pPlayers) {
+            auto* ped = p->m_pPed;
+            if (!ped || p->m_bDead || !CCoopMission::ShouldIncludeNetworkPlayer(p) ||
+                ped->m_nAreaCode != principal->m_nAreaCode ||
+                (!saved.count(p->m_playerId) && DistanceBetweenPoints(ped->GetPosition(),principal->GetPosition()) > 150.0f)) continue;
+            // The authority already occupies its native seat in scripted scenes.
+            if (mission == 11 && p->m_playerId == Owner()) continue;
+            if (saved.count(p->m_playerId) && CPools::GetPed(saved.at(p->m_playerId).handle) != ped) { Restore(); scriptedHeld=false; return; }
+            included.insert(p->m_playerId);
+            int rank = CNetworkPlayerManager::m_localPlayerId != Owner() && CNetworkPlayerManager::m_localPlayerId < p->m_playerId ? 1 : 0;
+            for (auto other : CNetworkPlayerManager::m_pPlayers)
+                if (other->m_playerId != Owner() && other->m_playerId < p->m_playerId && other->m_pPed &&
+                    !other->m_bDead && CCoopMission::ShouldIncludeNetworkPlayer(other)) ++rank;
+            if (!saved.count(p->m_playerId)) saved.emplace(p->m_playerId,Saved{CPools::GetPedRef(ped),ped->GetPosition(),ped->m_nAreaCode,bool(ped->m_bIsVisible),bool(ped->m_nPedFlags.bDontAcceptIKLookAts)});
+            auto pos=ped->GetPosition();
+            coop::scene::Spot hidden{{pos.x,pos.y,pos.z},0,coop::scene::POSE_HIDDEN,0};
+            bool seated=false;
+            if (mission == 11 && principal->m_nPedFlags.bInVehicle && principal->m_pVehicle &&
+                principal->m_pVehicle->m_nModelIndex == 404 && principal->m_pVehicle->m_matrix) {
+                auto* car=principal->m_pVehicle;
+                int freeSeat=-1, available=0;
+                for (int i=0;i<std::min<int>(car->m_nMaxPassengers,3);++i)
+                {
+                    bool occupied = car->m_apPassengers[i] != nullptr;
+                    for (auto other : CNetworkPlayerManager::m_pPlayers)
+                        if (other->m_playerId != Owner() && other->m_pPed == car->m_apPassengers[i] &&
+                            !other->m_bDead && CCoopMission::ShouldIncludeNetworkPlayer(other)) occupied=false;
+                    if (!occupied && available++ == rank) { freeSeat=i; break; }
+                }
+                if (freeSeat>=0) {
+                    auto seat=Seat(car,freeSeat);
+                    ped->m_nPedFlags.bDontAcceptIKLookAts=true;
+                    coop::scene::HoldVehicleSeat(reinterpret_cast<scene_game::CPed*>(ped),reinterpret_cast<scene_game::CEntity*>(car),{seat.x,seat.y,seat.z});
+                    seated=true;
+                }
+            }
+            if (!seated) coop::scene::Hold(reinterpret_cast<scene_game::CPed*>(ped),hidden);
+        }
+        for (const auto& [id, state] : saved) if (!included.count(id)) { Restore(); scriptedHeld=false; break; }
+        return;
+    }
+    if (scriptedHeld) { Restore(); scriptedHeld=false; }
+
     if(!Eligible() || !CCutsceneMgr::ms_running || !running) return;
     if(CCoopMission::IsScriptAuthority()) {
         coop::scene::Analyse();
@@ -187,7 +343,13 @@ void CCutscenePartners::Render() {
         ped->m_nPedFlags.bDontAcceptIKLookAts=true;
         if (auto local = FindPlayerPed(0)) ped->m_nAreaCode=local->m_nAreaCode;
         else { Restore(); return; }
-        coop::scene::Hold(reinterpret_cast<scene_game::CPed*>(ped),coop::scene::ForRank(s,rank));
+        if (!_strnicmp(CCutsceneMgr::ms_cutsceneName,"SWEET2B",8)) {
+            auto slot=current.partners[rank];
+            if (!DecorateRide(slot,ped,rank)) {
+                coop::scene::Spot hidden; hidden.pose=coop::scene::POSE_HIDDEN;
+                coop::scene::Hold(reinterpret_cast<scene_game::CPed*>(ped),hidden);
+            }
+        } else coop::scene::Hold(reinterpret_cast<scene_game::CPed*>(ped),coop::scene::ForRank(s,rank));
     }
     for(auto& [id,state]:saved) if(!included.count(id)) { Restore(); break; }
 }

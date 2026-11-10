@@ -12,6 +12,9 @@
 
 ## Pendiente (revisión y prueba)
 
+- **T86 escenas de invitados, SIN REVISAR / SIN PROBAR / SIN INSTALAR:** bajo `cutscene-partners` existente; sin protocolo/SCM. Big Smoke (mision 11): copias sentadas en asientos libres del Perennial durante la escena por script, sobrantes ocultos; INTRO1B sigue recorrido por rango u oculta si CJ continua y la ruta queda quieta/lejos. Cleaning (14): oculta planos bajos de SWEET1B/C y final dirigido en Grove. Drive-Thru es SWEET3 / SWEET2B: auto decorativo local segun auto de entrada, a 2 m libres detras del prop, sin mover el real; entrada a pie/desconocida se oculta. Nines es SWEET2 / SWEET3B: ruta y caminar con el track nativo de CJ, no una pose fija por plano. Referencias gta-reversed Ped::GetSeatPositionInVehicle/SetPedPositionInCar, VehicleModelInfo y Automobile; call-sites de WorldHooks verificados para evitar publicacion del decorado. Client/server/testbot compilan; testbot 12 escenarios/113 chequeos TODO PASS; CRLF/diff OK. Revision Claude y calibracion visual pendientes: encuadre bajo, dummies/asientos, orientacion/distancia de autos, reloj local y ropa de T48/T85. Ver tanda T86 y TESTEAR_HOY.
+
+
 - **T85 cabeza en cinematica, SIN REVISAR / SIN PROBAR / SIN INSTALAR:** eliminado LookAt forzado de escena que se superponia al mocap/fidgets cada 200 ms. Hold aborta mirada entrante sin blend y bloquea miradas IK ambientales; CAimSync conserva camara de escena solo en copias poseidas. Al liberar restaura flag previo por handle vigente y vuelve contexto remoto. Bajo cutscene-partners existente, sin protocolo/SCM. Evidencia gta-reversed PedIK::RotateTorso, Ped::SetLookFlag/ClearLookFlag, PlayerPed::ProcessControl, IKChainManager::CanAcceptLookAt/LookAt; TaskSimpleTriggerLookAt local solo declara datos. Conflicto confirmado en codigo; causalidad del tic pendiente de juego. Client/server/testbot compilan; testbot 12 escenarios/113 chequeos TODO PASS; CRLF y diff OK. Ver tanda T85 y TESTEAR_HOY.
 
 

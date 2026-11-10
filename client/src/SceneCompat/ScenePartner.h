@@ -53,6 +53,9 @@ Spot ForRank(Spot s, int rank);
 void Hold(scene_game::CPed* ped, const Spot& s);
 // The cutscene is over: animations, props and freezing off for every ped that was held.
 void ReleaseAll();
+// Local decorative rides share the scene animation lifecycle.
+void HoldVehicleSeat(scene_game::CPed* ped, scene_game::CEntity* vehicle, const scene_game::CVector& seat);
+bool CarBehind(scene_game::CEntity* vehicle, int rank, float length);
 
 // Review harness (tools/cs_map.py draws them): the last shot (camera, CJ, actors, every spot tried and why it
 // was dropped) and the collision around CJ (buildings and objects, in world coordinates).

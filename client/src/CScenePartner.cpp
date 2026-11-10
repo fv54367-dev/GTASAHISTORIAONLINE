@@ -1275,7 +1275,9 @@ const Places* PlacesOf(const char* cutscene) {
         }
         LOGI("Cutscene places by hand: %zu cutscenes", table.size());
     }
-    auto it = table.find(cutscene);
+    std::string key(cutscene, strnlen(cutscene, 8));
+    for (char& c : key) c = (char)toupper((uint8_t)c);
+    auto it = table.find(key);
     return it == table.end() ? nullptr : &it->second;
 }
 
@@ -2879,8 +2881,8 @@ void HoldWay(scene_game::CPed* ped, Held& h, const Spot& s, bool start) {
 
 // Riding with CJ: in the car's own frame every frame as it drives, sitting as a passenger does, the head to who talks
 const Act kRide = {"PED", "CAR_sitp", false, 0.0f};
-void HoldInCar(scene_game::CPed* ped, Held& h, const Spot& s, bool start) {
-    scene_game::CEntity* car = s.act < NumCutsceneObjects() ? CutsceneObject(s.act) : nullptr;
+void HoldInCar(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene_game::CEntity* car = nullptr) {
+    if (!car) car = s.act < NumCutsceneObjects() ? CutsceneObject(s.act) : nullptr;
     scene_game::CMatrix* m = car ? car->Matrix() : nullptr;
     if (!m) {  // the scene has no such car any more: out of it until the next spot
         ped->Flags() &= ~0x80u;
@@ -3002,7 +3004,56 @@ Spot ForRank(Spot s, int rank) {
     return s;
 }
 
-void Hold(scene_game::CPed* ped, const Spot& s) {
+// Scene exceptions are evaluated every frame, not only at camera cuts.
+bool SceneRule(Spot& out) {
+    const char* name = (const char*)kCutsceneName;
+    Track tr;
+    auto* cj = CutsceneCj();
+    if (!cj || !TrackOf(cj, tr)) return false;
+    enum Rule { ROUTE_OR_HIDE, WALK_WITH_CJ, LOW_SHOT };
+    static const struct { const char* scene; Rule rule; } rules[] = {
+        {"INTRO1B", ROUTE_OR_HIDE},
+        {"SWEET1B", LOW_SHOT}, {"SWEET1C", LOW_SHOT},
+        {"SWEET3B", WALK_WITH_CJ},
+    };
+    for (const auto& rule : rules) {
+        if (_strnicmp(name, rule.scene, 8)) continue;
+        if (rule.rule == LOW_SHOT) {
+            auto* camera = scene_game::Ref<scene_game::CMatrix*>(kCameraMatrix);
+            if (!camera || camera->pos.z >= CjFeet(cj).z + 0.65f || camera->forward.z < 0.15f) return false;
+        } else {
+            const Way* way = WayOf(name, out.rank);
+            Walker w;
+            if (MocapWalkCount() && MocapCount() > 1 && way && WayAt(*way, tr.time, w)) {
+                const auto& path = PathOf(tr);
+                bool follows = false;
+                if (path.size() > 1 && w.speed < 0.08f) {
+                    auto feet = CjFeet(cj);
+                    follows = (CjAt(path, tr.time, feet, tr.time + 0.4f) - feet).Length2D() > 0.15f;
+                }
+                if (follows || (w.feet - CjFeet(cj)).Length2D() > 4.0f) {
+                    out.pose = rule.rule == WALK_WITH_CJ ? POSE_WALK : POSE_HIDDEN;
+                    out.act = (uint8_t)((out.rank + 2) % 3); out.walk = false;
+                    return true;
+                }
+                out.ground = w.feet; out.heading = w.heading;
+                out.pose = POSE_WAY; out.walk = false;
+                return true;
+            }
+            if (rule.rule == WALK_WITH_CJ && MocapWalkCount() && MocapCount() > 1 && PathOf(tr).size() > 1) {
+                out.pose = POSE_WALK; out.act = (uint8_t)((out.rank + 2) % 3); out.walk = false;
+                return true;
+            }
+        }
+        out.pose = POSE_HIDDEN; out.walk = false;
+        return true;
+    }
+    return false;
+}
+
+void Hold(scene_game::CPed* ped, const Spot& requested) {
+    Spot s = requested;
+    bool ruled = SceneRule(s);
     if ((s.pose==POSE_WALK || s.pose==POSE_WAY) && !MocapWalkCount()) {
         Spot fallback=s; fallback.pose=POSE_STAND; fallback.walk=false;
         auto cj=CutsceneCj();
@@ -3029,6 +3080,7 @@ void Hold(scene_game::CPed* ped, const Spot& s) {
         scene_game::CallMethod<0x5E6280>(ped, 0);      // game::CPed::SetCurrentWeapon
     }
     bool newAct = !h.placed || h.spot.pose != s.pose || h.spot.act != s.act;
+    if (ruled && newAct) LOGI("scene-rule %.8s rank %u: %s", (const char*)kCutsceneName, s.rank, Describe(s));
     bool moved = !h.placed || (h.spot.ground - s.ground).Length() > 0.05f || std::fabs(h.spot.heading - s.heading) > 0.01f;
     h.handle = handle;
     if (s.pose == POSE_WALK || s.pose == POSE_CAR || s.pose == POSE_WAY) h.going = false;
@@ -3116,7 +3168,48 @@ void Hold(scene_game::CPed* ped, const Spot& s) {
     }
 }
 
+void HoldVehicleSeat(scene_game::CPed* ped, scene_game::CEntity* vehicle, const scene_game::CVector& seat) {
+    Spot s{seat, 0, POSE_CAR, 0};
+    if (!g_held.count(ped) || g_held[ped].handle != GetPedRef(ped))
+        Hold(ped, Spot{ped->GetPosition(), 0, POSE_HIDDEN, 0});
+    StopLooking(ped);
+    Held& h = g_held[ped];
+    HoldInCar(ped, h, s, h.spot.pose != POSE_CAR, vehicle);
+}
+
+// A decorative car follows the actual animated prop, never the live mission vehicle.
+namespace {
+int g_rideAnchor = -1;
+Bounds g_rideBounds;
+}
+bool CarBehind(scene_game::CEntity* vehicle, int rank, float length) {
+    auto* cj = CutsceneCj();
+    if (!cj || !vehicle || !vehicle->Matrix()) return false;
+    for (int i = 0; i < NumCutsceneObjects(); ++i) {
+        auto* car = CutsceneObject(i);
+        Bounds b;
+        if (!car || !(car->Flags() & 0x80) || !car->Matrix() ||
+            (car->GetPosition() - cj->GetPosition()).Length2D() > 6.0f) continue;
+        if (i == g_rideAnchor) b = g_rideBounds;
+        else {
+            if (VehicleOf(car) < 400 || !IsCar(car, b)) continue;
+            g_rideAnchor = i; g_rideBounds = b;
+        }
+        auto forward = Flat(car->Matrix()->forward);
+        if (forward.Dot(CjFacing()) < 0.0f) forward = forward * -1.0f;
+        auto* m = vehicle->Matrix();
+        m->forward = forward; m->right = {forward.y, -forward.x, 0}; m->up = {0, 0, 1};
+        float half = 0.5f * (std::fabs(forward.x) * (b.x1 - b.x0) + std::fabs(forward.y) * (b.y1 - b.y0));
+        SetEntityPosition(vehicle, car->GetPosition() - forward * (half + length * 0.5f + 2.0f + rank * (length + 2.0f)));
+        vehicle->Flags() |= 0x80;
+        return true;
+    }
+    vehicle->Flags() &= ~0x80u;
+    return false;
+}
+
 void ReleaseAll() {
+    g_rideAnchor = -1;
     for (auto& [ped, h] : g_held) {
         if (GetPed(h.handle) == ped) {
             if (h.lookOn) StopLooking(ped);

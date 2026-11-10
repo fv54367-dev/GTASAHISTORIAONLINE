@@ -13,6 +13,15 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T86 - reglas de invitados por escena (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Big Smoke, salida de casa: observar el auto desde ambos clientes. Copias sentadas si queda asiento, u ocultas si esta lleno; ninguna corre detras. Repetir con 3-4 para ocupar/sobrar asientos; al terminar recuperan movimiento normal.
+- Big Smoke, cementerio (INTRO1B): observar la salida caminando. Cada copia sigue su recorrido con pasos o queda oculta donde la ruta no acompana a CJ; ninguna queda dura ni reaparece en un punto viejo mientras caminan.
+- Cleaning the Hood: plano desde el piso mirando hacia CJ/Ryder sin invitados atravesados en primer plano; al final, vuelta a Grove, invitados fuera del plano. Al volver el control reaparecen normalmente. Probar tambien salto de escena.
+- Drive-Thru (script SWEET3, escena SWEET2B): entrar a la mision con auto y repetir entrando a pie. En auto, copia sentada en decorado del modelo/color de entrada, aproximadamente 2 m libres detras del auto de mision; a pie, oculta. Comparar ambos roles y 3-4 jugadores (autos separados), sin duplicados que sobrevivan al final ni cambios del auto real. Entrada sin dato/modelo disponible debe ocultar, sin crash. Logs `scene-entry-car` y `scene-decor-car` en CoopAndreas_mirror.log.
+- Nines and AKs (script SWEET2, escena SWEET3B), despedida de Emmet: ver el callejon mientras CJ/Smoke caminan; invitados con recorrido y animacion de caminar, sin quedar parados ni deslizarse. Cambiar quien inicia y repetir con 3-4. Log `scene-rule` en CoopAndreas_cutscene.log identifica escena/rango/pose.
+- En los cinco puntos: fin normal, salto, muerte/desconexion y abandono; ninguna copia/auto decorativo queda congelado o visible despues. F1 individual, otro interior y jugadores lejos no reciben la puesta en escena. Repetir con `cutscene-partners=false` y reinicio: camino previo sin extras. El testbot valida red, no render/animacion; prueba visual del dueno pendiente.
+
+
 
 **T85 - cabeza de la copia en cinematica (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Con `cutscene-partners=true`, repetir Big Smoke y Ryder en ambos roles: la cabeza del otro no debe subir/bajar con un tic; puede moverse segun la animacion. Mover la camara/apuntar antes de entrar y durante la espera del otro; no debe alterar la cabeza en escena.
