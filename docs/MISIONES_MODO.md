@@ -53,3 +53,11 @@ Solo resolución de los blips contra las cajas de CObjectSync, con `coop-home-in
 | Photo Opportunity (SYN1) | fotos del invitado con coop-photos | original | cada objetivo; reintento tras foto mala y condiciones extra de zoom/dirección del script |
 | Architectural Espionage (HEIST1) | fotos de la copia de planos con coop-photos | original | aplicar marca al objeto original |
 Sin copia no cuenta. Sistema general de flags nativos, sin parches por nombre ni SCM. Protocolo 0.4.31-alpha; pruebas en TESTEAR_HOY.
+
+## T66 — acciones de invitados (SIN REVISAR / SIN PROBAR)
+| Misión | Coop con mission-guest-actions | Individual |
+|---|---|---|
+| Dam and Blast / HEIST2 | Invitado coloca cualquiera de las cinco cargas; reserva y contador único en dueño, secuencia nativa por actor | Original |
+| Amphibious Assault / WUZI2 | Invitado activa el micrófono; animación de colocar y continuación original, sin objeto adicional | Original |
+| Catalyst / RYDER3 | Invitados sobre el vagón lanzan con potencia y cámara propias; cajas y captura/contador nativos en dueño | Original |
+Default true, apagado comportamiento anterior; colocaciones de invitados serializadas, no cambia esperas de todos ni lanzadores. Protocolo 0.4.32-alpha; pruebas y bordes en TESTEAR_HOY y tanda T66.

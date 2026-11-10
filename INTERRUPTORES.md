@@ -170,3 +170,6 @@ U ofrece durante los primeros 20 s de basquet, blackjack, ruleta, rueda de la fo
 
 ## T64 parcial — `coop-home-invasion` (cliente, default `true`)
 Actualmente solo habilita identidad de objetos en los blips de GUNS1 (misión original 24), conservando marcador 3D nativo y seguimiento de la copia local. `false` conserva el FOLLOW por coordenadas anterior. No habilita todavía cajas transportables, entrega, ropa ni ruido. Requiere protocolo 0.4.30-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+## T66 — `mission-guest-actions` (cliente, default `true`)
+`UserFiles\coopandreas.ini`, sección `[config]` (o el user-dir elegido): acciones de colocación del invitado en HEIST2/WUZI2 y lanzamiento en Catalyst. Requiere `vanilla-scripts=true` y participantes coop. Independiente de `mission-guest-counts`; apagar en todos conserva condiciones originales del dueño. Si se apaga durante una acción, se libera la reserva y se limpian únicamente nuestras animaciones; no se restan cargas completadas. Sin controles/teletransporte del dueño. Protocolo 0.4.32-alpha; cliente/server deben coincidir.

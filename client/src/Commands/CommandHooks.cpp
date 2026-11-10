@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CommandHooks.h"
 #include "CMissionGuestCounts.h"
+#include "CMissionGuestActions.h"
 #include "CMissionPhotos.h"
 #include "CCustomCommandMgr.h"
 #include "Commands/CCommandAddChatMessage.h"
@@ -12,6 +13,7 @@ static const uint8_t* commandIP = nullptr;
 bool ProcessCustomCommand()
 {
     commandIP = pScript->m_pCurrentIP;
+    CMissionGuestActions::OnCommandStart(pScript, nCommand & 0x7FFF);
     CMissionGuestCounts::OnCommandStart(pScript, nCommand & 0x7FFF);
     CMissionPhotos::OnCommandStart(pScript, nCommand & 0x7FFF);
 	// if is in custom command range

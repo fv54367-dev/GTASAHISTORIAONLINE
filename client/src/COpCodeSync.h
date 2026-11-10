@@ -86,6 +86,8 @@ public:
     static inline bool bProcessingNetworkOpcode = false;
 
 	// Native read-only condition on immediate parameters; preserves script and sync context.
+    static void BeginLocalCommands();
+    static void EndLocalCommands();
     static bool ProbeCondition(CRunningScript* source, uint16_t opcode, const int* params, int count);
 
 	static void Init();

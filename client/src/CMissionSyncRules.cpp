@@ -3,6 +3,7 @@
 #include "CCoopPool.h"
 #include "CMissionSyncRules.h"
 #include "CMissionGuestCounts.h"
+#include "CMissionGuestActions.h"
 #include "CMissionMirror.h"
 #include "CMirrorBlips.h"
 #include "COpCodeSync.h"
@@ -658,6 +659,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    bool actionHandled = false;
+    const bool actionState = CMissionGuestActions::FilterCompare(script, opcode, state, actionHandled);
+    if (actionHandled) return actionState;
     state = CActivityChallenge::FilterCompare(script, opcode, state);
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
