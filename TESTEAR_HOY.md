@@ -5,23 +5,27 @@
 
 ## Probar ahora
 
-**T67 — puestos de máquinas para el invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.50-alpha.
+**Instalado el 2026-11-10 (protocolo 0.4.35-alpha, cliente y server iguales).** Todo tiene interruptor en `coopandreas.ini` / `server-config.ini` (ver `INTERRUPTORES.md`): si algo anda peor, apagarlo y avisar.
+
+**Orden sugerido:** 1) jugar libre un rato (trenes, NPC, que no crashee); 2) una cinemática con compañero (T58: Big Smoke al empezar); 3) César en coop (T53); 4) Home Invasion (T69+T71); 5) el resto en el orden que quieras.
+
+**T67 — puestos de máquinas para el invitado (SIN REVISAR / SIN PROBAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.50-alpha.
 - **Air Raid (ZERO1)**: coop en Zero's, el dueño toma su ametralladora del techo: cada invitado recibe la suya pegada a la del dueño (puestos separados si hay 2 invitados). Los invitados derriban RC Barons y los derribos cuentan para todos (barra de aviones de la misión). La tecla de subir (Enter) deja el puesto y vuelve a CJ; el dueño baja de la torreta y los puestos desaparecen.
 - **Supply Lines... (ZERO2)**: el dueño recibe su RC Baron: cada invitado obtiene el suyo en el mismo techo. Los disparos de los invitados dañan las metas compartidas y el daño cuenta en el dueño (misiones de destruir metas avanzan con tiros de cualquiera). Que un invitado esté lejos de la tienda: se lo trae a la puerta al momento del pedido (como al seguimiento).
 - Casos: invitado muerto, en auto o en misión propia no recibe puesto; invitado desconectado no rompe nada; apagar `coop-mission-machines` en un cliente: ese cliente espectador como hoy.
 - **Quedan fuera de T67 (sin puesto aún)**: New Model Army (imán del Goblin sobre la mesa, interior area 10), Customs Fast Track (grúa), Up, Up and Away! (torreta/cabrestante del Leviathan), Robbing Uncle Sam (cajas de la carretilla) y Cop Wheels (moto al camión). Ver tanda T67 para qué falta por misión.
 
-**T57 — GPS ruta al punto del mapa (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `gps-route=true` (ya viene así; se cambia en F1).
+**T57 — GPS ruta al punto del mapa (SIN REVISAR / SIN PROBAR)**: `gps-route=true` (ya viene así; se cambia en F1).
 - En coop, subirse a un auto y marcar un punto en el mapa (pausa → mapa): el radar muestra la ruta por calles hasta el punto, roja y por debajo de los blips. Al salirse de la ruta se recalcula al instante; si el punto está lejos, la ruta avanza por tramos (aún sin calles cargadas adelante).
 - Apagar "GPS" en el menú F1: desaparece y queda guardado en `coopandreas.ini` (`gps-route=false`); encender de nuevo.
 - Casos: a pie no hay ruta; barco/avioneta/helicóptero/tren tampoco; en interior o cinemática no dibuja; punto en isla sin calles conectadas: ruta hasta el nodo alcanzable más cercano o nada, sin cuelgues; radar chico y mapa grande del menú sin romperse; HUD oculto (misión que lo tapa): no busca rutas.
 
-**T60 — TP con pedido y animaciones de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `tp-request=true` en server, `emotes=true` en clientes.
+**T60 — TP con pedido y animaciones de a dos (SIN REVISAR / SIN PROBAR)**: `tp-request=true` en server, `emotes=true` en clientes.
 - Fuera del modo prueba: `/tp <nombre>` (voy hacia el), `/ir <nombre>`, `/traer <nombre>`: al destino le sale el cartel Y/N (15 s). Acepta: teleport anclado a la posicion del server; el que viaja queda 2 m al lado. Rechazo, vencimiento, pedir dos veces, respuesta vieja, tercero que intenta aceptar, mision propia o del destino, individual (F1), desconectado: ninguno teleporta y hay mensaje claro.
 - F9 o `/anims`: ventana (flechas + Enter, N para parar; U sigue siendo del desafio de T56). Animaciones propias se ven al instante; `Izq/Der` elige companero cercano (menos de 4 m). De a dos: uno invita, el otro acepta Y, se colocan enfrentados y los demas cercanos en coop ven la pose en los dos.
 - Poner un `.ifp` propio (ANP2/ANP3) en `coopnims` (mismo archivo en las dos PC): sus clips aparecen en la lista con el nombre del archivo. Archivo dañado o de otra PC: se omite con mensaje, sin crash.
 - Modo prueba (`test-mode=true`): `/tp x y z`, `/traer`, `/ir` de siempre, sin preguntar. `tp-request=false`: TP fuera del modo prueba rechazado con mensaje; `emotes=false`: sin ventana ni poses.
-**T65 — fotos del invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Cliente/server 0.4.31-alpha, `coop-photos=true` en ambos. En `CoopAndreas_mirror.log`: invitado `coop-photos shot ... targets=N`, dueño `coop-photos applied ...`. Las comprobaciones adicionales del script original siguen vigentes.
+**T65 — fotos del invitado (SIN REVISAR / SIN PROBAR)**. Cliente/server 0.4.31-alpha, `coop-photos=true` en ambos. En `CoopAndreas_mirror.log`: invitado `coop-photos shot ... targets=N`, dueño `coop-photos applied ...`. Las comprobaciones adicionales del script original siguen vigentes.
 1. **Badlands (BCRASH1):** en la etapa de fotografiar al cadáver, dueño sin disparar la cámara; invitado encuadra al reportero y toma la foto. Debe avanzar el objetivo del dueño. Una foto fuera de encuadre no debe contar; después debe poder reintentar.
 2. **Photo Opportunity (SYN1):** desde la posición exigida por la misión, invitado fotografía cada objetivo mientras el dueño no toma fotos; verificar que el script acepta cada objetivo. Probar una foto prematura/mala y luego otra válida del mismo personaje. Anotar si las comprobaciones adicionales de zoom/dirección del dueño bloquean el avance.
 3. **Architectural Espionage (HEIST1):** invitado fotografía los planos (copia del objeto) y el objetivo debe avanzar en el dueño. Sin copia del objeto, esa foto no puede contar.
@@ -29,14 +33,14 @@
 5. Repetir con `coop-photos=false`: comportamiento anterior. Fuera de misión, fotos coleccionables de San Fierro siguen exclusivamente por CCollectibleSync.
 
 
-**T69 + T71 — Home Invasion / GUNS1 (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Cliente/server 0.4.35-alpha; `coop-home-invasion=true`, scripts originales. No depende de mission-guest-counts. Una reserva confirmada por el dueño, por identidad y época; logs `home-invasion grant/release`.
+**T69 + T71 — Home Invasion / GUNS1 (SIN REVISAR / SIN PROBAR)**. Cliente/server 0.4.35-alpha; `coop-home-invasion=true`, scripts originales. No depende de mission-guest-counts. Una reserva confirmada por el dueño, por identidad y época; logs `home-invasion grant/release`.
 1. **Invitado levanta y carga una caja:** pulsar entrar junto a la caja y esperar confirmación. La lleva su CJ y la copia remota del portador en el dueño. Cruzar la puerta con dueño dentro y fuera; llegar a la furgoneta y pulsar entrar: una sola entrega, sin caja pegada ni crash. Con 3–4, dos invitados piden la misma caja y luego distintas: gana uno solo; repetir compitiendo con el dueño. F1/desconexión/muerte/fallo durante aproximación o transporte: caja libre donde estaba el portador; reintento sin reserva vieja.
 2. **Dueño carga otra:** comprobar entrega nativa sin regresión y las siete flechas/blips de T64 en el invitado. Repetir apagado; no se toca el SCM ni el dinero/progreso individual.
 3. **Balaclava y sigilo en invitado:** ropa propia distinta del dueño, caminar en la casa. Terminar/fallar/abandonar, F1, muerte/arresto, desconectar y reintentar: recuperar ropa propia y limpiar barra. Repetir con dueño distinto del host y 3–4 participantes. `/guardarsv` no debe guardar la máscara temporal. Comparar apagado en todos.
 4. **Ruido del invitado despierta al coronel:** ambos en la casa, dueño quieto; moverse/hacer ruido solo con invitado: barra propia, el dueño conserva su barra; al llenarse debe reaccionar el bloque nativo del coronel. Alejar al dueño afuera y repetir: **limitación aceptada / comportamiento esperado: no despierta por el ruido del invitado con el dueño afuera**, el script omite BAD5A; la barra del invitado sigue propia. Individual/abandono/desconexión/reintento no deben aportar ruido ajeno o viejo. Apagado conserva el comportamiento anterior.
 
 
-**T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.
+**T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.
 
 1. **Drive-Thru / Sweet & Kendl (combate genérico):** (a) que dispare y dañe a los Ballas solo el invitado: cuenta cuando el script consulta quién los dañó; (b) comparar pérdida de vida con T46: ningún golpe duplicado; (c) con tres/cuatro, alternar al que dispara; (d) repetir con el tirador en F1 individual: su acción no amplía consultas coop. La muerte de cualquier NPC ya contaba por T46: verlo morir, por sí solo, no demuestra T63.
 2. **Nines and AKs / Robbing Uncle Sam (disparo y apuntado):** (a) en un paso que consulte disparar o apuntar, hacerlo solo con el invitado, dueño quieto; (b) dejar de apuntar y cambiar de blanco: no debe quedar el anterior seleccionado; (c) disparar fuera del rectángulo que consulta la misión no satisface IS_CHAR_SHOOTING_IN_AREA; (d) apagar la opción en el dueño y reiniciar: respuesta anterior. Si el paso no usa esos opcodes, anotarlo y no atribuirle el resultado a T63.
@@ -46,31 +50,26 @@
 
 Transversal: confirmar que el inicio y destinos siguen esperando a todos; muerte/arresto falla la misión para todos y abandono saca solo al que abandona. Ice Cold Killa, Interdiction, tramos con animación y Catalyst NO se ampliaron en T63.
 
-**T58 — compañeros en cinemáticas (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `cutscene-partners=true` en todos, ropa diferente por jugador.
+**T58 — compañeros en cinemáticas (SIN REVISAR / SIN PROBAR)**: `cutscene-partners=true` en todos, ropa diferente por jugador.
 - Big Smoke / `INTRO1A`: acompañante al lado de CJ, escucha y camina sin atravesar actores. Mirar ropa, altura y entrada/salida de la escena en ambas ventanas; T48 conserva el CJ propio.
 - Cleaning the Hood / `SWEET2B`: comprobar compañero sentado en el auto de la escena, sin ocupar otro actor. Con 3–4 jugadores: puestos/rangos estables y ocultar plazas que no existan.
 - Ryder / `RYDER1A`: comparar tomas/lugares y poses al conversar, sin tapar a Ryder/CJ. Saltar por unanimidad; después caminar/entrar en autos sin congelamientos ni cigarrillos residuales.
 - Repetir con dueño de misión distinto del host; desconectar dueño o invitado, morir/ser arrestado, abandonar, cargar partida. Individual, otra escena, otro interior/lejos y opción apagada: sin extras. Probar `cuts.img` ausente/modificado solo en copia de prueba: pose base y ningún crash.
 
 
-**T55 — billar de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: scripts originales y `pool-two-players=true` en ambos. Uno abre POOL2 en el bar y deja la pantalla de apuesta; otro a menos de 8 m, mismo interior, pulsa F7. Ver ayuda, entrada sin iniciar otro POOL2, turnos alternados con mouse/teclado o mando y ganador igual; el dinero final no cambia por jugar de a dos. Comparar cámara, altura de mesa, bolas, guía y taco en mano. F7 sale limpiamente; repetir al revés (dueño no host). Con 3–4: solo el primero que acepta juega; demás ven la mesa y no controlan. Probar desconexión del dueño/invitado, muerte/arresto, F1 individual y cargar partida: liberar cámara/control, sin bolas copiadas ni NPC oculto residual; permitir volver a jugar. Otro interior/lejos, misión propia, interruptor apagado o individual: no entrar ni recibir la mesa.
+**T55 — billar de a dos (SIN REVISAR / SIN PROBAR)**: scripts originales y `pool-two-players=true` en ambos. Uno abre POOL2 en el bar y deja la pantalla de apuesta; otro a menos de 8 m, mismo interior, pulsa F7. Ver ayuda, entrada sin iniciar otro POOL2, turnos alternados con mouse/teclado o mando y ganador igual; el dinero final no cambia por jugar de a dos. Comparar cámara, altura de mesa, bolas, guía y taco en mano. F7 sale limpiamente; repetir al revés (dueño no host). Con 3–4: solo el primero que acepta juega; demás ven la mesa y no controlan. Probar desconexión del dueño/invitado, muerte/arresto, F1 individual y cargar partida: liberar cámara/control, sin bolas copiadas ni NPC oculto residual; permitir volver a jugar. Otro interior/lejos, misión propia, interruptor apagado o individual: no entrar ni recibir la mesa.
 
 **Sync de NPC, tanda del 2026-11-10 (T49-T51)** — modo libre, dos jugadores cerca:
-- [x] **1. Pelea cuerpo a cuerpo de NPC** (pegarle a un balla desde el host y mirar desde el invitado, y al revés): los dos ven la pose de pelea, los pasos adelante y atrás y los golpes; el NPC no se desliza.
-- [x] **2. NPC en general**: caminar, correr, girar, agacharse, huir con las manos arriba: se ve igual en los dos. Anotar cualquier NPC que quede en pose rara (brazos abiertos) o que parpadee entre dos animaciones.
-- [x] **3. Bomberos y ambulancias**: prender fuego un auto o dejar un muerto en la calle con los dos jugadores cerca: llega un solo camión o una sola ambulancia (log `emergency-skip` en el que no lo genera).
-- [N] **4. Robo de vehículo entre jugadores**: el invitado le saca el auto al host y al revés: a la víctima la sacan por la puerta, cae y se levanta, sin saltos. Probar también de acompañante. (se tpean ahora afuera al jugador que lo quieren sacar del vehiculo)
-- [ ] **5. Policías y peatones duplicados**: no hay arreglo todavía, solo registro. Jugar normal con estrellas; si ves duplicados, avisar y no cerrar los GTA (logs `dup-ped`, `dup-vehicle`, `cop-watch`). (sacar nomas, lo arreglaremos mucho mas a futuro)
+- [N] **Robo de vehículo entre jugadores** (T51): al jugador que le quieren sacar el auto lo teletransporta afuera en vez de sacarlo por la puerta. **Bug abierto, lo arregla Claude.** Mientras: `player-jack-native=false`.
 - Si algo se ve peor que antes, apagar de a uno en `coopandreas.ini`: `npc-anim-mirror`, `emergency-dedupe`, `player-jack-native` (= false).
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 - [ ] **Vigilante en coop (T19)**: el premio nativo del que hace la misión (p. ej. +50 de chaleco con 055F) les llega también a los incluidos, una vez por misión (log `rule-oddjob-reward`; requiere `coop-side-missions=true`).
-- [ ] **Cazadores apagados por defecto (T17)**: en una misión con enemigos, los enemigos ya no atacan "de la nada" a los invitados por defecto; con `mission-hunters = true` en el ini vuelven (antes venía prendido). (sacar ya de aca) 
 
-- [ ] **Trenes T62 (sin instalar)**: con dos clientes y `train-sync=true`, ver el mismo tren completo y subir/bajar; conectar al invitado con el tren ya circulando. Al borrar/descarrilar no quedan ocupantes ni referencias al techo; si vuelve a los rieles se reconstruye. Con `train-sync=false` en ambos, cada juego conserva sus randoms y los blips siguen por posición. El invitado todavía no conduce.
+- [ ] **Trenes T62**: con dos clientes y `train-sync=true`, ver el mismo tren completo y subir/bajar; conectar al invitado con el tren ya circulando. Al borrar/descarrilar no quedan ocupantes ni referencias al techo; si vuelve a los rieles se reconstruye. Con `train-sync=false` en ambos, cada juego conserva sus randoms y los blips siguen por posición. El invitado todavía no conduce.
 
-- [ ] **César T53 (sin instalar)**: dos clientes en coop y `coop-lowrider=true`: el marcador espera a ambos; cada uno salta con auto/chica/flechas propios y ambos suman contra el rival. Ver auto remoto saltando y resultado/dinero de cada uno. Repetir con 3–4, un invitado individual, abandono/desconexión, muerte y cancelación del dueño; no deben quedar chica/auto prestado/cámara/frenos ni flechas. Probar `coop-lowrider=false` en todos: individual como antes. Confirmar hidráulica remota y reloj con audio local trabado.
+- [ ] **César T53**: dos clientes en coop y `coop-lowrider=true`: el marcador espera a ambos; cada uno salta con auto/chica/flechas propios y ambos suman contra el rival. Ver auto remoto saltando y resultado/dinero de cada uno. Repetir con 3–4, un invitado individual, abandono/desconexión, muerte y cancelación del dueño; no deben quedar chica/auto prestado/cámara/frenos ni flechas. Probar `coop-lowrider=false` en todos: individual como antes. Confirmar hidráulica remota y reloj con audio local trabado.
 
 ## Seguir la historia en scripts originales
 > Ya probado OK: Big Smoke, Ryder, Sweet & Kendl, Tagging Up Turf, Cleaning the Hood, Drive-Thru, Nines and AKs, Drive-By, Sweet's Girl y Smoke.
@@ -83,21 +82,20 @@ Transversal: confirmar que el inicio y destinos siguen esperando a todos; muerte
 - [ ] **Pickups de misión** (armas/salud que deja la misión): el invitado los ve; si los agarra él, la misión del host avanza y desaparecen para todos. Log `pickups own/copy/collected/collected-by-guest`. Apagar: `mirror-pickups = false`.
 
 ## Bugs conocidos
-- [x] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`). (solucionado, quitar ya de aca)
 
 ## Crashes y congelamientos
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
 
 
-## T54 — Life's a Beach (SIN REVISAR / SIN PROBAR / SIN INSTALAR)
+## T54 — Life's a Beach (SIN REVISAR / SIN PROBAR)
 1. Con 2-4 en coop y coop-dance=true, llegar al baile MUSIC1: cada uno en lugar distinto, flechas, música, pasos y feedback propios; el dueño suma los puntos de todos y resuelve los 2500 para todos. Mirar que CJ baile en las otras pantallas (no verificado; usa sync existente).
 2. Terminar cancion con invitados algo atrasados: ultimos puntos llegan antes del resultado, espera maxima 3 s. Repetir mision: no reutiliza puntos del intento anterior.
 3. Invitado abandona baile, abandona mision o desconecta: deja de sumar sin fallar a los demas; morir/arresto si falla mision colectiva. Dueño cancela: limpia baile/cámara/control en todos.
 4. F1 individual, otro interior, >40 m y coop-dance=false: no iniciar DANCE invitado. Clubes siguen igual. Revisar tambien lowrider T53 por paquete compartido.
 5. Salir/cargar partida durante baile: sin hilos, cámara ni HUD pegados. Sin VS.
 
-## T56 - desafios, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+## T56 - desafios
 Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero inicia y pulsa U en 20 s; el otro Y. N rechaza o abandona. Cada uno conserva premio propio.
 - [ ] Basquet: aceptar, recoger pelota local, BBCHAL inicia automaticamente; terminar ambos, comparar puntos y ganador/empate.
 - [ ] Blackjack: aceptar y ponerse en puesto de la mesa local; entrada automatica, apuestas manuales; salir ambos, comparar ganancia neta con dinero inicial/final.
@@ -108,7 +106,7 @@ Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero 
 - [ ] Triatlon: U/Y inicia misma variante local; completar y comparar tiempo en ms; comprobar fallo/abandono y carrera VS anterior intacta.
 - [ ] Cuatro clientes: solo destinatario recibe oferta; F1 individual/mision/lejos/otra area excluidos; rechazo, desconectar, morir, N y recargar liberan sin cuelgue. Probar terminar uno y esperar mas de 8 s al otro.
 - [ ] Opcion false: no hay U/Y/N del modulo y vuelven los modos anteriores de estadios/triatlon; baile/lowrider/billar sin cambios.
-## T59 - voz por cercanía (SIN PROBAR / SIN INSTALAR)
+## T59 - voz por cercanía (SIN PROBAR)
 - Dos clientes cooperativos: mantener F4 y comprobar voz y nombre en pantalla; soltar cierra micrófono. Alejarse: volumen baja linealmente hasta silencio a 50 m. Cambiar `voice-range` del servidor y reiniciarlo para verificar el límite nuevo.
 - Tres/cuatro jugadores hablando juntos: se mezclan sin colas crecientes. Probar pérdida de paquetes: las siguientes tramas deben seguir decodificando.
 - Otra área/interior, distancia mayor al rango, F1 individual, muerte o desconexión: no escuchar voz de ese jugador; al reconectar funciona de nuevo. Interiores con el mismo código de área siguen la identificación del juego.
@@ -124,7 +122,7 @@ Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero 
 - [ ] Cerrar con Ctrl+C y cerrar consola: desaparece su regla. Forzar crash y verificar expiracion en <=3600 s; dejar vivo >30 min para verificar renovacion. Comprobar que una regla reemplazada por otro programa no se renueve ni borre.
 - Prueba automatica del codec: `tools/tests/connection_code.cpp`, compilar con MSVC /EHsc /std:c++17 /Ishared; ejecutada: PASS (9999 roundtrips y entradas malformadas). No se ejecuto testbot contra server ni se abrieron puertos reales.
 
-## T66 — acciones con botón del invitado (sin instalar / sin probar)
+## T66 — acciones con botón del invitado (sin probar)
 Activar `mission-guest-actions=true` en todos los clientes; cliente y servidor 0.4.32-alpha. Solo scripts originales. Revisión cruzada pendiente.
 1. **Dam and Blast (HEIST2):** dueño lejos de una carga, invitado a pie en su marca pulsa entrar al vehículo (Triangle / F o Enter según configuración). Debe hacer secuencia de colocar en su CJ y en las copias; tras unos 6 s aparece una carga y sube el contador una vez. Dueño conserva movimiento/control. Probar ambos invitados a la vez en la misma carga y dueño colocando otra; terminar las cinco. Repetir agachado. Muerto/arrestado falla para todos; abandonar/desconectarse durante secuencia libera reserva, sin animación colgada.
 2. **Amphibious Assault (WUZI2):** invitado llega al punto del micrófono en el barco, pulsa entrar al vehículo y hace secuencia de colocar; tras unos 6 s cambia el objetivo/blip y continúa la misión. Dueño sigue libre. Original no crea micrófono físico: conservarlo. Probar otro invitado en el mismo punto, dueño llegando durante acción, cámara/área distinta, reinicio tras fallo.
