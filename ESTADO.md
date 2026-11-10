@@ -1,7 +1,8 @@
 # ESTADO — gtasacoopnuevo
 
-> **Actualizado:** 2026-11-10 (tandas `TANDA_2026-11-10_sync_visual.md` y `TANDA_2026-11-10_cinematicas.md`). Único doc de estado; el historial está en `git log` (`origin` = GitHub `fv54367-dev/GTASAHISTORIAONLINE`, privado, tag `probada-2026-11-08`). Protocolo **0.4.22-alpha**, build local **2026-11-10.1** (desde 2026-11-09 la etiqueta `COOPANDREAS_BUILD` la pone el CI en cada paquete, p. ej. `main-1506ffe`; el paquete compilado por GitHub se probó en juego y anda igual). Todo compilado e instalado en `GTA_JUGADOR1/2/3` y `server\` (último commit en `git log`). Los GTA de prueba quedaron en modo scripts originales (`vanilla-scripts=true`, `UserFilesOriginal`). Hacia dónde va: `docs/PLAN_CPP.md`. **Qué hacer ahora: `TESTEAR_HOY.md`.**
+> **Actualizado:** 2026-11-10 tarde (tanda grande `tareas/TANDA_2026-11-10_sacoop_karimov.md`: ideas y código de sa-coop, MIT). Único doc de estado; historial en `git log` (`origin` = GitHub `fv54367-dev/GTASAHISTORIAONLINE`, privado, tag `probada-2026-11-08`). **Protocolo 0.4.38-alpha, instalado el 2026-11-10** en `GTA_JUGADOR1/2/3` y `server\` (todo lo de abajo está INSTALADO; los "SIN INSTALAR" y las versiones de protocolo que dice cada punto son de cuando se escribió: la real es la de `shared/config.h`). Los GTA de prueba siguen en scripts originales (`vanilla-scripts=true`). Hacia dónde va: `docs/PLAN_CPP.md`. **Qué hacer ahora: `TESTEAR_HOY.md`.**
 
+- **2026-11-10, resumen del día (todo SIN PROBAR en juego, cada cosa con su interruptor en `INTERRUPTORES.md`):** trenes (T62), César y Life's a Beach en equipo (T53/T54), billar de a dos F7 (T55), desafíos U/Y (T56), GPS en F1 (T57), compañero en cinemáticas (T58), voz por cercanía (T59), `/tp` con pedido y animaciones F9 (T60), conexión sin VPN con código (T61), lo del invitado cuenta en peleas/disparo/apuntado (T63), fotos (T65), cargas/micrófono/cajas del tren (T66), máquinas: Air Raid, Supply Lines, Robbing Uncle Sam, New Model Army, torreta de Up Up and Away (T67/T70/T75), Home Invasion completo con una sola barra de ruido (T64/T69/T71/T74), robo de auto entre jugadores (T72), arreglos de la revisión de GLM (T73, `tareas/REVISION_GLM_2026-11-10.md`). T68 quedó reemplazada por T69/T71.
 - Auditoría de sync solo lectura (2026-11-10, GLM): sin bugs críticos; 6 hallazgos (el mayor: NPC pasajero puede reclamar el asiento delantero por un `seatid` 0 por defecto) y typo en `CAimSync` que sobresincroniza la cámara. Propuestas SIN aprobar: `tareas/AUDIT_2026-11-10_sync_glm_informe.md`.
 
 ## Cómo se prueba
@@ -68,7 +69,8 @@
 Cómo funciona cada sistema ya hecho (movido): **docs/SISTEMAS.md**.
 
 ## Qué sigue
-1. Seguir la historia en scripts originales con lo que el usuario vaya probando (`TESTEAR_HOY.md`; estado por misión: `docs/MISIONES_MODO.md`).
+0. **Que el dueño pruebe lo del 2026-11-10** en el orden de `TESTEAR_HOY.md`. Abierto de esa tanda (sección T75 de la tanda): cabrestante del Leviathan (Up, Up and Away!, HEIST5), grúa de Customs Fast Track (STEAL4, el estado de la grúa es local de cada juego), Cop Wheels (HEIST4, cargar la moto mueve al CJ del dueño), cajas de botín de Robbing Uncle Sam que se abren a tiros (falta canal de daño de objetos), hallazgos 14/19/22-24 de la revisión de GLM (propuestas).
+1. Seguir la historia en scripts originales con lo que el usuario vaya probando (`TESTEAR_HOY.md`; estado por misión: `docs/MISIONES_MODO.md`). Las cadenas de San Fierro en adelante no tienen lanzador para invitados.
 2. El prólogo del aeropuerto para todos a la vez: tanda propia, riesgo alto. El CJ de las cinemáticas: preguntar antes de retomar.
 
 ## Bugs abiertos / pendiente (en este orden)
@@ -81,7 +83,8 @@ Cómo funciona cada sistema ya hecho (movido): **docs/SISTEMAS.md**.
 7. **Sync visual de NPC** (el daño quedó confirmado con T46 el 2026-11-10; cómo funciona: `docs/SISTEMAS.md`). (a) policías y peatones duplicados: sin causa, mirar `dup-ped` / `cop-watch` de la próxima sesión; (b) `PedOnFoot` no manda la velocidad (comentada en el `Serialize`): la copia se mueve a saltos entre paquetes de 50 ms; (c) la vida de los NPC viaja en un byte (máximo 255). Anotados de la revisión de T46, sin hacer: ocupantes de vehículo muertos en la copia y vivos en el dueño no se rearman; el interruptor no se negocia al conectar. **Aceptado por el dueño (2026-11-10), no retomar:** la copia del NPC que mata el dueño a veces tarda 1-2 s en caer.
 
 ## Decisiones del dueño (2026-11-08)
-- **Descartado, no retomar:** Ryder u otro seguidor que suba al auto que maneja el invitado, puntaje VS de baile y lowrider, Freddy (TWAR7) reaccionando a los invitados.
+- **Descartado, no retomar:** Ryder u otro seguidor que suba al auto que maneja el invitado, puntaje **VS** de baile y lowrider (en equipo sí: T53/T54), Freddy (TWAR7) reaccionando a los invitados. El billar de a dos se retomó el 2026-11-10 (T55).
+- **2026-11-10:** César Vialpando pasa a coop (puntaje en equipo) e individual. Barras y contadores de una misión coop son **uno solo para todos** (ej. ruido de Home Invasion), no uno por jugador. De sa-coop se toma solo lo que no rompe las reglas (nada de guardar el progreso del invitado en el host ni población solo del host).
 - **Confirmado en juego (2026-11-08):** Big Smoke, Ryder, Tagging Up Turf, Cleaning the Hood, paracaídas y trucos, con la 0.4.18. Tag `probada-2026-11-08`.
 - **Aceptado como está:** en Nines and AKs la subida y bajada del invitado no se ve del todo; la copia en paracaídas baja bien, pero se ve rígida (T22 no lo arregló). No se retoman. Vigilante nivel 12, a muy futuro.
 - **Anotado para más adelante:** indicaciones distintas por invitado (ej. "volvé a subirte a tu bici" solo para el que se bajó), con scripts originales.
