@@ -83,7 +83,7 @@ void CConfigLoader::Load()
 
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "nickname", "", CLocalPlayer::m_Name, sizeof(CLocalPlayer::m_Name),
         ms_sDataPath.c_str());
-    GetPrivateProfileString(CONFIG_SECTION.c_str(), "ip", "", CNetwork::m_IpAddress, 16, ms_sDataPath.c_str());
+    GetPrivateProfileString(CONFIG_SECTION.c_str(), "ip", "", CNetwork::m_IpAddress, sizeof(CNetwork::m_IpAddress), ms_sDataPath.c_str());
     CNetwork::m_nPort =
         GetPrivateProfileInt(CONFIG_SECTION.c_str(), "port", Config::DEFAULT_PORT, ms_sDataPath.c_str());
 
@@ -124,6 +124,7 @@ void CConfigLoader::Load()
     ms_bNativeMarkers = readBool("native-markers");
     ms_bMissionHunters = readBool("mission-hunters", "false");
     ms_bMirrorBlips = readBool("mirror-blips");
+    ms_bVoiceChat = readBool("voice-chat");
     ms_bTrainSync = readBool("train-sync");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");
@@ -173,8 +174,8 @@ void CConfigLoader::Load()
     szCheatKey[7] = 0;
     CCheatMenu::ms_nToggleKey = ParseFunctionKey(szCheatKey);
     bool bSaveCheatKey = cheatKeyLength == 0;  // bind it in the file the first time
-    // the game, the chat (F6) and the debug views (F9, F10) already use these
-    if (CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
+    // Voice (F4), chat (F6) and debug views (F9, F10) already use these.
+    if (CCheatMenu::ms_nToggleKey == VK_F4 || CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
         CCheatMenu::ms_nToggleKey = VK_F8;
 
     if (bSaveCheatKey)

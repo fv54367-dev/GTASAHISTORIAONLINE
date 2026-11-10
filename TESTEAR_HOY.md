@@ -78,3 +78,18 @@ Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero 
 - [ ] Triatlon: U/Y inicia misma variante local; completar y comparar tiempo en ms; comprobar fallo/abandono y carrera VS anterior intacta.
 - [ ] Cuatro clientes: solo destinatario recibe oferta; F1 individual/mision/lejos/otra area excluidos; rechazo, desconectar, morir, N y recargar liberan sin cuelgue. Probar terminar uno y esperar mas de 8 s al otro.
 - [ ] Opcion false: no hay U/Y/N del modulo y vuelven los modos anteriores de estadios/triatlon; baile/lowrider/billar sin cambios.
+## T59 - voz por cercanía (SIN PROBAR / SIN INSTALAR)
+- Dos clientes cooperativos: mantener F4 y comprobar voz y nombre en pantalla; soltar cierra micrófono. Alejarse: volumen baja linealmente hasta silencio a 50 m. Cambiar `voice-range` del servidor y reiniciarlo para verificar el límite nuevo.
+- Tres/cuatro jugadores hablando juntos: se mezclan sin colas crecientes. Probar pérdida de paquetes: las siguientes tramas deben seguir decodificando.
+- Otra área/interior, distancia mayor al rango, F1 individual, muerte o desconexión: no escuchar voz de ese jugador; al reconectar funciona de nuevo. Interiores con el mismo código de área siguen la identificación del juego.
+- F1 -> silenciar a todos: silencio inmediato y micrófono cerrado. Reactivar y probar. Cliente `voice-chat=false` y servidor `voice-chat=false`, por separado (reiniciar): ni captura ni envío de voz; el resto funciona.
+- Mantener F4, alt-tab, soltar afuera y volver; también pausa/chat/F1/F8: micrófono cerrado, sin audio viejo al volver. Sin micrófono/permisos: un aviso en chat, sin crash.
+- Pendiente revisión de Claude y prueba real de calidad/latencia con Windows/3-4 micrófonos. Compilar no valida audio.
+
+## T61 - conexion sin VPN (SIN INSTALAR / SIN PROBAR EN RED REAL)
+- [ ] Router con UPnP: server con `upnp=true`, `test-commands=false`, puerto normal libre. Ver lease y codigo; otro jugador fuera de la LAN entra pegandolo en `IP / code` y luego desde `ip` del ini. Probar 3-4 clientes, y comprobar que puerto del codigo prevalece sobre `port`.
+- [ ] Probar IPv4 y IPv4:puerto, codigo en minusculas, copiar/pegar y editar/borrar letras y guiones. Rechazar codigo largo/invalido/puerto 0 sin conectar. Comprobar menu con 32 caracteres.
+- [ ] Router sin UPnP, lease permanente solamente, puerto ya mapeado por otro proceso, CGNAT/doble NAT: aviso claro y VPN/IP sigue funcionando; no reemplaza reglas existentes.
+- [ ] Dos servers con puertos distintos: cada uno crea/renueva/borra solo su regla. Con `upnp=false`, `test-commands=true`, 6799 o 6800 no hace descubrimiento ni mapping.
+- [ ] Cerrar con Ctrl+C y cerrar consola: desaparece su regla. Forzar crash y verificar expiracion en <=3600 s; dejar vivo >30 min para verificar renovacion. Comprobar que una regla reemplazada por otro programa no se renueve ni borre.
+- Prueba automatica del codec: `tools/tests/connection_code.cpp`, compilar con MSVC /EHsc /std:c++17 /Ishared; ejecutada: PASS (9999 roundtrips y entradas malformadas). No se ejecuto testbot contra server ni se abrieron puertos reales.

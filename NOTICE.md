@@ -52,6 +52,8 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 
 `client/src/CSocialActions.cpp`, `client/src/CEmoteIfp.h`: consentimiento de teletransporte de `src/client/features/teleport/` y animaciones de a dos y lectura de IFP de `src/client/features/anims/{Emotes,Anims,Ifp}.cpp` de Karimov-Akbar/sa-coop (MIT). Mismo origen https://github.com/Karimov-Akbar/sa-coop. Adaptado a sesiones validadas por el server, coordenadas del server y animaciones del propio juego; sin animaciones de terceros.
 
+T59: client/src/CVoiceAdpcm.h portado de src/client/features/voice/Adpcm.h. CVoice.cpp adapta el diseño WinMM sin callbacks y colas acotadas de Voice.cpp. https://github.com/Karimov-Akbar/sa-coop
+
 MIT License
 
 Copyright (c) 2026 Karimov-Akbar
@@ -73,3 +75,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+T61: server/src/CInternet.* y shared/ConnectionCode.h adaptan UPnP IGD (SSDP/SOAP) y el codec base32 de src/common/api/nat-traversal/NatTraversal.{cpp,h} de Karimov-Akbar/sa-coop (MIT, licencia arriba). Sin dependencias nuevas; sin STUN, senalizacion externa ni TURN.

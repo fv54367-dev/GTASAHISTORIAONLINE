@@ -7,7 +7,7 @@
 
 void CPacketBuffer::Receive(Packet* pPacket)
 {
-    if (pPacket->GetChannel() == ePacketChannel::SYSTEM)
+    if (pPacket->GetChannel() == ePacketChannel::SYSTEM || pPacket->GetChannel() == ePacketChannel::VOICE)
     {
         GetPacketHandler().ProcessPacket(pPacket);
         delete pPacket;

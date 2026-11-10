@@ -25,6 +25,7 @@
 #include <CNetworkAnimQueue.h>
 #include <CNetworkCheckpoint.h>
 #include <CTrainSync.h>
+#include "CVoice.h"
 #include <UI/CNetworkPlayerList.h>
 #include <CNetworkStaticBlip.h>
 #include <COpCodeSync.h>
@@ -93,9 +94,9 @@ public:
         Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
         gameShutdownEvent.before += [] { CCutscenePartners::Reset(); };
         Events::shutdownRwEvent += []
-			{
-				
-			};
+        {
+            CVoice::Shutdown();
+        };
         Events::gameProcessEvent.before += []
         {
             CHangWatchdog::Start();
@@ -146,6 +147,7 @@ public:
         };
         Events::gameProcessEvent += []
         {
+            CVoice::Process();
             CNetworkAnimQueue::Process();
             CEntryExitTransitionSync::Process();
             CEntryExitMarkerSync::Process();

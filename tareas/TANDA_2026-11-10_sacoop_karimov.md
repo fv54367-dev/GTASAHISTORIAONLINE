@@ -85,3 +85,39 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 ### T58 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
 - Port ScenePartner/SceneMocap MIT, lugares/caminos embebidos, incluye WAY y CAR. Protocolo 0.4.28-alpha, CUTSCENE_PARTNERS al final; default cutscene-partners=true.
 - Crítica: autoridad de misión, READY por escena/cercanía, sesión/secuencia/toma, latidos, filtro individual y limpieza explícita; T48 mantiene protagonista propio con sustitución de dueño en puesto del espectador. Clips en memoria y fallback sin cuts.img; nunca cargar COOPCS encima del bloque temporal de escena. Ver tanda T58 para verificaciones.
+### T59 - alcance y crítica previa (Codex amigo)
+Archivos: shared/config.h, shared/network/packet{,_types}.h, shared/network/packets/voice.h; client/src/CVoice.*, CVoiceAdpcm.h, CConfigLoader.*, Main.cpp, Debug/CImGui.cpp, UI/CModeMenu.cpp, PacketHandlers/voice.cpp; server/src/ConfigManager.*, CNetwork.cpp, CNetworkPlayer.h, PacketHandlers/voice.cpp; NOTICE.md, ESTADO.md, TESTEAR_HOY.md, INTERRUPTORES.md y esta tanda.
+Crítica: negociar permiso del servidor antes de abrir micrófono; nunca confiar en identidad/rango enviados por el cliente. Limitar tramas y colas; descartar audio viejo al soltar, desconectar o cambiar de área.
+Casos: 3-4 voces se mezclan; individual F1 queda excluido según esta tanda; desconexión/muerte cierran captura; áreas distintas y posiciones viejas no se reenvían. Alt-tab y pausa cierran micrófono incluso sin frames del juego. Apagado no abre micrófono ni envía voz. Sin dispositivo avisa una vez.
+
+Alcance adicional T59: client/src/CPacketBuffer.cpp (voz inmediata, sin cola de interpolación del mundo).
+
+### T59 - Estado final (Codex amigo, SIN REVISION CRUZADA / SIN PROBAR)
+- Hecho: voz mono 16 kHz/20 ms con IMA ADPCM MIT, WinMM en hilo propio; mezcla 3-4 voces, colas acotadas y rechazo de secuencias repetidas/viejas.
+- F4 mantenida para hablar (reservada frente al menu de trucos); F1 silencio general y nombres de hablantes en HUD. Sin microfono abierto automatico.
+- Servidor: voice-chat=true, voice-range=50 (1-500 m), misma area, posiciones recientes, identidad impuesta y limite 60 tramas/s; clientes no capturan antes de negociar permiso. Individual excluido por regla comun de esta tanda.
+- Cliente: voice-chat=true; apagado/mute/muerte/arresto/desconexion bloquean voz. Foco, tecla fisica y latido del juego comprobados por el hilo de audio; pausa/alt-tab cierran captura. Sin dispositivo/permisos avisa una vez.
+- Protocolo 0.4.40-alpha; VOICE_SETTINGS/VOICE_FRAME al final del enum, canal VOICE no confiable. NOTICE.md conserva MIT completa y atribucion del port.
+- Compilan client (-r, 32.657 s), server (-r, 7.844 s) y testbot (-r, 2.657 s); CRLF y git diff --check OK. Sin instalar, abrir GTA, reservar tablero ni escribir con git.
+- Criticas/limites: area = m_nAreaCode del SDK + distancia (no hay identidad adicional de interiores). Mezcla con saturacion PCM; calidad, latencia, eco/realimentacion y compatibilidad de drivers WinMM requieren prueba real, no quedaron validados por compilar. La referencia tiene siempre-abierto configurable; aca se conserva solo pulsar para hablar, como pide T59.
+- Pendiente: Claude revisa diff y commitea; usuario prueba los casos agregados a TESTEAR_HOY.md. No se ejecuto testbot contra servidor ni se probaron dispositivos de audio.
+
+### T61 - alcance y critica previa (Codex amigo)
+Archivos: server/src/CInternet.{cpp,h}, ConfigManager.{cpp,h}, Main.cpp, CNetwork.cpp; shared/ConnectionCode.h; client/src/CNetwork.{cpp,h}, CConfigLoader.cpp; NOTICE.md, ESTADO.md, TESTEAR_HOY.md, INTERRUPTORES.md y esta tanda.
+Critica: no aceptar lease permanente; no reemplazar mappings ajenos; renovar con lease finito y limpiar antes de quick_exit. IP privada/CGNAT no garantiza acceso. Punching necesita se?alizacion externa: fase 2 con TURN.
+Casos: 3-4 jugadores/F1/muerte/interiores no cambian transporte; desconectar no cierra puerto del server. Test-commands o puertos 6799/6800 omiten UPnP; apagado conserva VPN/IP. Sin router o conflicto se avisa y sigue por IP. No cambia protocolo.
+
+Alcance adicional T61: client/src/CCustomMenuManager.cpp (entrada de letras/guiones y direccion:puerto, hasta 32 caracteres).
+
+Alcance adicional T61: tools/tests/connection_code.cpp (regresion aislada del codec, sin red/GTA).
+
+### T61 - Estado final (Codex amigo, SIN REVISION CRUZADA / SIN PRUEBA REAL)
+- Hecho: UPnP IGD SSDP/SOAP en hilo propio; upnp=true por defecto, puerto UDP propio y lease 3600 s renovado cada 30 min. Sin fallback permanente, sin dependencias nuevas. IP externa consultada al router, sin servicios de terceros.
+- Mappings existentes no se reemplazan: exige GetSpecificPortMappingEntry=714 antes de crear. Identificador por proceso/arranque e IP/puerto internos se verifican antes de renovar/borrar. Stop se invoca antes de quick_exit (Ctrl+C/cierre de consola); crash depende del lease del router.
+- Test local (test-commands=true, puertos 6799/6800) y upnp=false no intentan descubrimiento. Fallo de router/conflicto/CGNAT se anuncia y ENet sigue disponible por VPN/IP.
+- Cliente: menu IP / code y clave ip del ini admiten codigo base32 XXXX-XXXX-XXXX, prefijo SA-, IPv4 y IPv4:puerto. Entrada de hasta 32 caracteres; codigo/endpoint imponen su puerto incluso con casilla port=0. El codigo revela direccion, no autentica ni cifra.
+- Sin cambios de paquetes/version: conserva 0.4.40-alpha de T59. Port MIT de src/common/api/nat-traversal/NatTraversal.{cpp,h}, referencia local C:/Users/lucia/refs/sa-coop-karimov; NOTICE.md actualizado. No gta-reversed en esta PC; no se agregan hooks/offsets.
+- Compilaciones completas -r: client 31.625 s, server 8.015 s y testbot 2.640 s OK. Test aislado tools/tests/connection_code.cpp: PASS (9999 endpoints y rechazo de entradas malformadas/version/puerto o IP cero/key ajena). CRLF en todos los cpp/h y git diff --check OK.
+- Fase 2: NAT punching necesita intercambio de endpoints/senalizacion (la referencia usa pub/sub externo); TURN necesita relay y credenciales. No entran limpios sin infraestructura externa: quedan sin implementar, no se promete salvar CGNAT/doble NAT.
+- Criticas/limites: IPv4 y HTTP simple del router; solo endpoints de control numericos, descubrimiento por interfaz de ruta predeterminada. Routers sin consulta de mappings/lease finito se rechazan. IGD puede no respetar su lease: hay que medir expiracion real; cierre forzado puede interrumpir limpieza. Cambios de IP WAN requieren reiniciar para emitir codigo nuevo. No probados routers, firewall, acceso externo, renovacion ni cierre real.
+- Pendiente del orquestador: revisar diff y commitear. Usuario prueba TESTEAR_HOY.md. No instalado, no GTA abierto, no testbot ejecutado contra server, no reservas ni escrituras con git.

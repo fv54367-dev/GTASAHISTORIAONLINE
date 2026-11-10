@@ -168,3 +168,14 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## T56 - activity-challenge (cliente, default true)
 U ofrece durante los primeros 20 s de basquet, blackjack, ruleta, rueda de la fortuna, Kickstart, Blood Ring o triatlon. Y/N responde; N abandona un desafio activo. Dos jugadores cercanos (12 m, misma area), F1 coop. Puntajes y recompensas propios; tabla/chat comparan resultados, tiempos en ms. Basquet/casino entran al recoger pelota/acercarse al puesto; estadios/triatlon lanzan mision nativa local. Con true, estos tres eltimos corren independientes; false conserva su menu coop anterior y desactiva todo el desafio. Carreras conservan CVsRace. Sin VS de baile/lowrider ni cambios al billar.
+## T59 - voz por cercanía
+- Cliente `[config] voice-chat=true` en `UserFiles\coopandreas.ini` (o la carpeta de usuario del modo activo). `false`: no abre micrófono, no envía ni reproduce voz; reiniciar cliente.
+- Servidor `voice-chat=true` en `server-config.ini`; `false`: no reenvía voz y comunica al conectar que el cliente no debe capturar. `voice-range=50` metros, limitado a 1-500. Reiniciar servidor al cambiar. Los INI nuevos incluyen ambas claves; los existentes usan estos defaults.
+- Mantener **F4** para hablar; F1 ofrece **Silenciar a todos**, que también cierra el micrófono propio (solo esta sesión). Sin micrófono abierto automático. Solo jugadores cooperativos, misma área y dentro del rango.
+- Protocolo `0.4.40-alpha`: `VOICE_SETTINGS` fiable; `VOICE_FRAME` en canal dedicado no confiable. Captura PCM mono 16 kHz, 20 ms, IMA ADPCM; cada trama lleva estado independiente.
+
+## T61 - conexion sin VPN
+- Server `server-config.ini`: `upnp=true` (default). Descubre el router y pide abrir solo su puerto UDP, lease 3600 s, renovacion cada 30 min. Al cerrar intenta borrar solo su propia regla. Routers que exigen lease permanente se rechazan.
+- `upnp=false`: no descubre router, no abre puertos ni imprime codigo; VPN/IP sigue igual. Siempre se omite UPnP con `test-commands=true` o puertos 6799/6800.
+- Cliente: campo `IP / code` o clave `ip` en `[config]` acepta IPv4, IPv4:puerto y codigo XXXX-XXXX-XXXX (tambien SA-...). Codigo/IP:puerto prevalecen sobre la casilla `port`. No es clave de seguridad: contiene la direccion publica del host.
+- Si no hay UPnP, conflicto, lease rechazado o CGNAT/doble NAT: aviso en consola, ENet sigue disponible por VPN/IP/forward manual. Sin promesa de acceso desde Internet; firewall de Windows tambien debe permitir el servidor. NAT punching/TURN quedan en fase 2.
