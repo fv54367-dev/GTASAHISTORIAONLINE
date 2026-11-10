@@ -4,6 +4,11 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**0.4.24-alpha, crash BMX (tanda Codex):**
+- [ ] Dos jugadores: sacar al conductor de BMX, bicicleta y moto, en ambos sentidos; sale con la caida nativa, sin crash. Repetir con pasajero de moto y quad.
+- [ ] Robo de auto conductor/pasajero conserva animacion y salida; con 3-4 jugadores las copias no reinician la tarea por avisos repetidos.
+- [ ] Cesar Vialpando / F1 individual: conservar inicio y robo como antes; no cambia progreso. Con player-jack-native=false se conserva el comportamiento anterior.
+
 
 **Sync de NPC, tanda del 2026-11-10 (T49-T51)** — modo libre, dos jugadores cerca:
 - [ ] **1. Pelea cuerpo a cuerpo de NPC** (pegarle a un balla desde el host y mirar desde el invitado, y al revés): los dos ven la pose de pelea, los pasos adelante y atrás y los golpes; el NPC no se desliza.

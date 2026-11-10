@@ -169,7 +169,8 @@ bool IsPedBeingDraggedOut(CPed* ped)
     return taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT_AND_STAND_UP) != nullptr ||
            taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT) != nullptr ||
            taskManager.FindActiveTaskByType(TASK_SIMPLE_CAR_SLOW_BE_DRAGGED_OUT) != nullptr ||
-           taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_QUICK_BE_DRAGGED_OUT) != nullptr;
+           taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_QUICK_BE_DRAGGED_OUT) != nullptr ||
+           taskManager.FindActiveTaskByType(TASK_SIMPLE_BIKE_JACKED) != nullptr;
 }
 
 // gta-reversed TaskComplexCarSlowBeDraggedOutAndStandUp.cpp: ctor 0x648620 (vehicle, target door), 0x14 bytes
@@ -181,6 +182,35 @@ CTask* CreateSlowBeDraggedOutAndStandUpTask(CVehicle* vehicle, int door)
 
     plugin::CallMethod<0x648620, void*, CVehicle*, int>(task, vehicle, door);
     return static_cast<CTask*>(task);
+}
+
+// Match the Bike/Quad branch in gta-reversed TaskComplexEnterCar.cpp (0x63FAA6 / 0x63FF6C).
+// A bike's vehicle animation group has no CAR_JACKED hierarchy; the car task crashes in UncompressAnimation.
+CTask* CreateNativeDraggedOutTask(CVehicle* vehicle, int seatid, int door)
+{
+    if (vehicle->m_nVehicleType == VEHICLE_BIKE || vehicle->m_nVehicleType == VEHICLE_BMX ||
+        vehicle->m_nVehicleSubType == VEHICLE_QUAD)
+    {
+        // TaskSimpleBikeJacked: 0x2C bytes, five arguments, native reference registration/destruction.
+        void* task = CTask::operator new(0x2C);
+        if (task == nullptr)
+            return nullptr;
+
+        const bool isDriver = seatid < 0;
+        const int bikeDoor = isDriver && (door != 18 || vehicle->m_apPassengers[0] != nullptr) ? 10 : 11;
+        plugin::CallMethod<0x648B90, void*, CVehicle*, uint32_t, uint32_t, CPed*, bool>(
+            task, vehicle, static_cast<uint32_t>(bikeDoor), 0, nullptr, isDriver);
+        return static_cast<CTask*>(task);
+    }
+
+    if (seatid >= 0)
+        door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
+
+    door = SanitizeDoor(door);
+    if (door == TARGET_DOOR_FRONT_LEFT)
+        door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
+
+    return CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
 }
 
 // gta-reversed EventDraggedOutCar.cpp (ctor 0x4AD250, dtor 0x4AD330, 0x20 bytes) and EventGroup.cpp (Add 0x4AB420
@@ -205,16 +235,7 @@ bool StartNativeDraggedOut(CNetworkPed* networkPed, CVehicle* vehicle, int seati
     if (IsPedBeingDraggedOut(ped))
         return true;
 
-    if (seatid >= 0)
-        door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
-
-    // the native task only takes doors 8-11 (gta-reversed TaskSimpleCarSlowBeDraggedOut.cpp ComputeAnimID 0x648330):
-    // with 0 it reads an uninitialized anim id and crashes in BlendAnimation 0x4D4610
-    door = SanitizeDoor(door);
-    if (door == TARGET_DOOR_FRONT_LEFT)
-        door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
-
-    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+    CTask* task = CreateNativeDraggedOutTask(vehicle, seatid, door);
     if (task == nullptr)
         return false;
 
@@ -252,15 +273,7 @@ bool StartNativeDraggedOutPlayer(CPed* ped, CVehicle* vehicle, int seatid, int d
     if (IsPedBeingDraggedOut(ped))
         return true;
 
-    if (seatid >= 0)
-        door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seatid);
-
-    // the native task only takes doors 8-11 (see StartNativeDraggedOut)
-    door = SanitizeDoor(door);
-    if (door == TARGET_DOOR_FRONT_LEFT)
-        door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
-
-    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+    CTask* task = CreateNativeDraggedOutTask(vehicle, seatid, door);
     if (task == nullptr)
         return false;
 
