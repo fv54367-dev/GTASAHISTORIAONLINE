@@ -963,4 +963,44 @@ private:
     }
 };
 
+// Directed consent. START is server-only; replies must match the stored session.
+class SocialAction : public Packet {
+    DEFINE_PACKET_TYPE(SocialAction, ePacketType::SOCIAL_ACTION, ePacketChannel::SCRIPT);
+public:
+    enum : uint8_t { OFFER = 1, ACCEPT, CANCEL, START };
+    enum : uint8_t { GO = 1, BRING, PAIR };
+    playerid_t owner{}, partner{};
+    uint32_t session = 0;
+    uint8_t action = OFFER, kind = GO, emote = 0, reason = 0;
+    CVector pos{};
+    float heading = 0;
+    uint8_t area = 0;
+private:
+    template <typename Stream> bool Serialize(Stream& stream) {
+        serialize_playerid(stream, owner); serialize_playerid(stream, partner);
+        serialize_uint32(stream, session); serialize_int(stream, action, OFFER, START);
+        serialize_int(stream, kind, GO, PAIR); serialize_int(stream, emote, 0, 15);
+        serialize_int(stream, reason, 0, 4); serialize_vector(stream, pos);
+        serialize_float(stream, heading); serialize_int(stream, area, 0, 255);
+        return session != 0 && owner != partner;
+    }
+};
+// Same block name / hierarchy key used by the existing named NPC animation sync.
+class EmoteState : public Packet {
+    DEFINE_PACKET_TYPE(EmoteState, ePacketType::EMOTE_STATE, ePacketChannel::SCRIPT);
+public:
+    playerid_t player{};
+    uint32_t session = 0, sequence = 0, hash = 0;
+    char block[16]{};
+    float time = 0;
+    bool active = false;
+private:
+    template <typename Stream> bool Serialize(Stream& stream) {
+        serialize_playerid(stream, player); serialize_uint32(stream, session); serialize_uint32(stream, sequence);
+        serialize_uint32(stream, hash); serialize_float(stream, time); serialize_bool(stream, active);
+        for (auto& c : block) { uint8_t b = uint8_t(c); serialize_int(stream, b, 0, 127); c = char(b); }
+        return session != 0 && block[15] == 0;
+    }
+};
+
 }  // namespace Packets::Scripts

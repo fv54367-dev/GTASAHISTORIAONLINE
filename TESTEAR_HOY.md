@@ -5,6 +5,12 @@
 
 ## Probar ahora
 
+**T60 — TP con pedido y animaciones de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `tp-request=true` en server, `emotes=true` en clientes.
+- Fuera del modo prueba: `/tp <nombre>` (voy hacia el), `/ir <nombre>`, `/traer <nombre>`: al destino le sale el cartel Y/N (15 s). Acepta: teleport anclado a la posicion del server; el que viaja queda 2 m al lado. Rechazo, vencimiento, pedir dos veces, respuesta vieja, tercero que intenta aceptar, mision propia o del destino, individual (F1), desconectado: ninguno teleporta y hay mensaje claro.
+- F9 o `/anims`: ventana (flechas + Enter, N para parar; U sigue siendo del desafio de T56). Animaciones propias se ven al instante; `Izq/Der` elige companero cercano (menos de 4 m). De a dos: uno invita, el otro acepta Y, se colocan enfrentados y los demas cercanos en coop ven la pose en los dos.
+- Poner un `.ifp` propio (ANP2/ANP3) en `coopnims` (mismo archivo en las dos PC): sus clips aparecen en la lista con el nombre del archivo. Archivo dañado o de otra PC: se omite con mensaje, sin crash.
+- Modo prueba (`test-mode=true`): `/tp x y z`, `/traer`, `/ir` de siempre, sin preguntar. `tp-request=false`: TP fuera del modo prueba rechazado con mensaje; `emotes=false`: sin ventana ni poses.
+
 **T58 — compañeros en cinemáticas (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `cutscene-partners=true` en todos, ropa diferente por jugador.
 - Big Smoke / `INTRO1A`: acompañante al lado de CJ, escucha y camina sin atravesar actores. Mirar ropa, altura y entrada/salida de la escena en ambas ventanas; T48 conserva el CJ propio.
 - Cleaning the Hood / `SWEET2B`: comprobar compañero sentado en el auto de la escena, sin ocupar otro actor. Con 3–4 jugadores: puestos/rangos estables y ocultar plazas que no existan.

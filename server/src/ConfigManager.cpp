@@ -141,3 +141,7 @@ bool CConfigManager::GetConfigClearMessages()
 {
 	return ms_pReader->GetBoolean("", "clear-messages", ms_umDefaultConfig.at("clear-messages") != 0);
 }
+
+bool CConfigManager::GetConfigTpRequest() {
+    return ms_pReader->GetBoolean("", "tp-request", true);
+}

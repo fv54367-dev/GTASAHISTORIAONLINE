@@ -68,6 +68,14 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 - Nativos independientes, dinero/estadisticas propios; critica: la referencia requiere entradas nativas y no separa nuestra autoridad de misiones. Se aislaron estadios/triatlon y validaron sesiones/consentimiento/resultado en servidor. Entradas de mesa/pelota pendientes de juego.
 - Referencia MIT contest/Contest.cpp; pruebas y limitaciones en TANDA_2026-11-10_codex_t56.md.
 
+### T60 — GLM, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- `tp-request` (server, default true): `/tp`, `/ir` y `/traer` por nombre fuera del modo prueba con Y/N a 15 s. El server lleva sesion unica por jugador, caduca, revalida al aceptar (vivos, coop, a pie, mismo area, cercania en pareja, sin mision) y ancla posiciones en su propio estado (nunca en el paquete). En modo prueba siguen los comandos viejos sin consentimiento.
+- `emotes` (cliente, default true): F9 (U tomado por T56) o `/anims`; ventana ImGui sin mouse, flechas/Enter. Animaciones propias del juego + 16 de a dos; invitado y anfitrion se colocan enfrentados por geometria del server. Pose remota por latido `EMOTE_STATE` (bloque + hash), misma via del sync de animacion con nombre existente.
+- `.ifp` propios en `coopnims`: leidos y validados antes de entregarlos al juego (ANP2/ANP3, conteos y tiempos sanos), bloque permanente propio `C_XXXXXXXX`, nunca en streaming ni sobre bloque temporal de cinemática; faltante remoto omite la pose.
+- Protocolo 0.4.29-alpha: SOCIAL_ACTION y EMOTE_STATE al final de packet_types.h. Testbot escenario (i): 15 chequeos de consentimiento dirigido, respuesta vieja, tercero, individual, mision entre oferta y aceptacion, pareja, poses a espectadores, cancelacion y desconectado; los 8 escenarios (81 chequeos) TODO PASS.
+- Fix durante la tanda: el server solo guardaba m_bOnMission del host (ON_MISSION_FLAG_SYNC); ahora CNetworkPlayer lleva m_nRunningMission desde PLAYER_MISSION_MODE (que cualquier jugador manda al entrar/salir de mision) y SocialReady bloquea con cualquiera de las dos. El testbot ya simula la mision del invitado por esa via.
+- Referencia MIT Karimov-Akbar/sa-coop `features/teleport/`, `features/anims/`; sin animaciones de terceros. Falta revision cruzada y juego.
+
 ### T58 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
 - Port ScenePartner/SceneMocap MIT, lugares/caminos embebidos, incluye WAY y CAR. Protocolo 0.4.28-alpha, CUTSCENE_PARTNERS al final; default cutscene-partners=true.
 - Crítica: autoridad de misión, READY por escena/cercanía, sesión/secuencia/toma, latidos, filtro individual y limpieza explícita; T48 mantiene protagonista propio con sustitución de dueño en puesto del espectador. Clips en memoria y fallback sin cuts.img; nunca cargar COOPCS encima del bloque temporal de escena. Ver tanda T58 para verificaciones.

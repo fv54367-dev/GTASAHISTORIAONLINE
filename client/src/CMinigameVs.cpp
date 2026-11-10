@@ -1,3 +1,4 @@
+#include "CSocialActions.h"
 #include "stdafx.h"
 #include "CActivityChallenge.h"
 #include "CMinigameVs.h"
@@ -294,7 +295,7 @@ void CMinigameVs::Process()
 
 bool CMinigameVs::ShouldDraw()
 {
-    if (CActivityChallenge::Visible()) return true;
+    if (CSocialActions::Visible() || CActivityChallenge::Visible()) return true;
     const uint32_t now = GetTickCount();
 
     for (int gameId = 1; gameId < GAME_COUNT; gameId++)
@@ -315,6 +316,7 @@ bool CMinigameVs::ShouldDraw()
 void CMinigameVs::Draw()
 {
     CActivityChallenge::Draw();
+    CSocialActions::Draw();
     GameState* game = nullptr;
     int gameId = 0;
     const uint32_t now = GetTickCount();

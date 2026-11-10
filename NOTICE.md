@@ -48,6 +48,8 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 
 `client/src/CScenePartner.cpp`, `CSceneMocap.cpp`, `CSceneGame.cpp`, `CSceneScript.cpp` y `SceneCompat/`: portados y adaptados de `features/story/cutscene-partner/ScenePartner.*`, `cutscene-clips/SceneMocap.*` y `shared/game/{Game,Types,Anim,Script}.*` de Karimov-Akbar/sa-coop. Incluye sus tablas `cutscenes.txt` y `cutscene_ways.txt`; no incluye datos de animación de Rockstar. Autoridad de misión, confirmación de escena, protocolo y limpieza propios.
 
+`client/src/CSocialActions.cpp`, `client/src/CEmoteIfp.h`: consentimiento de teletransporte de `src/client/features/teleport/` y animaciones de a dos y lectura de IFP de `src/client/features/anims/{Emotes,Anims,Ifp}.cpp` de Karimov-Akbar/sa-coop (MIT). Mismo origen https://github.com/Karimov-Akbar/sa-coop. Adaptado a sesiones validadas por el server, coordenadas del server y animaciones del propio juego; sin animaciones de terceros.
+
 MIT License
 
 Copyright (c) 2026 Karimov-Akbar

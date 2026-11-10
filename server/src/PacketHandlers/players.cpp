@@ -12,6 +12,7 @@ PACKET_HANDLER(
     pOnFootUpdate->senderPlayerid = pNetworkPlayer->m_playerId;
 
     // B1: remember where the player is so a released ped/vehicle can be handed to the nearest one
+    pNetworkPlayer->m_bSocialAlive = pOnFootUpdate->healthSnapshot.iHealth > 0;
     pNetworkPlayer->m_vecPos = pOnFootUpdate->vecPos;
     pNetworkPlayer->m_nAreaCode = pOnFootUpdate->areaCode;
     pNetworkPlayer->m_nPosTime = g_serverTime;
@@ -21,6 +22,7 @@ PACKET_HANDLER(
 
 PACKET_HANDLER(ePacketType::PLAYER_KEY_SYNC, Packets::Players::KeyPressed* pKeyPressed, CNetworkPlayer* pNetworkPlayer)
 {
+    pNetworkPlayer->m_bSocialControls = !pKeyPressed->keySnapshot.controlsDisabled;
     pKeyPressed->senderPlayerid = pNetworkPlayer->m_playerId;
     GetPacketFactory().SendToAll(*pKeyPressed, pNetworkPlayer);
 }
@@ -97,6 +99,7 @@ PACKET_HANDLER(ePacketType::RESPAWN_PLAYER, Packets::Players::RespawnPlayer* pRe
 
 PACKET_HANDLER(ePacketType::PLAYER_DEATH, Packets::Players::PlayerDeath* pPlayerDeath, CNetworkPlayer* pNetworkPlayer)
 {
+    pNetworkPlayer->m_bSocialAlive = false;
     pPlayerDeath->senderPlayerid = pNetworkPlayer->m_playerId;
     GetPacketFactory().SendToAll(*pPlayerDeath, pNetworkPlayer);
 

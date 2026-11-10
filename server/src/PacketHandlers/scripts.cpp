@@ -411,3 +411,88 @@ PACKET_HANDLER(ePacketType::CUTSCENE_PARTNERS, Packets::Scripts::CutscenePartner
     }
     CCoopMission::Relay(*packet,player,player);
 }
+
+namespace {
+using Social = Packets::Scripts::SocialAction;
+struct SocialSession { Social p; uint32_t tick; bool active = false; };
+std::map<uint32_t, SocialSession> socialSessions;
+bool SocialReady(CNetworkPlayer* p) {
+    return p && p->m_bSocialAlive && p->m_bSocialControls && !p->m_bIndividualMode && !p->m_bOnMission &&
+        !p->m_vehicleId.valid() && p->m_nRunningMission < 0 && !(CCoopMission::IsActive() && CCoopMission::IsParticipant(p)) &&
+        uint32_t(g_serverTime - p->m_nPosTime) < 3000;
+}
+bool SocialNear(CNetworkPlayer* a, CNetworkPlayer* b, bool pair) {
+    if (!SocialReady(a) || !SocialReady(b) || a == b || a->m_nAreaCode != b->m_nAreaCode) return false;
+    auto d = a->m_vecPos - b->m_vecPos;
+    return std::isfinite(d.x) && std::isfinite(d.y) && std::isfinite(d.z) &&
+        (!pair || d.x*d.x + d.y*d.y + d.z*d.z <= 16.0f);
+}
+void SocialSend(Social& p) {
+    if (auto a = CNetworkPlayerManager::GetPlayer(p.owner)) GetPacketFactory().Send(p, a);
+    if (auto b = CNetworkPlayerManager::GetPlayer(p.partner)) GetPacketFactory().Send(p, b);
+}
+void SocialExpire() {
+    for (auto it = socialSessions.begin(); it != socialSessions.end();) {
+        auto& s = it->second;
+        if (uint32_t(g_serverTime - s.tick) > (s.active ? 5000u : 15000u) ||
+            !SocialNear(CNetworkPlayerManager::GetPlayer(s.p.owner), CNetworkPlayerManager::GetPlayer(s.p.partner), s.p.kind == Social::PAIR)) {
+            auto p = s.p; p.action = Social::CANCEL; p.reason = 1; SocialSend(p);
+            it = socialSessions.erase(it);
+        } else ++it;
+    }
+}
+}
+PACKET_HANDLER(ePacketType::SOCIAL_ACTION, Packets::Scripts::SocialAction* p, CNetworkPlayer* sender)
+{
+    SocialExpire();
+    auto owner = CNetworkPlayerManager::GetPlayer(p->owner);
+    auto partner = CNetworkPlayerManager::GetPlayer(p->partner);
+    if (!owner || !partner || owner == partner || !p->session) return;
+    auto it = socialSessions.find(p->owner.value());
+    if (p->action == Social::OFFER) {
+        if (sender != owner) return;
+        uint8_t reason = 0;
+        if (p->kind != Social::PAIR && !CConfigManager::GetConfigTpRequest()) reason = 2;
+        if (!SocialNear(owner, partner, p->kind == Social::PAIR)) reason = 1;
+        for (auto& [id, s] : socialSessions)
+            if (s.p.owner == p->owner || s.p.partner == p->owner || s.p.owner == p->partner || s.p.partner == p->partner) reason = 3;
+        if (reason) { p->action = Social::CANCEL; p->reason = reason; GetPacketFactory().Send(*p, owner); return; }
+        // Anchor always comes from the server's latest position, never the incoming packet.
+        p->pos = owner->m_vecPos; p->area = owner->m_nAreaCode; p->heading = 0;
+        socialSessions.emplace(p->owner.value(), SocialSession{*p, g_serverTime});
+        GetPacketFactory().Send(*p, partner); return;
+    }
+    if (it == socialSessions.end()) return;
+    auto& s = it->second;
+    if (p->session != s.p.session || p->partner != s.p.partner || p->kind != s.p.kind || p->emote != s.p.emote ||
+        (sender != owner && sender != partner)) return;
+    if (p->action == Social::CANCEL) {
+        auto out = s.p; out.action = Social::CANCEL; out.reason = 4; SocialSend(out); socialSessions.erase(it); return;
+    }
+    if (p->action != Social::ACCEPT || sender != partner || s.active ||
+        !SocialNear(owner, partner, s.p.kind == Social::PAIR)) return;
+    auto out = s.p; out.action = Social::START;
+    auto anchor = out.kind == Social::GO ? partner : owner;
+    out.pos = anchor->m_vecPos; out.area = anchor->m_nAreaCode;
+    // Facing is geometrical, so both games get the same frame of reference.
+    auto d = partner->m_vecPos - owner->m_vecPos;
+    out.heading = std::atan2(-d.x, d.y);
+    SocialSend(out);
+    if (out.kind == Social::PAIR) { s.active = true; s.tick = g_serverTime; s.p = out; }
+    else socialSessions.erase(it);
+}
+PACKET_HANDLER(ePacketType::EMOTE_STATE, Packets::Scripts::EmoteState* p, CNetworkPlayer* sender)
+{
+    SocialExpire();
+    p->player = sender->m_playerId;
+    if (!std::isfinite(p->time) || p->time < 0 || p->time > 3600 || p->block[15]) return;
+    if (p->active && (!SocialReady(sender) || !p->hash || !p->block[0])) return;
+    for (int i = 0; i < 15 && p->block[i]; ++i)
+        if (!isalnum((unsigned char)p->block[i]) && p->block[i] != '_') return;
+    for (auto& [id, s] : socialSessions)
+        if (s.active && (s.p.owner == p->player || s.p.partner == p->player) && s.p.session == p->session)
+            s.tick = g_serverTime;
+    // The state is a heartbeat: late stream-in gets the current pose, and silence releases it.
+    for (auto target : CNetworkPlayerManager::m_pPlayers)
+        if (target != sender && !target->m_bIndividualMode) GetPacketFactory().Send(*p, target);
+}

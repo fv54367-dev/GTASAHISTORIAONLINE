@@ -18,3 +18,6 @@ Referencia (MIT): `_refs\sa-coop-karimov\src\client\features\anims\` (`Emotes.cp
 
 ## Aceptación
 Compilan client/server/testbot (versión subida si hace falta). CRLF. Cita MIT. `TESTEAR_HOY.md`, `INTERRUPTORES.md`, tanda. No instales. Resumen ≤10 líneas.
+
+## Nota (2026-11-10 08:30)
+Una sesión anterior se cortó por límite de uso: **ya hay trabajo de esta tarea sin commitear en el árbol**. Mirá `git status` y `git diff`, seguí desde ahí y no rehagas lo que ya está bien.

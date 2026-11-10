@@ -12,7 +12,7 @@ public:
     inline static std::string ms_sConfigPath = "server-config.ini";
 
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
-        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
+        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1}, {"tp-request", 1},
         {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5},
         {"coop-side-missions", 1}, {"mission-lock", 1}, {"server-log-file", 1}, {"packet-validation", 1}, {"clear-messages", 1}};
 
@@ -27,6 +27,7 @@ public:
     static std::string GetConfigName();
     // test mode: relay the test chat commands (/traer, /caminar) between players. Default 0
     static bool GetConfigTestCommands();
+    static bool GetConfigTpRequest();
     // lag simulator for outgoing packets (0 = off): fixed delay, random +/- jitter, and loss of unreliable packets
     static uint32_t GetConfigSimLatencyMs();
     static uint32_t GetConfigSimJitterMs();

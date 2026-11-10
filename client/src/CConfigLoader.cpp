@@ -116,6 +116,7 @@ void CConfigLoader::Load()
     ms_bCoopDance = readBool("coop-dance");
     ms_bPoolTwoPlayers = readBool("pool-two-players");
     ms_bActivityChallenge = readBool("activity-challenge");
+    ms_bEmotes = readBool("emotes");
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");

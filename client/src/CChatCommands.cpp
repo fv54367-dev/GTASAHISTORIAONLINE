@@ -1,3 +1,4 @@
+#include "CSocialActions.h"
 #include "stdafx.h"
 #include "CChatCommands.h"
 #include "CTestMode.h"
@@ -155,9 +156,11 @@ static void ExecuteCommand(const std::wstring& text)
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardarsv - guarda ya el estado de todos los jugadores en el servidor.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /igualar <jugador> - tu progreso de todas las cadenas de historia pasa a ser el suyo.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - tus siguientes misiones de cada cadena y en cuales difieren los demas.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /tp <jugador>, /ir <jugador>, /traer <jugador>: pedido Y/N (15 s). F9 o /anims: animaciones.");
         if (CTestMode::ms_bEnabled)
             CChat::AddMessage(CTestMode::GetHelpText());
     }
+    else if (CSocialActions::Command(name, args)) {}
     else if (CTestMode::HandleChatCommand(name, args))
     {
     }

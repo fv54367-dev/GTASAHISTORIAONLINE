@@ -1,4 +1,5 @@
-﻿#include "CCoopLowrider.h"
+﻿#include "CSocialActions.h"
+#include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
 #include "CPacketBuffer.h"
@@ -155,6 +156,7 @@ public:
             CCoopLowrider::Process();
             CCoopPool::Process();
             CActivityChallenge::Process();
+            CSocialActions::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.
