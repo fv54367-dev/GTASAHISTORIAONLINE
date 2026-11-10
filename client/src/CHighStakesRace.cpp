@@ -86,6 +86,14 @@ bool ValidRoute() {
     return Float(322) > 0 && Float(322) <= 100 && Float(323) > 0 && Float(323) <= 100 &&
         Float(324) > 0 && Float(324) <= 100;
 }
+void SendPrepare(playerid_t id, Progress& t) {
+    if (GetTickCount() - t.sent < 500) return;
+    t.sent = GetTickCount();
+    P p{}; p.owner = CNetworkPlayerManager::m_localPlayerId; p.target = id;
+    p.session = session; p.sequence = ++sequence; p.phase = P::PREPARE;
+    p.total = uint8_t(1 + guests.size());
+    GetPacketFactory().Send(p);
+}
 void EndOwner() {
     if (race && ActiveScript(race) && holding) { Local(STAGE) = 13; Local(450) = nativePlace; }
     for (auto& entry : guests) {
@@ -232,6 +240,7 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
             strncpy_s(COpCodeSync::ms_aszSyncedScripts[COpCodeSync::ms_iFreeSyncedScript++], 8, "CPRACE", 7);
         }
     }
+    for (auto& entry : guests) SendPrepare(entry.first, entry.second);
     CMissionMirror::LogEventf("high-stakes-race-start guests=%u session=%u", unsigned(guests.size()), session);
     return true;
 }
@@ -264,8 +273,12 @@ void CHighStakesRace::Process() {
     if (!owning) return;
     if (!ActiveScript(race) || !FindPlayerPed(0)) { EndOwner(); return; }
     if (FindPlayerPed(0)->m_fHealth <= 0.0f) { released = true; holding = false; return; }
-    if (!ValidRoute()) return;
-    if (Local(STAGE) < 7) return;
+    if (!ValidRoute() || Local(STAGE) < 7) {
+        // Mark the story race before any NPC is spawned; refresh while models or the grid are loading.
+        // Otherwise the generic VS detector can remove NPC copies before the first countdown snapshot.
+        for (auto& entry : guests) SendPrepare(entry.first, entry.second);
+        return;
+    }
     const CVector finish = Route(Local(COUNT)-1);
     bool all = true; int rank = 0;
     for (auto it = guests.begin(); it != guests.end();) {

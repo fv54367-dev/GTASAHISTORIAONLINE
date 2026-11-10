@@ -415,7 +415,8 @@ PACKET_HANDLER(ePacketType::CUTSCENE_PARTNERS, Packets::Scripts::CutscenePartner
 PACKET_HANDLER(ePacketType::STORY_RACE, Packets::Scripts::StoryRace* packet, CNetworkPlayer* sender)
 {
     if (!CCoopMission::IsScriptAuthority(sender) || !sender->m_bVanillaScripts ||
-        (!sender->m_bOnMission && packet->phase != Packets::Scripts::StoryRace::END) || packet->session == 0 ||
+        (!sender->m_bOnMission && packet->phase != Packets::Scripts::StoryRace::END &&
+            packet->phase != Packets::Scripts::StoryRace::PREPARE) || packet->session == 0 ||
         packet->sequence == 0 || packet->phase > Packets::Scripts::StoryRace::END ||
         packet->place > packet->total || packet->lap > packet->laps ||
         !std::isfinite(packet->size) || packet->size < 1.0f || packet->size > 15.0f ||

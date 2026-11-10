@@ -988,6 +988,10 @@ bool ScenarioI(const char* host, uint16_t port)
     p.next[0] = 100; p.after[0] = 200; p.grid[0] = 50; p.place = 2; p.total = 8;
     a.Send(p); pump();
     bool ok = Expect(b.storyRaceEvents.empty(), "(i) fuera de mision no se manda una carrera");
+    p.phase = P::PREPARE; a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.size() == 1 && b.storyRaceEvents.back().phase == P::PREPARE,
+        "(i) preparacion temprana evita el auto-VS antes de cargar grilla y NPC");
+    b.storyRaceEvents.clear(); p.phase = P::RACING;
     Packets::Scripts::OnMissionFlagSync active{}; active.bOnMission = true; a.Send(active); pump();
     a.Send(p); pump();
     ok &= Expect(b.storyRaceEvents.size() == 1 && b.storyRaceEvents.back().owner == a.Id() &&
