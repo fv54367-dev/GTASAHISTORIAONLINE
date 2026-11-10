@@ -5,6 +5,14 @@
 
 ## Probar ahora
 
+**Tanda de la tarde del 2026-11-10 (protocolo 0.4.39-alpha, SIN PROBAR):**
+1. **Partida nueva con el otro en cinemática:** Jugador2 empieza partida nueva y, durante la cinemática del prólogo, Jugador1 también. Si se cierra, ahora tiene que quedar un `.log` en `CoopAndreas_crashes` (antes se cerraba sin log: `abort()`).
+2. **Robarle la moto a un policía** con un jugador mientras el otro mira: no crashea el que mira (arreglado: a las motos se les ponía la animación de auto).
+3. **Trenes (T76):** esperar varios trenes en una estación: en el invitado, un solo tren, el mismo que el host, sin otro atravesándolo. En `CoopAndreas_mirror.log` del invitado, `train-local-random` = tren propio borrado.
+4. **Robo entre jugadores (T77):** B le roba el auto a A: en la pantalla de A, la copia de B va a la puerta, la abre y lo saca. Probar con moto. El caso del acompañante (F en su puerta) sigue pendiente. Log `player-jacked thief-replay`.
+5. **`/tp Jugador2` en modo prueba (T78):** te lleva al lado sin preguntar; también `/tp jug` si el prefijo es único y `/ir Jugador2`.
+6. **GPS del conductor (T79):** A maneja con un punto en el mapa y B va de pasajero: B ve la ruta de A. Al bajarse, B vuelve a lo suyo. Si A borra el punto, la ruta desaparece para los dos.
+
 **T75 - New Model Army coop (Fable, SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.38-alpha (cliente y server iguales).
 1. Coop en Zero's "New Model Army" (ZERO4): cuando el dueño toma su RC Goblin sobre la mesa de guerra, cada invitado (parado en la calle cerca de la tienda; si está lejos se lo trae a la puerta) pasa al interior de la mesa y recibe su propio Goblin con imán al lado del dueño (la cámara mira la mesa mientras carga el piso; hasta 8 s). Disparar (Círculo) levanta el barril o la tabla que esté 1 m debajo y lo vuelve a soltar: el dueño ve el objeto real colgando del Goblin del invitado y caer donde lo suelta. Tabla sobre la zanja: el tanque del dueño cruza. Barril sobre un tanque enemigo: explota y cuenta para la misión. La bomba (RCBOMB) solo la mueve el dueño.
 2. Tecla de subir (Enter) o Goblin derribado: el invitado vuelve a CJ en la calle donde estaba (congelado hasta que aparece el piso, 5 s como mucho). Al terminar la parte del dueño pasa lo mismo solo.
