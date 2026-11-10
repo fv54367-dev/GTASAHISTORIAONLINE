@@ -10,7 +10,7 @@ Pedido del dueño: que lo que ven los jugadores entre sí esté al día. Dos sí
 
 ## T46: `ped-damage-authority` (Claude a mano: hooks y protocolo)
 Regla: el **dueño (syncer) del NPC decide su vida y su muerte, y decide si sus NPC le pegaron a un jugador**.
-- Copia de un NPC: solo acepta daño del jugador local (balas, golpes, atropello). Ese daño se mide (vida + chaleco antes y después) y se manda al dueño: `PED_DAMAGE`. El dueño lo aplica con `CWeapon::GenerateDamageEvent` (0x73A530, gta-reversed `Weapon.cpp:158`) con el jugador remoto de autor, y ajusta al valor exacto.
+- Copia de un NPC: solo acepta daño del jugador local (balas, golpes, atropello). Ese daño se toma del cálculo del juego, por evento, y se manda al dueño: `PED_DAMAGE`. El dueño lo aplica con `CWeapon::GenerateDamageEvent` (0x73A530, gta-reversed `Weapon.cpp:158`) con el jugador remoto de autor, y ajusta al valor exacto.
 - La copia no se cura durante 1,5 s tras un daño propio. Copia muerta con dueño que la da por viva más de 1 s: se rearma (`StreamOut`/`StreamIn`), log `ped-copy-revive`.
 - La repetición del balazo ajeno ya no daña NPC (ni en el dueño ni en terceros): queda para trazas, vehículos y jugadores. La sangre se agrega a mano.
 - NPC propio que daña a otro jugador (bala o golpe): se mide en la copia del jugador y se manda `PED_HIT_PLAYER` solo a ese jugador, que se lo aplica. El jugador ignora el daño de armas que venga de copias ajenas.
@@ -32,5 +32,16 @@ Casos borde:
 
 Aceptación: compila client, server y testbot; testbot TODO PASS. En juego (dueño): pruebas en `TESTEAR_HOY.md`.
 
-## Estado
-(se completa al terminar)
+## Estado (2026-11-09)
+Commits `dc020ab` (primera versión) y el siguiente (correcciones de la revisión). Client, server y testbot compilan; testbot TODO PASS. **SIN PROBAR en juego.**
+
+Revisión cruzada: Codex local (solo lectura, sobre `dc020ab`) y Codex del amigo (crítica de diseño por la Red de IAs). Aplicado:
+- **Crítico, los dos lo encontraron:** `CPedDamageResponseCalculator__ComputeWillKillPed_Hook` (`PlayerHooks.cpp`, 0x4B5B27) ya devolvía la vida a las copias y ponía el daño en cero: la medición por diferencia de vida daba cero. Ahora el daño se toma ahí mismo, por evento (`CPedDamageSync::OnDamageComputed`: `m_fDamageHealth + m_fDamageArmor`, arma y pieza del calculador, gta-reversed `PedDamageResponseCalculator.h`). Se fueron la medición por frame, `Flush` y el campo de dirección de los paquetes. Con esto también se cierran: pérdidas superpuestas con varios NPC, chaleco pisado antes de medir y streaming antes del envío.
+- **Golpe doble:** el ped del jugador remoto también pega y atropella en la PC del dueño. El dueño descarta ese daño directo (llega medido por `PED_DAMAGE`).
+- **Aliados:** `PED_DAMAGE` sin autor presente se descarta (la protección de aliados necesita la fuente).
+
+Anotado, sin hacer:
+- `killed` mata al NPC del dueño si tiene 255 o menos de vida, aunque la copia tuviera un valor atrasado.
+- Ocupantes de vehículo: una copia muerta dentro de un auto que el dueño da por viva no se rearma (`ApplyRemoteDeath` tampoco los cubre).
+- El interruptor no se negocia al conectar: distinto en dos clientes pierde o duplica daño.
+- El rearmado crea un ped nuevo (otro handle del pool); los blips se reponen solos, otras referencias no.

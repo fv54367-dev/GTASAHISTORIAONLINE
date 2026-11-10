@@ -588,7 +588,6 @@ public:
     playerid_t attackerId{};  // set by the server
     eWeaponType weaponType = WEAPON_UNARMED;
     uint8_t pedPiece = 0;
-    uint8_t direction = 0;
     uint16_t loss = 0;  // health + armour the copy lost
     bool killed = false;  // the copy died
 
@@ -600,7 +599,6 @@ private:
         serialize_playerid(stream, attackerId);
         serialize_int(stream, (int&)weaponType, WEAPON_UNARMED, WEAPON_FLARE);
         serialize_int(stream, pedPiece, 0, 15);
-        serialize_int(stream, direction, 0, 7);
         serialize_int(stream, loss, 0, 5000);
         serialize_bool(stream, killed);
         return true;
@@ -618,7 +616,6 @@ public:
     playerid_t playerid{};
     eWeaponType weaponType = WEAPON_UNARMED;
     uint8_t pedPiece = 0;
-    uint8_t direction = 0;
     uint16_t loss = 0;  // health + armour the player lost in the game of the syncer
 
 private:
@@ -629,7 +626,6 @@ private:
         serialize_playerid(stream, playerid);
         serialize_int(stream, (int&)weaponType, WEAPON_UNARMED, WEAPON_FLARE);
         serialize_int(stream, pedPiece, 0, 15);
-        serialize_int(stream, direction, 0, 7);
         serialize_int(stream, loss, 0, 5000);
         return true;
     }

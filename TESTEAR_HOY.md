@@ -5,6 +5,16 @@
 
 ## Probar ahora
 
+**Sync de daño de NPC (T46, `ped-damage-authority`)** — en modo libre, con peatones o ballas, sin misión:
+- [ ] **1. El invitado mata a tiros**: el NPC cae y queda en el piso en las dos pantallas. No se vuelve a parar.
+- [ ] **2. El invitado mata a golpes** (puños o bate): igual que la 1. Antes los golpes no llegaban al host.
+- [ ] **3. El invitado atropella**: el NPC cae en las dos pantallas.
+- [ ] **4. El host mata a un NPC que ve el invitado**: cae en las dos, con sangre en la del invitado.
+- [ ] **5. Un balla le dispara al invitado** (provocarlo desde el host o esperar en territorio balla): cuando el host ve que le pegan, al invitado le baja la vida.
+- [ ] **6. Un NPC le pega a golpes al invitado**: le baja la vida al invitado.
+- [ ] **7. Herir sin matar** (un tiro en la pierna): el NPC sigue vivo en las dos y no recupera la vida de golpe.
+- Si algo falla: no cerrar los GTA y avisar. Logs `ped-damage-*`, `ped-hit-player-*` y `ped-copy-revive` en `CoopAndreas_mirror.log` de los dos jugadores. Apagar: `ped-damage-authority = false` en los dos.
+
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 - [ ] **Vigilante en coop (T19)**: el premio nativo del que hace la misión (p. ej. +50 de chaleco con 055F) les llega también a los incluidos, una vez por misión (log `rule-oddjob-reward`; requiere `coop-side-missions=true`).

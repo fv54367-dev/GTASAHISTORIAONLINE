@@ -1,10 +1,11 @@
 #pragma once
 
 class CNetworkPed;
+class CPedDamageResponseInfo;
 
 // ped-damage-authority: one authority per NPC. Its syncer decides its health and its death, and decides whether its
-// NPCs hurt a player. A copy only takes the damage of the local player, measures it and reports it (PED_DAMAGE); the
-// shots replayed from other players and from the copies' own weapons draw, but hurt nobody by themselves.
+// NPCs hurt a player. A copy only takes the damage of the local player, which is reported as the game computes it
+// (PED_DAMAGE); the shots replayed from other players and from the copies' own weapons draw, but hurt nobody.
 class CPedDamageSync
 {
 public:
@@ -18,12 +19,12 @@ public:
 
     static bool IsEnabled();
 
-    // CEventDamage::AffectsPed (see DamageHooks): before and after the game's own answer
+    // CEventDamage::AffectsPed (see DamageHooks): true = this game does not decide that damage
     static bool ShouldDiscard(void* event, CPed* ped);
-    static void OnAccepted(void* event, CPed* ped);
+    // CPedDamageResponseCalculator::ComputeWillKillPed (see PlayerHooks), after the game computed the damage of one
+    // event on a ped that is not the local player. true = the damage stays applied on the copy (it was reported)
+    static bool OnDamageComputed(void* calculator, CPed* ped, CPedDamageResponseInfo* response);
 
-    // once per frame, after the game applied the damage and before the next packets are read
-    static void Flush();
     static void ProcessCopy(CNetworkPed* networkPed);
     static void AddReplayBlood(CEntity* victim, CColPoint& colPoint, int incrementalHit);
 

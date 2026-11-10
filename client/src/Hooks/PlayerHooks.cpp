@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CPedDamageSync.h"
 #include "CBulletImpactForceGuard.h"
 #include "PlayerHooks.h"
 #include "CKeySync.h"
@@ -376,6 +377,13 @@ void __fastcall CPedDamageResponseCalculator__ComputeWillKillPed_Hook(
     plugin::CallMethod<0x4B3210, uintptr_t>(This, ped, dmgResponse, speak);
 
     if (ped == FindPlayerPed(0))
+    {
+        return;
+    }
+
+    // ped-damage-authority: what the local player did to a copy stays and is reported; what one of our NPCs did to
+    // another player is reported before it is undone below
+    if (CPedDamageSync::OnDamageComputed(reinterpret_cast<void*>(This), ped, dmgResponse))
     {
         return;
     }

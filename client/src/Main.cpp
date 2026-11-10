@@ -3,7 +3,6 @@
 #include "CPacketBuffer.h"
 #include "CServerTime.h"
 #include "stdafx.h"
-#include "CPedDamageSync.h"
 #include "CCutsceneMgr.h"
 #include "UI/CDXFont.h"
 
@@ -352,8 +351,6 @@ public:
 
                 CAimSync::ProcessSyncing();
 
-                // measured here: after the game applied the damage of this frame, before the next packets overwrite it
-                CPedDamageSync::Flush();
                 CNetworkPedManager::Process();
 
                 CMinigameVs::Process();

@@ -2,67 +2,44 @@
 #include "CPedDamageSync.h"
 #include "CNetworkPed.h"
 #include "CMissionMirror.h"
+#include "game_sa/CPedDamageResponseInfo.h"
 #include <Fx_c.h>
 
-// gta-reversed EventDamage.h: fields of CEventDamage after CEventEditableResponse (0x14 bytes)
+// gta-reversed EventDamage.h: m_weaponType of CEventDamage, after CEventEditableResponse (0x14 bytes)
 static constexpr size_t EVENT_DAMAGE_WEAPON_TYPE = 0x1C;
-static constexpr size_t EVENT_DAMAGE_PED_PIECE = 0x20;
-static constexpr size_t EVENT_DAMAGE_DIRECTION = 0x24;
+// gta-reversed PedDamageResponseCalculator.h (size 0x14)
+static constexpr size_t CALCULATOR_DAMAGER = 0x0;
+static constexpr size_t CALCULATOR_BODY_PART = 0x8;
+static constexpr size_t CALCULATOR_WEAPON_TYPE = 0xC;
 
 // eWeaponType: 0..46 are the weapons a ped can hold (47+ are vehicles, explosions, falls, drowning...)
 static constexpr int LAST_HELD_WEAPON = 46;
 
-struct SPendingNpcDamage
-{
-    pedid_t pedid{};
-    float fBefore = 0.0f;
-    eWeaponType weaponType = WEAPON_UNARMED;
-    uint8_t pedPiece = 0;
-    uint8_t direction = 0;
-};
-
-struct SPendingPlayerHit
-{
-    pedid_t pedid{};
-    playerid_t playerid{};
-    float fBefore = 0.0f;
-    eWeaponType weaponType = WEAPON_UNARMED;
-    uint8_t pedPiece = 0;
-    uint8_t direction = 0;
-};
-
-static std::vector<SPendingNpcDamage> s_aPendingNpcDamage;
-static std::vector<SPendingPlayerHit> s_aPendingPlayerHits;
 // inside ApplyAuthoritativeDamage: the damage comes from the authority, it is neither discarded nor reported again
 static bool s_bApplying = false;
 
-// gta-reversed Event.h: GetSourceEntity is vtable slot 10 (for a vehicle CEventDamage gives its driver)
+// gta-reversed Event.h: GetSourceEntity is vtable slot 10 (for an occupied vehicle CEventDamage gives its driver)
 static CEntity* GetEventSource(void* event)
 {
     auto** vtable = *reinterpret_cast<void***>(event);
     return reinterpret_cast<CEntity*(__thiscall*)(void*)>(vtable[10])(event);
 }
 
-static eWeaponType GetEventWeapon(void* event)
+static int GetEventWeapon(void* event)
 {
-    return *reinterpret_cast<eWeaponType*>(reinterpret_cast<char*>(event) + EVENT_DAMAGE_WEAPON_TYPE);
+    return *reinterpret_cast<int*>(reinterpret_cast<char*>(event) + EVENT_DAMAGE_WEAPON_TYPE);
 }
 
-static uint8_t GetEventPedPiece(void* event)
+// the ped behind a damage: the ped itself or the driver of the vehicle
+static CPed* GetDamagerPed(CEntity* source)
 {
-    const int piece = *reinterpret_cast<int*>(reinterpret_cast<char*>(event) + EVENT_DAMAGE_PED_PIECE);
-    return static_cast<uint8_t>(std::clamp(piece, 0, 15));
-}
-
-static uint8_t GetEventDirection(void* event)
-{
-    const uint8_t direction = *reinterpret_cast<uint8_t*>(reinterpret_cast<char*>(event) + EVENT_DAMAGE_DIRECTION);
-    return std::min<uint8_t>(direction, 7);
-}
-
-static float GetTotalHealth(CPed* ped)
-{
-    return std::max(ped->m_fHealth, 0.0f) + std::max(ped->m_fArmour, 0.0f);
+    if (source == nullptr)
+        return nullptr;
+    if (source->m_nType == ENTITY_TYPE_PED)
+        return static_cast<CPed*>(source);
+    if (source->m_nType == ENTITY_TYPE_VEHICLE)
+        return static_cast<CVehicle*>(source)->m_pDriver;
+    return nullptr;
 }
 
 // explosions, fire and projectiles travel on their own packets and the syncer simulates them itself
@@ -83,17 +60,17 @@ static bool IsAreaWeapon(int weaponType)
     return false;
 }
 
-// damage the local player does himself: his weapons, his fists, the vehicle he drives
+// damage a player does himself: his weapons, his fists, the vehicle he drives
 static bool IsLocalPlayerDamage(CEntity* source, int weaponType)
 {
-    CPed* localPlayer = FindPlayerPed(0);
-    if (source == nullptr || localPlayer == nullptr || IsAreaWeapon(weaponType))
-        return false;
+    CPed* damager = GetDamagerPed(source);
+    return damager != nullptr && damager == FindPlayerPed(0) && !IsAreaWeapon(weaponType);
+}
 
-    if (source == localPlayer)
-        return true;
-
-    return source->m_nType == ENTITY_TYPE_VEHICLE && static_cast<CVehicle*>(source)->m_pDriver == localPlayer;
+static bool IsRemotePlayerDamage(CEntity* source, int weaponType)
+{
+    CPed* damager = GetDamagerPed(source);
+    return damager != nullptr && CNetworkPlayerManager::GetPlayer(damager) != nullptr && !IsAreaWeapon(weaponType);
 }
 
 bool CPedDamageSync::IsEnabled()
@@ -128,154 +105,109 @@ bool CPedDamageSync::ShouldDiscard(void* event, CPed* ped)
     if (ms_bReplayingRemoteShot)
         return true;
 
+    // our NPC: what another player does to it himself (his ped punches and drives here too) arrives as PED_DAMAGE
     if (networkPed->m_bSyncing)
-        return false;
+        return IsRemotePlayerDamage(source, weaponType);
 
     // a copy only takes the damage of the local player; the rest is decided by its syncer
     return !IsLocalPlayerDamage(source, weaponType);
 }
 
-void CPedDamageSync::OnAccepted(void* event, CPed* ped)
+bool CPedDamageSync::OnDamageComputed(void* calculator, CPed* ped, CPedDamageResponseInfo* response)
 {
-    if (event == nullptr || ped == nullptr || s_bApplying || !IsEnabled())
-        return;
+    if (calculator == nullptr || ped == nullptr || response == nullptr || s_bApplying || !IsEnabled())
+        return false;
 
-    CEntity* source = GetEventSource(event);
-    const eWeaponType weaponType = GetEventWeapon(event);
-
-    if (ped->IsPlayer())
-    {
-        // one of our NPCs hurt another player: measured on his copy here and sent to him (PED_HIT_PLAYER)
-        CNetworkPlayer* target = CNetworkPlayerManager::GetPlayer(ped);
-        if (target == nullptr || source == nullptr || source->m_nType != ENTITY_TYPE_PED ||
-            weaponType > LAST_HELD_WEAPON)
-            return;
-
-        CNetworkPed* networkPed = CNetworkPedManager::GetPed(source);
-        if (networkPed == nullptr || !networkPed->m_bSyncing)
-            return;
-
-        // AffectsPed runs several times per event: the first one of the frame has the health before the damage
-        for (const SPendingPlayerHit& pending : s_aPendingPlayerHits)
-            if (pending.pedid == networkPed->m_pedId && pending.playerid == target->m_playerId)
-                return;
-
-        SPendingPlayerHit pending{};
-        pending.pedid = networkPed->m_pedId;
-        pending.playerid = target->m_playerId;
-        pending.fBefore = GetTotalHealth(ped);
-        pending.weaponType = weaponType;
-        pending.pedPiece = GetEventPedPiece(event);
-        pending.direction = GetEventDirection(event);
-        s_aPendingPlayerHits.push_back(pending);
-        return;
-    }
-
-    CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
-    if (networkPed == nullptr || networkPed->m_bSyncing || ped->m_fHealth < 1.0f ||
-        !IsLocalPlayerDamage(source, weaponType))
-        return;
-
-    networkPed->m_nLocalDamageUntil = (CConfigLoader::GetSyncTime() + LOCAL_DAMAGE_WINDOW) | 1;
-
-    for (const SPendingNpcDamage& pending : s_aPendingNpcDamage)
-        if (pending.pedid == networkPed->m_pedId)
-            return;
-
-    SPendingNpcDamage pending{};
-    pending.pedid = networkPed->m_pedId;
-    pending.fBefore = GetTotalHealth(ped);
-    pending.weaponType = weaponType;
-    pending.pedPiece = GetEventPedPiece(event);
-    pending.direction = GetEventDirection(event);
-    s_aPendingNpcDamage.push_back(pending);
-}
-
-void CPedDamageSync::Flush()
-{
-    if (s_aPendingNpcDamage.empty() && s_aPendingPlayerHits.empty())
-        return;
+    char* fields = reinterpret_cast<char*>(calculator);
+    CEntity* source = *reinterpret_cast<CEntity**>(fields + CALCULATOR_DAMAGER);
+    const int weaponType = *reinterpret_cast<int*>(fields + CALCULATOR_WEAPON_TYPE);
+    const int pedPiece = std::clamp(*reinterpret_cast<int*>(fields + CALCULATOR_BODY_PART), 0, 15);
+    const float fLoss = std::max(response->m_fDamageHealth, 0.0f) + std::max(response->m_fDamageArmor, 0.0f);
+    if (weaponType < 0 || weaponType > WEAPON_FLARE)
+        return false;
 
     static int nLogged = 0;
 
-    if (IsEnabled())
+    if (ped->IsPlayer())
     {
-        for (const SPendingNpcDamage& pending : s_aPendingNpcDamage)
+        // one of our NPCs hurt another player: he applies it to himself (PED_HIT_PLAYER)
+        CNetworkPlayer* target = CNetworkPlayerManager::GetPlayer(ped);
+        if (target == nullptr || source == nullptr || source->m_nType != ENTITY_TYPE_PED ||
+            weaponType > LAST_HELD_WEAPON || fLoss < 0.5f)
+            return false;
+
+        CNetworkPed* networkPed = CNetworkPedManager::GetPed(source);
+        if (networkPed == nullptr || !networkPed->m_bSyncing)
+            return false;
+
+        Packets::Peds::PedHitPlayer packet{};
+        packet.pedid = networkPed->m_pedId;
+        packet.playerid = target->m_playerId;
+        packet.weaponType = static_cast<eWeaponType>(weaponType);
+        packet.pedPiece = static_cast<uint8_t>(pedPiece);
+        packet.loss = static_cast<uint16_t>(std::clamp(static_cast<int>(std::ceil(fLoss)), 1, 5000));
+        GetPacketFactory().Send(packet);
+
+        if (nLogged < 80)
         {
-            CNetworkPed* networkPed = CNetworkPedManager::GetPed(pending.pedid);
-            if (networkPed == nullptr || networkPed->m_bSyncing || networkPed->m_bStreamedOut)
-                continue;
-
-            CPed* ped = networkPed->m_pPed;
-            if (ped == nullptr || !ped->IsVTableValid())
-                continue;
-
-            const bool bKilled = !ped->IsAlive() || ped->m_fHealth < 1.0f;
-            const float fLoss = pending.fBefore - GetTotalHealth(ped);
-            if (fLoss < 0.5f && !bKilled)
-                continue;
-
-            Packets::Peds::PedDamage packet{};
-            packet.pedid = pending.pedid;
-            packet.weaponType = pending.weaponType;
-            packet.pedPiece = pending.pedPiece;
-            packet.direction = pending.direction;
-            packet.loss = static_cast<uint16_t>(std::clamp(static_cast<int>(std::ceil(std::max(fLoss, 0.0f))), 0, 5000));
-            packet.killed = bKilled;
-            GetPacketFactory().Send(packet);
-
-            if (nLogged < 60)
-            {
-                nLogged++;
-                CMissionMirror::LogEventf("ped-damage-report model=%d weapon=%d loss=%d killed=%d", ped->m_nModelIndex,
-                    (int)pending.weaponType, (int)packet.loss, (int)bKilled);
-            }
+            nLogged++;
+            CMissionMirror::LogEventf("ped-hit-player-report weapon=%d loss=%d", weaponType, (int)packet.loss);
         }
-
-        for (const SPendingPlayerHit& pending : s_aPendingPlayerHits)
-        {
-            CNetworkPlayer* target = CNetworkPlayerManager::GetPlayer(pending.playerid);
-            if (target == nullptr || target->m_pPed == nullptr || !target->m_pPed->IsVTableValid())
-                continue;
-
-            const float fLoss = pending.fBefore - GetTotalHealth(target->m_pPed);
-            if (fLoss < 0.5f)
-                continue;
-
-            Packets::Peds::PedHitPlayer packet{};
-            packet.pedid = pending.pedid;
-            packet.playerid = pending.playerid;
-            packet.weaponType = pending.weaponType;
-            packet.pedPiece = pending.pedPiece;
-            packet.direction = pending.direction;
-            packet.loss = static_cast<uint16_t>(std::clamp(static_cast<int>(std::ceil(fLoss)), 1, 5000));
-            GetPacketFactory().Send(packet);
-
-            if (nLogged < 60)
-            {
-                nLogged++;
-                CMissionMirror::LogEventf("ped-hit-player-report weapon=%d loss=%d", (int)pending.weaponType,
-                    (int)packet.loss);
-            }
-        }
+        return false;
     }
 
-    s_aPendingNpcDamage.clear();
-    s_aPendingPlayerHits.clear();
+    CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
+    if (networkPed == nullptr || networkPed->m_bSyncing || !IsLocalPlayerDamage(source, weaponType))
+        return false;
+
+    const bool bKilled = response->m_bHealthZero || response->m_bForceDeath;
+    if (fLoss >= 0.5f || bKilled)
+    {
+        networkPed->m_nLocalDamageUntil = (CConfigLoader::GetSyncTime() + LOCAL_DAMAGE_WINDOW) | 1;
+
+        Packets::Peds::PedDamage packet{};
+        packet.pedid = networkPed->m_pedId;
+        packet.weaponType = static_cast<eWeaponType>(weaponType);
+        packet.pedPiece = static_cast<uint8_t>(pedPiece);
+        packet.loss = static_cast<uint16_t>(std::clamp(static_cast<int>(std::ceil(fLoss)), 0, 5000));
+        packet.killed = bKilled;
+        GetPacketFactory().Send(packet);
+
+        if (nLogged < 80)
+        {
+            nLogged++;
+            CMissionMirror::LogEventf("ped-damage-report model=%d weapon=%d loss=%d killed=%d", ped->m_nModelIndex,
+                weaponType, (int)packet.loss, (int)bKilled);
+        }
+    }
+    return true;
+}
+
+static float GetTotalHealth(CPed* ped)
+{
+    return std::max(ped->m_fHealth, 0.0f) + std::max(ped->m_fArmour, 0.0f);
 }
 
 // The damage goes through the game's own path (CWeapon::GenerateDamageEvent 0x73A530, gta-reversed Weapon.cpp:158:
-// AffectsPed, damage response, reaction, death) and is then lowered to the exact value the other side measured.
+// AffectsPed, damage response, reaction, death) and is then lowered to the exact value the other side computed.
 // Never heals. An invulnerable ped, a protected ally or a cutscene refuse it like any other damage.
 static void ApplyAuthoritativeDamage(CPed* victim, CEntity* attacker, eWeaponType weaponType, uint8_t pedPiece,
-    uint8_t direction, float fLoss, bool bKill)
+    float fLoss, bool bKill)
 {
     const float fBefore = GetTotalHealth(victim);
     const float fExpected = fBefore - fLoss;
     const int nDamage = (bKill || fExpected < 1.0f) ? 5000 : std::max(1, static_cast<int>(std::ceil(fLoss)));
 
+    // same direction the game computes for a bullet (Weapon.cpp:717)
+    int nDirection = 0;
+    if (attacker != nullptr)
+    {
+        const CVector offset = attacker->GetPosition() - victim->GetPosition();
+        nDirection = victim->GetLocalDirection(CVector2D(offset.x, offset.y));
+    }
+
     s_bApplying = true;
-    CWeapon::GenerateDamageEvent(victim, attacker, weaponType, nDamage, static_cast<ePedPieceTypes>(pedPiece), direction);
+    CWeapon::GenerateDamageEvent(victim, attacker, weaponType, nDamage, static_cast<ePedPieceTypes>(pedPiece), nDirection);
     s_bApplying = false;
 
     if (!victim->IsAlive() || fExpected < 1.0f)
@@ -305,19 +237,19 @@ void CPedDamageSync::HandleDamage(Packets::Peds::PedDamage& packet)
     if (!IsPedPointerValid(ped) || !ped->IsAlive())
         return;
 
+    // without its author the ally protection (DamageHooks::ShouldDiscardAllyEvent) could not judge it
     CNetworkPlayer* attacker = CNetworkPlayerManager::GetPlayer(packet.attackerId);
-    CEntity* attackerPed = attacker != nullptr && attacker->m_pPed != nullptr && attacker->m_pPed->IsVTableValid()
-                               ? attacker->m_pPed
-                               : nullptr;
+    if (attacker == nullptr || attacker->m_pPed == nullptr || !attacker->m_pPed->IsVTableValid())
+        return;
 
     // the health travels in one byte: the copy of a ped with more than 255 can die long before the real one
     const bool bKill = packet.killed && ped->m_fHealth <= 255.0f;
     const float fBefore = GetTotalHealth(ped);
     const int nModel = ped->m_nModelIndex;
-    ApplyAuthoritativeDamage(ped, attackerPed, packet.weaponType, packet.pedPiece, packet.direction, packet.loss, bKill);
+    ApplyAuthoritativeDamage(ped, attacker->m_pPed, packet.weaponType, packet.pedPiece, packet.loss, bKill);
 
     static int nLogged = 0;
-    if (nLogged < 60)
+    if (nLogged < 80)
     {
         nLogged++;
         const bool bValid = IsPedPointerValid(ped);
@@ -344,11 +276,10 @@ void CPedDamageSync::HandleHitPlayer(Packets::Peds::PedHitPlayer& packet)
                            : nullptr;
 
     const float fBefore = GetTotalHealth(localPlayer);
-    ApplyAuthoritativeDamage(localPlayer, shooter, packet.weaponType, packet.pedPiece, packet.direction, packet.loss,
-        false);
+    ApplyAuthoritativeDamage(localPlayer, shooter, packet.weaponType, packet.pedPiece, packet.loss, false);
 
     static int nLogged = 0;
-    if (nLogged < 60)
+    if (nLogged < 80)
     {
         nLogged++;
         CMissionMirror::LogEventf("ped-hit-player-apply weapon=%d loss=%d before=%.0f after=%.0f", (int)packet.weaponType,
@@ -389,7 +320,7 @@ void CPedDamageSync::ProcessCopy(CNetworkPed* networkPed)
     networkPed->m_nLocalDamageUntil = 0;
 
     static int nLogged = 0;
-    if (nLogged < 60)
+    if (nLogged < 80)
     {
         nLogged++;
         CMissionMirror::LogEventf("ped-copy-revive model=%d health=%.0f", ped->m_nModelIndex, networkPed->m_fHealth);

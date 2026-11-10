@@ -87,10 +87,7 @@ bool __fastcall CEventDamage__AffectsPed_Hook(CEventDamage* This, SKIP_EDX, CPed
     // ped-damage-authority: the syncer of an NPC decides its damage and its hits on players
     if (CPedDamageSync::ShouldDiscard(This, pPed))
         return false;
-    const bool bAffects = plugin::CallMethodAndReturn<bool, 0x4B35A0>(This, pPed);
-    if (bAffects)
-        CPedDamageSync::OnAccepted(This, pPed);
-    return bAffects;
+    return plugin::CallMethodAndReturn<bool, 0x4B35A0>(This, pPed);
 }
 
 void DamageHooks::InjectHooks()
