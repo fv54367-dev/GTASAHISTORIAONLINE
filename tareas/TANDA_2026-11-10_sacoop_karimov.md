@@ -67,3 +67,7 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 - Desafios dirigidos de dos: basquet, blackjack/ruleta/rueda, Kickstart, Blood Ring y triatlon; carreras conservan CVsRace. activity-challenge=true, protocolo 0.4.27-alpha.
 - Nativos independientes, dinero/estadisticas propios; critica: la referencia requiere entradas nativas y no separa nuestra autoridad de misiones. Se aislaron estadios/triatlon y validaron sesiones/consentimiento/resultado en servidor. Entradas de mesa/pelota pendientes de juego.
 - Referencia MIT contest/Contest.cpp; pruebas y limitaciones en TANDA_2026-11-10_codex_t56.md.
+
+### T58 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- Port ScenePartner/SceneMocap MIT, lugares/caminos embebidos, incluye WAY y CAR. Protocolo 0.4.28-alpha, CUTSCENE_PARTNERS al final; default cutscene-partners=true.
+- Crítica: autoridad de misión, READY por escena/cercanía, sesión/secuencia/toma, latidos, filtro individual y limpieza explícita; T48 mantiene protagonista propio con sustitución de dueño en puesto del espectador. Clips en memoria y fallback sin cuts.img; nunca cargar COOPCS encima del bloque temporal de escena. Ver tanda T58 para verificaciones.

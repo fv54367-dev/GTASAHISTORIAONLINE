@@ -1,3 +1,4 @@
+#include <limits>
 // tools/testbot/testbot.cpp
 //
 // B3: testbot — ejecutable de consola que se conecta a un server local como 1 o 2 jugadores falsos y
@@ -100,6 +101,7 @@ public:
     // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
     const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
+    std::vector<Packets::Scripts::CutscenePartners> sceneEvents;
     std::vector<Packets::Scripts::ActivityChallenge> challengeEvents;
     const Packets::Scripts::ActivityChallenge* LastChallenge(uint8_t action) const {
         for (auto it = challengeEvents.rbegin(); it != challengeEvents.rend(); ++it) if (it->action == action) return &*it;
@@ -410,6 +412,7 @@ void Bot::HandlePacket(const uint8_t* data, int size)
         return;
     }
 
+    if(type==ePacketType::CUTSCENE_PARTNERS) { sceneEvents.push_back(*static_cast<Packets::Scripts::CutscenePartners*>(packet)); return; }
     if (type == ePacketType::ACTIVITY_CHALLENGE) {
         challengeEvents.push_back(*static_cast<Packets::Scripts::ActivityChallenge*>(packet)); return;
     }
@@ -913,10 +916,62 @@ bool ScenarioG(const char* host, uint16_t port) {
     a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
 }
 
+bool ScenarioH(const char* host,uint16_t port) {
+    using P=Packets::Scripts::CutscenePartners;
+    Bot a,b,c,d;
+    if(!OpenPair(a,b,host,port,"CS_A","CS_B") || !c.Connect(host,port,"CS_C") || !c.Handshake() ||
+        !d.Connect(host,port,"CS_D") || !d.Handshake()) return false;
+    auto mode=[](Bot& bot,bool individual) { Packets::Scripts::PlayerMissionMode p{}; p.individual=individual; p.vanillaScripts=true; bot.Send(p); };
+    mode(a,false); mode(b,false); mode(c,false); mode(d,true);
+    auto pump=[&] { a.Pump(80); b.Pump(80); c.Pump(80); d.Pump(80); a.Pump(80); };
+    pump();
+    P p{}; p.owner=a.Id(); p.sender=a.Id(); p.session=580; p.sequence=1; p.shot=1;
+    strcpy_s(p.scene,"INTRO1A"); p.count=2; p.partners[0]=b.Id(); p.partners[1]=c.Id();
+    a.Send(p); pump();
+    bool ok=Expect(b.sceneEvents.empty(),"(h) sin mision no hay extras");
+    Packets::Scripts::OnMissionFlagSync mission{}; mission.bOnMission=true; a.Send(mission); pump();
+    a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==1 && c.sceneEvents.size()==1 && d.sceneEvents.empty(),"(h) decision a coop, individual excluido");
+    p.sequence=2; b.Send(p); pump();
+    ok &= Expect(c.sceneEvents.size()==1,"(h) invitado no suplanta decision del dueno");
+    p.kind=1; p.sender=a.Id(); b.Send(p); pump();
+    ok &= Expect(a.sceneEvents.size()==1 && a.sceneEvents.back().sender==b.Id(),"(h) READY dirigido al dueno con remitente sellado");
+    d.Send(p); pump();
+    ok &= Expect(a.sceneEvents.size()==1,"(h) individual no confirma escena");
+    p.kind=0; p.sender=a.Id(); p.partners[1]=b.Id(); a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==1,"(h) ids duplicados rechazados");
+    p.partners[1]=d.Id(); a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==1,"(h) no colocar jugador individual");
+    p.partners[1]=c.Id(); p.at=std::numeric_limits<float>::infinity(); a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==1,"(h) reloj infinito rechazado");
+    p.at=10; p.pose=7; p.ground={1,2,3}; p.viaSet=true; p.via={4,5,6}; p.seats=2; p.seat[1]={7,8,9};
+    a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==2 && b.sceneEvents.back().pose==7 && b.sceneEvents.back().seat[1].z==9 &&
+        b.sceneEvents.back().viaSet,"(h) WAY y asientos/via conservan datos");
+    p.active=false; a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==3 && !b.sceneEvents.back().active,"(h) fin de escena llega a los participantes");
+    mission.bOnMission=false; a.Send(mission); pump();
+    p.active=true; a.Send(p); pump();
+    ok &= Expect(b.sceneEvents.size()==3,"(h) fin de mision bloquea decisiones tardias");
+    Packets::Scripts::CoopMissionOffer offer{}; strcpy_s(offer.scriptName,"COPCAR"); strcpy_s(offer.title,"T58");
+    b.Send(offer); pump();
+    Packets::Scripts::CoopMissionReply reply{}; reply.accept=true; a.Send(reply); c.Send(reply); reply.accept=false; d.Send(reply); pump();
+    mission.bOnMission=true; b.Send(mission); pump();
+    p.owner=b.Id(); p.sender=b.Id(); p.session=581; p.count=2; p.partners[0]=a.Id(); p.partners[1]=c.Id();
+    a.sceneEvents.clear(); c.sceneEvents.clear(); a.Send(p); pump();
+    ok &= Expect(c.sceneEvents.empty(),"(h) host del server no decide por dueno no host");
+    b.Send(p); pump();
+    ok &= Expect(a.sceneEvents.size()==1 && c.sceneEvents.size()==1 && a.sceneEvents.back().owner==b.Id(),"(h) dueno no host decide escena");
+    auto oldOwner=b.Id(); b.Disconnect(true); a.Pump(150); c.Pump(150); d.Pump(150);
+    p.owner=oldOwner; a.Send(p); a.Pump(150); c.Pump(150); d.Pump(150);
+    ok &= Expect(c.sceneEvents.size()==1,"(h) dueno desconectado no deja decisiones validas");
+    a.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f, g) | a | b | c | d | e | f | g   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g, h) | a | b | c | d | e | f | g | h   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -975,6 +1030,7 @@ int main(int argc, char* argv[])
         bool pass = ScenarioG(host, port); printf(">>> escenario (g): %s\n", pass ? "PASS" : "FAIL");
         ok &= pass; ++nRun;
     }
+    if(scenario=="all" || scenario=="h") { bool pass=ScenarioH(host,port); printf(">>> escenario (h): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "d")
     {
         bool pass = ScenarioD(host, port);

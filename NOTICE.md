@@ -46,6 +46,8 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 
 `client/src/CActivityChallenge.cpp`: adapted from `src/client/features/story/contest/Contest.cpp` (sa-coop, Karimov-Akbar): native activity detection, score/time metrics and basketball entry. Adapted to directed two-player consent, independent rewards, server-validated sessions and existing race VS.
 
+`client/src/CScenePartner.cpp`, `CSceneMocap.cpp`, `CSceneGame.cpp`, `CSceneScript.cpp` y `SceneCompat/`: portados y adaptados de `features/story/cutscene-partner/ScenePartner.*`, `cutscene-clips/SceneMocap.*` y `shared/game/{Game,Types,Anim,Script}.*` de Karimov-Akbar/sa-coop. Incluye sus tablas `cutscenes.txt` y `cutscene_ways.txt`; no incluye datos de animación de Rockstar. Autoridad de misión, confirmación de escena, protocolo y limpieza propios.
+
 MIT License
 
 Copyright (c) 2026 Karimov-Akbar

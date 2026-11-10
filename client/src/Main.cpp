@@ -5,6 +5,7 @@
 #include "CServerTime.h"
 #include "stdafx.h"
 #include "CActivityChallenge.h"
+#include "CCutscenePartners.h"
 #include "CCoopPool.h"
 #include "CSpawnWatch.h"
 #include "CCutsceneMgr.h"
@@ -86,6 +87,9 @@ public:
                 0xE0 + offset, where == 0 ? "during" : "after");
         };
 
+        CCutscenePartners::Init();
+        Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
+        gameShutdownEvent.before += [] { CCutscenePartners::Reset(); };
         Events::shutdownRwEvent += []
 			{
 				
@@ -146,6 +150,7 @@ public:
             CDiscordRPCMgr::Update();
             CDebugVehicleSpawner::Process();
 
+            CCutscenePartners::Process();
             CCameraMirror::Process();
             CCoopLowrider::Process();
             CCoopPool::Process();

@@ -389,3 +389,25 @@ PACKET_HANDLER(ePacketType::ACTIVITY_CHALLENGE, Packets::Scripts::ActivityChalle
     s.tick = g_serverTime;
     if (state == 3 || (s.state[0] >= 2 && s.state[1] >= 2)) activitySessions.erase(it);
 }
+
+PACKET_HANDLER(ePacketType::CUTSCENE_PARTNERS, Packets::Scripts::CutscenePartners* packet, CNetworkPlayer* player)
+{
+    auto owner=CNetworkPlayerManager::GetPlayer(packet->owner);
+    if(!owner || !CCoopMission::IsScriptAuthority(owner) || !owner->m_bOnMission) return;
+    packet->sender=player->m_playerId;
+    if(packet->kind==1) {
+        if(player!=owner && CCoopMission::CanReceiveMissionPacket(player)) GetPacketFactory().Send(*packet,owner);
+        return;
+    }
+    if(player!=owner || packet->count>3 || packet->scene[8] ||
+        !std::isfinite(packet->at) || packet->at<0 || packet->at>3600000 || !std::isfinite(packet->heading)) return;
+    auto finite=[](const CVector& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) &&
+        std::fabs(v.x)<50000 && std::fabs(v.y)<50000 && std::fabs(v.z)<50000; };
+    if(!finite(packet->ground) || !finite(packet->via) || !finite(packet->seat[0]) || !finite(packet->seat[1])) return;
+    for(int i=0;i<packet->count;++i) {
+        auto p=CNetworkPlayerManager::GetPlayer(packet->partners[i]);
+        if(!p || p==player || !CCoopMission::CanReceiveMissionPacket(p)) return;
+        for(int j=0;j<i;++j) if(packet->partners[i]==packet->partners[j]) return;
+    }
+    CCoopMission::Relay(*packet,player,player);
+}

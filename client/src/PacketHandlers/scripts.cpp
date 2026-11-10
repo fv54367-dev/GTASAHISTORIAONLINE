@@ -3,6 +3,7 @@
 #include "network/packet_types.h"
 #include "stdafx.h"
 #include "CActivityChallenge.h"
+#include "CCutscenePartners.h"
 #include "CCoopPool.h"
 #include <CMissionMirror.h>
 #include <CNetworkCheckpoint.h>
@@ -837,4 +838,9 @@ PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* packet)
 PACKET_HANDLER(ePacketType::ACTIVITY_CHALLENGE, Packets::Scripts::ActivityChallenge* p)
 {
     CActivityChallenge::OnPacket(*p);
+}
+
+PACKET_HANDLER(ePacketType::CUTSCENE_PARTNERS, Packets::Scripts::CutscenePartners* packet)
+{
+    CCutscenePartners::HandlePacket(*packet);
 }

@@ -5,6 +5,13 @@
 
 ## Probar ahora
 
+**T58 — compañeros en cinemáticas (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `cutscene-partners=true` en todos, ropa diferente por jugador.
+- Big Smoke / `INTRO1A`: acompañante al lado de CJ, escucha y camina sin atravesar actores. Mirar ropa, altura y entrada/salida de la escena en ambas ventanas; T48 conserva el CJ propio.
+- Cleaning the Hood / `SWEET2B`: comprobar compañero sentado en el auto de la escena, sin ocupar otro actor. Con 3–4 jugadores: puestos/rangos estables y ocultar plazas que no existan.
+- Ryder / `RYDER1A`: comparar tomas/lugares y poses al conversar, sin tapar a Ryder/CJ. Saltar por unanimidad; después caminar/entrar en autos sin congelamientos ni cigarrillos residuales.
+- Repetir con dueño de misión distinto del host; desconectar dueño o invitado, morir/ser arrestado, abandonar, cargar partida. Individual, otra escena, otro interior/lejos y opción apagada: sin extras. Probar `cuts.img` ausente/modificado solo en copia de prueba: pose base y ningún crash.
+
+
 **T55 — billar de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: scripts originales y `pool-two-players=true` en ambos. Uno abre POOL2 en el bar y deja la pantalla de apuesta; otro a menos de 8 m, mismo interior, pulsa F7. Ver ayuda, entrada sin iniciar otro POOL2, turnos alternados con mouse/teclado o mando y ganador igual; el dinero final no cambia por jugar de a dos. Comparar cámara, altura de mesa, bolas, guía y taco en mano. F7 sale limpiamente; repetir al revés (dueño no host). Con 3–4: solo el primero que acepta juega; demás ven la mesa y no controlan. Probar desconexión del dueño/invitado, muerte/arresto, F1 individual y cargar partida: liberar cámara/control, sin bolas copiadas ni NPC oculto residual; permitir volver a jugar. Otro interior/lejos, misión propia, interruptor apagado o individual: no entrar ni recibir la mesa.
 
 **Sync de NPC, tanda del 2026-11-10 (T49-T51)** — modo libre, dos jugadores cerca:

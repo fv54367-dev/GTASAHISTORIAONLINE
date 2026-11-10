@@ -1,5 +1,7 @@
 # Interruptores
 
+- Cliente `[config]`: `cutscene-partners=true` (T58; valor por defecto). Extras de misión por toma, caminos/asientos y clips COOPCS extraídos en memoria de `anim/cuts.img`. Solo los que confirman la misma cinemática coop y están cerca del dueño. `false`: sin extras, paquetes ni extracción; el CJ de T48 sigue igual. Cada cliente decide; quien lo apaga no aparece en los otros. Protocolo 0.4.28-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
 - Cliente `[config]`: `pool-two-players=true` (T55; configurar en cada participante). En scripts originales habilita F7 para unirse a POOL2 cercano en pantalla de apuesta; solo dos juegan, los demás cercanos en coop observan la mesa. Replica segundo pad/mouse, cámara, bolas y tacos por sesión. Partida de a dos **sin apuesta**: el START nativo reintegra el depósito del dueño, dinero del segundo intacto. F7 o pérdida de participante termina por limpieza nativa; timeout 5 s. `false` conserva el comportamiento anterior y no envía/acepta billar nuevo. Protocolo 0.4.26-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
 
 - Cliente `[config]`: `npc-anim-mirror = true` (T49, protocolo 0.4.22-alpha). El dueño de un NPC a pie manda cada 100 ms sus animaciones más fuertes (`PED_ANIM_SET`) y la copia reproduce ese mismo conjunto: pose de pelea, pasos, golpes, giros. `false` en un cliente: ese cliente ve las copias como antes (move state + una animación por segundo). SIN PROBAR.

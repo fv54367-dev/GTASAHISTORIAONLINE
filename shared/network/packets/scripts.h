@@ -934,4 +934,33 @@ private:
     }
 };
 
+
+// A mission owner's decision for one camera shot (MIT ScenePartner adaptation).
+class CutscenePartners : public Packet {
+    DEFINE_PACKET_TYPE(CutscenePartners, ePacketType::CUTSCENE_PARTNERS, ePacketChannel::SCRIPT);
+public:
+    playerid_t owner{}, sender{};
+    uint8_t kind = 0;
+    uint32_t session = 0, sequence = 0, shot = 0;
+    char scene[9]{};
+    float at = 0, heading = 0;
+    CVector ground{}, via{}, seat[2]{};
+    uint8_t pose = 4, act = 0, seats = 0, count = 0;
+    playerid_t partners[3]{};
+    bool walk = false, viaSet = false, active = true;
+private:
+    template <typename Stream> bool Serialize(Stream& stream) {
+        serialize_playerid(stream, owner); serialize_playerid(stream,sender); serialize_int(stream,kind,0,1); serialize_uint32(stream, session); serialize_uint32(stream, sequence); serialize_uint32(stream,shot);
+        for (auto& c : scene) { uint8_t b = uint8_t(c); serialize_int(stream,b,0,127); c=char(b); }
+        serialize_float(stream,at); serialize_float(stream,heading);
+        serialize_vector(stream,ground); serialize_vector(stream,via);
+        for (auto& s:seat) serialize_vector(stream,s);
+        serialize_int(stream,pose,0,7); serialize_int(stream,act,0,255); serialize_int(stream,seats,0,2);
+        serialize_bool(stream,walk); serialize_bool(stream,viaSet); serialize_bool(stream,active);
+        serialize_int(stream,count,0,3);
+        for(int i=0;i<count;++i) serialize_playerid(stream,partners[i]);
+        return session != 0 && scene[8] == 0;
+    }
+};
+
 }  // namespace Packets::Scripts

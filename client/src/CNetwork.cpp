@@ -1,3 +1,4 @@
+#include "CCutscenePartners.h"
 #include "CPacketFactory.h"
 #include "enet/enet.h"
 #include "stdafx.h"
@@ -287,6 +288,7 @@ void CNetwork::Disconnect()
 // with fresh ids; the entities we host ourselves are left alone (they keep belonging to this client)
 void CNetwork::ResetSessionState()
 {
+    CCutscenePartners::Reset();
     CMissionLock::Reset();
     for (CNetworkPlayer* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {

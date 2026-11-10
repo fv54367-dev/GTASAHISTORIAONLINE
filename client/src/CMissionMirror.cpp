@@ -1,3 +1,4 @@
+#include "CCutscenePartners.h"
 #include "stdafx.h"
 #include "CCoopPool.h"
 #include "CActivityChallenge.h"
@@ -504,6 +505,7 @@ int CMissionMirror::GetRunningMissionId()
 
 void CMissionMirror::OnReceiverReset()
 {
+    CCutscenePartners::Reset();
     CCoopLowrider::Reset(false);
     // a new owner starts empty (its own table comes with its next mission or its join snapshot)
     ms_szHostTable[0] = '\0';
@@ -513,6 +515,7 @@ void CMissionMirror::OnReceiverReset()
 
 void CMissionMirror::OnGameRestarted()
 {
+    CCutscenePartners::Reset();
     CActivityChallenge::Reset();
     CCoopPool::Reset();
     CCoopLowrider::Reset(true);
