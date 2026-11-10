@@ -107,6 +107,7 @@ public:
         for (auto it = challengeEvents.rbegin(); it != challengeEvents.rend(); ++it) if (it->action == action) return &*it;
         return nullptr;
     }
+    std::vector<Packets::Scripts::StoryRace> storyRaceEvents;
     std::vector<Packets::Scripts::CoopPool> poolEvents;
     const Packets::Scripts::CoopPool* LastPool(uint8_t action) const {
         for (auto it = poolEvents.rbegin(); it != poolEvents.rend(); ++it) if (it->action == action) return &*it;
@@ -415,6 +416,9 @@ void Bot::HandlePacket(const uint8_t* data, int size)
     if(type==ePacketType::CUTSCENE_PARTNERS) { sceneEvents.push_back(*static_cast<Packets::Scripts::CutscenePartners*>(packet)); return; }
     if (type == ePacketType::ACTIVITY_CHALLENGE) {
         challengeEvents.push_back(*static_cast<Packets::Scripts::ActivityChallenge*>(packet)); return;
+    }
+    if (type == ePacketType::STORY_RACE) {
+        storyRaceEvents.push_back(*static_cast<Packets::Scripts::StoryRace*>(packet)); return;
     }
     if (type == ePacketType::COOP_POOL) {
         poolEvents.push_back(*static_cast<Packets::Scripts::CoopPool*>(packet));
@@ -968,10 +972,52 @@ bool ScenarioH(const char* host,uint16_t port) {
     a.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
 }
 
+bool ScenarioI(const char* host, uint16_t port)
+{
+    using P = Packets::Scripts::StoryRace;
+    printf("\n=== (i) High Stakes: autoridad, destino y validacion de checkpoints ===\n");
+    Bot a, b, c;
+    if (!OpenPair(a,b,host,port,"RACE_A","RACE_B") || !c.Connect(host,port,"RACE_C") || !c.Handshake()) return false;
+    auto mode = [](Bot& bot, bool individual) {
+        Packets::Scripts::PlayerMissionMode m{}; m.individual = individual; m.vanillaScripts = true; bot.Send(m);
+    };
+    mode(a,false); mode(b,false); mode(c,false);
+    auto pump = [&] { a.Pump(100); b.Pump(100); c.Pump(100); a.Pump(100); };
+    pump();
+    P p{}; p.owner = c.Id(); p.target = b.Id(); p.session = 771; p.sequence = 1; p.phase = P::RACING;
+    p.next[0] = 100; p.after[0] = 200; p.grid[0] = 50; p.place = 2; p.total = 8;
+    a.Send(p); pump();
+    bool ok = Expect(b.storyRaceEvents.empty(), "(i) fuera de mision no se manda una carrera");
+    Packets::Scripts::OnMissionFlagSync active{}; active.bOnMission = true; a.Send(active); pump();
+    a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.size() == 1 && b.storyRaceEvents.back().owner == a.Id() &&
+        b.storyRaceEvents.back().next[0] == 100, "(i) checkpoint dirigido y autoridad sellada por servidor");
+    ok &= Expect(c.storyRaceEvents.empty(), "(i) otro corredor no recibe el checkpoint ajeno");
+    b.storyRaceEvents.clear(); p.target = c.Id(); b.Send(p); pump();
+    ok &= Expect(c.storyRaceEvents.empty(), "(i) invitado no puede falsificar estado de carrera");
+    mode(b,true); pump(); p.target = b.Id(); a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.empty(), "(i) F1 individual excluido");
+    mode(b,false); pump(); a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.empty(), "(i) volver de F1 durante mision no permite reingreso tardio");
+    active.bOnMission = false; a.Send(active); pump();
+    active.bOnMission = true; a.Send(active); pump(); p.session = 772;
+    p.size = 16; a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.empty(), "(i) radio fuera de rango rechazado");
+    p.size = 6; uint32_t nanBits = 0x7FC00000u; memcpy(&p.next[0], &nanBits, 4); a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.empty(), "(i) coordenada no finita rechazada");
+    p.next[0] = 100; p.phase = P::FINISHED; p.sequence = 2; a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.size() == 1 && b.storyRaceEvents.back().phase == P::FINISHED,
+        "(i) llegada conserva sesion y destinatario");
+    p.phase = P::END; p.sequence = 3; a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.size() == 2 && b.storyRaceEvents.back().phase == P::END,
+        "(i) fin explicito llega al corredor");
+    a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f, g, h) | a | b | c | d | e | f | g | h   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g, h, i) | a | b | c | d | e | f | g | h | i   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -1031,6 +1077,10 @@ int main(int argc, char* argv[])
         ok &= pass; ++nRun;
     }
     if(scenario=="all" || scenario=="h") { bool pass=ScenarioH(host,port); printf(">>> escenario (h): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
+    if (scenario == "all" || scenario == "i") {
+        bool pass = ScenarioI(host, port); printf(">>> escenario (i): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass; ++nRun;
+    }
     if (scenario == "d")
     {
         bool pass = ScenarioD(host, port);

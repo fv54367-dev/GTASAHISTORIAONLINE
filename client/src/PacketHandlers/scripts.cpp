@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 #include "CCoopLowrider.h"
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
@@ -843,4 +844,9 @@ PACKET_HANDLER(ePacketType::ACTIVITY_CHALLENGE, Packets::Scripts::ActivityChalle
 PACKET_HANDLER(ePacketType::CUTSCENE_PARTNERS, Packets::Scripts::CutscenePartners* packet)
 {
     CCutscenePartners::HandlePacket(*packet);
+}
+
+PACKET_HANDLER(ePacketType::STORY_RACE, Packets::Scripts::StoryRace* packet)
+{
+    CHighStakesRace::OnPacket(*packet);
 }

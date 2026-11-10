@@ -40,6 +40,8 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 
 ## Código adaptado de sa-coop (Karimov-Akbar, MIT)
 
+`client/src/CHighStakesRace.cpp`: lectura de ruta, progreso y ranking de CPRACE adaptados de `src/client/features/story/race/Race.cpp`, commit `4135fc5`; https://github.com/Karimov-Akbar/sa-coop. Se aplica el aviso MIT conservado abajo.
+
 `client/src/CCoopLowrider.cpp`: concurso por equipos, juicio, animaciones y cámaras de `src/client/features/story/minigames/Minigames.cpp`; constructor de opcodes de `src/client/shared/game/Script.*`. Origen: https://github.com/Karimov-Akbar/sa-coop. Adaptación al protocolo y participantes de CoopAndreas.
 
 `client/src/CCoopPool.cpp`: adaptación de `src/client/features/story/pool/Pool.cpp` (modo nativo POOL2 con segundo pad remoto, cámara, objetos y pose). Mismo origen y licencia MIT; adaptado a sesiones independientes, consentimiento F7, máximo dos jugadores y partidas sin apuesta.

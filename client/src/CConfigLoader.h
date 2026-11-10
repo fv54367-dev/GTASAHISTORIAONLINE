@@ -41,6 +41,7 @@ private:
         {"pool-two-players", "true"},
         {"activity-challenge", "true"},
         {"cutscene-partners", "true"},
+        {"high-stakes-coop", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
 		{"native-markers", "true"},
@@ -98,6 +99,7 @@ public:
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;
+    static inline bool ms_bHighStakesCoop = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;
 	// D: animations of interiors with a name (dancing, bar, strip, casino, food...) plus the animation-block-by-name

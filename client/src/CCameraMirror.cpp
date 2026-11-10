@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CCoopPool.h"
 #include "CCoopLowrider.h"
@@ -91,6 +92,11 @@ void CCameraMirror::OnCommandExecuted(CRunningScript* script, uint16_t opcode)
 
 void CCameraMirror::Process()
 {
+    if (CHighStakesRace::OwnMarkers()) {
+        if (ms_bCameraTaken) RestoreCamera();
+        ms_bActive = ms_bHostWide = ms_bWideForced = false;
+        return;
+    }
     if (!CConfigLoader::ms_bCameraMirror)
     {
         if (ms_bCameraTaken)
@@ -175,6 +181,7 @@ void CCameraMirror::SendHost()
 
 void CCameraMirror::HandlePacket(Packets::Scripts::CameraMirror* pPacket)
 {
+    if (CHighStakesRace::OwnMarkers()) return;
     if (CCoopMission::IsScriptAuthority())
         return;
 

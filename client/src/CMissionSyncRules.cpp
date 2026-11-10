@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CActivityChallenge.h"
 #include "CCoopPool.h"
@@ -658,6 +659,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
     state = CActivityChallenge::FilterCompare(script, opcode, state);
+    if (!CHighStakesRace::FilterStart(script, opcode, state)) return false;
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
     // BARB runs locally, outside mission authority and synchronization rules.

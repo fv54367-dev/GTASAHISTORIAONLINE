@@ -963,4 +963,29 @@ private:
     }
 };
 
+
+// High Stakes: only the authority measures progress; the target draws its own next checkpoint.
+class StoryRace : public Packet {
+    DEFINE_PACKET_TYPE(StoryRace, ePacketType::STORY_RACE, ePacketChannel::SCRIPT);
+public:
+    enum Phase : uint8_t { PREPARE, COUNTDOWN, RACING, FINISHED, END };
+    playerid_t owner{}, target{};
+    uint32_t session = 0, sequence = 0;
+    uint8_t phase = PREPARE, type = 0, place = 1, total = 1, lap = 1, laps = 1;
+    float next[3]{}, after[3]{}, grid[3]{}, size = 6.0f, heading = 0.0f;
+private:
+    template <typename Stream> bool Serialize(Stream& stream) {
+        serialize_playerid(stream, owner); serialize_playerid(stream, target);
+        serialize_uint32(stream, session); serialize_uint32(stream, sequence);
+        serialize_int(stream, phase, 0, END); serialize_int(stream, type, 0, 8);
+        serialize_int(stream, place, 1, 24); serialize_int(stream, total, 1, 24);
+        serialize_int(stream, lap, 1, 20); serialize_int(stream, laps, 1, 20);
+        for (int i = 0; i < 3; ++i) {
+            serialize_float(stream, next[i]); serialize_float(stream, after[i]); serialize_float(stream, grid[i]);
+        }
+        serialize_float(stream, size); serialize_float(stream, heading);
+        return session != 0 && sequence != 0;
+    }
+};
+
 }  // namespace Packets::Scripts

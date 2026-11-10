@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CVsRace.h"
 #include "CMissionMirror.h"
@@ -437,7 +438,7 @@ void CVsRace::Process()
 {
     bool bVs = false;
 
-    if (CNetwork::m_bAuthenticated && IsRaceMissionId(CMissionMirror::GetRunningMissionId()))
+    if (!CHighStakesRace::Active() && CNetwork::m_bAuthenticated && IsRaceMissionId(CMissionMirror::GetRunningMissionId()))
     {
         for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
         {

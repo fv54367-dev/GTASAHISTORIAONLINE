@@ -1,0 +1,360 @@
+// CPRACE route/progress adapted from Karimov-Akbar/sa-coop Race.cpp (MIT, 4135fc5).
+// Native locals verified against the original main.scm, not the archived coop scripts.
+#include "stdafx.h"
+#include "CHighStakesRace.h"
+#include "CConfigLoader.h"
+#include "CCoopMission.h"
+#include "CMissionMirror.h"
+#include "CMissionMode.h"
+#include "CMissionLock.h"
+#include "COpCodeSync.h"
+#include "CMirrorRaceCheckpoints.h"
+#include "network/packets/scripts.h"
+#include <CTimer.h>
+#include <CPools.h>
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+namespace {
+using P = Packets::Scripts::StoryRace;
+constexpr int STAGE = 49, LAPS = 224, COUNT = 250, RACERS = 256, PLAYER = 442;
+constexpr int RX = 454, RY = 536, RZ = 618, ROUTE_MAX = 82;
+// CESAR's original globals (verified at its 03A4 and the following launch branch).
+constexpr int RACE_GO = 9344, SELECTION = 1408, SHOW_MENU = 484;
+int& Global(int off) { return *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[off]); }
+int& Local(int n) { return reinterpret_cast<int*>(CTheScripts::LocalVariablesForCurrentMission)[n]; }
+float Float(int n) { float f; const int v = Local(n); memcpy(&f, &v, 4); return f; }
+CVector Route(int n) { return {Float(RX+n), Float(RY+n), Float(RZ+n)}; }
+bool Named(CRunningScript* s, const char* name) { return s && _strnicmp(s->m_szName, name, 8) == 0; }
+bool Finite(CVector v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+CVehicle* DriverCar(CPed* ped) {
+    if (!ped || !ped->IsVTableValid() || !ped->m_nPedFlags.bInVehicle) return nullptr;
+    CVehicle* v = ped->m_pVehicle;
+    return v && CPools::ms_pVehiclePool->IsObjectValid(v) && v->IsVTableValid() &&
+        v->m_pDriver == ped && v->m_fHealth > 0.0f ? v : nullptr;
+}
+bool Lowrider(CPed* ped) {
+    auto v = DriverCar(ped);
+    // Original 096E at 0x4784E6 checks handling flag bit 25 (LOW_RIDER).
+    // Reading it directly also leaves the current script's ScriptParams untouched in UpdateCompareFlag.
+    return v && v->m_pHandlingData && (v->m_pHandlingData->m_nHandlingFlags & VEHICLE_HANDLING_LOW_RIDER) != 0;
+}
+struct Progress { int next = 0, laps = 0, finishPlace = 0; bool done = false; uint32_t sent = 0; };
+std::map<playerid_t, Progress> guests;
+std::vector<playerid_t> entrants;
+CRunningScript* race = nullptr;
+bool armed = false, owning = false, shared = false, holding = false, released = false;
+uint32_t armedAt = 0, session = 0, sequence = 0, frame = 0;
+uint32_t guestSession = 0, guestSequence = 0, heard = 0, retired = 0;
+playerid_t guestOwner{};
+int checkpoint = -1, blip = -1, frozenCar = -1, nativePlace = 1;
+bool gridPlaced = false, lockedControls = false;
+int hudPlace = 0, hudTotal = 0, hudLap = 0, hudLaps = 0;
+CVector marked{};
+int markedType = -1;
+bool ActiveScript(CRunningScript* wanted) {
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (s == wanted) return Named(s, "CPRACE");
+    return false;
+}
+void Unmark() {
+    if (checkpoint != -1) Command<Commands::DELETE_CHECKPOINT>(checkpoint);
+    if (blip != -1) Command<Commands::REMOVE_BLIP>(blip);
+    checkpoint = blip = -1; markedType = -1;
+}
+void Unlock() {
+    if (frozenCar != -1) {
+        if (auto v = CPools::GetVehicle(frozenCar))
+            Command<Commands::FREEZE_CAR_POSITION>(frozenCar, false);
+        frozenCar = -1;
+    }
+    if (lockedControls) {
+        if (auto ped = FindPlayerPed(0); ped && ped->m_fHealth > 0.0f)
+            Command<Commands::SET_PLAYER_CONTROL>(0, true);
+        lockedControls = false;
+    }
+}
+void GuestEnd() {
+    Unmark(); Unlock(); retired = guestSession; guestSession = 0;
+    guestSequence = 0; heard = 0; guestOwner = {}; gridPlaced = false;
+}
+bool ValidRoute() {
+    if (Local(COUNT) < 1 || Local(COUNT) > ROUTE_MAX || Local(LAPS) < 1 || Local(LAPS) > 20 ||
+        Local(RACERS) < 1 || Local(RACERS) > 16 || Local(PLAYER) < 0 || Local(PLAYER) >= Local(RACERS)) return false;
+    for (int i = 0; i < Local(COUNT); ++i) if (!Finite(Route(i))) return false;
+    return Float(322) > 0 && Float(322) <= 100 && Float(323) > 0 && Float(323) <= 100 &&
+        Float(324) > 0 && Float(324) <= 100;
+}
+void EndOwner() {
+    if (race && ActiveScript(race) && holding) { Local(STAGE) = 13; Local(450) = nativePlace; }
+    for (auto& entry : guests) {
+        P p{}; p.owner = CNetworkPlayerManager::m_localPlayerId; p.target = entry.first;
+        p.session = session; p.sequence = ++sequence; p.phase = P::END;
+        GetPacketFactory().Send(p);
+    }
+    race = nullptr; owning = shared = holding = false; guests.clear(); session = 0;
+}
+int Place(playerid_t id, const Progress& t, CVector pos) {
+    int place = 1;
+    for (int i = 0; i < Local(RACERS); ++i) {
+        auto ped = CPools::GetPed(Local(395+i));
+        if (!ped || ped->m_fHealth <= 0) continue;
+        const int laps = Local(273+i), next = Local(257+i);
+        bool ahead = laps > t.laps || (laps == t.laps && next > t.next);
+        if (laps == t.laps && next == t.next && !t.done) {
+            CVector d = ped->GetPosition() - Route((std::min)(next, Local(COUNT)-1));
+            CVector mine = pos - Route(t.next);
+            ahead = d.Magnitude() < mine.Magnitude();
+        }
+        if (ahead) ++place;
+    }
+    for (const auto& entry : guests) {
+        auto p = CNetworkPlayerManager::GetPlayer(entry.first);
+        if (entry.first == id || !p || !p->m_pPed || p->m_bDead) continue;
+        const auto& other = entry.second;
+        bool ahead = other.laps > t.laps || (other.laps == t.laps && other.next > t.next);
+        if (other.laps == t.laps && other.next == t.next && !t.done) {
+            CVector d = p->m_pPed->GetPosition() - Route(t.next), mine = pos - Route(t.next);
+            ahead = d.Magnitude() < mine.Magnitude();
+        }
+        if (ahead) ++place;
+    }
+    return place;
+}
+void SendState(playerid_t id, Progress& t, int rank) {
+    const uint32_t now = GetTickCount();
+    if (now - t.sent < 200) return;
+    t.sent = now;
+    P p{}; p.owner = CNetworkPlayerManager::m_localPlayerId; p.target = id;
+    p.session = session; p.sequence = ++sequence;
+    const int stage = Local(STAGE);
+    p.phase = t.done ? P::FINISHED : stage < 7 ? P::PREPARE : stage < 11 ? P::COUNTDOWN : P::RACING;
+    const int index = t.done ? Local(COUNT)-1 : t.next;
+    CVector n = Route(index), a = Route((index+1) % Local(COUNT));
+    p.next[0] = n.x; p.next[1] = n.y; p.next[2] = n.z;
+    p.after[0] = a.x; p.after[1] = a.y; p.after[2] = a.z;
+    p.type = t.laps == Local(LAPS)-1 && index == Local(COUNT)-1 ? 1 :
+        uint8_t((std::clamp)(Local(205), 0, 8));
+    p.size = (std::clamp)(Float(325), 1.0f, 15.0f);
+    auto me = FindPlayerPed(0);
+    auto v = DriverCar(me);
+    CVector grid = me->GetPosition();
+    if (v) {
+        grid = v->GetPosition() - v->GetForward() * (12.0f + rank * 7.0f) + v->GetRight() * (rank % 2 ? -5.0f : 5.0f);
+        // Do not put a guest inside an NPC car on the native grid.
+        for (int attempt = 0; attempt < 16; ++attempt) {
+            bool clear = true;
+            for (int i = 0; i < Local(RACERS); ++i) {
+                auto car = CPools::GetVehicle(Local(379+i));
+                if (car && (car->GetPosition()-grid).Magnitude() < 5.0f) clear = false;
+            }
+            if (clear) break;
+            grid -= v->GetForward() * 6.0f;
+        }
+        p.heading = v->GetHeading() * 57.2957795f;
+    }
+    p.grid[0] = grid.x; p.grid[1] = grid.y; p.grid[2] = grid.z;
+    p.place = uint8_t(t.finishPlace ? t.finishPlace : Place(id, t, CNetworkPlayerManager::GetPlayer(id)->m_pPed->GetPosition()));
+    p.total = uint8_t(Local(RACERS) + guests.size());
+    p.lap = uint8_t((std::min)(t.laps+1, Local(LAPS))); p.laps = uint8_t(Local(LAPS));
+    GetPacketFactory().Send(p);
+}
+}
+
+bool CHighStakesRace::Enabled() {
+    return CConfigLoader::ms_bHighStakesCoop && CConfigLoader::ms_bVanillaScripts && CNetwork::m_bAuthenticated;
+}
+bool CHighStakesRace::Active() { return Enabled() && (owning || guestSession != 0); }
+bool CHighStakesRace::OwnMarkers() { return Enabled() && guestSession != 0; }
+
+bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
+    if (!Enabled() || !s || !state) return state;
+    // CPRACE's early "229@ > 0" failure print follows the assignment to stage 13.
+    // Defer this single message with the result, not the NPC updates (unique signature in original CPRACE).
+    const uint8_t earlyFail[] = {3, 0xE5, 0, 4, 0};
+    if (owning && s == race && holding && op == 0x0019 && s->m_pCurrentIP >= s->m_pBaseIP + 7 &&
+        memcmp(s->m_pCurrentIP - sizeof earlyFail, earlyFail, sizeof earlyFail) == 0) return false;
+    const bool launch = Named(s, "CESAR") && !s->m_bIsMission && op == 0x03EE;
+    const float* f = reinterpret_cast<const float*>(ScriptParams);
+    const bool grid = Named(s, "CESAR1") && op == 0x0100 && ScriptParams[7] != 0 &&
+        f[4] == 4.0f && f[5] == 4.0f && f[6] == 4.0f;
+    if (!launch && !grid) return state;
+    if (launch && CMissionLock::IsLaunchBlocked(s, 36)) return false;
+    const bool coop = !CMissionMode::IsPlayingAlone();
+    if (coop && !CCoopMission::IsScriptAuthority()) return false;
+    auto me = FindPlayerPed(0);
+    if (!Lowrider(me)) return false;
+    std::string missing;
+    if (coop) for (auto p : CNetworkPlayerManager::m_pPlayers) {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(p)) continue;
+        if (p->m_bDead || (launch && p->m_nRunningMission >= 0) || !Lowrider(p->m_pPed) || p->m_pPed->m_nAreaCode != me->m_nAreaCode ||
+            (p->m_pPed->GetPosition()-me->GetPosition()).Magnitude() > 12.0f) {
+            if (!missing.empty()) missing += ", "; missing += p->GetName();
+        }
+    }
+    if (!missing.empty()) {
+        static uint32_t last = 0;
+        if (GetTickCount()-last > 3000) {
+            last = GetTickCount();
+            CChat::AddMessage("{c7a6ff}[High Stakes]{ffffff} Esperando lowrider y cercania de: %s", missing.c_str());
+            CMissionMirror::LogEventf("high-stakes-start-wait missing=%s", missing.c_str());
+        }
+        return false;
+    }
+    if (launch) {
+        entrants.clear();
+        if (coop) for (auto p : CNetworkPlayerManager::m_pPlayers)
+            if (CCoopMission::ShouldIncludeNetworkPlayer(p)) entrants.push_back(p->m_playerId);
+        armed = true; armedAt = GetTickCount();
+    }
+    return true;
+}
+
+bool CHighStakesRace::StartRace(CRunningScript* s) {
+    if (owning && race == s) EndOwner();
+    if (!Enabled() || !armed || !Named(s, "CPRACE") || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
+        (Global(RACE_GO) != 1 && Global(RACE_GO) != 2)) return false;
+    // Original CPRACE begins with SCRIPT_NAME 'CPRACE'. Never read an unknown mission's locals as a route.
+    const uint8_t signature[] = {0xA4, 0x03, 9, 'C','P','R','A','C','E',0,0};
+    if (!s->m_pBaseIP || memcmp(s->m_pBaseIP, signature, sizeof signature) != 0) return false;
+    race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
+    holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
+    if (shared) {
+        for (auto id : entrants) {
+            auto p = CNetworkPlayerManager::GetPlayer(id);
+            if (p && CCoopMission::ShouldIncludeNetworkPlayer(p)) guests.emplace(id, Progress{});
+        }
+        bool found = false;
+        for (size_t i = 0; i < COpCodeSync::ms_iFreeSyncedScript; ++i)
+            found |= _strnicmp(COpCodeSync::ms_aszSyncedScripts[i], "CPRACE", 8) == 0;
+        if (!found && COpCodeSync::ms_iFreeSyncedScript < ARRAY_SIZE(COpCodeSync::ms_aszSyncedScripts)) {
+            strncpy_s(COpCodeSync::ms_aszSyncedScripts[COpCodeSync::ms_iFreeSyncedScript++], 8, "CPRACE", 7);
+        }
+    }
+    CMissionMirror::LogEventf("high-stakes-race-start guests=%u session=%u", unsigned(guests.size()), session);
+    return true;
+}
+
+void CHighStakesRace::AfterCommand(CRunningScript* s, uint16_t op) {
+    if (!Enabled() || COpCodeSync::bProcessingNetworkOpcode) return;
+    if (Named(s, "CESAR1")) { armed = true; armedAt = GetTickCount(); }
+    if (owning && s == race && Local(STAGE) == 13 && !released && !guests.empty() && ValidRoute()) {
+        // Keep stage 12 processing the NPCs. The finished player's next Z is set to 99999 by CPRACE.
+        // Only the stage-13 result is deferred; no script sleeps and no NPC loses its next driving task.
+        if (!holding) nativePlace = Local(450);
+        holding = true;
+        Local(STAGE) = 12;
+    }
+}
+
+void CHighStakesRace::Process() {
+    const uint32_t now = GetTickCount(), currentFrame = CTimer::m_FrameCounter;
+    if (currentFrame < frame) {
+        // The game has already recreated pools and script slots; never delete old handles in the new world.
+        race = nullptr; guests.clear(); entrants.clear(); owning = shared = holding = armed = false;
+        checkpoint = blip = frozenCar = -1; lockedControls = gridPlaced = false;
+        retired = guestSession; guestSession = guestSequence = heard = 0; guestOwner = {};
+    }
+    frame = currentFrame;
+    if (!Enabled()) { EndOwner(); GuestEnd(); armed = false; return; }
+    if (guestSession && (now-heard > 4000 || CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft() ||
+        !CNetworkPlayerManager::GetPlayer(guestOwner) || !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0)) GuestEnd();
+    if (armed && now-armedAt > 120000 && CMissionMirror::GetRunningMissionId() != 36) armed = false;
+    if (!owning) return;
+    if (!ActiveScript(race) || !FindPlayerPed(0)) { EndOwner(); return; }
+    if (FindPlayerPed(0)->m_fHealth <= 0.0f) { released = true; holding = false; return; }
+    if (!ValidRoute()) return;
+    if (Local(STAGE) < 7) return;
+    const CVector finish = Route(Local(COUNT)-1);
+    bool all = true; int rank = 0;
+    for (auto it = guests.begin(); it != guests.end();) {
+        auto p = CNetworkPlayerManager::GetPlayer(it->first);
+        if (!p || !CCoopMission::ShouldIncludeNetworkPlayer(p)) { it = guests.erase(it); continue; }
+        if (p->m_bDead || (p->m_pPed && p->m_pPed->m_fHealth <= 0)) {
+            guests.clear(); holding = false; race->m_nWakeTime = 0; CCoopMission::RequestMissionFail(); return;
+        }
+        auto& t = it->second;
+        auto v = DriverCar(p->m_pPed);
+        if (v && Lowrider(p->m_pPed) && p->m_pPed->m_nAreaCode == FindPlayerPed(0)->m_nAreaCode && Local(STAGE) >= 11 && !t.done) {
+            const CVector d = v->GetPosition() - Route(t.next);
+            if (std::fabs(d.x) < Float(322) && std::fabs(d.y) < Float(323) && std::fabs(d.z) < Float(324)) {
+                if (++t.next >= Local(COUNT)) { t.next = 0; ++t.laps; }
+                t.done = t.laps >= Local(LAPS);
+            }
+            if (holding && (v->GetPosition()-finish).Magnitude() < 12.0f) t.done = true;
+        }
+        if (t.done && !t.finishPlace) {
+            t.finishPlace = 1;
+            for (int i = 0; i < Local(RACERS); ++i)
+                if (Local(273+i) >= Local(LAPS) || Float(363+i) == 99999.0f) ++t.finishPlace;
+            for (const auto& other : guests)
+                if (other.first != it->first && other.second.finishPlace) ++t.finishPlace;
+            CMissionMirror::LogEventf("high-stakes-finish player=%u place=%d", it->first.value(), t.finishPlace);
+        }
+        if (!t.done) all = false;
+        if (p->m_pPed) SendState(it->first, t, rank++);
+        ++it;
+    }
+    if (holding) {
+        if (all) { Local(STAGE) = 13; Local(450) = nativePlace; }
+        if (all) { released = true; holding = false; CMissionMirror::LogEventf("high-stakes-all-finished"); }
+    }
+}
+
+void CHighStakesRace::OnPacket(const P& p) {
+    if (!Enabled() || p.target != CNetworkPlayerManager::m_localPlayerId || CMissionMode::IsIndividual() ||
+        CCoopMission::HasLocalLeft() || COpCodeSync::IsLocalMissionRunning()) return;
+    for (int i = 0; i < 3; ++i) if (!std::isfinite(p.next[i]) || !std::isfinite(p.after[i]) || !std::isfinite(p.grid[i])) return;
+    if (!std::isfinite(p.size) || !std::isfinite(p.heading) || p.size < 1 || p.size > 15 || p.phase > P::END) return;
+    auto owner = CNetworkPlayerManager::GetPlayer(p.owner);
+    if (!owner || !owner->m_bIsHost || p.session == 0 || p.session == retired) return;
+    if (guestSession != p.session) {
+        if (guestSession && int32_t(p.session-guestSession) <= 0) return;
+        if (p.phase == P::END) return;
+        GuestEnd(); guestSession = p.session; guestOwner = p.owner; guestSequence = 0;
+        CMirrorRaceCheckpoints::Clear();
+    }
+    if (int32_t(p.sequence-guestSequence) <= 0) return;
+    guestSequence = p.sequence; heard = GetTickCount();
+    hudPlace = p.place; hudTotal = p.total; hudLap = p.lap; hudLaps = p.laps;
+    if (p.phase == P::END) { GuestEnd(); return; }
+    auto me = FindPlayerPed(0); auto car = DriverCar(me);
+    if (!car) return;
+    if (p.phase == P::PREPARE) return;
+    if (!gridPlaced) {
+        // One placement on the common grid; subsequent snapshots never warp a racer back.
+        const int ref = CPools::GetVehicleRef(car);
+        Command<Commands::SET_CAR_COORDINATES>(ref, p.grid[0], p.grid[1], p.grid[2]);
+        Command<Commands::SET_CAR_HEADING>(ref, p.heading);
+        car->m_vecMoveSpeed = {}; car->m_vecTurnSpeed = {};
+        Command<Commands::RESTORE_CAMERA_JUMPCUT>(); Command<Commands::SET_CAMERA_BEHIND_PLAYER>();
+        Command<Commands::SWITCH_WIDESCREEN>(false);
+        gridPlaced = true;
+    }
+    if (p.phase == P::COUNTDOWN) {
+        frozenCar = CPools::GetVehicleRef(car);
+        Command<Commands::FREEZE_CAR_POSITION>(frozenCar, true);
+        Command<Commands::SET_PLAYER_CONTROL>(0, false); lockedControls = true;
+    } else {
+        Unlock();
+        // SET_PLAYER_CONTROL off may have arrived before our first snapshot; GO owns this transition too.
+        Command<Commands::SET_PLAYER_CONTROL>(0, true);
+    }
+    if (p.phase == P::FINISHED) { Unmark(); return; }
+    if (p.phase != P::RACING) return;
+    const CVector next{p.next[0],p.next[1],p.next[2]};
+    if (markedType != p.type || (next-marked).Magnitude() > 0.1f) {
+        Unmark(); marked = next; markedType = p.type;
+        Command<Commands::CREATE_CHECKPOINT>(int(p.type), p.next[0],p.next[1],p.next[2],
+            p.after[0],p.after[1],p.after[2],p.size,&checkpoint);
+        Command<Commands::ADD_BLIP_FOR_COORD>(p.next[0],p.next[1],p.next[2],&blip);
+    }
+}
+
+void CHighStakesRace::Draw() {
+    if (!OwnMarkers() || !gridPlaced) return;
+    char text[96];
+    sprintf_s(text, "High Stakes: %d/%d  Vuelta %d/%d", hudPlace, hudTotal, hudLap, hudLaps);
+    CDXFont::Draw(20, 160, text, D3DCOLOR_ARGB(255, 255, 255, 255));
+}
