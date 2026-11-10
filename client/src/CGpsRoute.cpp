@@ -111,8 +111,11 @@ bool OurRequest() {
 }
 
 void Request(const CVector& from, CVector2D to) {
+    // a script's request replaced ours and the cycle ended: our wide rect stopped being kept when the slot
+    // changed hands, so the claim is stale and there is nothing of ours left to release
+    if (requested && !game::Ref<uint8_t>(kPaths + 0x3C6C)) requested = false;
     if (game::Ref<uint8_t>(kPaths + 0x3C6C) && !OurRequest()) {
-        requested = false;
+        requested = false;  // a script owns the single slot: wait for it to finish, never release its request
         return;
     }
     constexpr float kAhead = 1500.0f, kMargin = 200.0f;  // the margin: the road the target lies off
