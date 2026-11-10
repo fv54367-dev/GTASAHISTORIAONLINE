@@ -52,8 +52,11 @@ bool Near(playerid_t id, bool pair) {
         (!pair || (r->m_pPed->GetPosition() - me->GetPosition()).Magnitude() <= 4.0f);
 }
 void SendConsent(uint8_t action) { auto p = consent.p; p.action = action; GetPacketFactory().Send(p); }
+bool ValidPed(CPed* ped) {
+    return ped && CPools::ms_pPedPool && CPools::ms_pPedPool->IsObjectValid(ped) && ped->IsVTableValid();
+}
 void Fade(CPed* ped, const A& p) {
-    if (!ped || !ped->m_pRwClump) return;
+    if (!ValidPed(ped) || !ped->m_pRwClump) return;
     for (auto a = anim::First(ped->m_pRwClump); a; a = anim::Next(a)) {
         int b, i;
         if (anim::Locate(anim::Hierarchy(a), b, i) && anim::NameKey(anim::Hierarchy(a)) == p.hash &&
@@ -191,7 +194,8 @@ bool CSocialActions::Command(const std::wstring& name, const std::wstring& args)
 }
 void CSocialActions::OnPacket(const P& p) {
     auto me = CNetworkPlayerManager::m_localPlayerId;
-    if (!Connected() || (p.owner != me && p.partner != me)) return;
+    if (!Connected() || !std::isfinite(p.pos.x) || !std::isfinite(p.pos.y) ||
+        !std::isfinite(p.pos.z) || !std::isfinite(p.heading) || (p.owner != me && p.partner != me)) return;
     if (p.action == P::OFFER) {
         if (p.partner != me || consent.p.session || playing.session || !Ready() || !Near(p.owner, p.kind == P::PAIR) ||
             (p.kind == P::PAIR && !CConfigLoader::ms_bEmotes)) {
@@ -339,7 +343,7 @@ void CSocialActions::Process() {
             it = remotes.erase(it); continue;
         }
         auto ped = r->m_pPed;
-        if (ped && ped->m_pRwClump && !ped->m_nPedFlags.bInVehicle) {
+        if (ValidPed(ped) && ped->m_pRwClump && !ped->m_nPedFlags.bInVehicle) {
             int b = scene_game::Call<0x4D3990, int>(p.block);
             if (b < 0 && strncmp(p.block, "C_", 2)) Cmd(0x04ED).S(p.block).Run();
             void* h = b < 0 ? nullptr : anim::Find(b, p.hash);
