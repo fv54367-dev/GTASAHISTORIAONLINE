@@ -432,9 +432,57 @@ static void CommandBring()
     CChat::AddMessage(TEST_MSG_PREFIX "Trayendo a %s.", target->GetName().c_str());
 }
 
-static void CommandGoTo()
+static void CommandGoTo(const std::wstring& args)
 {
-    CNetworkPlayer* target = FindNearestNetworkPlayer();
+    CNetworkPlayer* target = nullptr;
+    auto first = args.find_first_not_of(L" \t");
+    if (first == std::wstring::npos)
+        target = FindNearestNetworkPlayer();
+    else
+    {
+        auto last = args.find_last_not_of(L" \t");
+        auto trimmed = args.substr(first, last - first + 1);
+        char query[128]{};
+        if (!WideCharToMultiByte(CP_ACP, 0, trimmed.c_str(), -1, query, sizeof(query), nullptr, nullptr))
+        {
+            CChat::AddMessage(TEST_MSG_PREFIX "Nombre demasiado largo o invalido.");
+            return;
+        }
+        std::vector<std::pair<std::string, CNetworkPlayer*>> matches;
+        matches.emplace_back(CLocalPlayer::m_Name, nullptr);
+        for (auto player : CNetworkPlayerManager::m_pPlayers)
+            matches.emplace_back(player->GetName(), player);
+        bool exact = false;
+        for (const auto& match : matches)
+            if (!_stricmp(query, match.first.c_str())) exact = true;
+        matches.erase(std::remove_if(matches.begin(), matches.end(), [&](const auto& match) {
+            return exact ? _stricmp(query, match.first.c_str()) != 0 :
+                _strnicmp(query, match.first.c_str(), strlen(query)) != 0;
+        }), matches.end());
+        if (matches.empty())
+        {
+            CChat::AddMessage(TEST_MSG_PREFIX "Jugador desconocido: %s.", query);
+            return;
+        }
+        if (matches.size() > 1)
+        {
+            CChat::AddMessage(TEST_MSG_PREFIX "Nombre ambiguo: %s. Candidatos:", query);
+            for (const auto& match : matches)
+                CChat::AddMessage(TEST_MSG_PREFIX "%s", match.first.c_str());
+            return;
+        }
+        target = matches.front().second;
+        if (!target)
+        {
+            CChat::AddMessage(TEST_MSG_PREFIX "Ese sos vos: elegi otro jugador.");
+            return;
+        }
+        if (!target->m_pPed)
+        {
+            CChat::AddMessage(TEST_MSG_PREFIX "Ese jugador todavia no tiene un personaje disponible.");
+            return;
+        }
+    }
     if (!target)
     {
         CChat::AddMessage(TEST_MSG_PREFIX "No hay otro jugador conectado.");
@@ -447,7 +495,7 @@ static void CommandGoTo()
     pos.y += cosf(heading) * 2.0f;
     pos.z -= 1.0f;
     TeleportLocalPlayer(pos, heading + 3.14159265f, (uint8_t)target->m_pPed->m_nAreaCode, false);
-    CChat::AddMessage(TEST_MSG_PREFIX "Fuiste hasta %s.", target->GetName().c_str());
+    CChat::AddMessage(TEST_MSG_PREFIX "Fuiste hasta %s (area %u).", target->GetName().c_str(), (unsigned)target->m_pPed->m_nAreaCode);
 }
 
 static void CommandTeleport(const std::wstring& args)
@@ -456,7 +504,10 @@ static void CommandTeleport(const std::wstring& args)
     int count = swscanf_s(args.c_str(), L"%f %f %f", &x, &y, &z);
     if (count < 2)
     {
-        CChat::AddMessage(TEST_MSG_PREFIX "Uso: /tp x y [z] (sin z busca el suelo). Ej: /tp 2495 -1687 13.3");
+        if (args.find_first_not_of(L" \t") != std::wstring::npos)
+            CommandGoTo(args);
+        else
+            CChat::AddMessage(TEST_MSG_PREFIX "Uso: /tp <jugador> o /tp x y [z] (sin z busca el suelo).");
         return;
     }
 
@@ -495,7 +546,7 @@ static void CommandWalk()
 
 const char* CTestMode::GetHelpText()
 {
-    return TEST_MSG_PREFIX "/traer (trae al otro jugador), /ir (vas hasta el otro), /tp x y [z], /caminar (el otro camina hasta vos; otra vez lo corta)";
+    return TEST_MSG_PREFIX "/traer (trae al otro jugador), /ir [jugador], /tp <jugador> (sin preguntar, nombre o prefijo unico), /tp x y [z], /caminar (el otro camina hasta vos; otra vez lo corta)";
 }
 
 bool CTestMode::HandleChatCommand(const std::wstring& name, const std::wstring& args)
@@ -512,7 +563,7 @@ bool CTestMode::HandleChatCommand(const std::wstring& name, const std::wstring& 
     if (name == L"traer")
         CommandBring();
     else if (name == L"ir")
-        CommandGoTo();
+        CommandGoTo(args);
     else if (name == L"tp")
         CommandTeleport(args);
     else

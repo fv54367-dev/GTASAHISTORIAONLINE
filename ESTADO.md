@@ -11,6 +11,7 @@
 - Chat: **T** o F6. `/mision` (siguiente misión de Sweet propia y de los demás), `/igualar <jugador>` (pasa tu progreso de Sweet al suyo; repetir para confirmar), `/guardar` (menú de guardado del juego), `/guardarsv` (guardado del estado en el server), `/municion`, `/ayuda`. **F1**: modo de misiones (coop / individual). F8: trucos.
 
 ## Pendiente (revisión y prueba)
+- **T78, SIN REVISAR / SIN PROBAR / SIN INSTALAR:** `/tp <jugador>` y `/ir <jugador>` en modo prueba: nombre exacto o prefijo unico, sin distinguir mayusculas, sin Y/N y con area del destino. Coordenadas y T60 normal conservados. Reusa TeleportLocalPlayer; referencia gta-reversed CharacterCommands.cpp SetCharAreaVisible. Client/server/testbot compilados; testbot 90 + 3 chequeos TODO PASS. Ver tanda T78 y pruebas T60.
 - **T74 ruido compartido GUNS1, SIN REVISAR / SIN PROBAR / SIN INSTALAR:** invitados suman aportes parciales al 167@ del dueno en BAD5A; HUD nativo espejo sin barra propia. 94@=0 descarta ruido. Protocolo 0.4.36-alpha. Evidencia: original DA1FBDD4, gta-reversed Events/EventGlobalGroup.cpp GetSoundLevel (0x4AB900) y Event.cpp GetSoundLevel (0x4B2850). Falta revision cruzada y juego; ver tanda T74.
 
 
