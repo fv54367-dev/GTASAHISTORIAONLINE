@@ -246,14 +246,16 @@ void CCutscenePartners::Render() {
     auto* local = FindPlayerPed(0);
     auto owner = CNetworkPlayerManager::GetPlayer(Owner());
     auto* principal = CCoopMission::IsScriptAuthority() ? local : owner ? owner->m_pPed : nullptr;
-    if (Eligible() && !CCutsceneMgr::ms_running && principal && TheCamera.m_bWideScreenOn && principal->m_nAreaCode == 0) {
+    if (Eligible() && !CCutsceneMgr::ms_running && principal && TheCamera.m_bWideScreenOn &&
+        (principal->m_nAreaCode == 0 || (mission == 30 && CConfigLoader::ms_bCoopJustBusiness))) {
         auto pos = principal->GetPosition();
         scripted = (mission == 14 && DistanceBetweenPoints(pos, CVector(2517.5f, -1678.5f, 13.4f)) < 12.0f) ||
             (mission == 11 && DistanceBetweenPoints(pos, CVector(2498.4f, -1689.2f, 14.2f)) < 130.0f) ||
             (mission == 17 && CConfigLoader::ms_bCoopDriveBy) ||
             (mission == 20 && CConfigLoader::ms_bCoopLosSepulcros) ||
             (mission == 28 && CConfigLoader::ms_bCoopRunningDog) ||
-            (mission == 29 && CConfigLoader::ms_bCoopWrongSideTracks);
+            (mission == 29 && CConfigLoader::ms_bCoopWrongSideTracks) ||
+            (mission == 30 && CConfigLoader::ms_bCoopJustBusiness);
     }
     if (scripted) {
         if (!scriptedHeld) { Restore(); scriptedHeld=true; CMissionMirror::LogEventf("scene-script-rule mission=%d",mission); }
@@ -264,7 +266,7 @@ void CCutscenePartners::Render() {
                 ped->m_nAreaCode != principal->m_nAreaCode ||
                 (!saved.count(p->m_playerId) && DistanceBetweenPoints(ped->GetPosition(),principal->GetPosition()) > 150.0f)) continue;
             // The authority already occupies its native seat in scripted scenes.
-            if ((mission == 11 || mission == 17 || mission == 20 || mission == 28 || mission == 29) && p->m_playerId == Owner()) continue;
+            if ((mission == 11 || mission == 17 || mission == 20 || mission == 28 || mission == 29 || mission == 30) && p->m_playerId == Owner()) continue;
             if (saved.count(p->m_playerId) && CPools::GetPed(saved.at(p->m_playerId).handle) != ped) { Restore(); scriptedHeld=false; return; }
             included.insert(p->m_playerId);
             int rank = CNetworkPlayerManager::m_localPlayerId != Owner() && CNetworkPlayerManager::m_localPlayerId < p->m_playerId ? 1 : 0;

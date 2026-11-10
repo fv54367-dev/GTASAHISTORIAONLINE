@@ -218,3 +218,8 @@ T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no 
 - Cliente `[config]`: `coop-running-dog=true` (T94, SMOKE2/id 28). Autos T40 propios para invitados a pie al conducir el dueno el 466 inicial; destino espera a 50 m. El chequeo de perdida de 300 m considera participantes vivos de la misma area. SMOKE2A/B usan rutas/mocap existentes por rango u ocultan sin pista; escenas por script fuera de plano. `false`: comportamiento anterior. Requiere `vanilla-scripts`, reglas de mision y sistemas existentes de vehiculos/escenas encendidos. Sin protocolo; sin revisar/probar/instalar.
 
 - Cliente `[config]`: `coop-wrong-side-tracks=true` (T95, SMOKE3/id 29). Autos iniciales 466 y Sanchez 468 T40 por invitado cercano a pie, Tec9/1000 para participantes cercanos al montar el dueno la Sanchez; llegadas esperan a 50 m. Perdida del tren 200/320 m y alejamiento del Vago 50 m consideran participantes vivos/misma area. SMOKE3A usa rutas/mocap u oculta; escenas por script fuera de plano. `false`: comportamiento anterior. Requiere vanilla-scripts, mission-sync-rules, mission-player-equipment (arma), cutscene-partners (escenas), sistemas T40/espejo y ped-damage-authority (bajas). Sin protocolo; sin revisar/probar/instalar.
+
+## T96 - Just Business
+Cliente UserFiles/coopandreas.ini: coop-just-business=true (por defecto).
+DRUGS1 vanilla: 466 propio por invitado cercano a pie, moto 581 propia antes de playback, cola T40 al embarcar CJ, convoy inicial a 50 m, proteccion de motos ante warp 0430 del dueno y escenas SMOKE4A/por script (incluido interior 18).
+false conserva comportamiento previo. Requiere mission-sync-rules y sistemas existentes T40/espejo/equipo/cutscene-partners para sus respectivas partes. SIN REVISAR / SIN PROBAR.

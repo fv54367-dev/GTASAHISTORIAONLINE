@@ -206,6 +206,7 @@ public:
 	static inline bool ms_bCoopLosSepulcros = true;
 	static inline bool ms_bCoopRunningDog = true;
 	static inline bool ms_bCoopWrongSideTracks = true;
+	static inline bool ms_bCoopJustBusiness = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by
