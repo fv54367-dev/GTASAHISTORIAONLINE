@@ -1,4 +1,5 @@
 #include "CCutscenePartners.h"
+#include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CHomeInvasion.h"
 #include "CCoopPool.h"
@@ -456,7 +457,8 @@ void CMissionMirror::Init()
 // the host plays a side mission on his own (individual): nothing of it is shown to the other players
 static bool IsLocalIndividualSideMission()
 {
-    return ms_mission.IsRunning() && IsSideMissionId(ms_mission.GetMissionId()) && !CCoopMission::IsRunning();
+    return !CHighStakesRace::Active() && ms_mission.IsRunning() &&
+        IsSideMissionId(ms_mission.GetMissionId()) && !CCoopMission::IsRunning();
 }
 
 bool CMissionMirror::IsFamilyScript(CRunningScript* pScript)
@@ -549,6 +551,7 @@ void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
     CHomeInvasion::OnCommandExecuted(pScript, opcode);
+    CHighStakesRace::AfterCommand(pScript, opcode);
     CCoopLowrider::AfterCommand(pScript, opcode);
     if (pScript == nullptr)
     {
@@ -650,6 +653,7 @@ void CMissionMirror::OnScriptsProcessed()
 {
     UpdateMission();
     CHomeInvasion::Process();  // Also restores clothes after a network disconnect.
+    CHighStakesRace::Process();
     CMirrorBlips::Process();  // M2: the owned blips' differences, the mirrored blips' reconciliation
     CMirrorPickups::Process();
     CMissionSyncRules::Process();

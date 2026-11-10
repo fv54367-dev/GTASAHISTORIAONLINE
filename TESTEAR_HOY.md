@@ -4,6 +4,14 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**High Stakes Low-Rider (rama codex/high-stakes-coop, 0.4.29-alpha), SIN PROBAR:**
+- [ ] Con 2 jugadores, intentar iniciar faltando uno, uno sin auto, en auto comun o pasajero: espera y avisa. Conductor de lowrider por jugador cerca del marcador: inicia. Repetir con 3-4; F1 individual no cuenta.
+- [ ] Seguir a Cesar al segundo marcador: no aparece menu de secundaria/VS, cada uno conserva su lowrider y tiene lugar propio en la salida. Una cuenta atras comun; NPC presentes y comunes, sin duplicados.
+- [ ] Separarse durante la carrera: cada invitado tiene su siguiente checkpoint y puesto; el checkpoint del dueño no lo reemplaza. Saltarse uno o usar un auto comun no avanza su recorrido.
+- [ ] Dueño llega primero: sigue la carrera/NPC hasta que todos pasen meta o lleguen en auto a 12 m; resultado original despues, una sola vez. Invitado llega primero: espera al dueño y al resto. Conservar victoria/derrota nativa del dueño, no transformar una derrota en victoria.
+- [ ] Desconexion o F1 individual deja de contar; muerte/arresto falla para todos; cancelar/reintentar/cargar no deja coche congelado, control bloqueado ni checkpoints viejos. Invitado tardio no entra.
+- [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
+
 
 **Tanda de la tarde del 2026-11-10 (0.4.39-alpha):** probada el 2026-11-10 a la noche; moto del policía, robo entre jugadores, `/tp`, GPS del conductor y partida nueva simultánea anduvieron (esta última no se cerró; si vuelve a cerrarse tiene que dejar `.log` en `CoopAndreas_crashes`). Trenes siguen duplicados: T80. Lo reportado de la Historia temprana: `tareas/TANDA_2026-11-10_pruebas_b.md` (T80-T87).
 

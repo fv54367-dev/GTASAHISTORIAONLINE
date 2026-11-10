@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CHomeInvasion.h"
 #include "CActivityChallenge.h"
@@ -667,6 +668,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     const bool actionState = CMissionGuestActions::FilterCompare(script, opcode, state, actionHandled);
     if (actionHandled) return actionState;
     state = CActivityChallenge::FilterCompare(script, opcode, state);
+    if (!CHighStakesRace::FilterStart(script, opcode, state)) return false;
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
     // T63 has an explicit allowlist; its spots must not enter the all-player wait below.

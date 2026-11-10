@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 // Ported from project_gta_sa_coop (sametozbalkan, GPL-3.0), package M2, and adapted.
 #include "stdafx.h"
 #include "CObjectSync.h"
@@ -1072,6 +1073,7 @@ void CMirrorBlips::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 
 void CMirrorBlips::Process()
 {
+    if (CHighStakesRace::OwnMarkers()) { DropMirrored("high-stakes-own-route"); return; }
     if (!IsEnabled())
     {
         return;
@@ -1118,6 +1120,7 @@ void CMirrorBlips::Process()
 
 void CMirrorBlips::HandlePacket(const Packets::Mirror::MirrorBlips& packet)
 {
+    if (CHighStakesRace::OwnMarkers()) return;
     if (!IsEnabled())
     {
         return;

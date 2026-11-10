@@ -556,3 +556,20 @@ PACKET_HANDLER(ePacketType::EMOTE_STATE, Packets::Scripts::EmoteState* p, CNetwo
     for (auto target : CNetworkPlayerManager::m_pPlayers)
         if (target != sender && !target->m_bIndividualMode) GetPacketFactory().Send(*p, target);
 }
+PACKET_HANDLER(ePacketType::STORY_RACE, Packets::Scripts::StoryRace* packet, CNetworkPlayer* sender)
+{
+    if (!CCoopMission::IsScriptAuthority(sender) || !sender->m_bVanillaScripts ||
+        (!sender->m_bOnMission && packet->phase != Packets::Scripts::StoryRace::END) || packet->session == 0 ||
+        packet->sequence == 0 || packet->phase > Packets::Scripts::StoryRace::END ||
+        packet->place > packet->total || packet->lap > packet->laps ||
+        !std::isfinite(packet->size) || packet->size < 1.0f || packet->size > 15.0f ||
+        !std::isfinite(packet->heading) || std::fabs(packet->heading) > 720.0f) return;
+    for (int i = 0; i < 3; ++i)
+        if (!std::isfinite(packet->next[i]) || !std::isfinite(packet->after[i]) || !std::isfinite(packet->grid[i]) ||
+            std::fabs(packet->next[i]) > 10000 || std::fabs(packet->after[i]) > 10000 ||
+            std::fabs(packet->grid[i]) > 10000) return;
+    auto target = CNetworkPlayerManager::GetPlayer(packet->target);
+    if (!target || target == sender || !target->m_bVanillaScripts || !CCoopMission::CanReceiveMissionPacket(target)) return;
+    packet->owner = sender->m_playerId;
+    GetPacketFactory().Send(*packet, target);
+}

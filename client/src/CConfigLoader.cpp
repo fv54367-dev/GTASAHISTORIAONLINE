@@ -120,6 +120,7 @@ void CConfigLoader::Load()
     ms_bGpsRoute = readBool("gps-route");
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
+    ms_bHighStakesCoop = readBool("high-stakes-coop");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");
@@ -251,6 +252,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "coop-mission-machines", ms_bCoopMissionMachines ? "true" : "false",
         ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-coop", ms_bHighStakesCoop ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "native-markers", ms_bNativeMarkers ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

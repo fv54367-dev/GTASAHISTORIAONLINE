@@ -3,6 +3,7 @@
 #include "CMissionMachines.h"
 #include "CMissionObjectMoves.h"
 #include "CMissionWarTable.h"
+#include "CHighStakesRace.h"
 #include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
@@ -425,6 +426,7 @@ public:
         };
         Events::drawingEvent += []
         {
+            CHighStakesRace::Draw();
             if (CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame && CLocalPlayer::m_bIsHost &&
                 CEntryExitMarkerSync::ms_nLastUpdate + 5000 < GetTickCount())
             {

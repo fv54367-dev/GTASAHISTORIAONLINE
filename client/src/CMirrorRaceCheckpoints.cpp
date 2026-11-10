@@ -1,3 +1,4 @@
+#include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CMirrorRaceCheckpoints.h"
 #include "CCoopMission.h"
@@ -98,6 +99,7 @@ void CMirrorRaceCheckpoints::Process()
 
 void CMirrorRaceCheckpoints::Handle(MissionRaceCheckpoints* packet)
 {
+    if (CHighStakesRace::OwnMarkers()) { Clear(); return; }
     if (!CConfigLoader::ms_bVanillaScripts || CCoopMission::IsScriptAuthority() || CMissionMode::IsIndividual() ||
         CCoopMission::HasLocalLeft())
         return;
