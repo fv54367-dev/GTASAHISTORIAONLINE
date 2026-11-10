@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CCoopPool.h"
 #include "CMissionSyncRules.h"
 #include "CMissionMirror.h"
 #include "CMirrorBlips.h"
@@ -655,6 +656,8 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    if (CCoopPool::Enabled())
+        state = CCoopPool::FilterCompare(script, opcode, state);
     // BARB runs locally, outside mission authority and synchronization rules.
     if (opcode == 0x0102 && _strnicmp(script->m_szName, "BARB", 8) == 0 &&
         !COpCodeSync::bProcessingNetworkOpcode)
@@ -917,6 +920,7 @@ bool CMissionSyncRules::IsStoryScript(CRunningScript* pScript)
 {
     if (pScript == nullptr)
         return false;
+    if (CCoopPool::Enabled() && CCoopPool::IsPool(pScript)) return false;
     if (_strnicmp(pScript->m_szName, "SWEET6", 8) == 0 &&
         (!CConfigLoader::ms_bCoopLowrider || !CConfigLoader::ms_bVanillaScripts))
         return false;

@@ -2,6 +2,9 @@
 #include "network/packets/players.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CServerTime.h"
+#include <map>
+#include <cmath>
 #include "CCoopMission.h"
 #include "CSaveManager.h"
 
@@ -250,4 +253,75 @@ PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packe
     }
     else if (sender != owner && !sender->m_bIndividualMode && sender->m_nAreaCode == owner->m_nAreaCode)
         GetPacketFactory().Send(*packet, owner);
+}
+
+namespace {
+struct PoolSession {
+    uint32_t id = 0, tick = 0;
+    playerid_t partner{};
+    bool active = false;
+};
+std::map<uint32_t, PoolSession> poolSessions;
+bool PoolNear(CNetworkPlayer* a, CNetworkPlayer* b) {
+    if (!a || !b || a == b || a->m_bIndividualMode || b->m_bIndividualMode ||
+        !a->m_bVanillaScripts || !b->m_bVanillaScripts || a->m_nAreaCode != b->m_nAreaCode) return false;
+    auto d = a->m_vecPos - b->m_vecPos;
+    return std::isfinite(d.x) && std::isfinite(d.y) && std::isfinite(d.z) && d.x*d.x + d.y*d.y + d.z*d.z <= 64.0f;
+}
+bool PoolBusy(playerid_t id, uint32_t exceptOwner) {
+    for (auto& [owner, s] : poolSessions)
+        if (owner != exceptOwner && (owner == id.value() || s.partner == id)) return true;
+    return false;
+}
+void PoolRelay(Packets::Scripts::CoopPool& p, CNetworkPlayer* owner) {
+    for (auto target : CNetworkPlayerManager::m_pPlayers)
+        if (PoolNear(owner, target)) GetPacketFactory().Send(p, target);
+}
+}
+PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* p, CNetworkPlayer* sender)
+{
+    using P = Packets::Scripts::CoopPool;
+    // Expired sessions and disconnected ids cannot reserve players indefinitely.
+    for (auto it = poolSessions.begin(); it != poolSessions.end();)
+        if (!CNetworkPlayerManager::GetPlayer(playerid_t(it->first)) || uint32_t(g_serverTime - it->second.tick) > 10000)
+            it = poolSessions.erase(it);
+        else ++it;
+    auto owner = CNetworkPlayerManager::GetPlayer(p->owner);
+    if (!owner || !p->session) return;
+    p->sender = sender->m_playerId;
+    auto it = poolSessions.find(p->owner.value());
+    if (p->action == P::END) {
+        if (it == poolSessions.end() || it->second.id != p->session ||
+            (sender != owner && sender->m_playerId != it->second.partner)) return;
+        p->partner = it->second.partner;
+        // END must reach the partner even after a mode/area change.
+        for (auto target : CNetworkPlayerManager::m_pPlayers)
+            if (target != sender && (target == owner || target->m_playerId == p->partner || PoolNear(owner, target)))
+                GetPacketFactory().Send(*p, target);
+        poolSessions.erase(it); return;
+    }
+    if (CCoopMission::IsActive() || sender->m_bIndividualMode || !sender->m_bVanillaScripts || owner->m_bIndividualMode || !owner->m_bVanillaScripts) return;
+    if (p->action == P::OFFER) {
+        if (sender != owner || PoolBusy(p->owner, p->owner.value())) return;
+        if (it != poolSessions.end() && (it->second.active || it->second.id != p->session)) return;
+        auto& s = poolSessions[p->owner.value()]; s.id = p->session; s.tick = g_serverTime;
+        p->partner = {}; PoolRelay(*p, owner); return;
+    }
+    if (it == poolSessions.end() || it->second.id != p->session) return;
+    auto& s = it->second;
+    if (p->action == P::JOIN) {
+        if (s.active || s.partner.valid() || !PoolNear(owner, sender) || PoolBusy(sender->m_playerId, p->owner.value())) return;
+        s.partner = sender->m_playerId; p->partner = s.partner; GetPacketFactory().Send(*p, owner); return;
+    }
+    if (p->action == P::START) {
+        auto partner = CNetworkPlayerManager::GetPlayer(s.partner);
+        if (sender != owner || s.active || p->partner != s.partner || !PoolNear(owner, partner)) return;
+        s.active = true; s.tick = g_serverTime; PoolRelay(*p, owner); return;
+    }
+    if (!s.active || p->partner != s.partner) return;
+    if (p->action == P::INPUT) {
+        if (sender->m_playerId == s.partner && PoolNear(owner, sender)) GetPacketFactory().Send(*p, owner);
+    } else if ((p->action == P::VIEW || p->action == P::RESULT) && sender == owner) {
+        s.tick = g_serverTime; PoolRelay(*p, owner);
+    }
 }

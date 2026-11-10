@@ -5,6 +5,8 @@
 
 ## Probar ahora
 
+**T55 — billar de a dos (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: scripts originales y `pool-two-players=true` en ambos. Uno abre POOL2 en el bar y deja la pantalla de apuesta; otro a menos de 8 m, mismo interior, pulsa F7. Ver ayuda, entrada sin iniciar otro POOL2, turnos alternados con mouse/teclado o mando y ganador igual; el dinero final no cambia por jugar de a dos. Comparar cámara, altura de mesa, bolas, guía y taco en mano. F7 sale limpiamente; repetir al revés (dueño no host). Con 3–4: solo el primero que acepta juega; demás ven la mesa y no controlan. Probar desconexión del dueño/invitado, muerte/arresto, F1 individual y cargar partida: liberar cámara/control, sin bolas copiadas ni NPC oculto residual; permitir volver a jugar. Otro interior/lejos, misión propia, interruptor apagado o individual: no entrar ni recibir la mesa.
+
 **Sync de NPC, tanda del 2026-11-10 (T49-T51)** — modo libre, dos jugadores cerca:
 - [x] **1. Pelea cuerpo a cuerpo de NPC** (pegarle a un balla desde el host y mirar desde el invitado, y al revés): los dos ven la pose de pelea, los pasos adelante y atrás y los golpes; el NPC no se desliza.
 - [x] **2. NPC en general**: caminar, correr, girar, agacharse, huir con las manos arriba: se ve igual en los dos. Anotar cualquier NPC que quede en pose rara (brazos abiertos) o que parpadee entre dos animaciones.

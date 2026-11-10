@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CCoopPool.h"
 #include "CCoopLowrider.h"
 #include "CCameraMirror.h"
 #include <COpCodeSync.h>
@@ -221,7 +222,7 @@ void CCameraMirror::UpdateClientWide()
 
 void CCameraMirror::UpdateClient()
 {
-    if (CCoopLowrider::OwnContest())
+    if (CCoopLowrider::OwnContest() || CCoopPool::OwnView())
     {
         ms_bCameraTaken = false;
         ms_bHasSmoothed = false;

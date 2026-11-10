@@ -10,6 +10,7 @@
 - Chat: **T** o F6. `/mision` (siguiente misión de Sweet propia y de los demás), `/igualar <jugador>` (pasa tu progreso de Sweet al suyo; repetir para confirmar), `/guardar` (menú de guardado del juego), `/guardarsv` (guardado del estado en el server), `/municion`, `/ayuda`. **F1**: modo de misiones (coop / individual). F8: trucos.
 
 ## Pendiente (revisión y prueba)
+- **T55, billar de a dos, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: `pool-two-players=true`, F7 junto a la mesa durante apuesta; segundo pad y mouse remotos, cámara/mesa/bolas/tacos y pose del oponente nativo. Solo dos juegan, tercero/cuarto miran; sin apuesta (START nativo devuelve depósito del dueño). Sesiones validadas por servidor, salida nativa `108@=1`, timeout 5 s y reset al cargar. MIT: Karimov-Akbar/sa-coop Pool.cpp; gta-reversed PadCommands.cpp, RunningScript.cpp GetPadState/UpdateCompareFlag, RpAnimBlend.cpp y Ped.cpp DropEntityThatThisPedIsHolding. Protocolo 0.4.26-alpha; compilación y testbot detallados en tanda T55. Pendiente prueba visual (taco, animación y salida) por el dueño.
 
 - **T54 Life's a Beach, SIN REVISAR / SIN PROBAR / SIN INSTALAR**: coop-dance=true; DANCE local por invitado, cámaras/puestos propios y suma de puntajes al dueño con sesión y espera final de 3 s. Protocolo 0.4.25-alpha reutiliza paquete T53. Referencia MIT Karimov-Akbar Minigames.cpp y gta-reversed StreamedScripts.cpp StartNewStreamedScript (0x470890). Falta revisión cruzada y juego con 2-4, salida/control y animacion remota; ver TESTEAR_HOY.md.
 
@@ -55,7 +56,7 @@ Cómo funciona cada sistema ya hecho (movido): **docs/SISTEMAS.md**.
 7. **Sync visual de NPC** (el daño quedó confirmado con T46 el 2026-11-10; cómo funciona: `docs/SISTEMAS.md`). (a) policías y peatones duplicados: sin causa, mirar `dup-ped` / `cop-watch` de la próxima sesión; (b) `PedOnFoot` no manda la velocidad (comentada en el `Serialize`): la copia se mueve a saltos entre paquetes de 50 ms; (c) la vida de los NPC viaja en un byte (máximo 255). Anotados de la revisión de T46, sin hacer: ocupantes de vehículo muertos en la copia y vivos en el dueño no se rearman; el interruptor no se negocia al conectar. **Aceptado por el dueño (2026-11-10), no retomar:** la copia del NPC que mata el dueño a veces tarda 1-2 s en caer.
 
 ## Decisiones del dueño (2026-11-08)
-- **Descartado, no retomar:** Ryder u otro seguidor que suba al auto que maneja el invitado, billar en coop, puntaje VS de baile y lowrider, Freddy (TWAR7) reaccionando a los invitados.
+- **Descartado, no retomar:** Ryder u otro seguidor que suba al auto que maneja el invitado, puntaje VS de baile y lowrider, Freddy (TWAR7) reaccionando a los invitados.
 - **Confirmado en juego (2026-11-08):** Big Smoke, Ryder, Tagging Up Turf, Cleaning the Hood, paracaídas y trucos, con la 0.4.18. Tag `probada-2026-11-08`.
 - **Aceptado como está:** en Nines and AKs la subida y bajada del invitado no se ve del todo; la copia en paracaídas baja bien, pero se ve rígida (T22 no lo arregló). No se retoman. Vigilante nivel 12, a muy futuro.
 - **Anotado para más adelante:** indicaciones distintas por invitado (ej. "volvé a subirte a tu bici" solo para el que se bajó), con scripts originales.

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CCoopPool.h"
 #include "CCoopLowrider.h"
 #include "CMissionMirror.h"
 #include "CMirrorPolicy.h"
@@ -510,6 +511,7 @@ void CMissionMirror::OnReceiverReset()
 
 void CMissionMirror::OnGameRestarted()
 {
+    CCoopPool::Reset();
     CCoopLowrider::Reset(true);
     // the HUD was reset. The mission itself is left to UpdateMission
     ms_objective.Clear();

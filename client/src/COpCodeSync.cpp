@@ -33,6 +33,7 @@
 
 #include "eScriptCommands.h"
 #include "stdafx.h"
+#include "CCoopPool.h"
 #include "CMissionMode.h"
 #include "CMissionSyncRules.h"
 #include "COpCodeSync.h"
@@ -432,6 +433,7 @@ static bool IsPhoneTextOpcode(int opcode)
 /// <param name="opcodeIdx">syncedOpcodes index</param>
 bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync, bool* pbMirrorOnly)
 {
+    if (CCoopPool::Enabled() && CCoopPool::IsPool(lastProcessedScript)) return false;
     bool bScriptSynced = false;
 
     if (lastProcessedScript)
@@ -594,6 +596,7 @@ void COpCodeSync::ProcessOnscreenTimerSync()
 
 bool COpCodeSync::IsScriptSynced(CRunningScript* script)
 {
+    if (CCoopPool::Enabled() && CCoopPool::IsPool(script)) return false;
     if (script && _strnicmp(script->m_szName, "SWEET6", 8) == 0 &&
         (!CConfigLoader::ms_bCoopLowrider || !CConfigLoader::ms_bVanillaScripts || CMissionMode::IsPlayingAlone()))
         return false;
@@ -930,6 +933,7 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
 
 void BuildAndSendOpcode()
 {
+    CCoopPool::AfterCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
     // the mission mirror layer's post-command call, after every command of every script
     CMissionMirror::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
     CCameraMirror::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
@@ -1522,6 +1526,11 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     bProcessingNetworkOpcode = false;
 }
 
+static void PoolBeforeCommand()
+{
+    CCoopPool::BeforeCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
+}
+
 void __declspec(naked) FinishedOpcodeProcessing_Hook()
 {
     __asm
@@ -1529,6 +1538,10 @@ void __declspec(naked) FinishedOpcodeProcessing_Hook()
         mov lastOpCodeProcessed, ecx
         mov lastProcessedScript, esi
         mov scriptRunningCommand, esi
+
+        pushad
+        call PoolBeforeCommand
+        popad
 
         mov ecx, esi
         call edx

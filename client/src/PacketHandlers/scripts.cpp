@@ -2,6 +2,7 @@
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CCoopPool.h"
 #include <CMissionMirror.h>
 #include <CNetworkCheckpoint.h>
 #include <CNetworkEntityBlip.h>
@@ -825,4 +826,9 @@ PACKET_HANDLER(ePacketType::RACE_VS_LOBBY, Packets::Scripts::RaceVsLobby* pRaceV
 PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packet)
 {
     CCoopLowrider::OnPacket(*packet);
+}
+
+PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* packet)
+{
+    CCoopPool::OnPacket(*packet);
 }

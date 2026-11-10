@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CNetworkPadSync.h"
+#include "CCoopPool.h"
 #include "COpCodeSync.h"
 #include <CCoopMission.h>
 
@@ -23,6 +24,7 @@ static bool IsTwoPlayerScriptRunning()
 
 static void InjectSecondPad()
 {
+    if (CCoopPool::Enabled()) return; // T55 owns pad 1 only inside native POOL2 commands.
     CPad* pPad = CPad::GetPad(1);
     if (!pPad)
         return;

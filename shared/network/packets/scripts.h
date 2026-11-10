@@ -845,4 +845,72 @@ private:
     }
 };
 
+// Native POOL2 session, independent of story mission authority. Sender is server-stamped.
+class CoopPool : public Packet
+{
+    DEFINE_PACKET_TYPE(CoopPool, ePacketType::COOP_POOL, ePacketChannel::SCRIPT);
+public:
+    enum : uint8_t { OFFER = 1, JOIN, START, END, INPUT, VIEW, RESULT };
+    playerid_t owner{}, sender{}, partner{};
+    uint32_t session = 0, sequence = 0;
+    uint8_t action = OFFER, turn = 0, count = 0;
+    CVector pos{}, camera{}, front{};
+    float heading = 0, fov = 70, mouseX = 0, mouseY = 0;
+    bool joypad = false;
+    int16_t keys[20]{};
+    struct Anim {
+        char block[16]{};
+        uint32_t hash = 0;
+        float time = 0, speed = 1;
+        uint16_t flags = 0;
+    } anim;
+    struct Object {
+        uint8_t slot = 0;
+        uint16_t model = 0;
+        CVector pos{}, right{}, up{}, at{};
+        float scale = 1;
+        bool visible = false;
+        Anim anim{};
+    } objects[75];
+    CVector tablePos{}, tableRight{}, tableUp{}, tableAt{};
+    uint16_t tableModel = 0;
+private:
+    template <typename Stream> bool Serialize(Stream& stream)
+    {
+        serialize_playerid(stream, owner); serialize_playerid(stream, sender); serialize_playerid(stream, partner);
+        serialize_uint32(stream, session); serialize_uint32(stream, sequence);
+        serialize_int(stream, action, OFFER, RESULT);
+        serialize_vector(stream, pos);
+        if (action == INPUT) {
+            for (auto& k : keys) serialize_int(stream, k, -32768, 32767);
+            serialize_float(stream, mouseX); serialize_float(stream, mouseY); serialize_bool(stream, joypad);
+        }
+        if (action == VIEW || action == RESULT) serialize_int(stream, turn, 0, 1);
+        if (action == VIEW) {
+            serialize_int(stream, tableModel, 0, 19999);
+            serialize_vector(stream, tablePos); serialize_vector(stream, tableRight);
+            serialize_vector(stream, tableUp); serialize_vector(stream, tableAt);
+            serialize_vector(stream, camera); serialize_vector(stream, front);
+            serialize_float(stream, fov); serialize_float(stream, heading);
+            if (!SerializeAnim(stream, anim)) return false;
+            serialize_int(stream, count, 0, 75);
+            for (int i = 0; i < count; ++i) {
+                auto& o = objects[i];
+                serialize_int(stream, o.slot, 0, 74); serialize_int(stream, o.model, 0, 19999);
+                serialize_vector(stream, o.pos); serialize_vector(stream, o.right);
+                serialize_vector(stream, o.up); serialize_vector(stream, o.at);
+                serialize_float(stream, o.scale); serialize_bool(stream, o.visible);
+                if (!SerializeAnim(stream, o.anim)) return false;
+            }
+        }
+        return session != 0;
+    }
+    template <typename Stream> bool SerializeAnim(Stream& stream, Anim& a) {
+        for (auto& c : a.block) { uint8_t b = static_cast<uint8_t>(c); serialize_int(stream, b, 0, 127); c = char(b); }
+        serialize_uint32(stream, a.hash); serialize_float(stream, a.time); serialize_float(stream, a.speed);
+        serialize_int(stream, a.flags, 0, 65535);
+        return a.block[15] == 0;
+    }
+};
+
 }  // namespace Packets::Scripts

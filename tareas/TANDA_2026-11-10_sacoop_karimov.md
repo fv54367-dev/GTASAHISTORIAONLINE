@@ -54,3 +54,11 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 - DANCE nativo solo desde MUSIC1, coop-dance=true, puestos por id, cámaras trasladadas desde dueño y juicio por reproduccion local. Reutiliza modulo/paquete T53, kind=2; protocolo 0.4.25-alpha.
 - Puntaje acumulado deduplicado por participante/sesión, cierre con espera maxima 3 s, salida nativa en abandono/cancelaci?n. Clubes intactos; animacion remota pendiente de juego.
 - Adaptado de sa-coop Karimov-Akbar (MIT), Minigames.cpp; licencia ya completa en NOTICE.md. Sem?ntica de hilo externo: gta-reversed StreamedScripts.cpp StartNewStreamedScript (0x470890).
+
+
+### T55 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- `pool-two-players=true`, consentimiento F7 cercano en apuesta, sesión independiente del host de historia, segundo pad/mouse y turno nativo. Protocolo 0.4.26-alpha, COOP_POOL al final.
+- VIEW de mesa existente, hasta 75 props con interpolación, cámara y avatar/taco nativos; tercero/cuarto espectadores. RESULT del nativo. Sin apuesta: START devuelve depósito del dueño; dinero ajeno intacto.
+- Limpieza por F7/desconexión/individual/muerte, timeout 5 s, salida nativa 108@=1 y reset de handles al recargar. Referencia MIT Pool.cpp, licencia en NOTICE.md; semántica gta-reversed RunningScript/PadCommands/RpAnimBlend/Ped.
+- Crítica: viejo CNetworkPadSync elegía primer remoto sin consentimiento ni mouse/mesa. Se conserva solo apagado; nuevo módulo excluye POOL2 del espejo genérico para evitar duplicación.
+- Testbot f con cuatro clientes cubre consentimiento, remitente, tercer jugador, individual/lejanía, sesión vieja, snapshot máximo y liberación; resultados finales en tanda T55.

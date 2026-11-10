@@ -100,6 +100,11 @@ public:
     // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
     const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
+    std::vector<Packets::Scripts::CoopPool> poolEvents;
+    const Packets::Scripts::CoopPool* LastPool(uint8_t action) const {
+        for (auto it = poolEvents.rbegin(); it != poolEvents.rend(); ++it) if (it->action == action) return &*it;
+        return nullptr;
+    }
 
     playerid_t Id() const { return m_id; }
     const std::string& Name() const { return m_name; }
@@ -400,6 +405,10 @@ void Bot::HandlePacket(const uint8_t* data, int size)
         return;
     }
 
+    if (type == ePacketType::COOP_POOL) {
+        poolEvents.push_back(*static_cast<Packets::Scripts::CoopPool*>(packet));
+        return;
+    }
     switch (type)
     {
         case ePacketType::PLAYER_HANDSHAKE:
@@ -787,10 +796,68 @@ bool ScenarioE(const char* host, uint16_t port)
     return ok;
 }
 
+bool ScenarioF(const char* host, uint16_t port)
+{
+    using P = Packets::Scripts::CoopPool;
+    printf("\n=== (f) POOL2: reserva, consentimiento, aislamiento y limpieza ===\n");
+    Bot a, b, c, d;
+    if (!OpenPair(a, b, host, port, "POOL_A", "POOL_B") || !c.Connect(host, port, "POOL_C") || !c.Handshake() ||
+        !d.Connect(host, port, "POOL_D") || !d.Handshake()) return false;
+    auto mode = [](Bot& bot, bool individual) {
+        Packets::Scripts::PlayerMissionMode m{}; m.individual = individual; m.vanillaScripts = true; bot.Send(m);
+    };
+    mode(a, false); mode(b, false); mode(c, true); mode(d, false);
+    a.SendOnFoot(0, 0, GROUND_Z); b.SendOnFoot(1, 0, GROUND_Z);
+    c.SendOnFoot(2, 0, GROUND_Z); d.SendOnFoot(100, 0, GROUND_Z);
+    auto pump = [&] { a.Pump(100); b.Pump(100); c.Pump(100); d.Pump(100); a.Pump(100); };
+    pump();
+    P p{}; p.owner = a.Id(); p.session = 551; p.action = P::OFFER;
+    a.Send(p); pump();
+    bool ok = Expect(b.LastPool(P::OFFER) && b.LastPool(P::OFFER)->sender == a.Id(), "(f) oferta cercana con remitente real");
+    ok &= Expect(!c.LastPool(P::OFFER) && !d.LastPool(P::OFFER), "(f) individual y lejano no reciben oferta");
+    p.action = P::START; p.partner = b.Id(); a.Send(p); pump();
+    ok &= Expect(!b.LastPool(P::START), "(f) START sin consentimiento rechazado");
+    p.action = P::JOIN; p.sender = a.Id(); b.Send(p); pump();
+    ok &= Expect(a.LastPool(P::JOIN) && a.LastPool(P::JOIN)->sender == b.Id(), "(f) JOIN fija segundo pad y sella remitente");
+    mode(c, false); d.SendOnFoot(3, 0, GROUND_Z); pump();
+    c.Send(p); pump();
+    ok &= Expect(a.LastPool(P::JOIN) && a.LastPool(P::JOIN)->partner == b.Id(), "(f) tercer jugador no reemplaza al segundo");
+    p.action = P::START; p.partner = c.Id(); a.Send(p); pump();
+    ok &= Expect(!b.LastPool(P::START), "(f) START con otro segundo pad rechazado");
+    p.partner = b.Id(); a.Send(p); pump();
+    ok &= Expect(b.LastPool(P::START) && c.LastPool(P::START) && d.LastPool(P::START), "(f) jugador y dos espectadores reciben START");
+    p.action = P::INPUT; p.sequence = 1; p.mouseX = 4; p.keys[16] = 255;
+    c.Send(p); pump();
+    ok &= Expect(!a.LastPool(P::INPUT), "(f) INPUT de espectador rechazado");
+    p.session = 550; b.Send(p); pump();
+    ok &= Expect(!a.LastPool(P::INPUT), "(f) INPUT de sesion vieja rechazado");
+    p.session = 551; b.Send(p); pump();
+    ok &= Expect(a.LastPool(P::INPUT) && a.LastPool(P::INPUT)->sender == b.Id() && a.LastPool(P::INPUT)->mouseX == 4,
+        "(f) INPUT del segundo conserva mouse y teclas");
+    p.action = P::VIEW; p.count = 75;
+    for (int i = 0; i < 75; ++i) { p.objects[i].slot = i; p.objects[i].model = 3003; }
+    a.Send(p); pump();
+    ok &= Expect(b.LastPool(P::VIEW) && b.LastPool(P::VIEW)->count == 75 && b.LastPool(P::VIEW)->objects[74].model == 3003,
+        "(f) snapshot maximo cabe en paquete y se deserializa completo");
+    p.action = P::RESULT; p.turn = 1; c.Send(p); pump();
+    ok &= Expect(!b.LastPool(P::RESULT), "(f) resultado de espectador rechazado");
+    a.Send(p); pump();
+    ok &= Expect(b.LastPool(P::RESULT) && b.LastPool(P::RESULT)->turn == 1, "(f) resultado del dueno llega al segundo");
+    p.action = P::END; c.Send(p); pump();
+    ok &= Expect(!a.LastPool(P::END), "(f) espectador no termina la partida");
+    mode(b, true); pump(); b.Send(p); pump();
+    ok &= Expect(a.LastPool(P::END) && a.LastPool(P::END)->sender == b.Id(), "(f) END llega aunque segundo cambie a individual");
+    p.action = P::OFFER; p.session = 552; a.Send(p); pump();
+    ok &= Expect(c.LastPool(P::OFFER) && c.LastPool(P::OFFER)->session == 552, "(f) terminar libera la reserva para otra partida");
+    p.action = P::END; a.Send(p); pump();
+    a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false);
+    return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e) | a | b | c | d | e   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f) | a | b | c | d | e | f   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -838,6 +905,12 @@ int main(int argc, char* argv[])
         printf(">>> escenario (e): %s\n", pass ? "PASS" : "FAIL");
         ok &= pass;
         ++nRun;
+    }
+    if (scenario == "all" || scenario == "f")
+    {
+        bool pass = ScenarioF(host, port);
+        printf(">>> escenario (f): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass; ++nRun;
     }
     if (scenario == "d")
     {
