@@ -132,3 +132,7 @@ Alcance adicional T61: tools/tests/connection_code.cpp (regresion aislada del co
 - Fase 2: NAT punching necesita intercambio de endpoints/senalizacion (la referencia usa pub/sub externo); TURN necesita relay y credenciales. No entran limpios sin infraestructura externa: quedan sin implementar, no se promete salvar CGNAT/doble NAT.
 - Criticas/limites: IPv4 y HTTP simple del router; solo endpoints de control numericos, descubrimiento por interfaz de ruta predeterminada. Routers sin consulta de mappings/lease finito se rechazan. IGD puede no respetar su lease: hay que medir expiracion real; cierre forzado puede interrumpir limpieza. Cambios de IP WAN requieren reiniciar para emitir codigo nuevo. No probados routers, firewall, acceso externo, renovacion ni cierre real.
 - Pendiente del orquestador: revisar diff y commitear. Usuario prueba TESTEAR_HOY.md. No instalado, no GTA abierto, no testbot ejecutado contra server, no reservas ni escrituras con git.
+
+### T65 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- Fotos nativas de peds/objetos del invitado al dueño, `coop-photos=true`, MISSION_PHOTO fiable y protocolo 0.4.31-alpha. MIT Objects.cpp; semántica gta-reversed TakePhotograph y consumo de flags; sin SCM.
+- Adaptado a autoridad/participantes/epoch y misma área. Agrupa duplicados 500 ms y permite repetir fotos descartadas; condiciones extra de SYN1 y ajuste del reloj pendientes de juego. Sin copia no cuenta. Testbot i cuatro clientes: 9 PASS. Detalle y pruebas en tanda codex_t65.

@@ -52,6 +52,38 @@ static void RemoveAllCopies()
     ms_brokenCopies.clear();
 }
 
+uint32_t CObjectSync::GetNetworkId(int handle)
+{
+    const auto it = ms_sent.find(handle);
+    return it == ms_sent.end() ? 0 : it->second.objectid;
+}
+
+CObject* CObjectSync::Resolve(uint32_t id)
+{
+    const auto it = ms_copies.find(id);
+    CObject* object = it == ms_copies.end() ? nullptr : it->second;
+    return object && CPools::ms_pObjectPool && CPools::ms_pObjectPool->IsObjectValid(object) &&
+        object->IsVTableValid() ? object : nullptr;
+}
+
+std::vector<std::pair<uint32_t, CObject*>> CObjectSync::GetPhotoTargets(bool owned)
+{
+    std::vector<std::pair<uint32_t, CObject*>> result;
+    if (owned)
+    {
+        for (const auto& [handle, sent] : ms_sent)
+            if (auto object = CPools::GetObject(handle); object && object->m_nObjectType == OBJECT_MISSION &&
+                object->m_nModelIndex == sent.modelId)
+                result.emplace_back(sent.objectid, object);
+    }
+    else
+    {
+        for (const auto& [id, copy] : ms_copies)
+            if (auto object = Resolve(id)) result.emplace_back(id, object);
+    }
+    return result;
+}
+
 void CObjectSync::ResendAll()
 {
     ms_bResendAll = true;

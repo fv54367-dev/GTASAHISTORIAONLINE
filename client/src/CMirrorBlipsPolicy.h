@@ -43,6 +43,7 @@ enum class eEntityKind : uint8_t
     PLAYER,   // a player's ped, by playerid_t value
     PED,      // CNetworkPed id (pedid_t, packed)
     VEHICLE,  // CNetworkVehicle id (vehicleid_t, packed)
+    OBJECT,   // CObjectSync mission object id
 };
 
 // The commands that create a blip and leave its handle in ScriptParams[0] when their handler returns (design 3.5 and
@@ -285,6 +286,7 @@ inline uint8_t LocalType(const SBlipState& host, eLocalForm form)
             {
                 return Type::CAR;
             }
+            if (host.entityKind == eEntityKind::OBJECT) return Type::OBJECT;
             return Type::CHAR;
         case eLocalForm::FOLLOW:
             return Type::COORD;

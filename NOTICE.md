@@ -57,6 +57,10 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 T59: client/src/CVoiceAdpcm.h portado de src/client/features/voice/Adpcm.h. CVoice.cpp adapta el diseño WinMM sin callbacks y colas acotadas de Voice.cpp. https://github.com/Karimov-Akbar/sa-coop
 T63: `client/src/CMissionGuestCounts.cpp` adapta `Ask`, `Answer` y una selección conservadora de `kSpots` de `src/client/features/story/mission-rules/MissionRules.cpp` (Karimov-Akbar/sa-coop, MIT, mismo origen indicado arriba). Autoridad de misión, reconsultas aisladas, participantes y protocolo propios.
 
+T65: `client/src/CMissionPhotos.cpp` adapta la transmisión de marcas de fotografías de `src/client/features/mission-objects/Objects.cpp` (Karimov-Akbar/sa-coop, MIT, mismo origen). Sesión por intento, autoridad de misión, participantes, identidad completa y preservación de flags propios adaptados a CoopAndreas.
+
+T66: `client/src/CMissionGuestActions.cpp` adapta `kSpots`, tramos de colocación y `Throw`/`HostThrow` de `src/client/features/story/mission-rules/MissionRules.cpp` (Karimov-Akbar/sa-coop, MIT). Secuencias dirigidas por actor, arbitraje, autoridad de misión, sesiones y limpieza propios.
+
 MIT License
 
 Copyright (c) 2026 Karimov-Akbar

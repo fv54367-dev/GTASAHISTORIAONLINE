@@ -1564,11 +1564,21 @@ void __declspec(naked) FinishedOpcodeProcessing_Hook()
 }
 
 static uint16_t argParamCount = 0;
+static unsigned localCommandDepth = 0;
+static uint16_t savedLocalArgCount = 0;
+void COpCodeSync::BeginLocalCommands()
+{
+    if (localCommandDepth++ == 0) savedLocalArgCount = argParamCount;
+}
+void COpCodeSync::EndLocalCommands()
+{
+    if (localCommandDepth && --localCommandDepth == 0) argParamCount = savedLocalArgCount;
+}
 bool COpCodeSync::ProbeCondition(CRunningScript* source, uint16_t opcode, const int* params, int count)
 {
     // Only read-only handlers used by T63 may enter here.
     const int expected = opcode == 0x02E0 ? 1 : opcode == 0x02D6 ? 6 :
-        (opcode == 0x00FE || opcode == 0x0102) ? 8 :
+        (opcode == 0x00FE || opcode == 0x00FF || opcode == 0x0102) ? 8 :
         (opcode == 0x051A || opcode == 0x051C || opcode == 0x09ED) ? 2 : 0;
     if (!source || !params || !expected || count != expected)
         return false;
@@ -1626,7 +1636,11 @@ void __declspec(naked) CRunningScript__CollectParameters_Hook_GetSyncingParams()
         pushad
     }
 
-    if (lastProcessedScript && (COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed) ||
+    if (localCommandDepth)
+    {
+        // Keep the enclosing opcode capture intact during local native calls.
+    }
+    else if (lastProcessedScript && (COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed) ||
                                    CTaskSequenceSync::IsNeededToCollectParametes((eScriptCommands)lastOpCodeProcessed)))
     {
         CollectParamsProperly();
@@ -1653,6 +1667,7 @@ static char* textPointer;
 static uint8_t textLength;
 void CollectTextParameters()
 {
+    if (localCommandDepth) return;
     if (textPointer && lastProcessedScript &&
         (COpCodeSync::IsOpcodeSyncable(lastOpCodeProcessed) ||
             CTaskSequenceSync::IsNeededToCollectParametes((eScriptCommands)lastOpCodeProcessed)))

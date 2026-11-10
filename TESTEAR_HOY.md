@@ -21,6 +21,23 @@
 - F9 o `/anims`: ventana (flechas + Enter, N para parar; U sigue siendo del desafio de T56). Animaciones propias se ven al instante; `Izq/Der` elige companero cercano (menos de 4 m). De a dos: uno invita, el otro acepta Y, se colocan enfrentados y los demas cercanos en coop ven la pose en los dos.
 - Poner un `.ifp` propio (ANP2/ANP3) en `coopnims` (mismo archivo en las dos PC): sus clips aparecen en la lista con el nombre del archivo. Archivo dañado o de otra PC: se omite con mensaje, sin crash.
 - Modo prueba (`test-mode=true`): `/tp x y z`, `/traer`, `/ir` de siempre, sin preguntar. `tp-request=false`: TP fuera del modo prueba rechazado con mensaje; `emotes=false`: sin ventana ni poses.
+**T65 — fotos del invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Cliente/server 0.4.31-alpha, `coop-photos=true` en ambos. En `CoopAndreas_mirror.log`: invitado `coop-photos shot ... targets=N`, dueño `coop-photos applied ...`. Las comprobaciones adicionales del script original siguen vigentes.
+1. **Badlands (BCRASH1):** en la etapa de fotografiar al cadáver, dueño sin disparar la cámara; invitado encuadra al reportero y toma la foto. Debe avanzar el objetivo del dueño. Una foto fuera de encuadre no debe contar; después debe poder reintentar.
+2. **Photo Opportunity (SYN1):** desde la posición exigida por la misión, invitado fotografía cada objetivo mientras el dueño no toma fotos; verificar que el script acepta cada objetivo. Probar una foto prematura/mala y luego otra válida del mismo personaje. Anotar si las comprobaciones adicionales de zoom/dirección del dueño bloquean el avance.
+3. **Architectural Espionage (HEIST1):** invitado fotografía los planos (copia del objeto) y el objetivo debe avanzar en el dueño. Sin copia del objeto, esa foto no puede contar.
+4. Con 3–4 jugadores fotografiar simultáneamente al mismo objetivo: una sola marca (ventana de agrupación 500 ms). Repetir con un jugador F1 individual, abandono, desconexión, muerte/fallo y reinicio: excluir ajenos y fotos del intento anterior. Cambiar de interior debe impedir aplicar a entidades de otra área.
+5. Repetir con `coop-photos=false`: comportamiento anterior. Fuera de misión, fotos coleccionables de San Fierro siguen exclusivamente por CCollectibleSync.
+
+
+T68: DETENIDA sin implementacion; ver `tareas/TANDA_2026-11-10_codex_t68.md`. Las cuatro pruebas siguientes siguen pendientes.
+
+**T64 PARCIAL — Home Invasion (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Fuente 0.4.30-alpha. Solo está implementada la resolución de blips contra objetos; puntos 2–4 aún no están implementados.
+1. Con `coop-home-invasion=true`, entrar a la casa: las siete cajas deben mostrar sus flechas nativas y blips; repetir apagado para comparar el fallback anterior. Si llega primero el blip, debe resolverse al aparecer la copia del objeto. Registrar también el radar: los logs previos sí muestran recepción, no prueban su visibilidad.
+2. PENDIENTE: con 3–4 jugadores, levantar cajas distintas y competir por la misma; solo uno la recibe. Desconectar con caja y comprobar caída y nueva recogida.
+3. PENDIENTE: invitado entrega cerca de la furgoneta con su botón; cuenta una vez y no mueve/controla al dueño. Reintentar, abandonar y comparar con F1 individual.
+4. PENDIENTE: balaclava y marcha sigilosa propias; ruido del invitado despierta al coronel; fin/fallo/abandono restaura ropa propia, HUD, cajas y blips.
+
+
 **T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.
 
 1. **Drive-Thru / Sweet & Kendl (combate genérico):** (a) que dispare y dañe a los Ballas solo el invitado: cuenta cuando el script consulta quién los dañó; (b) comparar pérdida de vida con T46: ningún golpe duplicado; (c) con tres/cuatro, alternar al que dispara; (d) repetir con el tirador en F1 individual: su acción no amplía consultas coop. La muerte de cualquier NPC ya contaba por T46: verlo morir, por sí solo, no demuestra T63.
@@ -108,3 +125,10 @@ Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero 
 - [ ] Dos servers con puertos distintos: cada uno crea/renueva/borra solo su regla. Con `upnp=false`, `test-commands=true`, 6799 o 6800 no hace descubrimiento ni mapping.
 - [ ] Cerrar con Ctrl+C y cerrar consola: desaparece su regla. Forzar crash y verificar expiracion en <=3600 s; dejar vivo >30 min para verificar renovacion. Comprobar que una regla reemplazada por otro programa no se renueve ni borre.
 - Prueba automatica del codec: `tools/tests/connection_code.cpp`, compilar con MSVC /EHsc /std:c++17 /Ishared; ejecutada: PASS (9999 roundtrips y entradas malformadas). No se ejecuto testbot contra server ni se abrieron puertos reales.
+
+## T66 — acciones con botón del invitado (sin instalar / sin probar)
+Activar `mission-guest-actions=true` en todos los clientes; cliente y servidor 0.4.32-alpha. Solo scripts originales. Revisión cruzada pendiente.
+1. **Dam and Blast (HEIST2):** dueño lejos de una carga, invitado a pie en su marca pulsa entrar al vehículo (Triangle / F o Enter según configuración). Debe hacer secuencia de colocar en su CJ y en las copias; tras unos 6 s aparece una carga y sube el contador una vez. Dueño conserva movimiento/control. Probar ambos invitados a la vez en la misma carga y dueño colocando otra; terminar las cinco. Repetir agachado. Muerto/arrestado falla para todos; abandonar/desconectarse durante secuencia libera reserva, sin animación colgada.
+2. **Amphibious Assault (WUZI2):** invitado llega al punto del micrófono en el barco, pulsa entrar al vehículo y hace secuencia de colocar; tras unos 6 s cambia el objetivo/blip y continúa la misión. Dueño sigue libre. Original no crea micrófono físico: conservarlo. Probar otro invitado en el mismo punto, dueño llegando durante acción, cámara/área distinta, reinicio tras fallo.
+3. **Catalyst (RYDER3):** durante lanzamiento, invitado sobre el vagón trasero (no sentado dentro) mantiene disparo (Circle/L1, según mapeo) para cargar potencia y suelta mirando hacia Ryder. Debe ver ayuda de potencia y caja física creada por el dueño; solo el chequeo nativo de captura de Ryder suma. Dos invitados pueden lanzar, 500 ms mínimos entre lanzamientos por persona; el dueño puede lanzar sus cajas. Probar fuera del tren (rechazo), cambio de foco entre dos GTA (sin lanzamiento), F1 individual, desconexión y reinicio.
+En los tres casos, repetir con interruptor apagado: comportamiento anterior. Con 3–4 participantes no se duplican cargas; colocaciones de invitados se serializan por misión. No se probaron estas interacciones en GTA por la IA.

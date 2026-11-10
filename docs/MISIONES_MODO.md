@@ -45,3 +45,24 @@
 Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.
 
 **Lista completa de las 135 misiones (id, nombre, script, si está adaptada y columnas Coop/Individual para ir anotando): `docs/MISIONES_COOP_CHECKLIST.md` (pendiente de crear; anotar por ahora en la tabla de arriba).** 99 scripts están adaptados (sincronizan opcodes); de historia faltan Initial 1/2, Intro, Beefy Baron (ZERO5); César Vialpando pasa a coop con T53 (sin probar).
+
+## Home Invasion / GUNS1 — T64 parcial
+Solo resolución de los blips contra las cajas de CObjectSync, con `coop-home-invasion=true` (0.4.30-alpha); sin probar. Recogida/transporte/entrega por invitado, arbitraje, balaclava/sigilo y ruido siguen pendientes. No marcar esta misión como cooperativa completa.
+
+## T65 — fotos de misión (SIN REVISAR / SIN PROBAR)
+| Misi?n | Coop | Individual | Pendiente |
+|---|---|---|---|
+| Badlands (BCRASH1) | fotos del invitado con coop-photos | original | cadáver fotografiado por invitado avanza objetivo |
+| Photo Opportunity (SYN1) | fotos del invitado con coop-photos | original | cada objetivo; reintento tras foto mala y condiciones extra de zoom/dirección del script |
+| Architectural Espionage (HEIST1) | fotos de la copia de planos con coop-photos | original | aplicar marca al objeto original |
+Sin copia no cuenta. Sistema general de flags nativos, sin parches por nombre ni SCM. Protocolo 0.4.31-alpha; pruebas en TESTEAR_HOY.
+
+## T66 — acciones de invitados (SIN REVISAR / SIN PROBAR)
+| Misión | Coop con mission-guest-actions | Individual |
+|---|---|---|
+| Dam and Blast / HEIST2 | Invitado coloca cualquiera de las cinco cargas; reserva y contador único en dueño, secuencia nativa por actor | Original |
+| Amphibious Assault / WUZI2 | Invitado activa el micrófono; animación de colocar y continuación original, sin objeto adicional | Original |
+| Catalyst / RYDER3 | Invitados sobre el vagón lanzan con potencia y cámara propias; cajas y captura/contador nativos en dueño | Original |
+Default true, apagado comportamiento anterior; colocaciones de invitados serializadas, no cambia esperas de todos ni lanzadores. Protocolo 0.4.32-alpha; pruebas y bordes en TESTEAR_HOY y tanda T66.
+
+T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no implementada. Puerta 60@/51@ anterior al LOCATE y WAIT dentro del borrado requieren estado persistente y propiedad de caja. Evidencia y continuacion: `tareas/TANDA_2026-11-10_codex_t68.md`, `tools/inspect_t68.py`. T64 sigue parcial; ropa/ruido/entrega pendientes.
