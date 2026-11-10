@@ -439,14 +439,75 @@ static void ProcessWalkingBoarding()
     }
 }
 
+static void ClearGuestWarps();
+
 void CCommandPutNetworkPlayersInCar::ClearPendingBoarding()
 {
     bBoardingPending = false;
+    ClearGuestWarps();
     CancelWalkingBoarding();
+}
+
+static std::vector<Packets::Scripts::PutInVehicleScripted> guestWarps;
+static std::vector<DWORD> guestWarpTimes;
+static playerid_t guestWarpOwner;
+
+static void ClearGuestWarps()
+{
+    guestWarps.clear();
+    guestWarpTimes.clear();
+}
+
+static void ProcessGuestWarps()
+{
+    CPlayerPed* player = FindPlayerPed(0);
+    bool authorityPresent = false;
+    for (auto remote : CNetworkPlayerManager::m_pPlayers)
+        if (guestWarpOwner.valid() ? remote->m_playerId == guestWarpOwner : remote->m_bIsHost)
+            authorityPresent = remote->m_pPed && remote->m_pPed->m_fHealth > 0.0f;
+    if (!authorityPresent || !CNetwork::m_bConnected || CMissionMode::IsIndividual() || IsOutOfHostMission() ||
+        CCoopMission::HasLocalLeft() || COpCodeSync::IsLocalMissionRunning() ||
+        guestWarpOwner != CCoopMission::GetOwnerId() || !CConfigLoader::ms_bMissionSyncRules ||
+        (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) ||
+        !CTheScripts::OnAMissionFlag || !CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] ||
+        !player || player->m_fHealth <= 0.0f)
+    {
+        ClearGuestWarps();
+        return;
+    }
+    for (size_t i = 0; i < guestWarps.size();)
+    {
+        const auto& packet = guestWarps[i];
+        auto network = CNetworkVehicleManager::GetVehicle(packet.vehicleid);
+        CVehicle* vehicle = network ? network->m_pVehicle : nullptr;
+        bool done = GetTickCount() - guestWarpTimes[i] >= 8000;
+        if (!done && vehicle && !player->m_nPedFlags.bInVehicle)
+        {
+            const int seat = packet.seat;
+            done = vehicle->m_fHealth <= 0.0f || vehicle->m_nAreaCode != player->m_nAreaCode;
+            if (!done && seat == CCommandPutNetworkPlayersInCar::GUEST_DRIVER_SEAT && !vehicle->m_pDriver)
+            {
+                Command<Commands::WARP_CHAR_INTO_CAR>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle));
+                done = true;
+            }
+            else if (!done && seat >= 0 && seat < vehicle->m_nMaxPassengers && seat < 8 && !vehicle->m_apPassengers[seat])
+            {
+                Command<Commands::WARP_CHAR_INTO_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), seat);
+                done = true;
+            }
+        }
+        if (done)
+        {
+            guestWarps.erase(guestWarps.begin() + i);
+            guestWarpTimes.erase(guestWarpTimes.begin() + i);
+        }
+        else ++i;
+    }
 }
 
 void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
 {
+    ProcessGuestWarps();
     ProcessWalkingBoarding();
     if (!bBoardingPending)
         return;
@@ -499,6 +560,17 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
          (CCoopMission::IsActive() && !CCoopMission::IsLocalParticipant()) || pPlayerPed->m_fHealth <= 0.0f ||
          (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::PARKED_COPY_SEAT && pPlayerPed->m_nPedFlags.bInVehicle)))
         return;
+
+    if (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::GUEST_DRIVER_SEAT ||
+        (pPutInVehicleScripted->model == 0 && pPutInVehicleScripted->seat >= 0 && !pPutInVehicleScripted->walk))
+    {
+        if (CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft() || pPlayerPed->m_fHealth <= 0.0f) return;
+        if (guestWarpOwner != CCoopMission::GetOwnerId()) ClearGuestWarps();
+        guestWarpOwner = CCoopMission::GetOwnerId();
+        guestWarps.push_back(*pPutInVehicleScripted);
+        guestWarpTimes.push_back(GetTickCount());
+        return;
+    }
 
     if (pPutInVehicleScripted->walk)
     {

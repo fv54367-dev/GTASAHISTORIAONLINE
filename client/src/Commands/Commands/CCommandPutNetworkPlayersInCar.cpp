@@ -163,13 +163,15 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 
 	const vehicleid_t vehicleid = pNetworkVehicle->m_vehicleId;
 	const uint16_t model = (uint16_t)pVehicle->m_nModelIndex;
-	const float heading = pVehicle->GetHeading();
+	const float heading = pVehicle->GetHeading() * 57.2957795f;
 	const uint8_t color1 = (uint8_t)pVehicle->m_nPrimaryColor;
 	const uint8_t color2 = (uint8_t)pVehicle->m_nSecondaryColor;
 
 	bool reservedSeats[MAX_PASSENGER_SEATS] = {};
 	std::vector<CVector> createdCarPositions;
 	int seats = 0, copies = 0, farPlayers = 0;
+	const bool ninesFarBoarding = bMissionBoarding && CConfigLoader::ms_bMissionNinesFarBoarding &&
+		CMissionMirror::GetRunningMissionId() == 16;
 	if (bMissionBoarding)
 		ReserveMissionPassengers(pVehicle, reservedSeats);
 
@@ -211,7 +213,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		if (distant)
 		{
 			farPlayers++;
-			if (seat >= 0)
+			if (seat >= 0 && !ninesFarBoarding)
 				continue;
 		}
 
@@ -219,7 +221,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		{
 			reservedSeats[seat] = true;
 			packet.seat = (int8_t)seat;
-			packet.walk = bMissionBoarding;
+			packet.walk = bMissionBoarding && !distant;
 			packet.pos = pVehicle->GetPosition();
 			seats++;
 		}
@@ -279,7 +281,7 @@ static CVector FindParkingSpot(CVehicle* pVehicle, const std::vector<CVector>& u
 	return origin + right * (1.4f * (float)(usedPositions.size() + 1));
 }
 
-int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
+int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle, int guestsPerCopy)
 {
 	if (!pVehicle)
 		return 0;
@@ -287,9 +289,14 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
 	CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicle);
 	std::vector<CVector> usedPositions;
 	int sent = 0;
+	int guest = 0;
+	guestsPerCopy = (std::max)(1, guestsPerCopy);
 	for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
 		if (!networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+			continue;
+
+		if (guest++ % guestsPerCopy != 0)
 			continue;
 
 		Packets::Scripts::PutInVehicleScripted packet{};
@@ -299,7 +306,7 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
 		packet.seat = PARKED_COPY_SEAT;
 		packet.model = (uint16_t)pVehicle->m_nModelIndex;
 		packet.pos = FindParkingSpot(pVehicle, usedPositions);
-		packet.heading = pVehicle->GetHeading();
+		packet.heading = pVehicle->GetHeading() * 57.2957795f;
 		packet.color1 = (uint8_t)pVehicle->m_nPrimaryColor;
 		packet.color2 = (uint8_t)pVehicle->m_nSecondaryColor;
 		usedPositions.push_back(packet.pos);
@@ -309,6 +316,159 @@ int CCommandPutNetworkPlayersInCar::ParkCopiesNextTo(CVehicle* pVehicle)
 	return sent;
 }
 
+// Strict placement for mission guest vehicles; no unchecked fallback.
+static bool FindGuestVehiclePosition(CVehicle* vehicle, CVector& result, const float (*offsets)[2], int count, float halfLength, float radius, const CVector* avoid)
+{
+    const CVector origin = vehicle->GetPosition();
+    // SET_CAR_COORDINATES lifts the car off the floor: compare against the floor under it, not its centre.
+    bool foundBase = false;
+    const float baseZ = CWorld::FindGroundZFor3DCoord(origin.x, origin.y, origin.z + 1.0f, &foundBase, nullptr);
+    if (!foundBase || !std::isfinite(baseZ))
+        return false;
+    const CVector forward = vehicle->GetForward();
+    const CVector right = vehicle->GetRight();
+    for (int candidate = 0; candidate < count; ++candidate)
+    {
+        const auto& offset = offsets[candidate];
+        CVector pos = origin - forward * offset[0] + right * offset[1];
+        float minZ = baseZ + 1.0f;
+        float maxZ = baseZ - 1.0f;
+        bool valid = true;
+        for (int end = -1; end <= 1; ++end)
+        {
+            const CVector sample = pos + forward * (halfLength * (float)end);
+            bool found = false;
+            const float z = CWorld::FindGroundZFor3DCoord(sample.x, sample.y, baseZ + 1.0f, &found, nullptr);
+            if (!found || !std::isfinite(z) || fabsf(z - baseZ) >= 1.0f)
+            {
+                valid = false;
+                break;
+            }
+            minZ = (std::min)(minZ, z);
+            maxZ = (std::max)(maxZ, z);
+            if (end == 0) pos.z = z;
+        }
+        if (!valid || maxZ - minZ >= 0.6f || !(DistanceBetweenPoints(pos, origin) <= 12.0f))
+            continue;
+        const CVector enemyDelta = avoid ? pos - *avoid : CVector(100.0f, 100.0f, 0.0f);
+        if (!(enemyDelta.x * enemyDelta.x + enemyDelta.y * enemyDelta.y > 100.0f))
+            continue;
+        if (!CWorld::GetIsLineOfSightClear(CVector(origin.x, origin.y, baseZ + 0.8f),
+            pos + CVector(0.0f, 0.0f, 0.8f), true, false, false, true, false, false, false))
+            continue;
+        // Overlapping spheres cover the vehicle's length and width, above the floor.
+        for (int part = -5; part <= 5; ++part)
+        {
+            if (CWorld::TestSphereAgainstWorld(pos + forward * (halfLength * 0.2f * (float)part) + CVector(0.0f, 0.0f, 1.3f),
+                radius, vehicle, true, true, true, true, false, false))
+            {
+                valid = false;
+                break;
+            }
+        }
+        if (valid)
+        {
+            result = pos;
+            return true;
+        }
+    }
+    return false;
+}
+
+struct SGuestBoarding
+{
+    playerid_t player;
+    int vehicleRef;
+    int hostRef;
+    int seat;
+    DWORD created;
+    DWORD ready;
+    bool waitForHost;
+    CRunningScript* script;
+    const bool* enabled;
+};
+static std::vector<SGuestBoarding> guestBoarding;
+
+void CCommandPutNetworkPlayersInCar::ProcessGuestVehicles()
+{
+    if (COpCodeSync::bProcessingNetworkOpcode) return;
+    const DWORD now = GetTickCount();
+    CPlayerPed* host = FindPlayerPed(0);
+    for (size_t i = 0; i < guestBoarding.size();)
+    {
+        auto& pending = guestBoarding[i];
+        CNetworkPlayer* guest = nullptr;
+        for (auto player : CNetworkPlayerManager::m_pPlayers)
+            if (player->m_playerId == pending.player) guest = player;
+        CVehicle* vehicle = CPools::GetVehicle(pending.vehicleRef);
+        CVehicle* source = CPools::GetVehicle(pending.hostRef);
+        bool active = false;
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script == pending.script && script->m_bIsMission && COpCodeSync::IsScriptSynced(script)) active = true;
+        bool remove = !CNetwork::m_bConnected || !CConfigLoader::ms_bMissionSyncRules ||
+            !CCoopMission::IsScriptAuthority() || !active || !*pending.enabled ||
+            !host || host->m_fHealth <= 0.0f || !guest || !guest->m_pPed ||
+            !CCoopMission::ShouldIncludeNetworkPlayer(guest) || guest->m_pPed->m_fHealth <= 0.0f ||
+            !vehicle || !source || vehicle->m_fHealth <= 0.0f ||
+            guest->m_pPed->m_nAreaCode != vehicle->m_nAreaCode;
+        if (!remove && !pending.ready && (!pending.waitForHost ||
+            (host->m_nPedFlags.bInVehicle && host->m_pVehicle == source))) pending.ready = now;
+        remove = remove || (pending.ready ? now - pending.ready >= 8000 : now - pending.created >= 90000);
+        if (!remove && pending.ready && !guest->m_pPed->m_nPedFlags.bInVehicle)
+        {
+            CNetworkVehicle* network = CNetworkVehicleManager::GetVehicle(vehicle);
+            if (network && network->m_vehicleId.valid())
+            {
+                Packets::Scripts::PutInVehicleScripted packet{};
+                packet.playerid = pending.player;
+                packet.vehicleid = network->m_vehicleId;
+                packet.seat = (int8_t)pending.seat;
+                packet.model = 0; // Existing authority vehicle only; never create a fallback.
+                GetPacketFactory().Send(packet);
+                remove = true;
+            }
+        }
+        if (remove) guestBoarding.erase(guestBoarding.begin() + i);
+        else ++i;
+    }
+}
+
+int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script,
+    const char* rule, int perVehicle, bool waitForHost)
+{
+    if (!vehicle || !script || perVehicle < 1 || perVehicle > 3) return 0;
+    std::vector<CNetworkPlayer*> guests;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+        if (player->m_pPed && player->m_pPed->m_fHealth > 0.0f &&
+            player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player))
+            guests.push_back(player);
+    const float carOffsets[][2] = {{6,0},{9,0},{0,4},{0,-4},{6,4},{6,-4},{9,4},{9,-4}};
+    const float bikeOffsets[][2] = {{0,3},{0,-3},{4,3},{4,-3},{7,0},{7,3},{7,-3},{10,0}};
+    const CVector avoid(2411.31f, -1928.84f, 0.0f);
+    int vehicles = 0;
+    for (size_t first = 0; first < guests.size(); first += perVehicle)
+    {
+        CVector pos;
+        if (!FindGuestVehiclePosition(vehicle, pos, perVehicle == 2 ? bikeOffsets : carOffsets, 8,
+            perVehicle == 2 ? 1.2f : 2.5f, perVehicle == 2 ? 0.7f : 1.2f,
+            strcmp(rule, "drive-thru") == 0 ? &avoid : nullptr)) break;
+        int handle = 0;
+        Command<Commands::CREATE_CAR>(vehicle->m_nModelIndex, pos.x, pos.y, pos.z, &handle);
+        if (!CPools::GetVehicle(handle)) break;
+        Command<Commands::SET_CAR_HEADING>(handle, vehicle->GetHeading() * 57.2957795f);
+        Command<Commands::CHANGE_CAR_COLOUR>(handle, vehicle->m_nPrimaryColor, vehicle->m_nSecondaryColor);
+        AddParkedCopy(handle, script);
+        ++vehicles;
+        for (size_t seat = 0; seat < (size_t)perVehicle && first + seat < guests.size(); ++seat)
+            guestBoarding.push_back({guests[first + seat]->m_playerId, handle, CPools::GetVehicleRef(vehicle),
+                seat == 0 ? GUEST_DRIVER_SEAT : (int)seat - 1, GetTickCount(), 0, waitForHost,
+                script, waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
+                (strcmp(rule, "drive-thru") == 0 ? &CConfigLoader::ms_bMissionDriveThruGuestCar : &CConfigLoader::ms_bMissionOgLocGuestCar)});
+    }
+    CMissionMirror::LogEventf("rule-guest-vehicle case=%s guests=%d vehicles=%d", rule, (int)guests.size(), vehicles);
+    return vehicles;
+}
+
 struct SParkedCopy
 {
 	int vehicleHandle;
@@ -316,7 +476,7 @@ struct SParkedCopy
 };
 static std::vector<SParkedCopy> aParkedCopies;
 
-void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle)
+void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle, CRunningScript* mirrorScript)
 {
 	// blue, as the game marks a vehicle to get on
 	const int blip = CRadar::SetEntityBlip(BLIP_CAR, vehicleHandle, 0, BLIP_DISPLAY_BOTH);
@@ -324,6 +484,13 @@ void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle)
 	{
 		CRadar::ChangeBlipColour(blip, BLIP_COLOUR_BLUE);
 		CRadar::SetBlipFriendly(blip, 1);
+		if (mirrorScript)
+		{
+			const int savedParam = ScriptParams[0];
+			ScriptParams[0] = blip;
+			CMirrorBlips::OnCommandExecuted(mirrorScript, 0x0186);
+			ScriptParams[0] = savedParam;
+		}
 	}
 	aParkedCopies.push_back({vehicleHandle, blip});
 }

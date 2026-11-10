@@ -46,8 +46,16 @@ private:
 		{"mission-wait-same-place", "true"},
 		{"mission-wait-on-entry", "true"},
 		{"mission-player-equipment", "true"},
+		{"mission-nines-ammo-repair", "true"},
+		{"guest-story-launchers", "true"},
+		{"mission-nines-far-boarding", "true"},
+		{"mission-hood-door-open", "true"},
+		{"remote-bullet-no-force", "true"},
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
+		{"mission-og-loc-bikes", "true"},
+		{"mission-og-loc-guest-car", "true"},
+		{"mission-drive-thru-guest-car", "true"},
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
 		{"mirror-pickups", "true"},
@@ -125,9 +133,17 @@ public:
 	static inline bool ms_bMissionAllyFollowArea = true;
 	// story-script weapons for each participant
 	static inline bool ms_bMissionPlayerEquipment = true;
+	static inline bool ms_bMissionNinesAmmoRepair = true;
+	static inline bool ms_bGuestStoryLaunchers = true;
+	static inline bool ms_bMissionNinesFarBoarding = true;
+	static inline bool ms_bMissionHoodDoorOpen = true;
+	static inline bool ms_bRemoteBulletNoForce = true;
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;
+	static inline bool ms_bMissionOgLocBikes = true;
+	static inline bool ms_bMissionOgLocGuestCar = true;
+	static inline bool ms_bMissionDriveThruGuestCar = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by

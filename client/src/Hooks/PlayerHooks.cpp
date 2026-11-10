@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CBulletImpactForceGuard.h"
 #include "PlayerHooks.h"
 #include "CKeySync.h"
 #include "CAimSync.h"
@@ -268,6 +269,20 @@ static void __fastcall CWeapon__DoBulletImpact_Hook(CWeapon* weapon, SKIP_EDX, C
         CollectShotSnapshot(packet, owner, startPoint, endPoint, colPoint, victim, incrementalHit, ((CPed*)owner)->GetWeapon().m_eWeaponType);
         GetPacketFactory().Send(packet);
 
+        auto localPlayer = static_cast<CPed*>(owner);
+        bool cancelForce = localPlayer->m_nPedFlags.bInVehicle && victim == localPlayer->m_pVehicle;
+        if (CConfigLoader::ms_bRemoteBulletNoForce && victim && victim->m_nType == ENTITY_TYPE_VEHICLE &&
+            CPools::ms_pVehiclePool)
+        {
+            auto vehicle = static_cast<CVehicle*>(victim);
+            if (CPools::ms_pVehiclePool->IsObjectValid(vehicle) && vehicle->IsVTableValid())
+            {
+                cancelForce = cancelForce || CNetworkPlayerManager::GetPlayer(vehicle->m_pDriver) != nullptr;
+                for (auto passenger : vehicle->m_apPassengers)
+                    cancelForce = cancelForce || CNetworkPlayerManager::GetPlayer(passenger) != nullptr;
+            }
+        }
+        CBulletImpactForceGuard forceGuard(cancelForce ? victim : nullptr, weapon->m_eWeaponType, false);
         weapon->DoBulletImpact(owner, victim, startPoint, endPoint, colPoint, incrementalHit);
     }
     else if (owner && owner->m_nType == eEntityType::ENTITY_TYPE_PED)

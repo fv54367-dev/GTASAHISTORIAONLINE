@@ -16,6 +16,9 @@
 #include "CPedGroups.h"
 #include "CPedIntelligence.h"
 #include "CEntryExit.h"
+#include "CEntryExitManager.h"
+#include "CEntryExitMarkerSync.h"
+#include "CCutsceneMgr.h"
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -137,7 +140,7 @@ static bool FilterMissionStart(CRunningScript* script)
 
     std::string name;
     int theirCounter = 0;
-    if (bSweet && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
+    if (bSweet && !CConfigLoader::ms_bVanillaScripts && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
     {
         CMissionMode::ShowProgressMismatch(name, theirCounter, sweetCounter);
         return false;
@@ -284,6 +287,7 @@ static bool bEntryWindow = false;
 static void ProcessAllyFollowArea()
 {
     static int missionId = -1, previousArea = -1, oldArea = -1;
+    static int enteredArea = -1, enteredMission = -1;
     static unsigned int changedAt = 0;
     static bool pending = false;
     static std::vector<int> moved, requested;
@@ -299,6 +303,7 @@ static void ProcessAllyFollowArea()
     {
         missionId = eligible ? currentMission : -1;
         previousArea = eligible ? player->m_nAreaCode : -1;
+        enteredArea = enteredMission = -1;
         pending = false;
         moved.clear();
         requested.clear();
@@ -313,7 +318,13 @@ static void ProcessAllyFollowArea()
         changedAt = now;
         // Same gate as the native warp: CEntryExit::ms_spawnPoint (0x96A7C0), bAcceptNpcGroup (EntryExit.cpp:500).
         CEntryExit* spawnPoint = *reinterpret_cast<CEntryExit**>(0x96A7C0);
-        pending = spawnPoint && spawnPoint->m_nFlags.bAcceptNpcGroup && spawnPoint->m_nArea == area;
+        const bool returning = area == 0 && oldArea == enteredArea && enteredMission == currentMission;
+        enteredArea = enteredMission = -1;
+        pending = returning || (spawnPoint && spawnPoint->m_nFlags.bAcceptNpcGroup && spawnPoint->m_nArea == area);
+        CPedGroup* group = CPedGroups::GetPedsGroup(player);
+        CMissionMirror::LogEventf("rule-ally-follow-area change from=%d to=%d pending=%d spawn=%d group=%d",
+            oldArea, area, pending ? 1 : 0, spawnPoint ? static_cast<int>(spawnPoint->m_nArea) : -1,
+            group && group->m_groupMembership.IsLeader(player) ? 1 : 0);
         moved.clear();
         requested.clear();
     }
@@ -360,6 +371,11 @@ static void ProcessAllyFollowArea()
         // SetAreaCode is a field assignment in gta-reversed Entity.h; SDK exposes the field.
         ped->m_nAreaCode = player->m_nAreaCode;
         ped->m_pEnex = player->m_pEnex;
+        if (area != 0)
+        {
+            enteredArea = area;
+            enteredMission = currentMission;
+        }
         if (networkPed)
         {
             networkPed->m_nAreaCode = player->m_nAreaCode;
@@ -931,9 +947,22 @@ static void OnPlayerEquipment(CRunningScript* pScript, uint16_t opcode)
         return;
 
     const int weaponType = ScriptParams[1];
-    const int ammo = (opcode == 0x01B2 || opcode == 0x017B) ? ScriptParams[2] : 0;
+    int ammo = (opcode == 0x01B2 || opcode == 0x017B) ? ScriptParams[2] : 0;
     if (weaponType < 0 || weaponType > 46 || (weaponType >= 19 && weaponType <= 21) || ammo < 0)
         return;
+
+    // SWEET2 restores saved ammo + 60 here; keep the 30000 practice refill intact.
+    if (CConfigLoader::ms_bMissionNinesAmmoRepair && opcode == 0x017B && weaponType == 22 &&
+        ammo >= 9000 && ammo != 30000 && _strnicmp(pScript->m_szName, "SWEET2", 8) == 0)
+    {
+        const auto type = static_cast<eWeaponType>(weaponType);
+        const auto info = CWeaponInfo::GetWeaponInfo(type, 1);
+        if (!info || localPlayer->m_aWeapons[info->m_nSlot].m_eWeaponType != type)
+            return;
+        localPlayer->SetAmmo(type, 60);
+        CMissionMirror::LogEventf("rule-ammo-repair from=%d to=60", ammo);
+        ammo = 60;
+    }
 
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
@@ -977,10 +1006,160 @@ static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
 }
 
 static void OnCarBlipAdded(CRunningScript* pScript);
+static void OnOgLocBikeHeadingSet(CRunningScript* pScript);
+
+static bool bDriveThruGuestCarTriggered = false;
+static bool bOgLocGuestCarTriggered = false;
+static bool bOgLocBikesTriggered = false;
+static int ogLocCarRef = -1;
+static CRunningScript* ogLocCarScript = nullptr;
+static DWORD ogLocCarSince = 0;
+static DWORD ogLocHeadingSince = 0;
+static float ogLocHeading = 0.0f;
+
+static void ProcessOgLocGuestCar()
+{
+    if (ogLocCarRef == -1 || COpCodeSync::bProcessingNetworkOpcode) return;
+    bool active = false;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        if (script == ogLocCarScript && script->m_bIsMission && COpCodeSync::IsScriptSynced(script)) active = true;
+    CVehicle* vehicle = CPools::GetVehicle(ogLocCarRef);
+    if (!active || !vehicle || !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() ||
+        !CConfigLoader::ms_bMissionSyncRules || !CConfigLoader::ms_bMissionOgLocGuestCar ||
+        GetTickCount() - ogLocCarSince >= 8000)
+    {
+        ogLocCarRef = -1;
+        return;
+    }
+    if (fabsf(vehicle->GetHeading() - ogLocHeading) > 0.001f)
+    {
+        ogLocHeading = vehicle->GetHeading();
+        ogLocHeadingSince = GetTickCount();
+    }
+    if (GetTickCount() - ogLocHeadingSince < 100) return;
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, ogLocCarScript, "og-loc-car");
+    ogLocCarRef = -1;
+}
+
+static void OnOgLocPassengerWarp(CRunningScript* script)
+{
+    if (bOgLocGuestCarTriggered || !CConfigLoader::ms_bMissionOgLocGuestCar || !script ||
+        !script->m_bIsMission || _strnicmp(script->m_szName, "TWAR7", 8) != 0 ||
+        !CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script)) return;
+    CPed* ped = CPools::GetPed(ScriptParams[0]);
+    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[1]);
+    // OGLOC is special character slot 3 in both prison paths (normal and skip).
+    if (!ped || ped->m_nModelIndex != 292 || !vehicle || vehicle->m_nModelIndex != 466 ||
+        vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+        DistanceBetweenPoints(vehicle->GetPosition(), CVector(1543.2f, -1687.0f, 12.4f)) > 120.0f) return;
+    bOgLocGuestCarTriggered = true;
+    ogLocCarRef = ScriptParams[1];
+    ogLocCarScript = script;
+    ogLocCarSince = ogLocHeadingSince = GetTickCount();
+    ogLocHeading = vehicle->GetHeading();
+}
+
+
+static void OnDriveThruCarHeadingSet(CRunningScript* script)
+{
+    if (!script || !script->m_bIsMission || _strnicmp(script->m_szName, "SWEET3", 8) != 0 ||
+        bDriveThruGuestCarTriggered || !CConfigLoader::ms_bMissionDriveThruGuestCar ||
+        !CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
+        return;
+    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[0]);
+    if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+        !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2396.36f, -1917.96f, 12.38f)) <= 3.0f))
+        return;
+    if (!(fabsf(atan2f(sinf(vehicle->GetHeading() - 267.3f * 0.01745329252f),
+        cosf(vehicle->GetHeading() - 267.3f * 0.01745329252f))) < 0.01f))
+        return;
+    bDriveThruGuestCarTriggered = true;
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script);
+}
+
+static CRunningScript* pHoodScript = nullptr;
+static int nHoodMission = -1;
+static bool bHoodEntered = false;
+static bool bHoodDoorSendPending = false;
+static bool bHoodDoorReopened = false;
+
+static CPlayerPed* TrackHoodInterior()
+{
+    CRunningScript* hood = nullptr;
+    CPlayerPed* player = FindPlayerPed(0);
+    if (CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionHoodDoorOpen &&
+        CConfigLoader::ms_bVanillaScripts && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
+        !CCoopMission::IsLocalIndividualMission() && !CCoopMission::HasLocalLeft() &&
+        player && player->m_fHealth > 0.0f &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
+    {
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && _strnicmp(script->m_szName, "SWEET1B", 8) == 0 &&
+                COpCodeSync::IsScriptSynced(script))
+            {
+                hood = script;
+                break;
+            }
+    }
+    const int mission = CMissionMirror::GetRunningMissionId();
+    if (!hood || hood != pHoodScript || mission != nHoodMission)
+    {
+        bHoodEntered = false;
+        bHoodDoorSendPending = false;
+        bHoodDoorReopened = false;
+    }
+    pHoodScript = hood;
+    nHoodMission = mission;
+    if (!hood)
+        return nullptr;
+    if (player->m_nAreaCode == 5)
+        bHoodEntered = true;
+    return player;
+}
+
+void CMissionSyncRules::SendHoodDoorCorrection()
+{
+    if (COpCodeSync::bProcessingNetworkOpcode)
+        return;
+    TrackHoodInterior();
+    if (!bHoodDoorSendPending)
+        return;
+    bHoodDoorSendPending = false;
+    CEntryExitMarkerSync::Send();
+}
 
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (!COpCodeSync::bProcessingNetworkOpcode && pScript && pScript->m_bIsMission &&
+        _strnicmp(pScript->m_szName, "SWEET1B", 8) == 0)
+    {
+        const auto player = TrackHoodInterior();
+        if (opcode == 0x07FB && ScriptParams[0] == 0 && player && bHoodEntered && player->m_nAreaCode == 0)
+        {
+            // Native 07FB sets bit 14 on every matching name, not just one linked endpoint.
+            CEntryExitManager::SetEnabledByName("LACRAK", true);
+            // The script repeats this close every frame while the host stays outside.
+            if (!bHoodDoorReopened)
+            {
+                bHoodDoorReopened = true;
+                bHoodDoorSendPending = true;
+                CMissionMirror::LogEventf("rule-hood-door-open");
+            }
+        }
+    }
+    if (opcode == 0x0175 && IsEnabled())
+    {
+        OnDriveThruCarHeadingSet(pScript);
+        OnOgLocBikeHeadingSet(pScript);
+        return;
+    }
+    if (opcode == 0x0430 && IsEnabled())
+        OnOgLocPassengerWarp(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
         OnScriptedExit(pScript, opcode);
     if (opcode == 0x01B2 || opcode == 0x01B9 || opcode == 0x0555 || opcode == 0x017B)
@@ -1035,6 +1214,33 @@ static bool IsStoryMissionRunning()
 static constexpr int MAX_OBJECTIVE_VEHICLES = 8;
 static int aObjectiveVehicles[MAX_OBJECTIVE_VEHICLES];
 static int nObjectiveVehicles = 0;
+
+static void OnOgLocBikeHeadingSet(CRunningScript* pScript)
+{
+    if (bOgLocBikesTriggered || !pScript || !pScript->m_bIsMission || _strnicmp(pScript->m_szName, "TWAR7", 8) != 0 ||
+        !CConfigLoader::ms_bMissionOgLocBikes || !CConfigLoader::ms_bVanillaScripts ||
+        COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript))
+        return;
+
+    // SET_CAR_HEADING has applied the final mission orientation.
+    const int vehicleRef = ScriptParams[0];
+    CVehicle* vehicle = CPools::GetVehicle(vehicleRef);
+    if (!vehicle || vehicle->m_nModelIndex != 461 || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+        !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2471.0f, -1285.1f, 28.3f)) <= 3.0f))
+        return;
+    if (fabsf(atan2f(sinf(vehicle->GetHeading() - 272.5f * 0.01745329252f),
+        cosf(vehicle->GetHeading() - 272.5f * 0.01745329252f))) >= 0.01f) return;
+    for (int i = 0; i < nObjectiveVehicles; i++)
+        if (aObjectiveVehicles[i] == vehicleRef)
+            return;
+    if (nObjectiveVehicles >= MAX_OBJECTIVE_VEHICLES)
+        return;
+    aObjectiveVehicles[nObjectiveVehicles++] = vehicleRef;
+    bOgLocBikesTriggered = true;
+
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, pScript, "og-loc-bikes", 2, true);
+}
 
 static bool IsTwoWheeler(CVehicle* pVehicle)
 {
@@ -1131,20 +1337,157 @@ static void ProcessMissionBoarding()
     CCommandPutNetworkPlayersInCar::PutPlayersInCar(vehicle, true);
 }
 
+// These launchers test 03EE before writing $onmission and create no contact blips.
+static void ProcessGuestStoryLaunchers()
+{
+    struct SGuestLauncher
+    {
+        const char* name;
+        int chain;
+        int counterOffset;
+        int endCounter;
+        int prerequisiteChain;
+        int prerequisiteCounter;
+        bool searched = false;
+        DWORD lastStart = 0;
+        int offset = -1;
+    };
+    static SGuestLauncher launchers[] = {
+        {"SWEET", 0, 1808, 9, 0, 0},
+        {"RYDER", 1, 1812, 3, 0, 5},
+        {"SMOKE", 2, 1816, 4, 0, 4},
+        {"STRAP", 3, 1820, 5, 2, 1},
+    };
+    static unsigned int lastFrame = 0;
+    const unsigned int frame = CTimer::m_FrameCounter;
+    if (frame < lastFrame)
+    {
+        for (auto& launcher : launchers)
+        {
+            launcher.searched = false;
+            launcher.offset = -1;
+            launcher.lastStart = 0;
+        }
+    }
+    lastFrame = frame;
+    CPlayerPed* player = FindPlayerPed(0);
+    if (!CMissionSyncRules::IsEnabled() || !CConfigLoader::ms_bGuestStoryLaunchers ||
+        !CConfigLoader::ms_bVanillaScripts || !CNetwork::m_bConnected || !CNetwork::m_bAuthenticated ||
+        COpCodeSync::bProcessingNetworkOpcode || CCoopMission::IsScriptAuthority() || !player ||
+        player->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState != PLAYERSTATE_PLAYING ||
+        CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn || !CTheScripts::pActiveScripts ||
+        *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
+        return;
+
+    CNetworkPlayer* host = nullptr;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (networkPlayer && networkPlayer->m_bIsHost)
+        {
+            host = networkPlayer;
+            break;
+        }
+    }
+    if (!host)
+        return;
+    auto hostProgress = [&](int chain) {
+        return chain == 0 ? host->m_nSweetProgress : static_cast<int>(host->m_anChainProgress[chain]);
+    };
+    for (auto& launcher : launchers)
+    {
+        const int hostCounter = hostProgress(launcher.chain);
+        const int prerequisite = hostProgress(launcher.prerequisiteChain);
+        if (hostCounter < 0 || hostCounter == CMissionMode::CHAIN_UNKNOWN || hostCounter > launcher.endCounter ||
+            prerequisite < 0 || prerequisite == CMissionMode::CHAIN_UNKNOWN || prerequisite < launcher.prerequisiteCounter)
+            continue;
+        // Preserve SWEET's existing completed-chain behavior.
+        if (launcher.chain == 0 && hostCounter >= launcher.endCounter)
+            continue;
+        int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[launcher.counterOffset]);
+        if (counter < 0 || counter > launcher.endCounter)
+            continue;
+        if (counter < hostCounter)
+        {
+            CMissionMirror::LogEventf("guest-launcher counter name=%s from=%d to=%d", launcher.name, counter, hostCounter);
+            counter = hostCounter;
+            if (launcher.chain == 0)
+                CMissionMode::UpdateSweetProgress(counter);
+        }
+        if (counter >= launcher.endCounter)
+            continue;
+        bool exists = false;
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        {
+            if (_strnicmp(script->m_szName, launcher.name, 8) == 0)
+            {
+                exists = true;
+                break;
+            }
+        }
+        if (exists)
+            continue;
+        if (!launcher.searched)
+        {
+            launcher.searched = true;
+            // Original main.scm: 03A4, short string (09), 8 bytes.
+            static const unsigned char signature[] = {0xA4, 0x03, 0x09};
+            const unsigned int size = CTheScripts::MainScriptSize;
+            int matches = 0;
+            // ScriptSpace is a pointer in the SDK; its backing array has 200000 bytes.
+            if (size >= sizeof(signature) + 8 && size <= 200000)
+            {
+                for (unsigned int i = 0; i <= size - sizeof(signature) - 8; ++i)
+                {
+                    if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0 &&
+                        _strnicmp(reinterpret_cast<const char*>(&CTheScripts::ScriptSpace[i + sizeof(signature)]), launcher.name, 8) == 0)
+                    {
+                        launcher.offset = static_cast<int>(i);
+                        ++matches;
+                    }
+                }
+            }
+            if (matches != 1)
+            {
+                launcher.offset = -1;
+                CMissionMirror::LogEventf("guest-launcher label-unavailable name=%s matches=%d", launcher.name, matches);
+            }
+        }
+        // Loaded saves may lack the thread; new threads get their name on their first command.
+        if (launcher.offset < 0 || !CTheScripts::pIdleScripts || GetTickCount() - launcher.lastStart < 5000)
+            continue;
+        // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
+        CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[launcher.offset]));
+        launcher.lastStart = GetTickCount();
+        CMissionMirror::LogEventf("guest-launcher start name=%s offset=%d counter=%d host=%d", launcher.name, launcher.offset, counter, hostCounter);
+    }
+}
+
 void CMissionSyncRules::Process()
 {
+    ProcessGuestStoryLaunchers();
+    if (!COpCodeSync::bProcessingNetworkOpcode)
+        TrackHoodInterior();
     ProcessAllyFollowArea();
     ProcessEntryWindow();
     ProcessGuestCar();
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
     ProcessMissionBoarding();
+    ProcessOgLocGuestCar();
+    CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();
     if (!IsEnabled())
         return;
 
     if (!bRegistered)
         RegisterSyncedScripts();
 
+    if (!IsStoryMissionRunning())
+    {
+        bDriveThruGuestCarTriggered = false;
+        bOgLocGuestCarTriggered = false;
+        bOgLocBikesTriggered = false;
+        ogLocCarRef = -1;
+    }
     CCommandPutNetworkPlayersInCar::ProcessParkedCopies();
     if (nObjectiveVehicles > 0 && !IsStoryMissionRunning())
         nObjectiveVehicles = 0;

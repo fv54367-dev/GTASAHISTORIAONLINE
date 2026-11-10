@@ -1,20 +1,16 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-08)
-
-- [ ] **T27**: en Cleaning the Hood, invitado golpea/dispara/apunta a Ryder: sin dano ni enojo; host conserva efecto original. Verificar enemigos SWEET1B, calle, F1 individual, 3-4 jugadores y traspaso de IA; `mission-ally-no-guest-damage=false` restaura lo anterior; log `rule-ally-protected` cada 5 s maximo.
+# TESTEAR_HOY — qué probar (actualizado 2026-11-09)
 
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
-## Probar ahora
-- **T30 (no implementado; sin cambio nuevo para probar)**: sigue pendiente aceptar el auto del invitado en Sweet's Girl; antes de implementar, resolver 3-4 participantes + Sweet/Kendl y traspaso del conductor. Futura prueba: auto de 2/3 plazas de pasajeros, asientos 0/1 ocupados, excedentes, F1, distancia/area, muerte/desconexion e interruptor apagado.
-- [ ] **T31 (diagnostico, sin instalar)**: invitado F1 individual intenta historia y Cesar con contador propio 6, en coop e individual; conservar solo-launch (script/counter/onmission/authority/individual/opcode/state) antes/durante/despues, tambien con host en mision; aviso unico de Cesar y bloqueo hasta que otro termine, con 2-4 jugadores. No se afirma corregido.
-- [ ] **T28 (sin instalar)**: Cleaning the Hood, host sale con Ryder e invitado queda adentro: Ryder aparece afuera y el invitado puede salir (`mission-interior-safety=true`). Repetir entrada/salida con 3-4 jugadores; comprobar F1 individual, muerte/desconexion, ped en auto, y `mission-ally-follow-area=false`; log `rule-ally-follow-area`, maximo un warp por ped/transicion.
-- [ ] **T29, Sweet's Girl (sin instalar)**: con 2-4 participantes, invitado llega primero a la zona de enemigos y los activa con host lejos; excluir F1 individual, muerto, desconectado y otra area. Control `mission-any-player-trigger=false`; log `rule-any-player-trigger`; otras condiciones y esperas intactas.
-- [ ] **T32, Drive-By (sin instalar)**: con 2-4 jugadores, al quitarse estrellas no aparecen los cilindros grandes de los dos talleres; marcador de 4 m y LOCATE intactos. Control: F1 individual, desconexion y mission-sync-rules=false.
-- [ ] **T26, disparos desde auto (sin instalar)**: con 2-4 jugadores, distintas armas/angulos y posiciones desfasadas, comprobar que los autos no salen volando ni giran; comprobar impactos normales en peds y vehiculos, tambien con F1 individual.
-- [ ] **T25, Nines and AKs (sin instalar)**: con 2-4 participantes, al final la pistola del invitado recibe el ajuste del host (log `rx-equipment setAmmo=1`); comprobar cero balas, arma ausente/otra en el mismo slot, F1 individual, abandono y `mission-player-equipment=false`.
-- [ ] **T24, Drive-Thru (sin instalar)**: invitado llega con auto de misión y host lejos: espera; host cerca y tercer/cuarto participante lejos: sigue esperando incluso sin esfera (`rule-wait-host-guest-car` / `rule-wait`); juntos avanza. Control: F1 individual, host pasajero, radio >20 e interruptor `mission-any-player-in-car=false` conservan comportamiento anterior.
-- [ ] **Drive-By**: invitado llega primero en el auto al marcador y espera al host; al acercarse a pie u otro auto avanza. Log `rule-wait-host-guest-car`.
+## Probar ahora (build 2026-11-09.7, protocolo 0.4.20-alpha)
+
+**Invitado solo: Ryder, Smoke y OG Loc**
+1. Invitado en individual (F1) entra al marcador de Smoke (habilitado después de Nines and AKs): arranca la misión que corresponde.
+2. Lo mismo con Ryder (después de Drive-By). Tiene horario, como en el juego original.
+3. Lo mismo con OG Loc (después de la misión OG Loc). Tiene horario, como en el juego original.
+
+**Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 - [ ] **Vigilante en coop (T19)**: el premio nativo del que hace la misión (p. ej. +50 de chaleco con 055F) les llega también a los incluidos, una vez por misión (log `rule-oddjob-reward`; requiere `coop-side-missions=true`).
 - [ ] **Cazadores apagados por defecto (T17)**: en una misión con enemigos, los enemigos ya no atacan "de la nada" a los invitados por defecto; con `mission-hunters = true` en el ini vuelven (antes venía prendido).
@@ -36,3 +32,4 @@
 ## Crashes y congelamientos
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
+

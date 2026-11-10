@@ -1,5 +1,9 @@
 # Interruptores
 
+- Cliente `[config]`: `mission-hood-door-open = true` (autoridad; requiere `mission-sync-rules` y scripts originales). En SWEET1B reabre LACRAK tras un cierre 07FB si el host ya estuvo en area 5 y ahora esta en area 0; log `rule-hood-door-open`, sincroniza despues del envio ENEX normal. Cierres iniciales y con host adentro intactos; `false` conserva comportamiento anterior. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
+
+- Cliente `[config]`: `remote-bullet-no-force = true` en `UserFiles\coopandreas.ini`. Restaura velocidades lineal/angular tras impactos remotos en vehiculos y locales contra el propio vehiculo ocupado; dano, gomas, efectos, peds y disparos NPC conservan camino nativo. `false` restaura comportamiento anterior; apagar en todos para comparar. Log `bullet-force-cancelled weapon/model/remote/dv` si dv >0.05, maximo una linea cada 2 s entre ambos caminos. SIN REVISAR / SIN PROBAR.
+
 - Cliente `[config]`: `remote-horn-sync=true` (receptor). Usa el `horn` de VehicleDriverUpdate al servir audio de un conductor remoto valido y vivo; evita el azar de PlayCarHorn y los patrones NPC. STATUS_PLAYER solo durante el audio, se restaura antes de fisica; conserva contexto local de radio. `false` restaura el camino anterior. Sin protocolo nuevo.
 - Cliente `[config]`: `mission-ally-no-guest-damage = true` (requiere `mission-sync-rules`, configurar en cada cliente). En historia coop, la PC que simula al aliado descarta dano/apuntado de invitados antes de propagar reacciones; relacion POR PED o grupo de jugador, solo peds de mision. Autoridad, enemigos e individual conservan comportamiento. `false` restaura lo anterior; log `rule-ally-protected` cada 5 s maximo. SIN REVISAR / SIN PROBAR.
 
@@ -121,3 +125,15 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - **T19 Vigilante original**: reutiliza `vanilla-scripts=true` y `coop-side-missions=true` en autoridad. Al ejecutar COPCAR el premio nativo +50 de chaleco, envia una vez por mision a incluidos mediante OddjobReward existente; receptor usa bandera de completado para evitar acumulacion. Cualquiera apagado = sin esta entrega adicional; scripts Coop mantienen su comando. SIN REVISAR / SIN PROBAR.
 
 - `mission-ally-follow-area=true` (cliente, `UserFiles\coopandreas.ini`): durante 3 s tras cambiar de area, la autoridad de historia coop recupera una vez a cada seguidor vivo a pie que siga en el area anterior o a mas de 30 m. Usa PED_TAKE_HOST si es remoto, sin retorno al anterior, y espera asignacion. `false` conserva el warp anterior del juego; requiere `mission-sync-rules`. Log `rule-ally-follow-area`.
+
+- Cliente `[config]`: `mission-nines-ammo-repair = true` en autoridad (requiere `mission-sync-rules` y `mission-player-equipment`). SWEET2/017B/pistola: valores finales >=9000 salvo 30000 se corrigen a 60 localmente y para invitados; practica intacta. Log `rule-ammo-repair from=%d to=60`; `false` conserva lo anterior. SIN REVISAR / SIN PROBAR.
+
+- `mission-og-loc-bikes=true` (cliente, UserFiles/coopandreas.ini): requiere mission-sync-rules y scripts originales; TWAR7 crea en autoridad una moto por cada dos invitados incluidos tras orientar la moto del host; al montar el host, suben conductor y pasajero (espera maxima 90 s, luego 8 s). Apagado conserva el comportamiento anterior; independiente de mission-guest-car-copies. Blip por mirror y liberacion al terminar la mision.
+
+- `mission-drive-thru-guest-car` (cliente, `UserFiles\coopandreas.ini`, default `true`): SWEET3 crea una sola vez un auto de red compartido para los invitados incluidos tras Cluckin Bell; mismo modelo/colores, estacionamiento validado y blip por `mirror-blips`. Requiere `vanilla-scripts` y `mission-sync-rules`; apagado conserva lo anterior. Subida automatica en 8 s desde el disparador, conductor y pasajeros; sin lugar libre, vehicles=0 y no crea. No depende de mission-guest-car-copies ni cambia CanUseGuestCar.
+
+- `mission-og-loc-guest-car=true` (cliente, `UserFiles\coopandreas.ini`): TWAR7 crea un auto de red para hasta tres invitados al subir OG Loc al Glendale tras la prision (escena/salteo), una vez estable su heading. Subida automatica, blip espejo y liberacion al terminar. Requiere scripts originales y mission-sync-rules; apagado conserva el comportamiento previo. No depende de mission-guest-car-copies.
+
+- Cliente [config]: mission-nines-far-boarding = true (requiere mission-scripted-boarding): solo SWEET2/mision 16, invitados a >=25 m con asiento libre se warpean de pasajeros; conserva reservas de NPC entrando. false restaura omision de lejanos. SIN REVISAR / SIN PROBAR.
+
+- `guest-story-launchers=true` (cliente): con scripts originales, invitado conectado, vivo y fuera de mision/escena, sube su contador Sweet hasta el del host sin bajarlo y recupera el hilo SWEET ausente una vez por partida. Requiere `mission-sync-rules`; apagado no recupera el hilo ni ajusta el contador. Firma ausente/ambigua: log y sin reintento hasta cargar otra partida.

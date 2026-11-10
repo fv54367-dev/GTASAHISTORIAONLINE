@@ -21,20 +21,22 @@
 | Autoescuela náutica | BOAT (119) | **solo individual** | |
 | Autoescuela de aviación | DESERT5 (83) | **solo individual** | despegue, aterrizaje, vuelta a la pista, destruir objetivos, rizo, túnel, paracaídas |
 | Carreras (LS, SF, LV, aeropuerto) | CPRACE (35) | individual **o batalla VS** (lobby con invitación) | en VS solo participan los que aceptan, **sin NPCs**; cada uno corre su copia (`CVsLobby`, `CVsRace`) |
-| Cesar Vialpando | SWEET6 (19) | **solo individual** | si Jugador1 va solo al punto rojo, inicia; Jugador2 igual; no hace falta que estén los dos |
+| Cesar Vialpando | SWEET6 (19) | **solo individual** | inicio individual conserva CMissionLock. T45: autos ya en red, peds locales; espectador protegido NO implementado por riesgo de dano/robo y cambio de syncer; investigacion pendiente de revision en la tanda. Baile/salto de lowriders fuera de alcance |
 | Resto de la historia | — | coop e individual | revisar caso por caso las que no se puedan en coop |
 
 ## Estado por misión en coop (completar con lo que confirme el usuario)
 | Misión | Coop | Individual | Notas |
 |---|---|---|---|
 | Sweet's Girl (HOODS5) | OK (2026-10-21) | | wanted 0,2 sincronizado |
-| Cesar Vialpando | - | falla inicio invitado (reporte 2026-11-09) | T31: solo-launch y aviso al iniciar; sin causa demostrada ni correccion de comportamiento |
+| Cesar Vialpando | - | falla inicio invitado (reporte 2026-11-09) | T43 sin revisar / sin probar: faltaba hilo SWEET en invitado; guest-story-launchers lo recupera, conserva lock y Cesar individual |
 | Taxi | — | OK (2026-10-21) | siempre individual |
 | Vigilante | OK (iniciado por el host) | OK | |
 | Paramédico | OK (falta la recompensa de salud del invitado) | OK | |
 | Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
-| Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T31: reproducir con solo-launch; F1 y bloqueo conservados |
+| Drive-Thru (SWEET3, 15) | T40 sin revisar / sin probar | sin cambios | mission-drive-thru-guest-car=true: un auto de red compartido para 1-3 invitados tras Cluckin Bell; subida automatica (conductor + pasajeros), blip por mirror y liberacion al terminar |
+| OG Loc (TWAR7, 27) | T40 sin revisar / sin probar | sin cambios | mission-og-loc-bikes=true: 1 moto por cada 2 invitados tras heading final; suben cuando monta el host. mission-og-loc-guest-car=true: auto compartido tras prision, escena o salteo, con subida automatica |
+| Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T44 sin revisar / sin probar / sin instalar: recupera SWEET, RYDER (Sweet >=5), SMOKE (Sweet >=4) y STRAP/OG Loc (Smoke >=1); contador del host conocido, nunca baja el propio; conserva F1, bloqueo y horarios nativos, sin blips propios; otras cadenas pendientes |
 
 Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.
 

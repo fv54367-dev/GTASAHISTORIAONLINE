@@ -33,6 +33,7 @@
 
 #include "eScriptCommands.h"
 #include "stdafx.h"
+#include "CMissionSyncRules.h"
 #include "COpCodeSync.h"
 #include <CUserDisplay.h>
 #include <Commands/CCustomCommandMgr.h>
@@ -1657,6 +1658,7 @@ static void FinishedProcessingScripts()
             CEntryExitMarkerSync::Send();
         }
     }
+    CMissionSyncRules::SendHoodDoorCorrection();
 }
 
 void COpCodeSync::Init()
