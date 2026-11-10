@@ -6,6 +6,7 @@
 #include <CCarEnterExit.h>
 #include <CDamageManager.h>
 #include <CTaskComplexEnterCar.h>
+#include <CTaskComplexEnterCarAsPassenger.h>
 #include <CTaskSimpleCarSetPedOut.h>
 #include <CTaskSimpleRunAnim.h>
 #include <eAnimations.h>
@@ -47,6 +48,50 @@ struct SPedJack
     playerid_t thiefPlayerId{};
     bool bReacted = false;  // the game already got the dragged out event (its decision maker reacts by itself)
 };
+
+struct SThiefReplay
+{
+    playerid_t victim{};
+    vehicleid_t vehicle{};
+    uint32_t startedAt = 0;
+    int seatid = -1;
+    int door = 0;
+};
+std::unordered_map<playerid_t, SThiefReplay> ms_thiefReplays;
+
+CPed* GetJackPlayerPed(playerid_t id)
+{
+    if (id == CNetworkPlayerManager::m_localPlayerId)
+        return FindPlayerPed(0);
+    auto player = CNetworkPlayerManager::GetPlayer(id);
+    return player != nullptr ? player->m_pPed : nullptr;
+}
+
+CTaskComplexEnterCar* GetReplayTask(playerid_t thiefId, const SThiefReplay& replay)
+{
+    auto thief = GetJackPlayerPed(thiefId);
+    auto vehicle = CNetworkVehicleManager::GetVehicle(replay.vehicle);
+    if (thief == nullptr || !thief->IsVTableValid() || !thief->IsAlive() ||
+        vehicle == nullptr || vehicle->m_pVehicle == nullptr || !vehicle->m_pVehicle->IsVTableValid() ||
+        thief->m_pIntelligence == nullptr)
+        return nullptr;
+    auto task = thief->m_pIntelligence->m_TaskMgr.m_aPrimaryTasks[TASK_PRIMARY_PRIMARY];
+    if (task == nullptr || (task->GetTaskType() != TASK_COMPLEX_ENTER_CAR_AS_DRIVER &&
+                              task->GetTaskType() != TASK_COMPLEX_ENTER_CAR_AS_PASSENGER))
+        return nullptr;
+    auto enter = static_cast<CTaskComplexEnterCar*>(task);
+    return enter->m_pTargetVehicle == vehicle->m_pVehicle ? enter : nullptr;
+}
+
+bool IsReplayValid(playerid_t thiefId, const SThiefReplay& replay)
+{
+    auto thief = GetJackPlayerPed(thiefId);
+    auto victim = GetJackPlayerPed(replay.victim);
+    return CNetwork::m_bAuthenticated && CConfigLoader::ms_bPlayerJackNative &&
+        thief != nullptr && thief->IsVTableValid() && thief->IsAlive() &&
+        victim != nullptr && victim->IsVTableValid() && victim->IsAlive() &&
+        thief->m_nAreaCode == victim->m_nAreaCode && GetReplayTask(thiefId, replay) != nullptr;
+}
 
 SLocalJack ms_localJack;
 std::unordered_map<playerid_t, uint32_t> ms_warpSuppressedUntil;
@@ -336,8 +381,18 @@ void CJackSync::SuppressWarp(playerid_t playerid, uint32_t durationMs)
 
 bool CJackSync::IsPlayerJackInProgress(CPed* ped)
 {
-    return CConfigLoader::ms_bPlayerJackNative && ped != nullptr && ped->IsVTableValid() &&
-           ped->IsAlive() && IsPedBeingDraggedOut(ped);
+    if (!CConfigLoader::ms_bPlayerJackNative || ped == nullptr || !ped->IsVTableValid() || !ped->IsAlive())
+        return false;
+    if (IsPedBeingDraggedOut(ped))
+        return true;
+    for (const auto& [thiefId, replay] : ms_thiefReplays)
+    {
+        if (GetTickCount() - replay.startedAt < 8000 && IsReplayValid(thiefId, replay) &&
+            (ped == GetJackPlayerPed(thiefId) ||
+                (ped == GetJackPlayerPed(replay.victim) && ped->m_nPedFlags.bInVehicle)))
+            return true;
+    }
+    return false;
 }
 
 bool CJackSync::IsWarpSuppressed(playerid_t playerid)
@@ -522,9 +577,56 @@ void CJackSync::ApplyLocalJacked(vehicleid_t vehicleid, int seatid, int door)
     ms_localJack.door = door;
 }
 
+bool CJackSync::ReplayThief(playerid_t thiefId, playerid_t victimId, vehicleid_t vehicleId, int seatid, int door)
+{
+    if (!CConfigLoader::ms_bPlayerJackNative || thiefId == CNetworkPlayerManager::m_localPlayerId ||
+        thiefId == victimId || seatid < -1 || seatid >= 8)
+        return false;
+    auto thief = GetJackPlayerPed(thiefId);
+    auto victim = GetJackPlayerPed(victimId);
+    auto networkVehicle = CNetworkVehicleManager::GetVehicle(vehicleId);
+    auto vehicle = networkVehicle != nullptr ? networkVehicle->m_pVehicle : nullptr;
+    if (thief == nullptr || victim == nullptr || vehicle == nullptr || !thief->IsVTableValid() ||
+        !victim->IsVTableValid() || !vehicle->IsVTableValid() || !thief->IsAlive() || !victim->IsAlive() ||
+        thief->m_pIntelligence == nullptr || victim->m_pIntelligence == nullptr ||
+        thief->m_nPedFlags.bInVehicle || !victim->m_nPedFlags.bInVehicle || victim->m_pVehicle != vehicle ||
+        thief->m_nAreaCode != victim->m_nAreaCode || thief->m_nAreaCode != vehicle->m_nAreaCode ||
+        (thief->GetPosition() - vehicle->GetPosition()).Magnitude() > 12.0f ||
+        (seatid == -1 ? vehicle->m_pDriver : vehicle->m_apPassengers[seatid]) != victim)
+        return false;
+
+    // gta-reversed CarEnterExit.cpp:172/432 selects the victim by door, including bikes.
+    // EnterCar.cpp:801 creates BOTH native tasks. Do not start the victim ahead of the thief.
+    door = SanitizeDoor(door);
+    if (door == 0)
+        door = 10;  // SDK's front-left sentinel is native door 10.
+    // The SDK declares this pointer-returning function as int.
+    if (reinterpret_cast<CPed*>(CCarEnterExit::ComputeSlowJackedPed(vehicle, door)) != victim)
+        return false;
+    auto existing = ms_thiefReplays.find(thiefId);
+    if (existing != ms_thiefReplays.end() && existing->second.victim == victimId &&
+        existing->second.vehicle == vehicleId && GetReplayTask(thiefId, existing->second) != nullptr)
+        return true;
+    CTaskComplexEnterCar* task;
+    if (seatid < 0)
+    {
+        task = new CTaskComplexEnterCarAsDriver(vehicle);
+        task->m_nTargetDoor = door;
+    }
+    else
+    {
+        task = new CTaskComplexEnterCarAsPassenger(vehicle, door, false);
+    }
+    victim->m_nPedFlags.CantBeKnockedOffBike = 2;
+    thief->m_pIntelligence->m_TaskMgr.SetTask(task, TASK_PRIMARY_PRIMARY, false);
+    ms_thiefReplays[thiefId] = {victimId, vehicleId, GetTickCount(), seatid, door};
+    CMissionMirror::LogEventf("player-jacked thief-replay seat=%d door=%d", seatid, door);
+    return true;
+}
+
 void CJackSync::PlayRemoteJacked(CPlayerPed* ped, CVehicle* vehicle, int seatid, int door)
 {
-    if (ped == nullptr || vehicle == nullptr)
+    if (ped == nullptr || vehicle == nullptr || IsPlayerJackInProgress(ped))
         return;
 
     // do not move it: only the animation, its own sync keeps sending the position
@@ -542,6 +644,32 @@ void CJackSync::PlayRemoteJacked(CPlayerPed* ped, CVehicle* vehicle, int seatid,
 void CJackSync::Process()
 {
     const uint32_t now = GetTickCount();
+
+    for (auto it = ms_thiefReplays.begin(); it != ms_thiefReplays.end();)
+    {
+        auto task = GetReplayTask(it->first, it->second);
+        if (!IsReplayValid(it->first, it->second) || now - it->second.startedAt >= 8000)
+        {
+            const auto thiefId = it->first;
+            const auto replay = it->second;
+            // Never leave a cancelled replay fighting the next authoritative transform.
+            if (task != nullptr)
+                GetJackPlayerPed(it->first)->m_pIntelligence->m_TaskMgr.SetTask(nullptr, TASK_PRIMARY_PRIMARY, false);
+            it = ms_thiefReplays.erase(it);
+            if (CNetwork::m_bAuthenticated && CConfigLoader::ms_bPlayerJackNative &&
+                replay.victim == CNetworkPlayerManager::m_localPlayerId)
+            {
+                auto thief = GetJackPlayerPed(thiefId);
+                auto victim = FindPlayerPed(0);
+                if (thief != nullptr && thief->IsVTableValid() && thief->IsAlive() &&
+                    victim != nullptr && victim->IsVTableValid() && victim->IsAlive() &&
+                    thief->m_nAreaCode == victim->m_nAreaCode && !IsPedBeingDraggedOut(victim))
+                    ApplyLocalJacked(replay.vehicle, replay.seatid, replay.door);
+            }
+        }
+        else
+            ++it;
+    }
 
     for (auto it = ms_warpSuppressedUntil.begin(); it != ms_warpSuppressedUntil.end();)
     {

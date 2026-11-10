@@ -411,6 +411,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_ENTER, Packets::Vehicles::VehicleEnter* pVeh
         to_string(pVehicleEnter->vehicleid).c_str(), pVehicleEnter->seatid != 0 ? "as passenger" : "");
 #endif
 
+    // PLAYER_JACKED already started the paired native replay on this reliable channel.
+    if (CJackSync::IsPlayerJackInProgress(pPlayerPed))
+        return;
+
     // drop the jetpack if present
     if (auto pTask = pPlayerPed->m_pIntelligence->GetTaskJetPack())
     {
@@ -835,6 +839,10 @@ PACKET_HANDLER(ePacketType::PLAYER_JACKED, Packets::Vehicles::PlayerJacked* pPla
 {
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pPlayerJacked->vehicleid);
     if (pNetworkVehicle == nullptr || pNetworkVehicle->m_pVehicle == nullptr)
+        return;
+
+    if (CJackSync::ReplayThief(pPlayerJacked->senderPlayerid.value, pPlayerJacked->victimPlayerId,
+            pPlayerJacked->vehicleid, pPlayerJacked->seatid, pPlayerJacked->door))
         return;
 
     // the local player is the victim: leave the seat here, its own sync takes it out on the other clients

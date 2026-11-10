@@ -18,7 +18,7 @@ void Process();
 void SuppressWarp(playerid_t playerid, uint32_t durationMs = WARP_SUPPRESS_MS);
 bool IsWarpSuppressed(playerid_t playerid);
 
-// Native exit owns the transform and tasks until the victim has stood up.
+// Native jack owns both participants during replay, then the victim until it stands up.
 bool IsPlayerJackInProgress(CPed* ped);
 
 // the local game ped (NPC) warp suppression: PED_DRIVER_UPDATE / PED_PASSENGER_UPDATE must not put it back
@@ -40,6 +40,9 @@ void ApplyLocalJacked(vehicleid_t vehicleid, int seatid, int door);
 
 // an NPC was pulled out of a car: play the animation here and, on its syncer, leave the seat
 void ApplyPedJacked(pedid_t pedid, vehicleid_t vehicleid, int seatid, int door, playerid_t thiefPlayerId);
+
+// Replays both sides through EnterCar; false lets the existing victim-only fallback run.
+bool ReplayThief(playerid_t thiefId, playerid_t victimId, vehicleid_t vehicleId, int seatid, int door);
 
 // another player is being pulled out here: replay the animation, the position keeps coming from its sync
 void PlayRemoteJacked(CPlayerPed* ped, CVehicle* vehicle, int seatid, int door);
