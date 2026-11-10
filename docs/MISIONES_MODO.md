@@ -61,3 +61,5 @@ Sin copia no cuenta. Sistema general de flags nativos, sin parches por nombre ni
 | Amphibious Assault / WUZI2 | Invitado activa el micrófono; animación de colocar y continuación original, sin objeto adicional | Original |
 | Catalyst / RYDER3 | Invitados sobre el vagón lanzan con potencia y cámara propias; cajas y captura/contador nativos en dueño | Original |
 Default true, apagado comportamiento anterior; colocaciones de invitados serializadas, no cambia esperas de todos ni lanzadores. Protocolo 0.4.32-alpha; pruebas y bordes en TESTEAR_HOY y tanda T66.
+
+T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no implementada. Puerta 60@/51@ anterior al LOCATE y WAIT dentro del borrado requieren estado persistente y propiedad de caja. Evidencia y continuacion: `tareas/TANDA_2026-11-10_codex_t68.md`, `tools/inspect_t68.py`. T64 sigue parcial; ropa/ruido/entrega pendientes.

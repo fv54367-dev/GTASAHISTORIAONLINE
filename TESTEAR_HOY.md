@@ -13,6 +13,8 @@
 5. Repetir con `coop-photos=false`: comportamiento anterior. Fuera de misión, fotos coleccionables de San Fierro siguen exclusivamente por CCollectibleSync.
 
 
+T68: DETENIDA sin implementacion; ver `tareas/TANDA_2026-11-10_codex_t68.md`. Las cuatro pruebas siguientes siguen pendientes.
+
 **T64 PARCIAL — Home Invasion (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Fuente 0.4.30-alpha. Solo está implementada la resolución de blips contra objetos; puntos 2–4 aún no están implementados.
 1. Con `coop-home-invasion=true`, entrar a la casa: las siete cajas deben mostrar sus flechas nativas y blips; repetir apagado para comparar el fallback anterior. Si llega primero el blip, debe resolverse al aparecer la copia del objeto. Registrar también el radar: los logs previos sí muestran recepción, no prueban su visibilidad.
 2. PENDIENTE: con 3–4 jugadores, levantar cajas distintas y competir por la misma; solo uno la recibe. Desconectar con caja y comprobar caída y nueva recogida.

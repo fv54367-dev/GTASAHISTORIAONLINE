@@ -173,3 +173,5 @@ Actualmente solo habilita identidad de objetos en los blips de GUNS1 (misión or
 
 ## T66 — `mission-guest-actions` (cliente, default `true`)
 `UserFiles\coopandreas.ini`, sección `[config]` (o el user-dir elegido): acciones de colocación del invitado en HEIST2/WUZI2 y lanzamiento en Catalyst. Requiere `vanilla-scripts=true` y participantes coop. Independiente de `mission-guest-counts`; apagar en todos conserva condiciones originales del dueño. Si se apaga durante una acción, se libera la reserva y se limpian únicamente nuestras animaciones; no se restan cargas completadas. Sin controles/teletransporte del dueño. Protocolo 0.4.32-alpha; cliente/server deben coincidir.
+
+T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no implementada. Puerta 60@/51@ anterior al LOCATE y WAIT dentro del borrado requieren estado persistente y propiedad de caja. Evidencia y continuacion: `tareas/TANDA_2026-11-10_codex_t68.md`, `tools/inspect_t68.py`. T64 sigue parcial; ropa/ruido/entrega pendientes.
