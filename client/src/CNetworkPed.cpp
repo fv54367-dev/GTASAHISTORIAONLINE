@@ -851,10 +851,11 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
         if (blockIndex < 0 || blockIndex >= CAnimManager::ms_numAnimBlocks)
             continue;
 
-        // not loaded here yet (fight styles, weapons...): ask for it, a later set plays it
+        // not loaded here yet (fight styles, weapons...): ask for it, a later set plays it. A plain request: with
+        // GAME_REQUIRED the streaming would keep the block forever, here the references below hold it
         if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
         {
-            CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::GAME_REQUIRED);
+            CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, 0);
             continue;
         }
 
@@ -893,8 +894,7 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
         assoc->m_fBlendAmount = anim.blend / 255.0f;
         assoc->m_fBlendDelta = 0.0f;
         assoc->m_bPlaying = anim.playing ? 1 : 0;
-        if (anim.speed > 0)
-            assoc->m_fSpeed = anim.speed / 50.0f;
+        assoc->m_fSpeed = anim.speed / 50.0f;
 
         if (assoc->m_pHierarchy != nullptr && assoc->m_pHierarchy->m_fTotalTime > 0.001f)
         {

@@ -264,7 +264,9 @@ bool StartNativeDraggedOutPlayer(CPed* ped, CVehicle* vehicle, int seatid, int d
     if (task == nullptr)
         return false;
 
-    ped->m_pIntelligence->AddTaskPrimaryMaybeInGroup(task, true);
+    // set at once: AddTaskPrimaryMaybeInGroup only queues an event, and the task reads the vehicle of the ped
+    // unchecked when it starts (CreateFirstSubTask 0x648A10), so it must start while the ped still sits in it
+    ped->m_pIntelligence->m_TaskMgr.SetTask(task, TASK_PRIMARY_PRIMARY, false);
     return true;
 }
 

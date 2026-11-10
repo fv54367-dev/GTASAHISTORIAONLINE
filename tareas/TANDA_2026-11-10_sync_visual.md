@@ -50,3 +50,15 @@ Casos borde: víctima muerta o sin vehículo, no se toca; paquete repetido, se i
 
 ## Estado (2026-11-10)
 T49, T50 y T51 compilados (client, server, testbot; testbot TODO PASS) e instalados. **SIN PROBAR en juego**; los GTA no se abrieron (pedido del dueño). Falta la revisión cruzada de Codex.
+
+## Revisión cruzada de T47 y T49-T51 (Codex local, solo lectura) y T52
+Codex encontró tres cosas en `9c85f1a`, las tres aplicadas:
+- **T51:** `AddTaskPrimaryMaybeInGroup` solo encola un evento, y la tarea lee el vehículo del ped sin chequear al arrancar (`CreateFirstSubTask` 0x648A10): si el vehículo desaparecía en esa ventana, crash. La víctima jugador recibe la tarea con `SetTask` directo.
+- **T49:** el bloque de animación se pedía con `GAME_REQUIRED` y quedaba retenido para siempre; ahora es un pedido simple y lo sostienen las referencias de la copia.
+- **T49:** una animación con velocidad 0 seguía corriendo en la copia; la velocidad se asigna siempre.
+T47 (`ProcessAim`) y el gancho de emergencias: sin hallazgos.
+
+**T52, arreglos de la auditoría de GLM** (`AUDIT_2026-11-10_sync_glm_informe.md`, hallazgos 1, 2 y 6, verificados en el código antes de aplicar):
+- NPC pasajero: `PedPassengerSync` salía con asiento 0 cuando el ped no estaba en el arreglo de pasajeros (cambio de asiento) y la copia saltaba al asiento delantero. Ahora no se manda sin asiento, y el receptor no hace warp a un asiento que el modelo no tiene.
+- `GetCameraResyncRate` comparaba la X vieja del mouse con la Y nueva: moviendo el mouse en un solo eje mandaba la cámara en cada frame.
+Hallazgos 3, 4 y 5 de esa auditoría: sin hacer.

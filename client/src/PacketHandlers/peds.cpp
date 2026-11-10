@@ -463,7 +463,9 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
 
     // while the enter / leave car task runs the copy gets in by itself (npc-task-sync)
     bool bTaskSync = pNetworkPed->IsPosSyncSkipped();
-    if (!bTaskSync && !CJackSync::IsPedJackInProgress(pNetworkPed->m_pedId) && !inRightSeat)
+    // the game does not check the seat before warping (it writes out of m_apPassengers / uses an invalid door)
+    const bool bValidSeat = seatid >= 0 && seatid < 8 && seatid < pVehicle->m_nMaxPassengers;
+    if (!bTaskSync && !CJackSync::IsPedJackInProgress(pNetworkPed->m_pedId) && !inRightSeat && bValidSeat)
     {
         pNetworkPed->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pPedPassengerSync->seatid);
     }

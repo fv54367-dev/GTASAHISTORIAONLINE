@@ -174,7 +174,9 @@ void CNetworkPedManager::Update()
                 packet.weaponSnapshot.iWeaponState = weapon.m_nState;
                 packet.weaponSnapshot.nAmmo = weapon.m_nAmmoInClip;
 
-                for (int i = 0; i < pNetworkVehicle->m_pVehicle->m_nMaxPassengers; i++)
+                // not in the passenger array for an instant (seat shuffle): the default 0 would claim the front seat
+                packet.seatid = -1;
+                for (int i = 0; i < pNetworkVehicle->m_pVehicle->m_nMaxPassengers && i < 8; i++)
                 {
                     if (pNetworkVehicle->m_pVehicle->m_apPassengers[i] == pNetworkPed->m_pPed)
                     {
@@ -182,7 +184,8 @@ void CNetworkPedManager::Update()
                         break;
                     }
                 }
-                GetPacketFactory().Send(packet);
+                if (packet.seatid >= 0)
+                    GetPacketFactory().Send(packet);
             }
         }
         else

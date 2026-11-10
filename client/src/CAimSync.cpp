@@ -216,8 +216,10 @@ void GetCameraResyncRate(uint32_t& nResyncRate)
 
     CPad* pPad = CPad::GetPad(0);
 
-    if ((pPad->NewMouseControllerState.x == 0.0f || pPad->NewMouseControllerState.y == 0.0f) &&
-        (pPad->OldMouseControllerState.x != 0.0f || pPad->NewMouseControllerState.y != 0.0f))
+    // both axes stopped now and one of them moved the frame before (it compared the old X with the new Y: moving
+    // the mouse on one axis only counted as "just stopped" on every frame)
+    if (pPad->NewMouseControllerState.x == 0.0f && pPad->NewMouseControllerState.y == 0.0f &&
+        (pPad->OldMouseControllerState.x != 0.0f || pPad->OldMouseControllerState.y != 0.0f))
     {
         // just stopped moving the mouse
         // send faster if aiming, send immediately if not
