@@ -236,10 +236,12 @@ CTask* CreateSlowBeDraggedOutAndStandUpTask(CVehicle* vehicle, int door)
 
 // the task the game gives a jacked ped: bikes have no slow jack (gta-reversed CCarEnterExit::IsCarSlowJackRequired,
 // TaskComplexEnterCar.cpp:460) and their anim group has no CAR_JACKEDLHS/RHS, so the car task crashes in
-// CAnimManager::UncompressAnimation; TaskComplexEnterCar::CreateNextSubTask uses BikeJacked (ctor 0x648B90) for them
+// CAnimManager::UncompressAnimation; TaskComplexEnterCar::CreateNextSubTask uses BikeJacked (ctor 0x648B90) for them,
+// and for quads too (the IsBike() || IsSubQuad() branch at 0x63FAA6; quad idea from PR #3 by Lyrax7z)
 CTask* CreateJackedVictimTask(CVehicle* vehicle, int seatid, int door)
 {
-    if (vehicle->m_nVehicleType != VEHICLE_BIKE && vehicle->m_nVehicleType != VEHICLE_BMX)
+    if (vehicle->m_nVehicleType != VEHICLE_BIKE && vehicle->m_nVehicleType != VEHICLE_BMX &&
+        vehicle->m_nVehicleSubType != VEHICLE_QUAD)
         return CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
 
     void* bikeTask = CTask::operator new(0x2C);
