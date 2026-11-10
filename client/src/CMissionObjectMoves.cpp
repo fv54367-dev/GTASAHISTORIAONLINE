@@ -20,6 +20,7 @@ struct ClaimState
 {
     uint32_t told = 0;
     float x = 0, y = 0, z = 0;
+    bool releasing = false;  // the final report: the owner's real one is let go there (T75)
 };
 std::map<uint32_t, ClaimState> claims;
 
@@ -43,6 +44,25 @@ void SetPushable(CObject* object, bool pushable)
     object->m_nPhysicalFlags.bInfiniteMass = !pushable;
 }
 
+// the authority: the real object let go by the guest's machine falls from where it was put (a script object is
+// static until something touches it: a barrel dropped on a tank must come down, T75)
+void Wake(CObject* object)
+{
+    if (object->m_nPhysicalFlags.bDisableMoveForce) return;  // a fixed thing stays one
+    object->SetIsStatic(false);
+    object->m_bIsStaticWaitingForCollision = false;
+    object->m_vecMoveSpeed = CVector{};
+    object->m_vecTurnSpeed = CVector{};
+    object->AddToMovingList();
+}
+
+CObject* Owned(uint32_t objectid)
+{
+    for (const auto& [id, object] : CObjectSync::GetPhotoTargets(true))
+        if (id == objectid && object && object->IsVTableValid()) return object;
+    return nullptr;
+}
+
 // the authority: put the real object where the guest's copy stands (the same re-add the copies get, so the
 // mission's own checks see it move)
 bool ApplyToOwned(uint32_t objectid, const D& p)
@@ -50,6 +70,7 @@ bool ApplyToOwned(uint32_t objectid, const D& p)
     for (const auto& [id, object] : CObjectSync::GetPhotoTargets(true))
     {
         if (id != objectid || !object || !object->IsVTableValid()) continue;
+        if (object->m_pAttachedTo) return false;  // the owner's own machine took it: his script's hold stands (T75)
         CWorld::Remove(object);
         if (object->m_matrix)
         {
@@ -64,6 +85,7 @@ bool ApplyToOwned(uint32_t objectid, const D& p)
         object->UpdateRwMatrix();
         object->UpdateRwFrame();
         CWorld::Add(object);
+        if (p.released) Wake(object);
         return true;
     }
     return false;
@@ -90,6 +112,17 @@ void CMissionObjectMoves::Process()
         return;
     }
     const uint32_t now = GetTickCount();
+    // authority: a mover that went quiet (left, died, disconnected) let go of it where his last report put it
+    for (auto it = movers.begin(); it != movers.end();)
+    {
+        if (now - it->second.heard <= 1500)
+        {
+            ++it;
+            continue;
+        }
+        if (auto* object = Owned(it->first); object && !object->m_pAttachedTo) Wake(object);
+        it = movers.erase(it);
+    }
     for (auto it = claims.begin(); it != claims.end();)
     {
         if (!CObjectSync::Resolve(it->first))
@@ -146,6 +179,7 @@ void CMissionObjectMoves::Report(uint32_t objectid)
     p.right = copy->m_matrix->right;
     p.forward = copy->m_matrix->up;
     p.area = copy->m_nAreaCode;
+    p.released = it->second.releasing ? 1 : 0;
     GetPacketFactory().Send(p);
 }
 
@@ -157,6 +191,7 @@ void CMissionObjectMoves::Unclaim(uint32_t objectid)
     if (copy)
     {
         it->second.told = 0;
+        it->second.releasing = true;
         Report(objectid);  // final position before the owner's sync takes the copy back
         SetPushable(copy, false);
     }
@@ -176,7 +211,11 @@ void CMissionObjectMoves::Receive(const D& p)
         // one owner at a time: a new mover only takes over once the old one stopped reporting or left
         if (now - it->second.heard <= 1500 && CNetworkPlayerManager::GetPlayer(it->second.player)) return;
     }
-    movers[p.objectid] = {sender->m_playerId, now};
+    if (p.released)
+        movers.erase(p.objectid);  // let go: open for the next one at once
+    else
+        movers[p.objectid] = {sender->m_playerId, now};
     if (ApplyToOwned(p.objectid, p))
-        CMissionMirror::LogEventf("object-move id=%u player=%u", p.objectid, p.senderPlayerid.value.value());
+        CMissionMirror::LogEventf("object-move id=%u player=%u%s", p.objectid, p.senderPlayerid.value.value(),
+                                  p.released ? " released" : "");
 }

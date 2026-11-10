@@ -2,6 +2,7 @@
 #include "CSocialActions.h"
 #include "CMissionMachines.h"
 #include "CMissionObjectMoves.h"
+#include "CMissionWarTable.h"
 #include "CPacketFactory.h"
 #include "enet/enet.h"
 #include "stdafx.h"
@@ -297,6 +298,7 @@ void CNetwork::ResetSessionState()
     CSocialActions::Reset();
     CMissionMachines::Reset();
     CMissionObjectMoves::Reset();
+    CMissionWarTable::Reset();
     CCutscenePartners::Reset();
     CMissionLock::Reset();
     for (CNetworkPlayer* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)

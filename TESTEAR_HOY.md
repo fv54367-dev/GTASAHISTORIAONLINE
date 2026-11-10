@@ -5,6 +5,12 @@
 
 ## Probar ahora
 
+**T75 - New Model Army coop (Fable, SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.38-alpha (cliente y server iguales).
+1. Coop en Zero's "New Model Army" (ZERO4): cuando el dueño toma su RC Goblin sobre la mesa de guerra, cada invitado (parado en la calle cerca de la tienda; si está lejos se lo trae a la puerta) pasa al interior de la mesa y recibe su propio Goblin con imán al lado del dueño (la cámara mira la mesa mientras carga el piso; hasta 8 s). Disparar (Círculo) levanta el barril o la tabla que esté 1 m debajo y lo vuelve a soltar: el dueño ve el objeto real colgando del Goblin del invitado y caer donde lo suelta. Tabla sobre la zanja: el tanque del dueño cruza. Barril sobre un tanque enemigo: explota y cuenta para la misión. La bomba (RCBOMB) solo la mueve el dueño.
+2. Tecla de subir (Enter) o Goblin derribado: el invitado vuelve a CJ en la calle donde estaba (congelado hasta que aparece el piso, 5 s como mucho). Al terminar la parte del dueño pasa lo mismo solo.
+3. Dos invitados: cada uno su Goblin (puestos separados). Dos sobre el mismo barril: lo mueve el primero; si suelta, se baja, muere o se desconecta, el barril cae donde quedó (1,5 s si fue desconexión) y lo puede tomar otro.
+4. Apagar `coop-mission-machines`: espectador como hoy.
+
 **T70 - Robbing Uncle Sam coop (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.36-alpha.
 - Coop en Ryder (deposito nacional): cuando el dueño tiene la carretilla del deposito, cada invitado recibe la suya al lado (separadas si son 2). El invitado sube, levanta cajas de madera con las horquillas y las lleva a los carritos de carga: la caja cuenta en el dueño y desaparece con su efecto en todos.
 - Dos invitados con cajas distintas a la vez: cada caja la mueve uno solo (el otro la ve seguirla); si el que la lleva se baja, muere o se desconecta, la caja queda donde estaba y el otro puede tomarla.
