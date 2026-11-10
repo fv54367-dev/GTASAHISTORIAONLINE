@@ -817,6 +817,42 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
             }
         }
     }
+    // gta-reversed LocateCharEntity2D/LocateChar2D: inclusive rectangle, before NOT.
+    // Preserve the train speed/traffic tests (20-50 m); only extend escape checks.
+    if (!state && CConfigLoader::ms_bCoopWrongSideTracks && CConfigLoader::ms_bVanillaScripts &&
+        script->m_bIsMission && !_strnicmp(script->m_szName, "SMOKE3", 8) &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
+        CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script))
+    {
+        const float* f = reinterpret_cast<const float*>(ScriptParams);
+        auto* host = FindPlayerPed(0);
+        CEntity* target = nullptr;
+        if (opcode == 0x0202 && ((f[2] == 200.0f && f[3] == 200.0f) ||
+            (f[2] == 320.0f && f[3] == 320.0f)))
+        {
+            auto* vehicle = CPools::GetVehicle(ScriptParams[1]);
+            if (vehicle && vehicle->m_nVehicleSubType == VEHICLE_TRAIN) target = vehicle;
+        }
+        else if (opcode == 0x00F2 && f[2] == 50.0f && f[3] == 50.0f)
+        {
+            auto* ped = CPools::GetPed(ScriptParams[1]);
+            if (ped && ped->m_nCreatedBy == 2 && !ped->IsPlayer() &&
+                !CNetworkPlayerManager::GetPlayer(ped)) target = ped;
+        }
+        if (target && host && ScriptParams[0] == CPools::GetPedRef(host) && ScriptParams[4] == 0)
+        {
+            const auto center = target->GetPosition();
+            for (auto guest : CNetworkPlayerManager::m_pPlayers)
+            {
+                auto* ped = guest->m_pPed;
+                if (!ped || guest->m_bDead || ped->m_fHealth <= 0.0f ||
+                    !CCoopMission::ShouldIncludeNetworkPlayer(guest) || ped->m_nAreaCode != target->m_nAreaCode ||
+                    (ped->m_nPedFlags.bInVehicle && !ped->m_pVehicle)) continue;
+                const auto pos = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
+                if (fabsf(pos.x - center.x) <= f[2] && fabsf(pos.y - center.y) <= f[3]) return true;
+            }
+        }
+    }
     const bool guestCarState = FilterGuestCar(script, opcode, state);
     const bool bGuestCarOverride = !state && guestCarState;
     state = guestCarState;
@@ -884,6 +920,8 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         !_strnicmp(script->m_szName, "SWEET7", 8);
     const bool runningDog = CConfigLoader::ms_bCoopRunningDog && CConfigLoader::ms_bVanillaScripts &&
         !_strnicmp(script->m_szName, "SMOKE2", 8);
+    const bool tracks = CConfigLoader::ms_bCoopWrongSideTracks && CConfigLoader::ms_bVanillaScripts &&
+        !_strnicmp(script->m_szName, "SMOKE3", 8);
     // The spray-shop checks guide the authority's car, not a convoy inside one garage.
     if (driveBy && locate.bFixedPlace && locate.b3D && locate.radius <= 20.0f &&
         ((DistanceBetweenPoints(locate.center, CVector(2075.55f, -1831.09f, 12.21f)) < 0.2f) ||
@@ -893,7 +931,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     {
         // a marker of the mission (red cylinder, also for a car or around a char): everybody of the mission in it, the
         // NOT form included (`not locate` loops until the player arrives)
-        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, (driveBy || sepulcros || runningDog) ? 50.0f : 12.0f))
+        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, (driveBy || sepulcros || runningDog || tracks) ? 50.0f : 12.0f))
             return state;
 
         static DWORD nLastMessage = 0;
@@ -1468,6 +1506,50 @@ static void ProcessRunningDogGuestCars()
     CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "running-dog", 1);
 }
 
+static void ProcessWrongSideTracksGuestCars()
+{
+    static CRunningScript* attempt = nullptr;
+    static bool outbound = false, pursuit = false;
+    CRunningScript* active = nullptr;
+    if (CConfigLoader::ms_bCoopWrongSideTracks && CConfigLoader::ms_bVanillaScripts &&
+        CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority())
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && !_strnicmp(script->m_szName, "SMOKE3", 8) &&
+                COpCodeSync::IsScriptSynced(script)) active = script;
+    if (!active || active != attempt) outbound = pursuit = false;
+    attempt = active;
+    auto* host = FindPlayerPed(0);
+    if (!active || !host || host->m_fHealth <= 0.0f ||
+        CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn ||
+        !host->m_nPedFlags.bInVehicle || !host->m_pVehicle) return;
+    auto* car = host->m_pVehicle;
+    if (car->m_nCreatedBy != MISSION_VEHICLE || car->m_pDriver != host || car->m_fHealth <= 0.0f) return;
+    bool* distributed = nullptr;
+    if (car->m_nModelIndex == 466 &&
+        DistanceBetweenPoints(car->GetPosition(), CVector(2058.86f, -1694.61f, 13.3f)) < 80.0f)
+        distributed = &outbound;
+    else if (car->m_nModelIndex == 468 &&
+        DistanceBetweenPoints(car->GetPosition(), CVector(1778.62f, -1939.91f, 13.6f)) < 80.0f)
+        distributed = &pursuit;
+    if (!distributed || *distributed) return;
+    *distributed = true;
+    bTeleportPending = false;
+    if (car->m_nModelIndex == 468 && CConfigLoader::ms_bMissionPlayerEquipment)
+        for (auto guest : CNetworkPlayerManager::m_pPlayers)
+        {
+            if (!CCoopMission::ShouldIncludeNetworkPlayer(guest) || !guest->m_pPed || guest->m_bDead ||
+                guest->m_pPed->m_fHealth <= 0.0f || guest->m_pPed->m_nAreaCode != car->m_nAreaCode ||
+                DistanceBetweenPoints(guest->m_pPed->GetPosition(), car->GetPosition()) > 120.0f) continue;
+            Packets::Scripts::MissionPlayerEquipment equipment{};
+            equipment.playerid = guest->m_playerId;
+            equipment.weaponType = WEAPON_TEC9;
+            equipment.ammo = 1000;
+            GetPacketFactory().Send(equipment);
+        }
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "wrong-side-tracks", 1);
+}
+
 static void ProcessMissionBoarding()
 {
     static int vehicleRef = -1;
@@ -1485,7 +1567,8 @@ static void ProcessMissionBoarding()
     }
     if ((CConfigLoader::ms_bCoopDriveBy && CMissionMirror::GetRunningMissionId() == 17) ||
         (CConfigLoader::ms_bCoopLosSepulcros && CMissionMirror::GetRunningMissionId() == 20) ||
-        (CConfigLoader::ms_bCoopRunningDog && CMissionMirror::GetRunningMissionId() == 28)) return;
+        (CConfigLoader::ms_bCoopRunningDog && CMissionMirror::GetRunningMissionId() == 28) ||
+        (CConfigLoader::ms_bCoopWrongSideTracks && CMissionMirror::GetRunningMissionId() == 29)) return;
     CVehicle* vehicle = player->m_pVehicle;
     const int currentRef = CPools::GetVehicleRef(vehicle);
     if (vehicleRef != currentRef)
@@ -1644,6 +1727,7 @@ void CMissionSyncRules::Process()
     ProcessDriveByGuestCars();
     ProcessLosSepulcrosGuestCars();
     ProcessRunningDogGuestCars();
+    ProcessWrongSideTracksGuestCars();
     ProcessMissionBoarding();
     ProcessOgLocGuestCar();
     CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();

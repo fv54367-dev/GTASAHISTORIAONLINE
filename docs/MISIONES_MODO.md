@@ -42,6 +42,7 @@
 | Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
 | Los Sepulcros (SWEET7, 20) | T93 sin revisar / sin probar | sin cambios | coop-los-sepulcros=true: autos T40 por invitado a pie (492/445), marcadores a 50 m, SWEET7A rutas/mocap, camaras fijas fuera de plano; dano/bajas T63/T46; proximidad tactica a Kane sigue del dueno |
+| Wrong Side of the Tracks (SMOKE3, 29) | T95 sin revisar / sin probar | sin cambios | coop-wrong-side-tracks=true: 466/Sanchez propios T40, Tec9, llegadas a 50 m, perdida del tren considera invitados; bajas T46, SMOKE3A rutas/mocap u ocultos, escenas por script fuera de plano |
 | Running Dog (SMOKE2, 28) | T94 sin revisar / sin probar | sin cambios | coop-running-dog=true: autos T40 por invitado a pie, destino a 50 m, persecucion 300 m considera invitados, bajas T46; SMOKE2A/B rutas/mocap u ocultos; camaras por script fuera de plano |
 | Drive-By (SWEET4, 17) | T92 sin revisar / sin probar | sin cambios | coop-drive-by=true: auto por invitado cercano a pie, Tec9; bajas por T46, espera minima 50 m salvo taller; SWEET4A rutas/mocap y GDB_CAR/GDB_CAR2 fuera de plano; sin protocolo/SCM |
 | Drive-Thru (SWEET3, 15) | T40 sin revisar / sin probar | sin cambios | mission-drive-thru-guest-car=true: un auto de red compartido para 1-3 invitados tras Cluckin Bell; subida automatica (conductor + pasajeros), blip por mirror y liberacion al terminar |

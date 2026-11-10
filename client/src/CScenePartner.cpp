@@ -3019,7 +3019,8 @@ bool SceneRule(Spot& out) {
     };
     if ((CConfigLoader::ms_bCoopDriveBy && !_strnicmp(name, "SWEET4A", 8)) ||
         (CConfigLoader::ms_bCoopLosSepulcros && !_strnicmp(name, "SWEET7A", 8)) ||
-        (CConfigLoader::ms_bCoopRunningDog && (!_strnicmp(name, "SMOKE2A", 8) || !_strnicmp(name, "SMOKE2B", 8)))) {
+        (CConfigLoader::ms_bCoopRunningDog && (!_strnicmp(name, "SMOKE2A", 8) || !_strnicmp(name, "SMOKE2B", 8))) ||
+        (CConfigLoader::ms_bCoopWrongSideTracks && !_strnicmp(name, "SMOKE3A", 8))) {
         const Way* way = WayOf(name, out.rank);
         Walker w;
         if (MocapWalkCount() && MocapCount() > 1 && way && WayAt(*way, tr.time, w)) {
