@@ -4,31 +4,81 @@ on:
   push:
     branches:
       - '**'
+    paths-ignore:
+      - '**.md'
+      - 'tareas/**'
+      - 'docs/**'
+      - 'dist/**'
   pull_request:
-    branches:
-      - '**'
+    types: [opened, reopened, closed]
   workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   build:
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
+    concurrency:
+      group: build-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Install Xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
           xmake-version: latest
 
-      - name: Build client
-        run: xmake build client
+      - name: Build and publish channel
+        shell: pwsh
+        run: .github/scripts/compilar_y_publicar.ps1
 
-      - name: Build server
-        run: xmake build server
-        
-      - name: Build proxy
-        run: xmake build proxy
-        
-      - name: Build launcher
-        run: xmake build launcher
+  todo-junto:
+    if: github.event.action != 'closed' || github.event.pull_request.merged != true
+    runs-on: windows-latest
+    concurrency:
+      group: todo-junto
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Merge main with the open PRs
+        id: mezcla
+        shell: pwsh
+        run: .github/scripts/mezclar_prs.ps1
+
+      - name: Install Xmake
+        if: steps.mezcla.outputs.hay == 'true'
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Build and publish the combined channel
+        if: steps.mezcla.outputs.hay == 'true'
+        shell: pwsh
+        run: .github/scripts/compilar_y_publicar.ps1 -Canal todo -Titulo "${{ steps.mezcla.outputs.titulo }}" -Prefijo todo
+
+  limpiar-canal:
+    if: github.event_name == 'pull_request' && github.event.action == 'closed'
+    runs-on: windows-latest
+
+    steps:
+      - name: Delete the channel of the closed branch
+        shell: pwsh
+        env:
+          RAMA: ${{ github.event.pull_request.head.ref }}
+        run: |
+          $canal = ($env:RAMA.ToLower() -replace '[^a-z0-9]+', '-').Trim('-')
+          gh release delete "canal-$canal" --yes --cleanup-tag
+          exit 0
