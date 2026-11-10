@@ -116,6 +116,8 @@ bool CMissionPhotos::TakePhotograph(CWeapon* weapon, CEntity* owner, CVector* po
     int sent = 0;
     for (auto [id, ped, previous] : peds)
     {
+        auto net = CNetworkPedManager::GetPed(id);
+        if (!net || net->m_pPed != ped || !CPools::ms_pPedPool || !CPools::ms_pPedPool->IsObjectValid(ped) || !ped->IsVTableValid()) continue;
         if (taken && ped->m_nPedFlags.bHasBeenPhotographed)
         {
             photo.object = false; photo.ped = id; photo.entity = 0;
@@ -125,6 +127,7 @@ bool CMissionPhotos::TakePhotograph(CWeapon* weapon, CEntity* owner, CVector* po
     }
     for (auto [id, object, previous] : objects)
     {
+        if (!CPools::ms_pObjectPool || !CPools::ms_pObjectPool->IsObjectValid(object) || !object->IsVTableValid()) continue;
         if (taken && object->m_nObjectFlags.bIsPhotographed)
         {
             photo.object = true; photo.entity = id; photo.ped = pedid_t{};

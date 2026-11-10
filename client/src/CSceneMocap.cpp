@@ -13,6 +13,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <memory>
 #include <cstring>
 #include <map>
 #include <string>
@@ -265,7 +266,8 @@ void Make() {
     GetModuleFileNameW(nullptr, exe, MAX_PATH);
     std::wstring path(exe);
     path = path.substr(0, path.find_last_of(L"\\/") + 1) + L"anim\\cuts.img";
-    FILE* f = _wfopen(path.c_str(), L"rb");
+    std::unique_ptr<FILE, decltype(&fclose)> file(_wfopen(path.c_str(), L"rb"), &fclose);
+    FILE* f = file.get();
     if (!f) {
         ((void)0);
         g_state = FAILED;
@@ -350,7 +352,7 @@ void Make() {
         WriteClip(o, g_walkNames[walks], bones);
         ++walks;
     }
-    fclose(f);
+    file.reset();
     uint32_t count = made + walks;
     memcpy(&o.b[info + 8], &count, 4);
     o.Close(anpk);

@@ -175,7 +175,8 @@ void CCutscenePartners::Render() {
         auto ped=p->m_pPed;
         if(saved.count(id) && CPools::GetPed(saved.at(id).handle)!=ped) { Restore(); return; }
         if(!saved.count(id)) saved.emplace(id,Saved{CPools::GetPedRef(ped),ped->GetPosition(),ped->m_nAreaCode,bool(ped->m_bIsVisible)});
-        ped->m_nAreaCode=FindPlayerPed(0)->m_nAreaCode;
+        if (auto local = FindPlayerPed(0)) ped->m_nAreaCode=local->m_nAreaCode;
+        else { Restore(); return; }
         coop::scene::Hold(reinterpret_cast<scene_game::CPed*>(ped),coop::scene::ForRank(s,rank));
     }
     for(auto& [id,state]:saved) if(!included.count(id)) { Restore(); break; }
