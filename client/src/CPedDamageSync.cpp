@@ -7,6 +7,8 @@
 
 // gta-reversed EventDamage.h: m_weaponType of CEventDamage, after CEventEditableResponse (0x14 bytes)
 static constexpr size_t EVENT_DAMAGE_WEAPON_TYPE = 0x1C;
+// m_damageResponse (0x38) + m_bDamageCalculated (0xA), gta-reversed PedDamageResponse.h
+static constexpr size_t EVENT_DAMAGE_CALCULATED = 0x42;
 // gta-reversed PedDamageResponseCalculator.h (size 0x14)
 static constexpr size_t CALCULATOR_DAMAGER = 0x0;
 static constexpr size_t CALCULATOR_BODY_PART = 0x8;
@@ -81,6 +83,12 @@ bool CPedDamageSync::IsEnabled()
 bool CPedDamageSync::ShouldDiscard(void* event, CPed* ped)
 {
     if (event == nullptr || ped == nullptr || s_bApplying || !IsEnabled())
+        return false;
+
+    // AffectsPed runs again when the ped handles the event (its reaction, its death). The damage of an event
+    // that got this far was already decided: discarding it here left the NPC with no health and no death
+    // (log of 2026-11-10: ped-damage-apply after=0 alive=1, then it kept walking).
+    if (*reinterpret_cast<bool*>(reinterpret_cast<char*>(event) + EVENT_DAMAGE_CALCULATED))
         return false;
 
     CEntity* source = GetEventSource(event);
@@ -285,6 +293,37 @@ void CPedDamageSync::HandleHitPlayer(Packets::Peds::PedHitPlayer& packet)
         CMissionMirror::LogEventf("ped-hit-player-apply weapon=%d loss=%d before=%.0f after=%.0f", (int)packet.weaponType,
             (int)packet.loss, fBefore, GetTotalHealth(localPlayer));
     }
+}
+
+// The syncer sent health 0. The copy dies like a ped the game kills: a damage event with its death response,
+// handled by the ped itself (CEventDamage has priority over whatever response task the copy is running; a die
+// task put by hand in the primary slot waited behind it and the copy stayed standing).
+bool CPedDamageSync::KillCopy(CNetworkPed* networkPed)
+{
+    CPed* ped = networkPed->m_pPed;
+    const uint32_t now = CConfigLoader::GetSyncTime();
+    if (networkPed->m_nDeathRequestedAt != 0)
+    {
+        // asked already: the ped handles the event on its next frames; after that the caller falls back
+        return (int32_t)(now - networkPed->m_nDeathRequestedAt) < (int32_t)DEATH_EVENT_TIME;
+    }
+
+    networkPed->m_nDeathRequestedAt = now | 1;
+    ped->m_fHealth = 1.0f;
+    s_bApplying = true;
+    CWeapon::GenerateDamageEvent(ped, nullptr, WEAPON_PISTOL, 5000, static_cast<ePedPieceTypes>(3 /* torso */), 0);
+    s_bApplying = false;
+
+    const bool bAccepted = ped->m_fHealth < 1.0f;
+    ped->m_fHealth = 0.0f;
+
+    static int nLogged = 0;
+    if (nLogged < 40)
+    {
+        nLogged++;
+        CMissionMirror::LogEventf("ped-copy-kill model=%d accepted=%d", ped->m_nModelIndex, (int)bAccepted);
+    }
+    return bAccepted;
 }
 
 // A copy the local player killed whose syncer did not kill it (protected ally, invulnerable, more health than the

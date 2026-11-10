@@ -367,6 +367,7 @@ void CNetworkPed::DestroyGamePed()
     m_bSyncedAnimNamed = false;
     StopHostedAnim();
     m_nSkipPosSyncUntil = 0;
+    m_nDeathRequestedAt = 0;
 
     if (m_pPed)
     {
@@ -721,6 +722,13 @@ void CNetworkPed::ApplyRemoteDeath()
         m_fHealth >= 1.0f || !ped->IsAlive() || ped->m_nPedFlags.bInVehicle ||
         ped->m_pIntelligence->m_TaskMgr.FindActiveTaskByType(TASK_COMPLEX_DIE))
         return;
+
+    // ped-damage-authority: the game's own death first (see CPedDamageSync::KillCopy)
+    if (CPedDamageSync::IsEnabled() && CPedDamageSync::KillCopy(this))
+    {
+        StopSyncedAnimation();
+        return;
+    }
 
     StopSyncedAnimation();
     ped->m_fHealth = 0.0f;

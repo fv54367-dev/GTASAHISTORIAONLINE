@@ -86,6 +86,8 @@ public:
 	uint32_t m_nLocalDamageUntil = 0;
 	// ped-damage-authority (remote copy): dead here while its syncer keeps it alive, since this time
 	uint32_t m_nDeadMismatchSince = 0;
+	// ped-damage-authority (remote copy): when its death was asked through a damage event (0 = not asked)
+	uint32_t m_nDeathRequestedAt = 0;
 
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed();
