@@ -211,3 +211,6 @@ T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no 
 ### T87: ocultos adicionales de cinematica
 - Cliente `UserFiles\coopandreas.ini`: `cutscene-hide-extras = true` por defecto (usar el UserFiles del modo activo; reiniciar). Oculta entidades visibles de building/dummy/object a 2 m de cada REMOVE de la escena local; excluye CCutsceneObject y restaura las que oculto al salir. No transmite estado por red.
 - `false`: conserva la ocultacion nativa, sin extras; el diagnostico `CoopAndreas_cutscene.log` sigue activo (inicio y +2 s, candidatos a 30 m). Tambien funciona en individual, solo para su propia escena.
+
+## T93 - Los Sepulcros
+`coop-los-sepulcros=true` (cliente, `UserFiles\coopandreas.ini`, mismo valor en todos): SWEET7 vanilla usa un auto por invitado cercano a pie al salir en Greenwood y al huir en Admiral, esperas de convoy de 50 m en marcadores, SWEET7A con rutas/mocap y escenas de camara fija fuera de plano. Apagado conserva comportamiento anterior. Requiere `mission-sync-rules` para autos/esperas y `cutscene-partners` para escenas; dano/bajas siguen `mission-guest-counts` y `ped-damage-authority` existentes, independientes de este toggle. No otorga armas, dinero ni estrellas.
