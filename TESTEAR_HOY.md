@@ -13,6 +13,12 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+
+**T85 - cabeza de la copia en cinematica (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Con `cutscene-partners=true`, repetir Big Smoke y Ryder en ambos roles: la cabeza del otro no debe subir/bajar con un tic; puede moverse segun la animacion. Mover la camara/apuntar antes de entrar y durante la espera del otro; no debe alterar la cabeza en escena.
+- Terminar y saltar escenas, luego apuntar/mover camara: mirada y armas remotas vuelven a funcionar. Repetir escenas consecutivas, 3-4 jugadores, muerte/desconexion y uno F1 individual o lejos/en otro interior; no debe controlar a quien no participa.
+- Con `cutscene-partners=false` y reinicio, vuelve el camino previo sin copias en escena. El testbot no verifica cabeza/IK/render: pendiente prueba visual del dueno.
+
 **T84 - CJ propio tras cambiar ropa/pelo (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Con dos clientes y ropa/peinados bien distintos, cambiarse en tienda y barberia por turnos; despues iniciar una cinematica con CJ. Cada uno debe ver su propia ropa, pelo y cuerpo, tambien en una segunda cinematica consecutiva.
 - Repetir con 3-4 jugadores, uno F1 individual, y otro cambiandose mientras se carga la escena. Verificar tambien el aspecto de los remotos y del CJ jugable al salir; muerte/desconexion durante carga no debe causar crash.

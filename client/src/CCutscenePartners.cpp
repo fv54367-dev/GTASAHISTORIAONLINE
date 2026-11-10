@@ -22,6 +22,7 @@ struct Saved {
     CVector pos;
     unsigned char area;
     bool visible;
+    bool dontAcceptLookAts;
 };
 std::map<playerid_t, Saved> saved;
 playerid_t Owner() {
@@ -58,6 +59,7 @@ void Restore() {
     for(auto& [id,s] : saved) {
         auto p=CNetworkPlayerManager::GetPlayer(id);
         if(!p || !p->m_pPed || CPools::GetPed(s.handle)!=p->m_pPed) continue;
+        p->m_pPed->m_nPedFlags.bDontAcceptIKLookAts=s.dontAcceptLookAts;
         p->m_pPed->m_nAreaCode=s.area;
         p->m_pPed->m_bIsVisible=s.visible;
         CWorld::Remove(p->m_pPed);
@@ -90,6 +92,13 @@ void CCutscenePartners::Init() {
     if(!memcmp(reinterpret_cast<void*>(0x53E9F9),expected,sizeof expected))
         patch::RedirectCall(0x53E9F9,ConstructRenderListWithPartners);
     else CMissionMirror::LogEvent("cutscene-partners render call differs; hook disabled");
+}
+
+bool CCutscenePartners::ControlsPed(CPed* ped) {
+    if (!ped || !Eligible() || !running || !SameScene(current)) return false;
+    for (const auto& [id, state] : saved)
+        if (CPools::GetPed(state.handle)==ped) return true;
+    return false;
 }
 
 void CCutscenePartners::Reset() {
@@ -174,7 +183,8 @@ void CCutscenePartners::Render() {
         included.insert(id);
         auto ped=p->m_pPed;
         if(saved.count(id) && CPools::GetPed(saved.at(id).handle)!=ped) { Restore(); return; }
-        if(!saved.count(id)) saved.emplace(id,Saved{CPools::GetPedRef(ped),ped->GetPosition(),ped->m_nAreaCode,bool(ped->m_bIsVisible)});
+        if(!saved.count(id)) saved.emplace(id,Saved{CPools::GetPedRef(ped),ped->GetPosition(),ped->m_nAreaCode,bool(ped->m_bIsVisible),bool(ped->m_nPedFlags.bDontAcceptIKLookAts)});
+        ped->m_nPedFlags.bDontAcceptIKLookAts=true;
         if (auto local = FindPlayerPed(0)) ped->m_nAreaCode=local->m_nAreaCode;
         else { Restore(); return; }
         coop::scene::Hold(reinterpret_cast<scene_game::CPed*>(ped),coop::scene::ForRank(s,rank));

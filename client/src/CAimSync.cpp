@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CAimSync.h"
+#include "CCutscenePartners.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
 #include "CMissionPhotos.h"
@@ -173,6 +174,9 @@ void CAimSync::ApplyNetworkPlayerContext(CNetworkPlayer* player)
     {
         return;
     }
+
+    // The scene owns the pose; keep its camera instead of feeding remote aim to player control.
+    if (CCutscenePartners::ControlsPed(player->m_pPed)) return;
 
     // ApplyPacketToGame(player->m_cameraSnapshot);
     ApplyPacketInterpolated(player, player->m_cameraSnapshotOld, player->m_cameraSnapshot);

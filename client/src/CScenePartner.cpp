@@ -102,15 +102,10 @@ bool BlockReady(const char* name) {
     return false;
 }
 
-// ---- a living extra: the head turns to whoever talks, the face moves (the ped's own facial task)
+// ---- scene animation owns the head; the ped's facial task still moves the face
 constexpr uintptr_t kIkChainMan = 0xC15448;  // g_ikChainMan
-void LookAt(scene_game::CPed* ped, const scene_game::CVector& at) {   // IKChainManager_c::LookAt: head and upper body to a world point
-    static const char kPurpose[] = "coop partner";
-    scene_game::CVector p = at;
-    scene_game::CallMethod<0x618970, void>((void*)kIkChainMan, kPurpose, ped, (scene_game::CEntity*)nullptr, 1500, -1, &p, true, 0.2f, 500, 3, true);
-}
 void StopLooking(scene_game::CPed* ped) {
-    if (scene_game::CallMethod<0x6181A0, bool>((void*)kIkChainMan, ped)) scene_game::CallMethod<0x618280, void>((void*)kIkChainMan, ped, 400u);  // IsLooking, AbortLookAt
+    if (scene_game::CallMethod<0x6181A0, bool>((void*)kIkChainMan, ped)) scene_game::CallMethod<0x618280, void>((void*)kIkChainMan, ped, 0u);  // IsLooking, AbortLookAt
 }
 enum Face { FACE_CURIOUS = 2, FACE_CHEWING = 8 };  // eFacialExpression
 void SetFace(scene_game::CPed* ped, Face f, int ms) {          // CTaskComplexFacial::SetRequest on the ped's facial task
@@ -2559,21 +2554,6 @@ void Live(scene_game::CPed* ped, Held& h, const Act* a) {
             if (afterLoop) StartFidget(h, a->fidgets[h.pick], now);
         }
     }
-    scene_game::CEntity* target = h.fidget && h.fidget->head ? nullptr : Attention(h, ped, now, clock);
-    if (target != h.looking) {
-        bool talks = target && g_talk[target].activity > kTalking;
-        if (talks && Mix(h.seed, ++h.turns) % 100 < 50) SetFace(ped, FACE_CURIOUS, 1200);  // the brows up at a new voice
-        LOGD("Cutscene partner looks at %s (jaw %.3f)", !target ? "nobody" : target == CutsceneCj() ? "CJ" : SceneFormat("model %d", target->ModelIndex()).c_str(),
-             target ? g_talk[target].activity : 0.0f);
-        h.looking = target;
-    }
-    if (!target) {
-        if (h.lookOn) StopLooking(ped), h.lookOn = false;
-    } else if (now - h.lookedAt > 200) {  // it follows the head as it moves
-        LookAt(ped, g_talk[target].head);
-        if (!h.lookOn) LOGD("Cutscene partner: look-at %s", scene_game::CallMethod<0x6181A0, bool>((void*)kIkChainMan, ped) ? "on" : "refused");
-        h.lookedAt = now, h.lookOn = true;
-    }
     if (clock >= 0) {  // gum now and then: in a third of every 15 s
         uint32_t slot = (uint32_t)(clock / 15000.0f);
         if (slot != h.faceSlot) {
@@ -3030,6 +3010,8 @@ void Hold(scene_game::CPed* ped, const Spot& s) {
         fallback.ground=CjFeet(cj)+scene_game::CVector{1.6f+float(s.rank)*0.9f,0,0};
         Hold(ped,fallback); return;
     }
+    // Mocap and fidgets own the head, including walking/car poses and animation loading.
+    StopLooking(ped);
     Held& h = g_held[ped];
     int handle = GetPedRef(ped);
     if(h.handle >= 0 && h.handle != handle) {
