@@ -141,3 +141,12 @@ bool CConfigManager::GetConfigClearMessages()
 {
 	return ms_pReader->GetBoolean("", "clear-messages", ms_umDefaultConfig.at("clear-messages") != 0);
 }
+
+bool CConfigManager::GetVoiceChat()
+{
+    return ms_pReader->GetBoolean("", "voice-chat", true);
+}
+uint16_t CConfigManager::GetVoiceRange()
+{
+    return static_cast<uint16_t>(std::clamp<unsigned long>(ms_pReader->GetUnsigned("", "voice-range", 50), 1, 500));
+}

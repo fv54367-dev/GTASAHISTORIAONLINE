@@ -6,6 +6,7 @@
 #include "network/packets/system.h"
 #include "serialize.h"
 #include "stdafx.h"
+#include "network/packets/voice.h"
 #include <network/packets/vehicles.h>
 #include <network/packets/peds.h>
 #include <network/packets/scripts.h>
@@ -360,6 +361,11 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     Packets::System::PlayerHandshake playerHandshake{};
     playerHandshake.yourid = newPlayerId;
     GetPacketFactory().Send(playerHandshake, pNewNetworkPlayer);
+
+    Packets::Voice::Settings voiceSettings{};
+    voiceSettings.enabled = CConfigManager::GetVoiceChat();
+    voiceSettings.range = CConfigManager::GetVoiceRange();
+    GetPacketFactory().Send(voiceSettings, pNewNetworkPlayer);
 
     // the missions that are being played right now
     CMissionLock::SendSnapshot(pNewNetworkPlayer);

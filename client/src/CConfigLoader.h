@@ -13,6 +13,7 @@ private:
 
 	static inline std::unordered_map<std::string, std::string> ms_umDefaultConfig =
 	{
+		{"voice-chat", "true"},
 		{"nickname", ""},
 		{"ip", ""},
 		{"port", std::to_string(Config::DEFAULT_PORT)},
@@ -69,6 +70,7 @@ private:
 	};
 	
 public:
+    inline static bool ms_bVoiceChat = true;
 	static inline const std::string CONFIG_SECTION = "config";
 	static inline const std::string CONFIG_FILE_NAME = "coopandreas.ini";
 

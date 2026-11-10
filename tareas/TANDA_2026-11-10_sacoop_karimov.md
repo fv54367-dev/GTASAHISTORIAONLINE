@@ -38,3 +38,20 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 
 ## Estado
 (cada tarea agrega acá su resumen y críticas)
+
+### T59 - alcance y crítica previa (Codex amigo)
+Archivos: shared/config.h, shared/network/packet{,_types}.h, shared/network/packets/voice.h; client/src/CVoice.*, CVoiceAdpcm.h, CConfigLoader.*, Main.cpp, Debug/CImGui.cpp, UI/CModeMenu.cpp, PacketHandlers/voice.cpp; server/src/ConfigManager.*, CNetwork.cpp, CNetworkPlayer.h, PacketHandlers/voice.cpp; NOTICE.md, ESTADO.md, TESTEAR_HOY.md, INTERRUPTORES.md y esta tanda.
+Crítica: negociar permiso del servidor antes de abrir micrófono; nunca confiar en identidad/rango enviados por el cliente. Limitar tramas y colas; descartar audio viejo al soltar, desconectar o cambiar de área.
+Casos: 3-4 voces se mezclan; individual F1 queda excluido según esta tanda; desconexión/muerte cierran captura; áreas distintas y posiciones viejas no se reenvían. Alt-tab y pausa cierran micrófono incluso sin frames del juego. Apagado no abre micrófono ni envía voz. Sin dispositivo avisa una vez.
+
+Alcance adicional T59: client/src/CPacketBuffer.cpp (voz inmediata, sin cola de interpolación del mundo).
+
+### T59 - Estado final (Codex amigo, SIN REVISION CRUZADA / SIN PROBAR)
+- Hecho: voz mono 16 kHz/20 ms con IMA ADPCM MIT, WinMM en hilo propio; mezcla 3-4 voces, colas acotadas y rechazo de secuencias repetidas/viejas.
+- F4 mantenida para hablar (reservada frente al menu de trucos); F1 silencio general y nombres de hablantes en HUD. Sin microfono abierto automatico.
+- Servidor: voice-chat=true, voice-range=50 (1-500 m), misma area, posiciones recientes, identidad impuesta y limite 60 tramas/s; clientes no capturan antes de negociar permiso. Individual excluido por regla comun de esta tanda.
+- Cliente: voice-chat=true; apagado/mute/muerte/arresto/desconexion bloquean voz. Foco, tecla fisica y latido del juego comprobados por el hilo de audio; pausa/alt-tab cierran captura. Sin dispositivo/permisos avisa una vez.
+- Protocolo 0.4.40-alpha; VOICE_SETTINGS/VOICE_FRAME al final del enum, canal VOICE no confiable. NOTICE.md conserva MIT completa y atribucion del port.
+- Compilan client (-r, 32.657 s), server (-r, 7.844 s) y testbot (-r, 2.657 s); CRLF y git diff --check OK. Sin instalar, abrir GTA, reservar tablero ni escribir con git.
+- Criticas/limites: area = m_nAreaCode del SDK + distancia (no hay identidad adicional de interiores). Mezcla con saturacion PCM; calidad, latencia, eco/realimentacion y compatibilidad de drivers WinMM requieren prueba real, no quedaron validados por compilar. La referencia tiene siempre-abierto configurable; aca se conserva solo pulsar para hablar, como pide T59.
+- Pendiente: Claude revisa diff y commitea; usuario prueba los casos agregados a TESTEAR_HOY.md. No se ejecuto testbot contra servidor ni se probaron dispositivos de audio.

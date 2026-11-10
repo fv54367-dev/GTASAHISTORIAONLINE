@@ -40,6 +40,8 @@ public:
     // B1: where the server last saw the player (updated by his on-foot / driver / passenger updates)
     CVector m_vecPos{};
     uint8_t m_nAreaCode = 0;
+    uint32_t m_nVoiceWindow = 0;
+    uint32_t m_nVoiceFrames = 0;
     uint32_t m_nPosTime = 0;  // g_serverTime (ms) of the last position update
 
     // G2: invalid packets received from this player (bad type, size or deserialization) and the start of the

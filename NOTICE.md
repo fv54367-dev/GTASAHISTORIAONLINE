@@ -37,3 +37,29 @@ Proyecto sin fines comerciales; como máximo se aceptan donaciones voluntarias q
 La capa "mission mirror" (`client/src/CMissionMirror.*`, `CMirrorPolicy.h` y las que se vayan agregando: blips, áreas, HUD) está portada y adaptada de `sametozbalkan/project_gta_sa_coop` (GPL-3.0), diseño en su `docs/design/mirror-layer.md`. Adaptaciones: el "host" es `CCoopMission::IsScriptAuthority()` y las recompensas (dinero/respeto) no se espejan.
 
 Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirrorBlipsPolicy.h`, `client/src/PacketHandlers/mirror_blips.cpp`, `server/src/PacketHandlers/mirror_blips.cpp` y `shared/network/packets/mirror_blips.h`, portados de sus homónimos en `project_gta_sa_coop` y adaptados: ids de red de 64 bits (`pedid_t`/`vehicleid_t`/`playerid_t`), reenvío del server con `CCoopMission::Relay`, sin objetos ni trenes por id (no hay `CMirrorObjects`/`CTrainSync`: siguen la posición de la autoridad), eventos de sesión sondeados por frame en vez de `CSessionLifecycle`, interruptor `mirror-blips`.
+
+## sa-coop (Karimov-Akbar, MIT)
+
+T59: client/src/CVoiceAdpcm.h portado de src/client/features/voice/Adpcm.h. CVoice.cpp adapta el diseño WinMM sin callbacks y colas acotadas de Voice.cpp. https://github.com/Karimov-Akbar/sa-coop
+
+MIT License
+
+Copyright (c) 2026 Karimov-Akbar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

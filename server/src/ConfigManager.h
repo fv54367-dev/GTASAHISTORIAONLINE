@@ -12,10 +12,12 @@ public:
     inline static std::string ms_sConfigPath = "server-config.ini";
 
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
-        {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
+        {"voice-chat", 1}, {"voice-range", 50}, {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1},
         {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5},
         {"coop-side-missions", 1}, {"mission-lock", 1}, {"server-log-file", 1}, {"packet-validation", 1}, {"clear-messages", 1}};
 
+    static bool GetVoiceChat();
+    static uint16_t GetVoiceRange();
     static void Init();
     static bool HasConfigExists();
     static void CreateConfig();

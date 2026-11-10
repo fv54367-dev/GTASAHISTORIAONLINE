@@ -37,3 +37,11 @@
 - Si crashea, dejar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si el juego no responde 15 s, queda un `hang_*.log` en la misma carpeta: pasárselo a Claude.
 - Las watches corren solas (`eventpool-peak`, `event-pool-full`, `colmodel-peak` en `CoopAndreas_mirror.log`): **no hay que provocar nada ni probar crashes de sesión larga a propósito** (decisión del dueño). Si aparecen en una sesión normal, guardar los logs y pasárselos a la IA.
 
+
+## T59 - voz por cercanía (SIN PROBAR / SIN INSTALAR)
+- Dos clientes cooperativos: mantener F4 y comprobar voz y nombre en pantalla; soltar cierra micrófono. Alejarse: volumen baja linealmente hasta silencio a 50 m. Cambiar `voice-range` del servidor y reiniciarlo para verificar el límite nuevo.
+- Tres/cuatro jugadores hablando juntos: se mezclan sin colas crecientes. Probar pérdida de paquetes: las siguientes tramas deben seguir decodificando.
+- Otra área/interior, distancia mayor al rango, F1 individual, muerte o desconexión: no escuchar voz de ese jugador; al reconectar funciona de nuevo. Interiores con el mismo código de área siguen la identificación del juego.
+- F1 -> silenciar a todos: silencio inmediato y micrófono cerrado. Reactivar y probar. Cliente `voice-chat=false` y servidor `voice-chat=false`, por separado (reiniciar): ni captura ni envío de voz; el resto funciona.
+- Mantener F4, alt-tab, soltar afuera y volver; también pausa/chat/F1/F8: micrófono cerrado, sin audio viejo al volver. Sin micrófono/permisos: un aviso en chat, sin crash.
+- Pendiente revisión de Claude y prueba real de calidad/latencia con Windows/3-4 micrófonos. Compilar no valida audio.

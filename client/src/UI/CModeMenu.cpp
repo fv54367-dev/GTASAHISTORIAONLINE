@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CModeMenu.h"
 #include "CMissionMode.h"
+#include "CVoice.h"
 #include "imgui.h"
 #include "Debug/CImGui.h"
 
@@ -59,6 +60,10 @@ void CModeMenu::Draw()
     ImGui::Separator();
     ImGui::TextUnformatted("Cooperativo: para iniciar hace falta que los demas jugadores en coop esten en el marcador.");
     ImGui::TextUnformatted("Individual: inicias vos solo; los demas no se enteran.");
+
+    ImGui::Separator();
+    ImGui::TextUnformatted("Voz por cercania: mantene F4 para hablar (solo cooperativo).");
+    ImGui::Checkbox("Silenciar a todos (tambien cierra tu microfono)", &CVoice::ms_bMuted);
 
     ImGui::End();
 }

@@ -149,3 +149,9 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## Trenes (T62)
 - Cliente `train-sync=true` (predeterminado): host de conexión simula; invitados reciben copias reales y blips por vagón. `false`: sin TRAIN_*, sin borrado de randoms al conectar, trenes locales y blips por posición como antes. No habilita conducción del invitado. Requiere protocolo 0.4.23-alpha en todos.
+
+## T59 - voz por cercanía
+- Cliente `[config] voice-chat=true` en `UserFiles\coopandreas.ini` (o la carpeta de usuario del modo activo). `false`: no abre micrófono, no envía ni reproduce voz; reiniciar cliente.
+- Servidor `voice-chat=true` en `server-config.ini`; `false`: no reenvía voz y comunica al conectar que el cliente no debe capturar. `voice-range=50` metros, limitado a 1-500. Reiniciar servidor al cambiar. Los INI nuevos incluyen ambas claves; los existentes usan estos defaults.
+- Mantener **F4** para hablar; F1 ofrece **Silenciar a todos**, que también cierra el micrófono propio (solo esta sesión). Sin micrófono abierto automático. Solo jugadores cooperativos, misma área y dentro del rango.
+- Protocolo `0.4.40-alpha`: `VOICE_SETTINGS` fiable; `VOICE_FRAME` en canal dedicado no confiable. Captura PCM mono 16 kHz, 20 ms, IMA ADPCM; cada trama lleva estado independiente.
