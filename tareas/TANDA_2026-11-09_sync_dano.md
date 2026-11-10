@@ -51,3 +51,6 @@ Resultado del dueño: atropello y herir sin matar OK; al invitado le llegan los 
 - **Causa (log `ped-damage-apply ... after=0 alive=1`):** `AffectsPed` vuelve a correr cuando el ped atiende el evento (reacción, muerte), ya fuera de la aplicación autorizada, y `ShouldDiscard` lo descartaba ahí. Ahora un evento con el daño ya calculado (`m_bDamageCalculated`, 0x42) no se descarta.
 - **Muerte de la copia:** el `CTaskComplexDie` puesto a mano en el slot primario no la tiraba (mismo [N] del 2026-10-25); antes la tapaba la repetición del balazo. Ahora la copia muere con un evento de daño del juego (`CPedDamageSync::KillCopy`, log `ped-copy-kill`); si a los 500 ms sigue viva, queda la tarea a mano.
 - Pendiente: animación de apuntar y disparar de la copia (punto 5 de `TESTEAR_HOY.md`).
+
+## Segunda prueba (2026-11-10): confirmado
+El dueño confirmó tiros, golpes, atropello, muerte desde el host y golpes de NPC al invitado. Quedan en `ESTADO.md` (bug 7): animación de apuntar/disparar de la copia y copias que tardan 1-2 s en caer.

@@ -1,17 +1,13 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-09)
+# TESTEAR_HOY — qué probar (actualizado 2026-11-10)
 
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
 
-**Sync de daño de NPC (T46, `ped-damage-authority`)** — en modo libre, con peatones o ballas, sin misión. Segunda vuelta (2026-11-10): atropellar, herir sin matar y que al invitado le baje la vida con los tiros ya funcionan.
-- [ ] **1. El invitado mata a tiros**: el NPC cae enseguida en las dos pantallas (antes el host lo veía caminar un rato y morir de golpe).
-- [ ] **2. El invitado mata a golpes** (puños o bate): el NPC reacciona (pelea o huye) y muere en las dos. Probar también con el host.
-- [ ] **3. El host mata a un NPC que ve el invitado**: en el invitado cae al piso (antes quedaba duro, parado). Log `ped-copy-kill accepted=1` en el invitado.
-- [ ] **4. Un NPC le pega a golpes al invitado**: le baja la vida al invitado.
-- [N] **5. El NPC que dispara se ve quieto**: el daño llega, pero la copia no muestra el brazo estirado ni la animación de disparo. Sin arreglar todavía (es la tarea que sigue).
-- Si algo falla: no cerrar los GTA y avisar. Logs `ped-damage-*`, `ped-hit-player-*`, `ped-copy-kill` y `ped-copy-revive` en `CoopAndreas_mirror.log` de los dos jugadores. Apagar: `ped-damage-authority = false` en los dos.
+**Sync de NPC** (daño de T46 confirmado el 2026-11-10; queda lo visual)
+- [N] **El NPC que dispara se ve quieto**: el daño llega, pero la copia no muestra el brazo estirado ni la animación de disparo. Sin arreglar todavía.
+- [I] **Copia que tarda en caer**: a veces el NPC que mata el host queda parado 1 o 2 segundos en el invitado antes de caer (log `ped-copy-kill` seguido de `ped-remote-death`).
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
