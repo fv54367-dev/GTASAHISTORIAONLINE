@@ -13,6 +13,12 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T84 - CJ propio tras cambiar ropa/pelo (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Con dos clientes y ropa/peinados bien distintos, cambiarse en tienda y barberia por turnos; despues iniciar una cinematica con CJ. Cada uno debe ver su propia ropa, pelo y cuerpo, tambien en una segunda cinematica consecutiva.
+- Repetir con 3-4 jugadores, uno F1 individual, y otro cambiandose mientras se carga la escena. Verificar tambien el aspecto de los remotos y del CJ jugable al salir; muerte/desconexion durante carga no debe causar crash.
+- Guardar CoopAndreas_mirror.log de cada cliente: cutscene-cj-rebuild identifica ped local, ped solicitado, modelos, claves head/torso y stats; full=1 fuerza el TXD sin cache. full=0 indica local no disponible y camino vanilla. El testbot no valida texturas/render de GTA.
+
+
 **T83 - poblacion de interiores (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Mismo cliente/server 0.4.40-alpha; `interior-population-sync=true`, `interior-handover=true`, `npc-task-sync=true`, `npc-named-anim-sync=true`, `npc-anim-mirror=true` en todos. Pizzeria y barberia: invitado entra primero, esperar 5 s, host entra; repetir al reves y entrando juntos. Un solo dependiente visible, misma pose sentado/trabajando para el que llega despues (dar hasta 3 s para streaming de animaciones).
 - Los dos compran comida y se cortan el pelo por turnos: menu, cobro y resultado locales correctos; observar tambien manos/herramientas y movimientos del dependiente durante el servicio. Los actores auxiliares locales quedan ocultos para conservar sus handles SCM: el testbot no verifica la coreografia del servicio.

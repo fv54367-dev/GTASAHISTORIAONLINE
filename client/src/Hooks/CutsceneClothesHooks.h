@@ -1,10 +1,7 @@
 #pragma once
 
-// The cutscene CJ (MODEL_CSPLAY) is skinned from the shared "player" TXD, whose textures are not
-// rebuilt for cutscenes (CreateSkinnedClump guards the reconstruction with `!bCutscenePlayer`). Since
-// the remote player is dressed through the same pipeline, the TXD usually holds his textures and each
-// player saw the other player's CJ. The hook forces a full rebuild of the local player first, so each
-// player sees his own CJ and clothes (decision 2026-10-21).
+// Rebuild the shared player TXD from the local descriptor without an incremental
+// clothes cache before constructing CSPLAY. Each player sees his own CJ (T48/T84).
 class CutsceneClothesHooks
 {
 public:
