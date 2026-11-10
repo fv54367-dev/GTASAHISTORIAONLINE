@@ -266,8 +266,8 @@ Dueño de esta vuelta y del protocolo: Claude.
 
 | Tarea | Pedido | Estado |
 |---|---|---|
-| T44 | Lanzadores de Ryder, Smoke y OG Loc para invitados | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T45 | Ver a quien juega Cesar Vialpando | investigado; NO IMPLEMENTADO por riesgo de interferencia; revision pendiente |
+| T44 | Lanzadores de Ryder, Smoke y OG Loc para invitados | revisado por Claude; sin probar en juego |
+| T45 | Ver a quien juega Cesar Vialpando | NO implementado: ver conclusiones |
 
 ### T44 - critica previa y alcance (Codex)
 Archivos reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA; resumen <=8 lineas.
