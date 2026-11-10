@@ -166,6 +166,7 @@ void CConfigLoader::Load()
     ms_bCoopLosSepulcros = readBool("coop-los-sepulcros");
     ms_bCoopRunningDog = readBool("coop-running-dog");
     ms_bCoopWrongSideTracks = readBool("coop-wrong-side-tracks");
+    ms_bCoopJustBusiness = readBool("coop-just-business");
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
     ms_bMirrorPickups = readBool("mirror-pickups");
@@ -329,6 +330,7 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-los-sepulcros", ms_bCoopLosSepulcros ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-running-dog", ms_bCoopRunningDog ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-wrong-side-tracks", ms_bCoopWrongSideTracks ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-just-business", ms_bCoopJustBusiness ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-car-copies", ms_bMissionGuestCarCopies ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-exit", ms_bMissionScriptedExit ? "true" : "false",

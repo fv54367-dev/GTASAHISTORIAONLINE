@@ -247,3 +247,11 @@ SIN REVISAR / SIN PROBAR / SIN INSTALAR. Usar scripts originales, `coop-wrong-si
 4. Retorno a casa con Smoke del dueno, espera 50 m, despedida fuera de plano y restauracion al final; textos/blips/audio iguales. Reiniciar tras fallar y verificar nuevas copias sin acumular trenes/motos.
 5. F1 individual no recibe equipo/copias ni cuenta. Muerte/arresto de cualquier participante falla para todos; mantener 2 saca solo invitado; desconexion cancela embarque/espera, salida dueno termina mision. Invitado lejos/otro interior no evita fallo ni es embarcado.
 6. Reiniciar con `coop-wrong-side-tracks=false`: comportamiento anterior. Sin sitio seguro T40 no genera copia; con auto existente se conserva (bajarse antes de etapa moto para recibir Sanchez). Calibracion visual y prueba de adjuntos del tren pendientes del usuario.
+
+## Just Business (T96, SIN REVISAR / SIN PROBAR / SIN INSTALAR)
+- Con coop-just-business=true y scripts originales, iniciar DRUGS1 con 2; repetir con 3-4. SMOKE4A: escuchar/caminar por rutas distintas, sin cruces ni extras en primer plano; saltar tambien la escena.
+- Salida: 466 por invitado cercano a pie, sin ocupar asiento de Smoke; quien ya conduce conserva su auto. Retrasar uno: la llegada al edificio espera dentro de 50 m.
+- Entrar/salir del interior 18: todos en el area correcta, MicroUzi, enemigos, blips/textos/HUD comunes; un invitado mata enemigos y las bajas cuentan una sola vez. Escenas de charla: extras fuera de plano y restaurados despues/salteo.
+- Moto: una 581 por invitado a pie, separada y sobre suelo; nadie ocupa el asiento de Smoke/CJ. Embarque al subir CJ, conducir y disparar. Validar que conservan control/moto tras cada camara dirigida, salto/autobus, canal y puente; medir retraso frente a Smoke al recuperar control.
+- Un invitado dispara a perseguidores: verificar bajas y explosiones por dano 051C. No se frena playback por participantes retrasados. Despedida/pass/fail y limpieza sin motos/colas/blips residuales.
+- Muerte/arresto de cualquiera falla para todos; mantener 2 saca solo al invitado, desconexion/otro interior cancelan su cola. F1 individual no recibe vehiculos/escenas ni cuenta; repetir con opcion false para comparar comportamiento previo.
