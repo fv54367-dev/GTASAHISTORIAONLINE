@@ -6,6 +6,12 @@
 #include "CJackSync.h"
 #include <CTrainSync.h>
 #include "CPatientHandover.h"
+#include "CInteriorOwnership.h"
+
+PACKET_HANDLER(ePacketType::INTERIOR_POPULATION, Packets::Peds::InteriorPopulation* packet)
+{
+    CInteriorOwnership::HandlePopulation(*packet);
+}
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CBulletTraces.h>
@@ -24,6 +30,9 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
     bool suppress =
         CStreamingSync::ShouldSuppressPedSpawn(pPedSpawn->createdBy, pPedSpawn->pos, creatorArea);
 
+    if (CConfigLoader::ms_bInteriorPopulationSync)
+        suppress = false; // the server filters publications using current ownership, not creator id
+
     bool createNow =
         !suppress && CStreamingSync::ShouldCreatePedAt(pPedSpawn->createdBy, pPedSpawn->pos);
 
@@ -38,6 +47,14 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn)
 
     CNetworkPed* pNetworkPed = new CNetworkPed(pPedSpawn->pedid, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos,
         pPedSpawn->createdBy, pPedSpawn->specialModelName, createNow);
+
+    pNetworkPed->m_bInteriorPopulation = pPedSpawn->interiorPopulation;
+    if (CConfigLoader::ms_bInteriorPopulationSync && pPedSpawn->areaCode)
+    {
+        creatorArea = pPedSpawn->areaCode;
+        pNetworkPed->m_nAreaCode = creatorArea;
+        if (pNetworkPed->m_pPed) pNetworkPed->m_pPed->m_nAreaCode = creatorArea;
+    }
 
     if (!pNetworkPed->m_pPed && !pNetworkPed->m_bStreamedOut)
     {
@@ -116,7 +133,8 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
 #endif
 
         // B2 handover: the previous owner let the ped go, create it where it left it
-        bool takeover = pAssignPedSyncer->takeover && CConfigLoader::ms_bHandover;
+        bool takeover = pAssignPedSyncer->takeover && (CConfigLoader::ms_bHandover ||
+            (CConfigLoader::ms_bInteriorPopulationSync && pNetworkPed->m_bInteriorPopulation));
         if (takeover)
         {
             pNetworkPed->m_vecLastPos = pAssignPedSyncer->pos;
@@ -124,6 +142,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
         }
 
         pNetworkPed->m_bSuppressedDuplicate = false;
+        const bool adoptedService = takeover && CInteriorOwnership::AdoptServicePed(pNetworkPed);
         pNetworkPed->StreamIn();
 
         // the game pool is full or the ped is out of streaming range: give it back, another player may take it
@@ -150,13 +169,15 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
         {
             pPed->SetCharCreatedBy(pNetworkPed->m_nCreatedBy);
 
-            if (takeover)
+            if (takeover && !adoptedService)
             {
                 // create it facing where its previous owner left it
                 pPed->SetOrientation(0.0f, 0.0f, pAssignPedSyncer->heading);
 
                 // undo the AI that CreateGamePed neutralizes for the copies: now it is ours
-                pPed->SetPedDefaultDecisionMaker();
+                if (!(CConfigLoader::ms_bInteriorPopulationSync && pNetworkPed->m_nAreaCode != 0 &&
+                    pNetworkPed->m_nAreaCode == CInteriorOwnership::GetLocalArea()))
+                    pPed->SetPedDefaultDecisionMaker();
 
                 // keep-alive so the game doesn't cull it right away (same trick as CreateHosted)
                 pPed->field_54C = CTimer::m_snTimeInMilliseconds + 10000;
@@ -176,7 +197,8 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
                     // none (or it was a one shot), the ped just stands still
                     if (CConfigLoader::ms_bNpcNamedAnimSync && pNetworkPed->m_bHasLastTaskState &&
                         pNetworkPed->m_lastTaskState.namedAnim &&
-                        (pNetworkPed->m_lastTaskState.animFlags & ANIMATION_LOOPED))
+                        ((pNetworkPed->m_lastTaskState.animFlags & ANIMATION_LOOPED) ||
+                         (CConfigLoader::ms_bInteriorPopulationSync && !(pNetworkPed->m_lastTaskState.animFlags & 1))))
                     {
                         if (!pNetworkPed->PlayHostedNamedAnim(pNetworkPed->m_lastTaskState))
                         {
@@ -186,10 +208,10 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
                                 CConfigLoader::GetSyncTime() + CNetworkPed::PENDING_TASK_STATE_TIMEOUT;
                         }
                     }
-                    else
+                    else if (!CConfigLoader::ms_bInteriorPopulationSync)
                     {
                         plugin::Command<Commands::TASK_STAND_STILL>(CPools::GetPedRef(pPed), -1);
-                    }
+                    } // keep the copy's grouped pose and neutral AI on a population takeover
                 }
                 // an ambient ped on foot must wander like the population would
                 else if (!pPed->m_nPedFlags.bInVehicle && CStreamingSync::IsAmbientPed(pNetworkPed->m_nCreatedBy))

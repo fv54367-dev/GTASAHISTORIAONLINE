@@ -13,6 +13,14 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T83 - poblacion de interiores (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Mismo cliente/server 0.4.40-alpha; `interior-population-sync=true`, `interior-handover=true`, `npc-task-sync=true`, `npc-named-anim-sync=true`, `npc-anim-mirror=true` en todos. Pizzeria y barberia: invitado entra primero, esperar 5 s, host entra; repetir al reves y entrando juntos. Un solo dependiente visible, misma pose sentado/trabajando para el que llega despues (dar hasta 3 s para streaming de animaciones).
+- Los dos compran comida y se cortan el pelo por turnos: menu, cobro y resultado locales correctos; observar tambien manos/herramientas y movimientos del dependiente durante el servicio. Los actores auxiliares locales quedan ocultos para conservar sus handles SCM: el testbot no verifica la coreografia del servicio.
+- Sale el primero y el segundo queda: sin duplicado ni NPC que camine por paredes; volver a comprar/cortar. Repetir muerte y desconexion del primero, reentrada, 3-4 jugadores y uno en F1 individual. Ryder/actores de mision deben conservarse. Dos tiendas alejadas de igual area no comparten propietario.
+- Guardar logs: cliente `interior-owner`, `interior-service-create`, `interior-publish`, `interior-hide`, `interior-unpublish`, `interior-local-remove`, `interior-adopt-service`, `interior-anim-play`; servidor `interior-reject` / `interior-transfer`. Con `spawn-watch=true`, mirar `dup-ped` junto con visibilidad (un auxiliar oculto puede compartir coordenadas con la copia y no es un duplicado visible).
+- `interior-population-sync=false` en todos y reiniciar restaura el camino anterior de eleccion local y animaciones. No mezclar valores entre clientes. Sin instalar automaticamente.
+
+
 **T82 - NPC de mision visibles (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Dos clientes, scripts originales: iniciar Cleaning the Hood y comprobar Ryder desde el inicio en el invitado; terminar Tagging up Turf y comprobar Sweet en la cinematica final. Repetir tras cambiar de mision para reutilizar especiales.
 - Guardar CoopAndreas_mirror.log de ambos antes de actualizar. Buscar ped-copy-fail y ped-copy-created: identifican ped, modelo remoto, nombre, slot local, refs, area real/local y visibilidad. special-slots-busy espera un slot; special-missing, area-mismatch, hidden, interior-suppressed, removed-by-game y special-reassigned distinguen causas. El exito posterior aparece como ped-copy-created; un motivo no se repite por frame.

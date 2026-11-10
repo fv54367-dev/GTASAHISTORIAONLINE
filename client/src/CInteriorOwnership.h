@@ -17,6 +17,11 @@ public:
 
     // called every 500 ms by CStreamingSync::Process
     static void Process();
+    static void HandlePopulation(const Packets::Peds::InteriorPopulation& packet);
+    static void ObserveLocalPed(CPed* ped);
+    static bool IsServicePed(CPed* ped);
+    static void MaintainHiddenPeds();
+    static bool AdoptServicePed(CNetworkPed* networkPed);
 
     // disconnection / session end: show the peds hidden as a guest again
     static void Reset();

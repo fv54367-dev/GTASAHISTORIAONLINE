@@ -127,9 +127,10 @@ void CSpawnWatch::Process()
 
             nPass++;
             nLogged++;
-            CMissionMirror::LogEventf("dup-ped model=%d type=%d createdBy=%d/%d sync=%d/%d inCar=%d dist=%.2f",
+            CMissionMirror::LogEventf("dup-ped model=%d type=%d createdBy=%d/%d sync=%d/%d inCar=%d dist=%.2f visible=%d/%d area=%u/%u",
                 peds[i]->m_nModelIndex, (int)peds[i]->m_nPedType, (int)peds[i]->m_nCreatedBy, (int)peds[j]->m_nCreatedBy,
-                GetPedSyncState(peds[i]), GetPedSyncState(peds[j]), (int)peds[i]->m_nPedFlags.bInVehicle, distance);
+                GetPedSyncState(peds[i]), GetPedSyncState(peds[j]), (int)peds[i]->m_nPedFlags.bInVehicle, distance,
+                (int)peds[i]->m_bIsVisible, (int)peds[j]->m_bIsVisible, peds[i]->m_nAreaCode, peds[j]->m_nAreaCode);
         }
     }
 

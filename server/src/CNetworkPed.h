@@ -22,6 +22,7 @@ public:
     ePedType m_nPedType;
     CVector m_vecPos;
     eCharCreatedBy m_nCreatedBy;
+    bool m_bInteriorPopulation = false;
     char m_szSpecialModelName[8];
 
     // B1 handover

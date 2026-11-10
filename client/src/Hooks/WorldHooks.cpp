@@ -10,6 +10,7 @@
 #include <game_sa/CTagManager.h>
 #include <COpCodeSync.h>
 #include <CInteriorOwnership.h>
+#include <CMissionMirror.h>
 
 // static void __cdecl CWeather__ForceWeather_Hook(short id)
 // {
@@ -113,13 +114,19 @@ static void __cdecl CWorld__Add_Hook(CEntity* entity)
         {
             CPed* ped = (CPed*)entity;
 
+            CInteriorOwnership::ObserveLocalPed(ped);
+            if (CConfigLoader::ms_bInteriorPopulationSync && FindPlayerPed(0) &&
+                FindPlayerPed(0)->m_nAreaCode != CInteriorOwnership::GetLocalArea())
+                CInteriorOwnership::Process();
+
             // guests of an interior don't sync (nor show) their own population: the owner's peds are shown instead
             if (CInteriorOwnership::ShouldHideLocalPed(ped))
             {
                 CInteriorOwnership::HideLocalPed(ped);
             }
             // local actors of an individual mission stay local: the other players run their own copy
-            else if (ped->m_nPedType > 1 && !(ped->m_nCreatedBy == 2 && COpCodeSync::IsLocalOnlyMissionRunning()))
+            else if (ped->m_nPedType > 1 && (CInteriorOwnership::IsServicePed(ped) ||
+                !(ped->m_nCreatedBy == 2 && COpCodeSync::IsLocalOnlyMissionRunning())))
             {
                 CNetworkPed* networkPed = CNetworkPed::CreateHosted(ped);
             }
@@ -184,8 +191,12 @@ static void __cdecl CWorld__Remove_Hook(CEntity* entity)
             CNetworkPed* networkPed = CNetworkPedManager::GetPed(ped);
             if (networkPed && networkPed->m_bSyncing)
             {
+                if (CConfigLoader::ms_bInteriorPopulationSync && networkPed->m_bInteriorPopulation)
+                    CMissionMirror::LogEventf("interior-local-remove ped=%s model=%d area=%u health=%.1f",
+                        to_string(networkPed->m_pedId).c_str(), ped->m_nModelIndex, ped->m_nAreaCode, ped->m_fHealth);
                 // C2: the cops (SWAT / FBI / army are PED_TYPE_COP too) chase their owner: never hand them over
-                if (handover && CStreamingSync::IsAmbientPed(ped->m_nCreatedBy) && ped->m_fHealth > 0.0f &&
+                if (handover && (CStreamingSync::IsAmbientPed(ped->m_nCreatedBy) ||
+                    (CConfigLoader::ms_bInteriorPopulationSync && networkPed->m_bInteriorPopulation)) && ped->m_fHealth > 0.0f &&
                     !ped->IsPlayer() && ped->m_nPedType != PED_TYPE_COP)
                 {
                     networkPed->Release();

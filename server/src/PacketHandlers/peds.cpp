@@ -3,6 +3,58 @@
 #include "stdafx.h"
 #include "CHandover.h"
 
+static float PopulationDistanceSqr(const CVector& a, const CVector& b)
+{
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return x*x + y*y + z*z;
+}
+
+PACKET_HANDLER(ePacketType::INTERIOR_POPULATION, Packets::Peds::InteriorPopulation* packet, CNetworkPlayer* sender)
+{
+    static uint64_t order = 0;
+    const CVector pos = packet->pos;
+    const bool changed = sender->m_nPopulationArea != packet->area ||
+        PopulationDistanceSqr(sender->m_vecPopulationPos, pos) >= 22500.0f ||
+        g_serverTime - sender->m_nPopulationSeen > 3000;
+    if (changed || sender->m_nPopulationOrder == 0)
+    {
+        sender->m_nPopulationOrder = ++order;
+        sender->m_vecPopulationPos = pos;
+    }
+    sender->m_nPopulationArea = packet->area;
+    sender->m_nPopulationSeen = g_serverTime;
+
+    // Recompute for every surviving member, including the room the sender just left.
+    for (auto member : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!member->m_nPopulationArea || g_serverTime - member->m_nPopulationSeen > 3000)
+            continue;
+        CNetworkPlayer* owner = member;
+        for (auto candidate : CNetworkPlayerManager::m_pPlayers)
+        {
+            if (candidate->m_nPopulationArea == member->m_nPopulationArea &&
+                g_serverTime - candidate->m_nPopulationSeen <= 3000 &&
+                PopulationDistanceSqr(candidate->m_vecPopulationPos, member->m_vecPopulationPos) < 22500.0f &&
+                candidate->m_nPopulationOrder < owner->m_nPopulationOrder)
+                owner = candidate;
+        }
+        Packets::Peds::InteriorPopulation state{};
+        state.area = member->m_nPopulationArea;
+        state.pos = member->m_vecPopulationPos;
+        state.owner = owner->m_playerId;
+        GetPacketFactory().Send(state, member);
+        // Move only this room's population. Script mission actors never enter this path.
+        for (auto ped : CNetworkPedManager::m_pPeds)
+        {
+            if (ped->m_pSyncer == owner || (!ped->m_bInteriorPopulation && ped->m_nCreatedBy == MISSION_CHAR) ||
+                ped->m_nAreaCode != state.area || PopulationDistanceSqr(ped->m_vecPos, member->m_vecPopulationPos) >= 22500.0f)
+                continue;
+            logger::info("interior-transfer ped=%s owner=%u", to_string(ped->m_pedId).c_str(), owner->m_playerId.value());
+            CHandover::AssignPed(ped, owner);
+        }
+    }
+}
+
 PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn, CNetworkPlayer* pNetworkPlayer)
 {
     static char allowedSpecialActors[52][8] = {"ANDRE", "BBTHIN", "BB", "CAT", "CESAR", "COPGRL1", "COPGRL2", "COPGRL3",
@@ -49,13 +101,40 @@ PACKET_HANDLER(ePacketType::PED_SPAWN, Packets::Peds::PedSpawn* pPedSpawn, CNetw
         return;
     }
 
+    if (pNetworkPlayer->m_nPopulationArea &&
+        (pPedSpawn->interiorPopulation || pPedSpawn->createdBy != MISSION_CHAR) &&
+        PopulationDistanceSqr(pPedSpawn->pos, pNetworkPlayer->m_vecPopulationPos) < 22500.0f)
+    {
+        auto owner = pNetworkPlayer;
+        for (auto candidate : CNetworkPlayerManager::m_pPlayers)
+            if (candidate->m_nPopulationArea == pNetworkPlayer->m_nPopulationArea &&
+                g_serverTime - candidate->m_nPopulationSeen <= 3000 &&
+                PopulationDistanceSqr(candidate->m_vecPopulationPos, pNetworkPlayer->m_vecPopulationPos) < 22500.0f &&
+                candidate->m_nPopulationOrder < owner->m_nPopulationOrder)
+                owner = candidate;
+        if (owner != pNetworkPlayer)
+        {
+            logger::info("interior-reject ped=%s sender=%u owner=%u", to_string(pPedSpawn->pedid).c_str(),
+                pNetworkPlayer->m_playerId.value(), owner->m_playerId.value());
+            Packets::Peds::PedRemove remove{};
+            remove.pedid = pPedSpawn->pedid;
+            GetPacketFactory().Send(remove, pNetworkPlayer);
+            return;
+        }
+    }
+    // EVENT can arrive before the player's unreliable area update.
+    pPedSpawn->areaCode = pPedSpawn->interiorPopulation && pNetworkPlayer->m_nPopulationArea ?
+        pNetworkPlayer->m_nPopulationArea : pNetworkPlayer->m_nAreaCode;
     GetPacketFactory().SendToAll(*pPedSpawn, pNetworkPlayer);
 
     CNetworkPed* pNetworkPed = new CNetworkPed(
         pPedSpawn->pedid, pNetworkPlayer, pPedSpawn->modelId, pPedSpawn->pedType, pPedSpawn->pos, pPedSpawn->createdBy);
     snprintf(pNetworkPed->m_szSpecialModelName, sizeof(pNetworkPed->m_szSpecialModelName), "%s",
         pPedSpawn->specialModelName);
-    pNetworkPed->m_nAreaCode = pNetworkPlayer->m_nAreaCode;
+    pNetworkPed->m_nAreaCode = pPedSpawn->areaCode;
+    pNetworkPed->m_bInteriorPopulation = pPedSpawn->interiorPopulation;
+    if (pPedSpawn->interiorPopulation && pNetworkPlayer->m_nPopulationArea)
+        pNetworkPed->m_nAreaCode = pNetworkPlayer->m_nPopulationArea;
 
     CNetworkPedManager::Add(pNetworkPed);
 }
@@ -98,6 +177,8 @@ PACKET_HANDLER(ePacketType::PED_REMOVE, Packets::Peds::PedRemove* pPedRemove, CN
             snprintf(pedSpawnPacket.specialModelName, sizeof(pedSpawnPacket.specialModelName), "%s",
                 pNetworkPed->m_szSpecialModelName);
             pedSpawnPacket.createdBy = pNetworkPed->m_nCreatedBy;
+            pedSpawnPacket.interiorPopulation = pNetworkPed->m_bInteriorPopulation;
+            pedSpawnPacket.areaCode = pNetworkPed->m_nAreaCode;
             GetPacketFactory().Send(pedSpawnPacket, pNetworkPlayer);
 
             // remove the ped from this player's claim list to avoid duplicate claims

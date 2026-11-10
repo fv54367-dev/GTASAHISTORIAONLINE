@@ -17,6 +17,8 @@ public:
     ePedType pedType = PED_TYPE_CIVMALE;
     WorldPositionCompressed pos{};
     eCharCreatedBy createdBy = MISSION_CHAR;
+    bool interiorPopulation = false;
+    uint8_t areaCode = 0;
     char specialModelName[8] = {'\0'};
 
 private:
@@ -28,8 +30,29 @@ private:
         serialize_int(stream, (int&)pedType, PED_TYPE_PLAYER1, PED_TYPE_MISSION8);
         serialize_object(stream, pos);
         serialize_int(stream, (int&)createdBy, UNUSED_CHAR, REPLAY_CHAR);
+        serialize_bool(stream, interiorPopulation);
+        serialize_uint8(stream, areaCode);
         serialize_string(stream, specialModelName, 8);
         specialModelName[ARRAY_SIZE(specialModelName) - 1] = '\0';
+        return true;
+    }
+};
+
+// Request: area/position only. Response: the server fills the elected owner.
+class InteriorPopulation : public Packet
+{
+    DEFINE_PACKET_TYPE(InteriorPopulation, ePacketType::INTERIOR_POPULATION, ePacketChannel::EVENT);
+public:
+    uint8_t area = 0;
+    WorldPositionCompressed pos{};
+    playerid_t owner{};
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_uint8(stream, area);
+        serialize_object(stream, pos);
+        serialize_playerid(stream, owner);
         return true;
     }
 };

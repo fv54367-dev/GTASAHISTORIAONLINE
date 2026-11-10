@@ -31,6 +31,7 @@ private:
 		{"npc-task-sync", "true"},
 		{"npc-named-anim-sync", "true"},
 		{"interior-handover", "true"},
+        {"interior-population-sync", "true"},
 		{"mission-interior-safety", "true"},
 		{"handover", "true"},
 		{"zone-population", "true"},
@@ -125,6 +126,7 @@ public:
 	// D: an interior handed over to us when its owner leaves waits 3 s for the take-overs before showing (and
 	// hosting) our own hidden population
 	static inline bool ms_bInteriorHandover = true;
+    static inline bool ms_bInteriorPopulationSync = true;
 	// Keep authority mission peds and defer occupied interior access closures.
 	static inline bool ms_bMissionInteriorSafety = true;
 	// ambient peds/vehicles the game removes are handed over to another client (B2) instead of being deleted for

@@ -40,6 +40,8 @@ void SendPedSpawn(CNetworkPed* pPed, CNetworkPlayer* pTarget)
     packet.pos = pPed->m_vecPos;
     snprintf(packet.specialModelName, sizeof(packet.specialModelName), "%s", pPed->m_szSpecialModelName);
     packet.createdBy = pPed->m_nCreatedBy;
+    packet.interiorPopulation = pPed->m_bInteriorPopulation;
+    packet.areaCode = pPed->m_nAreaCode;
     GetPacketFactory().Send(packet, pTarget);
 }
 
@@ -190,7 +192,7 @@ bool AssignPedIfPossible(
 
     // mission actors only live in the game running the mission: handing them to another player would leave an
     // idle ped there forever (claims above are the mission's own way to move them)
-    if (pPed->m_nCreatedBy == MISSION_CHAR)
+    if (pPed->m_nCreatedBy == MISSION_CHAR && !pPed->m_bInteriorPopulation)
         return false;
 
     CNetworkPlayer* pCandidate = CHandover::FindCandidate(

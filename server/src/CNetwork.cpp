@@ -456,6 +456,8 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
         packet.pos = i->m_vecPos;
         packet.pedType = i->m_nPedType;
         packet.createdBy = i->m_nCreatedBy;
+        packet.interiorPopulation = i->m_bInteriorPopulation;
+        packet.areaCode = i->m_nAreaCode;
         snprintf(packet.specialModelName, sizeof(packet.specialModelName), "%s", i->m_szSpecialModelName);
         GetPacketFactory().Send(packet, pNewNetworkPlayer);
     }

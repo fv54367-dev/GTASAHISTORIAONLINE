@@ -14,6 +14,7 @@ public:
 	bool m_bSyncing = false;
 	ePedType m_nPedType = PED_TYPE_CIVMALE;
 	unsigned char m_nCreatedBy;
+    bool m_bInteriorPopulation = false;
 	CVector m_vecVelocity{0.0f, 0.0f, 0.0f};
 
 	// smooth on-foot error correction (smooth-onfoot)

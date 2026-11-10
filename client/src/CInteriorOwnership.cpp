@@ -14,6 +14,100 @@ uint32_t CInteriorOwnership::s_nHandoverGraceUntil = 0;
 bool CInteriorOwnership::s_bGotTakeover = false;
 std::list<CPed*> CInteriorOwnership::s_hiddenPeds;
 
+namespace
+{
+    std::list<CPed*> servicePeds;
+    uint32_t lastPopulationRequest = 0;
+    CVector populationAnchor{};
+}
+
+bool CInteriorOwnership::IsServicePed(CPed* ped)
+{
+    return ped && std::find(servicePeds.begin(), servicePeds.end(), ped) != servicePeds.end();
+}
+
+void CInteriorOwnership::ObserveLocalPed(CPed* ped)
+{
+    if (!CConfigLoader::ms_bInteriorPopulationSync || !ped || ped->IsPlayer() ||
+        COpCodeSync::bProcessingNetworkOpcode || IsServicePed(ped))
+        return;
+    servicePeds.remove(nullptr);
+    auto script = COpCodeSync::GetScriptRunningCommand();
+    if (!script || script->m_bIsMission)
+        return;
+    // Classify by the creating service script, never by model or global mission state.
+    for (const char* name : {"BARB", "JFUD", "CLOTH", "AMUNAT", "TATTO", "PSHOP", "BAR"})
+    {
+        if (_strnicmp(script->m_szName, name, 8) != 0)
+            continue;
+        servicePeds.push_back(ped);
+        ped->RegisterReference((CEntity**)&servicePeds.back());
+        CMissionMirror::LogEventf("interior-service-create script=%.8s model=%d", script->m_szName, ped->m_nModelIndex);
+        break;
+    }
+}
+
+bool CInteriorOwnership::AdoptServicePed(CNetworkPed* networkPed)
+{
+    if (!CConfigLoader::ms_bInteriorPopulationSync || !networkPed->m_bInteriorPopulation ||
+        networkPed->m_nAreaCode != s_nAreaCode || s_nAreaCode == 0 || networkPed->m_fHealth <= 0.0f)
+        return false;
+    for (auto it = s_hiddenPeds.begin(); it != s_hiddenPeds.end(); ++it)
+    {
+        CPed* local = *it;
+        if (!IsServicePed(local) || !local->IsVTableValid() || !local->m_matrix || !local->IsAlive() ||
+            local->m_nModelIndex != networkPed->m_nModelId || CNetworkPedManager::GetPed(local) ||
+            DistanceBetweenPoints(local->GetPosition(), networkPed->m_vecLastPos) > 4.0f)
+            continue;
+        // Keep the native service script's handle and tasks under the existing network identity.
+        networkPed->DestroyGamePed("interior-adopt-service");
+        networkPed->m_pPed = local;
+        local->RegisterReference((CEntity**)&networkPed->m_pPed);
+        local->CleanUpOldReference((CEntity**)&*it);
+        s_hiddenPeds.erase(it);
+        local->m_bIsVisible = true;
+        local->m_bUsesCollision = true;
+        local->m_fHealth = networkPed->m_fHealth;
+        networkPed->m_nLocalModelId = local->m_nModelIndex;
+        networkPed->m_bStreamedOut = false;
+        networkPed->m_bPendingTaskState = false;
+        networkPed->m_bHasLastTaskState = false;
+        OnPedTakeover(s_nAreaCode);
+        CMissionMirror::LogEventf("interior-adopt-service ped=%s model=%d area=%u",
+            to_string(networkPed->m_pedId).c_str(), local->m_nModelIndex, s_nAreaCode);
+        return true;
+    }
+    return false;
+}
+
+void CInteriorOwnership::MaintainHiddenPeds()
+{
+    if (!CConfigLoader::ms_bInteriorPopulationSync) return;
+    for (auto ped : s_hiddenPeds)
+        if (ped && ped->IsVTableValid())
+        {
+            ped->m_bIsVisible = false;
+            ped->m_bUsesCollision = false;
+        }
+}
+
+void CInteriorOwnership::HandlePopulation(const Packets::Peds::InteriorPopulation& packet)
+{
+    auto local = FindPlayerPed(0);
+    if (!CConfigLoader::ms_bInteriorPopulationSync || !local || packet.area == 0 ||
+        packet.area != local->m_nAreaCode || packet.area != s_nAreaCode ||
+        DistanceBetweenPoints(local->GetPosition(), packet.pos) >= SAME_INTERIOR_RADIUS || !packet.owner.valid())
+        return;
+    if (packet.owner == s_ownerId)
+        return;
+    CMissionMirror::LogEventf("interior-owner area=%u owner=%u local=%u", packet.area,
+        packet.owner.value(), CNetworkPlayerManager::m_localPlayerId.value());
+    if (packet.owner == CNetworkPlayerManager::m_localPlayerId)
+        BecomeOwner(false);
+    else
+        BecomeGuest(packet.owner);
+}
+
 static bool IsValidPed(CPed* ped)
 {
     return ped && IsPedPointerValid(ped) && ped->IsVTableValid() && ped->m_matrix;
@@ -51,6 +145,12 @@ static bool IsAuthorityMissionPed(const CNetworkPed* networkPed)
 // mission peds of a coop mission are shared, and the ones of an individual mission are local to that player
 static bool IsMissionPed(CPed* ped)
 {
+    // CREATE_CHAR marks MISSION_CHAR after CWorld::Add has already run.
+    if (CConfigLoader::ms_bInteriorPopulationSync)
+        if (auto script = COpCodeSync::GetScriptRunningCommand(); script && script->m_bIsMission)
+            return true;
+    if (CConfigLoader::ms_bInteriorPopulationSync && CInteriorOwnership::IsServicePed(ped))
+        return false;
     if (ped->m_nCreatedBy != MISSION_CHAR)
         return false;
 
@@ -63,8 +163,10 @@ static bool IsInLocalInterior(CPed* ped, const CPlayerPed* localPlayer)
     if (!localPlayer || localPlayer->m_nAreaCode == 0)
         return false;
 
-    if (ped->m_nAreaCode != 0)
-        return ped->m_nAreaCode == localPlayer->m_nAreaCode;
+    if (ped->m_nAreaCode != 0 && ped->m_nAreaCode != localPlayer->m_nAreaCode)
+        return false;
+    if (!CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0)
+        return true;
 
     return DistanceBetweenPoints(ped->GetPosition(), localPlayer->GetPosition()) < CInteriorOwnership::SAME_INTERIOR_RADIUS;
 }
@@ -124,6 +226,28 @@ void CInteriorOwnership::RestoreHiddenPeds(bool alsoSync)
     for (auto it = s_hiddenPeds.begin(); it != s_hiddenPeds.end();)
     {
         CPed* ped = *it;
+        if (CConfigLoader::ms_bInteriorPopulationSync && alsoSync && IsValidPed(ped))
+        {
+            bool represented = false;
+            for (auto record : CNetworkPedManager::m_pPeds)
+            {
+                if (record->m_pPed == ped || record->m_nModelId != ped->m_nModelIndex ||
+                    (!record->m_bInteriorPopulation && record->m_nCreatedBy == MISSION_CHAR) ||
+                    (record->m_nAreaCode && record->m_nAreaCode != s_nAreaCode))
+                    continue;
+                const CVector pos = IsValidPed(record->m_pPed) ? record->m_pPed->GetPosition() : record->m_vecLastPos;
+                if (DistanceBetweenPoints(pos, ped->GetPosition()) < 4.0f)
+                {
+                    represented = true;
+                    break;
+                }
+            }
+            if (represented)
+            {
+                ++it;
+                continue;
+            }
+        }
         if (ped)
         {
             if (ped->IsVTableValid())
@@ -142,7 +266,6 @@ void CInteriorOwnership::RestoreHiddenPeds(bool alsoSync)
         }
         it = s_hiddenPeds.erase(it);
     }
-    s_hiddenPeds.clear();
 }
 
 void CInteriorOwnership::HideLocalInteriorPeds()
@@ -164,14 +287,16 @@ void CInteriorOwnership::BecomeOwner(bool unconfirmed)
     s_ownerId = CNetworkPlayerManager::m_localPlayerId;
     s_bOwnerUnconfirmed = unconfirmed;
     s_nOwnerMissingTicks = 0;
-    s_bGotTakeover = false;  // F bug 11: a takeover of a previous ownership must not skip the handover grace
+    const bool gotTakeover = CConfigLoader::ms_bInteriorPopulationSync && s_bGotTakeover;
+    s_bGotTakeover = false;
 
     // D interior-handover: when the previous owner leaves, his peds are released (B2) and the take-overs arrive a
     // couple of ticks later; showing (and hosting) our own local population right away would flash a different one.
     // A take-over that already arrived while we were still his guest needs no extra wait.
     if (!unconfirmed && CConfigLoader::ms_bInteriorHandover)
     {
-        if (!s_bGotTakeover)
+        s_bGotTakeover = gotTakeover;
+        if (!s_bGotTakeover || CConfigLoader::ms_bInteriorPopulationSync)
             s_nHandoverGraceUntil = CConfigLoader::GetSyncTime() + INTERIOR_HANDOVER_GRACE;
         return;
     }
@@ -224,6 +349,10 @@ void CInteriorOwnership::Reset()
 {
     LeaveInterior();
     s_nAreaCode = 0;
+    lastPopulationRequest = 0;
+    for (auto& ped : servicePeds)
+        if (ped) ped->CleanUpOldReference((CEntity**)&ped);
+    servicePeds.clear();
 }
 
 void CInteriorOwnership::Process()
@@ -233,6 +362,41 @@ void CInteriorOwnership::Process()
         return;
 
     unsigned char areaCode = localPlayer->m_nAreaCode;
+
+    if (CConfigLoader::ms_bInteriorPopulationSync && CNetwork::m_bConnected)
+    {
+        const uint32_t now = CConfigLoader::GetSyncTime();
+        if (localPlayer->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
+            areaCode = 0;
+        const bool moved = s_nAreaCode != 0 && areaCode != 0 &&
+            DistanceBetweenPoints(localPlayer->GetPosition(), populationAnchor) >= SAME_INTERIOR_RADIUS;
+        if (areaCode != s_nAreaCode || moved)
+        {
+            LeaveInterior();
+            s_nAreaCode = areaCode;
+            populationAnchor = localPlayer->GetPosition();
+            if (areaCode != 0)
+                BecomeGuest(playerid_t{}); // wait for the server before publishing any local population
+            lastPopulationRequest = 0;
+        }
+        if (lastPopulationRequest == 0 || now - lastPopulationRequest >= 500)
+        {
+            Packets::Peds::InteriorPopulation request{};
+            request.area = areaCode;
+            request.pos = localPlayer->GetPosition();
+            GetPacketFactory().Send(request);
+            lastPopulationRequest = now;
+        }
+        if (s_role == Role::Guest)
+            HideLocalInteriorPeds(); // scripts may change visibility after CWorld::Add
+        if (s_role == Role::Owner && s_nHandoverGraceUntil &&
+            (int32_t)(now - s_nHandoverGraceUntil) >= 0)
+        {
+            s_nHandoverGraceUntil = 0;
+            RestoreHiddenPeds(true); // reconcile each shadow; a partial takeover must not hide missing clerks
+        }
+        return;
+    }
 
     if (areaCode == 0)
     {
@@ -350,6 +514,7 @@ void CInteriorOwnership::HideLocalPed(CPed* ped)
             return;
 
         // we were hosting it: tell the others to remove their copy, the game ped stays here (hidden)
+        CMissionMirror::LogEventf("interior-unpublish ped=%s area=%u", to_string(networkPed->m_pedId).c_str(), s_nAreaCode);
         CNetworkPedManager::Remove(networkPed);
         delete networkPed;
     }
@@ -363,12 +528,15 @@ void CInteriorOwnership::HideLocalPed(CPed* ped)
             return;
     }
 
+    CMissionMirror::LogEventf("interior-hide model=%d area=%u service=%d", ped->m_nModelIndex, s_nAreaCode, IsServicePed(ped));
     s_hiddenPeds.push_back(ped);
     ped->RegisterReference((CEntity**)&s_hiddenPeds.back());
 }
 
 bool CInteriorOwnership::ShouldSuppressRemotePed(const CNetworkPed* networkPed)
 {
+    if (CConfigLoader::ms_bInteriorPopulationSync)
+        return false; // the server rejects publications by guests; creator id survives a handover
     if (s_role != Role::Owner || s_nAreaCode == 0 || !networkPed || networkPed->m_bSyncing)
         return false;
 

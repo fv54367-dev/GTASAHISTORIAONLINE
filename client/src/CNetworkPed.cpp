@@ -11,6 +11,8 @@
 #include <CAnimBlendHierarchy.h>
 #include <Hooks/PedHooks.h>
 #include "CMissionMirror.h"
+#include "CInteriorOwnership.h"
+#include <COpCodeSync.h>
 #include <CTaskComplexDie.h>
 
 // npc-task-sync: games are 50 ms long
@@ -161,7 +163,9 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
     for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
          assoc = RpAnimBlendGetNextAssociation(assoc))
     {
-        if (!assoc->m_bPlaying || assoc->m_fBlendAmount <= 0.0f || assoc->m_bPartial)
+        if ((!assoc->m_bPlaying && !(CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0)) ||
+            assoc->m_fBlendAmount <= 0.0f || assoc->m_bPartial ||
+            (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && assoc->m_fBlendDelta < 0.0f))
             continue;
         if (assoc->m_nAnimGroup != NAMED_ANIM_GROUP || assoc->m_pHierarchy == nullptr)
             continue;
@@ -595,6 +599,15 @@ CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)
     networkPed->m_nPedType = static_cast<ePedType>(ped->m_nPedType);  // used when this record is re-created in another client
     networkPed->m_nAreaCode = ped->m_nAreaCode;
     networkPed->m_bSyncing = true;
+    networkPed->m_bInteriorPopulation = CConfigLoader::ms_bInteriorPopulationSync &&
+        (CInteriorOwnership::IsServicePed(ped) || (ped->m_nCreatedBy != MISSION_CHAR && ped->m_nAreaCode != 0 &&
+            COpCodeSync::GetScriptRunningCommand() == nullptr));
+    if (CConfigLoader::ms_bInteriorPopulationSync)
+        if (auto script = COpCodeSync::GetScriptRunningCommand(); script && script->m_bIsMission)
+            networkPed->m_nCreatedBy = MISSION_CHAR;
+    if (networkPed->m_bInteriorPopulation)
+        CMissionMirror::LogEventf("interior-publish ped=%s model=%d area=%u", to_string(networkPed->m_pedId).c_str(),
+            ped->m_nModelIndex, ped->m_nAreaCode);
 
     CNetworkPedManager::Add(networkPed);
 
@@ -603,7 +616,9 @@ CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)
     packet.modelId = static_cast<eModelID>(ped->m_nModelIndex);
     packet.pos = ped->m_matrix->pos;
     packet.pedType = static_cast<ePedType>(ped->m_nPedType);
-    packet.createdBy = static_cast<eCharCreatedBy>(ped->m_nCreatedBy);
+    packet.createdBy = static_cast<eCharCreatedBy>(networkPed->m_nCreatedBy);
+    packet.interiorPopulation = networkPed->m_bInteriorPopulation;
+    packet.areaCode = networkPed->m_nAreaCode;
 
     if (packet.modelId >= MODEL_SPECIAL01 && packet.modelId <= MODEL_SPECIAL10)
     {
@@ -1258,7 +1273,15 @@ bool CNetworkPed::ApplyNamedAnimState(Packets::Peds::PedTaskState& packet)
     // the very same animation is already ours: keep it playing (do not restart it)
     if (m_pSyncedAnim && m_bSyncedAnimNamed && IsAssociationAlive(ped, m_pSyncedAnim) &&
         m_pSyncedAnim->m_pHierarchy == hierarchy)
+    {
+        if (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0)
+        {
+            m_pSyncedAnim->SetCurrentTime(packet.animTime);
+            m_pSyncedAnim->m_fSpeed = packet.animSpeed;
+            m_pSyncedAnim->m_bPlaying = (packet.animFlags & 1) != 0;
+        }
         return true;
+    }
 
     if (m_pSyncedAnim && !IsAssociationAlive(ped, m_pSyncedAnim))
     {
@@ -1282,6 +1305,9 @@ bool CNetworkPed::ApplyNamedAnimState(Packets::Peds::PedTaskState& packet)
     unsigned short flags = packet.animFlags & ~(unsigned short)(ANIMATION_TRANLSATE_X | ANIMATION_TRANLSATE_Y);
 
     m_pSyncedAnim = CAnimManager::BlendAnimation(ped->m_pRwClump, hierarchy, flags, 4.0f);
+    if (CConfigLoader::ms_bInteriorPopulationSync && m_bInteriorPopulation && m_pSyncedAnim)
+        CMissionMirror::LogEventf("interior-anim-play model=%d block=%.15s hash=%u time=%.2f flags=%u",
+            ped->m_nModelIndex, packet.animBlock, packet.animHash, packet.animTime, packet.animFlags);
     m_bSyncedAnimNamed = m_pSyncedAnim != nullptr;
     m_nSyncedAnimGroup = NAMED_ANIM_GROUP;
     m_nSyncedAnimId = 0;
@@ -1603,7 +1629,12 @@ void CNetworkPed::UpdateTaskSync()
     // seated animations belong to the car, the position sync covers the ped from the driver / passenger packet
     if (!ped->m_nPedFlags.bInVehicle)
     {
-        if (CAnimBlendAssociation* assoc = FindRelevantAssociation(ped))
+        CAnimBlendAssociation* relevant = FindRelevantAssociation(ped);
+        CAnimBlendAssociation* namedPose = CConfigLoader::ms_bNpcNamedAnimSync ? FindNamedAssociation(ped) : nullptr;
+        if (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && namedPose &&
+            (!relevant || namedPose->m_fBlendAmount >= relevant->m_fBlendAmount))
+            relevant = nullptr;
+        if (CAnimBlendAssociation* assoc = relevant)
         {
             int id = NormalizeAnimId(assoc->m_nAnimGroup, assoc->m_nAnimId);
             if (id >= 0)
@@ -1636,8 +1667,10 @@ void CNetworkPed::UpdateTaskSync()
 
     // D bug 3: while the ped has an animation, resend the whole state every 3 s; a copy that streamed in (or that
     // finished loading the block) after the last change would never receive it otherwise
+    const uint32_t resendInterval = CConfigLoader::ms_bInteriorPopulationSync && m_bInteriorPopulation ?
+        500 : TASK_SYNC_ANIM_RESEND_INTERVAL;
     bool resendAnim = CConfigLoader::ms_bNpcNamedAnimSync && hasAnim && m_bHasSentTaskState &&
-                      (uint32_t)(now - m_nLastTaskStateSentAt) >= TASK_SYNC_ANIM_RESEND_INTERVAL &&
+                      (uint32_t)(now - m_nLastTaskStateSentAt) >= resendInterval &&
                       IsNearAnyNetworkPlayer(ped, TASK_SYNC_ANIM_RESEND_RADIUS);
 
     bool changed = !m_bHasSentTaskState || taskType != m_nLastSentTaskType || hasVehicle != m_bLastSentHasVehicle ||

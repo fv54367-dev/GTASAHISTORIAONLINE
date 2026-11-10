@@ -107,6 +107,7 @@ void CConfigLoader::Load()
     ms_bNpcTaskSync = readBool("npc-task-sync");
     ms_bNpcNamedAnimSync = readBool("npc-named-anim-sync");
     ms_bInteriorHandover = readBool("interior-handover");
+    ms_bInteriorPopulationSync = readBool("interior-population-sync");
     ms_bMissionInteriorSafety = readBool("mission-interior-safety");
     ms_bHandover = readBool("handover");
     ms_bZonePopulation = readBool("zone-population");
@@ -230,6 +231,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "npc-task-sync", ms_bNpcTaskSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-named-anim-sync",
         ms_bNpcNamedAnimSync ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-population-sync",
+        ms_bInteriorPopulationSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-handover",
         ms_bInteriorHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-interior-safety",

@@ -41,7 +41,11 @@ static void LearnRemotePedArea(CNetworkPed* networkPed, CPed* ped, const CPlayer
 
     if (localPlayer->m_nAreaCode != 0 &&
         DistanceBetweenPoints(localPlayer->GetPosition(), ped->GetPosition()) < CStreamingSync::INTERIOR_SAME_AREA_RADIUS)
+    {
         networkPed->m_nAreaCode = localPlayer->m_nAreaCode;
+        if (CConfigLoader::ms_bInteriorPopulationSync)
+            ped->m_nAreaCode = localPlayer->m_nAreaCode;
+    }
 }
 
 unsigned char CStreamingSync::GetLocalInteriorArea()

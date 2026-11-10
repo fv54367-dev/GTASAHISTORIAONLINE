@@ -6,7 +6,7 @@
 // server/src/PacketHandlers/peds.cpp + CHandover, y la desconexion del dueno en server/src/CNetwork.cpp).
 //
 // Uso: testbot.exe [host] [puerto] [escenario]
-//   escenario: all (a, b, c, e, f, g, h, i, j, k, l) | a | b | c | d | e | f | g | h | i | j | k | l
+//   escenario: all (a, b, c, e, f, g, h, i, j, k, l, m) | a | b | c | d | e | f | g | h | i | j | k | l | m
 //   (a), (b) y (c) necesitan un server con handover = 1; (d) uno con handover = 0.
 // Imprime [PASS]/[FAIL] por chequeo y ">>> escenario (x): PASS/FAIL". Sale con 0 si todo pasa.
 
@@ -104,6 +104,7 @@ public:
     // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
     const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
+    std::vector<Packets::Peds::InteriorPopulation> populationEvents;
     std::vector<Packets::Scripts::SocialAction> socialEvents;
     std::vector<Packets::Scripts::EmoteState> emoteEvents;
     const Packets::Scripts::SocialAction* LastSocial(uint8_t action) const {
@@ -439,6 +440,7 @@ void Bot::HandlePacket(const uint8_t* data, int size)
         poolEvents.push_back(*static_cast<Packets::Scripts::CoopPool*>(packet));
         return;
     }
+    if (type == ePacketType::INTERIOR_POPULATION) { populationEvents.push_back(*static_cast<Packets::Peds::InteriorPopulation*>(packet)); return; }
     switch (type)
     {
         case ePacketType::PLAYER_HANDSHAKE:
@@ -1166,10 +1168,52 @@ bool ScenarioL(const char* host, uint16_t port)
     a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); return ok;
 }
 
+bool ScenarioM(const char* host, uint16_t port)
+{
+    Bot a,b,c,d;
+    if (!OpenPair(a,b,host,port,"INT_A","INT_B") || !c.Connect(host,port,"INT_C") || !c.Handshake() ||
+        !d.Connect(host,port,"INT_D") || !d.Handshake()) return false;
+    bool aConnected=true;
+    auto pump=[&] { if (aConnected) a.Pump(80); b.Pump(80); c.Pump(80); d.Pump(80); };
+    auto enter=[&](Bot& bot, uint8_t area, float x) {
+        Packets::Peds::InteriorPopulation p{}; p.area=area; p.pos=CVector(x,0,1000);
+        p.owner=a.Id(); bot.Send(p); pump(); // forged owner must be ignored
+    };
+    auto owns=[&](Bot& bot, playerid_t id) { return !bot.populationEvents.empty() && bot.populationEvents.back().owner==id; };
+    enter(b,5,0); enter(a,5,0); enter(c,5,0); enter(d,5,1000);
+    bool ok=Expect(owns(a,b.Id()) && owns(b,b.Id()) && owns(c,b.Id()),"(m) first entrant B owns room despite A's lower id and forged claim");
+    ok &= Expect(owns(d,d.Id()),"(m) same area at another location has independent owner");
+    Packets::Peds::PedSpawn spawn{}; spawn.pedid=pedid_t(a.Id(),83); spawn.pos=CVector(0,0,1000);
+    spawn.createdBy=MISSION_CHAR; spawn.interiorPopulation=true; a.Send(spawn); pump();
+    ok &= Expect(a.Received(ePacketType::PED_REMOVE,spawn.pedid) && !b.Received(ePacketType::PED_SPAWN,spawn.pedid),"(m) guest service publication rejected");
+    spawn.pedid=pedid_t(b.Id(),83); b.Send(spawn); pump();
+    ok &= Expect(a.Received(ePacketType::PED_SPAWN,spawn.pedid),"(m) owner service reaches other members");
+    Packets::Peds::PedSpawn mission{}; mission.pedid=pedid_t(a.Id(),84); mission.pos=CVector(0,0,1000); mission.createdBy=MISSION_CHAR;
+    a.Send(mission); pump(); ok &= Expect(b.Received(ePacketType::PED_SPAWN,mission.pedid),"(m) genuine mission ped from guest is preserved");
+    enter(b,0,0); ok &= Expect(owns(a,a.Id()) && owns(c,a.Id()),"(m) leaving owner transfers room to oldest remaining entrant");
+    const auto assignment=a.First(ePacketType::ASSIGN_PED,spawn.pedid);
+    ok &= Expect(assignment && assignment->syncing && assignment->takeover,"(m) service population handed over with existing identity");
+    a.Disconnect(true); aConnected=false; c.Pump(100); d.Pump(100); enter(c,5,0);
+    ok &= Expect(owns(c,c.Id()),"(m) disconnected owner removed from election");
+    enter(b,5,0); ok &= Expect(owns(b,c.Id()),"(m) returning former owner cannot steal room");
+    enter(c,0,0); enter(b,0,0); enter(d,0,1000);
+    enter(b,5,0); enter(c,5,0);
+    ok &= Expect(owns(b,b.Id()) && owns(c,b.Id()),"(m) host first and guest second keep host ownership");
+    enter(b,0,0); enter(c,0,0);
+    Packets::Peds::InteriorPopulation simultaneous{}; simultaneous.area=5; simultaneous.pos=CVector(0,0,1000);
+    b.Send(simultaneous); c.Send(simultaneous); pump();
+    ok &= Expect(!b.populationEvents.empty() && !c.populationEvents.empty() &&
+        b.populationEvents.back().owner==c.populationEvents.back().owner,"(m) simultaneous requests converge on one owner");
+    b.Pump(3100); enter(c,5,0);
+    ok &= Expect(owns(c,c.Id()),"(m) stale owner lease expires without keeping the interior locked");
+    b.Disconnect(false); c.Disconnect(false); d.Disconnect(false);
+    return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f, g, h, i, j, k, l) | a | b | c | d | e | f | g | h | i | j | k | l   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g, h, i, j, k, l, m) | a | b | c | d | e | f | g | h | i | j | k | l | m   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -1236,6 +1280,7 @@ int main(int argc, char* argv[])
         bool pass = ScenarioL(host, port); printf(">>> escenario (l): %s\n", pass ? "PASS" : "FAIL");
         ok &= pass; ++nRun;
     }
+    if (scenario == "all" || scenario == "m") { bool pass=ScenarioM(host,port); printf(">>> escenario (m): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "d")
     {
         bool pass = ScenarioD(host, port);

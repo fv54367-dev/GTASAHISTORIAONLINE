@@ -41,6 +41,10 @@ public:
     // B1: where the server last saw the player (updated by his on-foot / driver / passenger updates)
     CVector m_vecPos{};
     uint8_t m_nAreaCode = 0;
+    uint8_t m_nPopulationArea = 0;
+    CVector m_vecPopulationPos{};
+    uint32_t m_nPopulationSeen = 0;
+    uint64_t m_nPopulationOrder = 0;
     bool m_bSocialAlive = false;
     bool m_bSocialControls = false;
     uint32_t m_nVoiceWindow = 0;

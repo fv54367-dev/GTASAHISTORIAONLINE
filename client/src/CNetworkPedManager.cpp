@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CPedDamageSync.h"
+#include "CInteriorOwnership.h"
 #include "CNetworkVehicle.h"
 #include "CNetworkPed.h"
 
@@ -246,6 +247,7 @@ static bool IsEnterLeaveCarTaskRunning(CPed* ped)
 
 void CNetworkPedManager::Process()
 {
+    CInteriorOwnership::MaintainHiddenPeds();
     for (auto networkPed : m_pPeds)
     {
         networkPed->ValidateCopyModel();
