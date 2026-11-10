@@ -48,3 +48,7 @@ Revision propia final: CPRACE 35 tambien era excluida por IsLocalIndividualSideM
 - Se verifico que volver de F1 en medio de una mision no permite reingreso tardio (politica existente): la prueba i inicia otra mision antes de validar la siguiente llegada, no modifica esa regla.
 - CRLF conservado en todos los .cpp/.h tocados; BOM de Main.cpp conservado al principio; git diff --check OK. Ningun SCM modificado. BUILD sin tocar para que lo estampe CI.
 - SIN REVISAR por Claude / SIN PROBAR en juego / SIN INSTALAR. Las pruebas automaticas no ejecutan conduccion, grilla, camaras, NPCs ni meta. Pruebas manuales en TESTEAR_HOY.md.
+
+Revision de la carga: PREPARE se envia en SCRIPT_NAME CPRACE y se renueva cada 500 ms antes de que exista ruta/grilla valida. Asi el cliente excluye el auto-VS antes de recibir NPCs y no expira su sesion mientras se cargan modelos. El servidor admite PREPARE temprano (sin teletransporte ni control); RACING sigue exigiendo m_bOnMission. Escenario i agrega esta comprobacion.
+
+Validacion de la proteccion de carga: cliente -r 61.453 s, server 1.532 s, testbot -r 3.719 s OK. all a/b/c/e/f/g/h/i: 77 chequeos TODO PASS (i: 11); d: 3 PASS. Total final 80. El CI del primer commit compilo/publico en 4m41s; su job Todo junto fue cancelado por concurrencia de GitHub, no por compilacion. Se repite CI para este ajuste.

@@ -6,7 +6,7 @@
 // server/src/PacketHandlers/peds.cpp + CHandover, y la desconexion del dueno en server/src/CNetwork.cpp).
 //
 // Uso: testbot.exe [host] [puerto] [escenario]
-//   escenario: all (a, b, c, e, f, g, h, i) | a | b | c | d | e | f | g | h | i
+//   escenario: all (a, b, c, e, f, g, h, i, j, k, l) | a | b | c | d | e | f | g | h | i | j | k | l
 //   (a), (b) y (c) necesitan un server con handover = 1; (d) uno con handover = 0.
 // Imprime [PASS]/[FAIL] por chequeo y ">>> escenario (x): PASS/FAIL". Sale con 0 si todo pasa.
 
@@ -1136,6 +1136,10 @@ bool ScenarioL(const char* host, uint16_t port)
     p.next[0] = 100; p.after[0] = 200; p.grid[0] = 50; p.place = 2; p.total = 8;
     a.Send(p); pump();
     bool ok = Expect(b.storyRaceEvents.empty(), "(l) fuera de mision no se manda una carrera");
+    p.phase = P::PREPARE; a.Send(p); pump();
+    ok &= Expect(b.storyRaceEvents.size() == 1 && b.storyRaceEvents.back().phase == P::PREPARE,
+        "(l) preparacion temprana evita el auto-VS antes de cargar grilla y NPC");
+    b.storyRaceEvents.clear(); p.phase = P::RACING;
     Packets::Scripts::OnMissionFlagSync active{}; active.bOnMission = true; a.Send(active); pump();
     a.Send(p); pump();
     ok &= Expect(b.storyRaceEvents.size() == 1 && b.storyRaceEvents.back().owner == a.Id() &&
@@ -1165,7 +1169,7 @@ bool ScenarioL(const char* host, uint16_t port)
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f, g, h, i) | a | b | c | d | e | f | g | h | i   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g, h, i, j, k, l) | a | b | c | d | e | f | g | h | i | j | k | l   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
