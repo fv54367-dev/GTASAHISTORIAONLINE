@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CHomeInvasion.h"
 #include "CPersistenceSync.h"
 #include "CCutsceneMgr.h"
 #include "CStreaming.h"
@@ -113,6 +114,7 @@ bool CPersistenceSync::Collect(Packets::Players::SPersistData& data)
     }
 
     data.clothes = *pPlayer->m_pPlayerData->m_pPedClothesDesc;
+    CHomeInvasion::StripMissionLook(data.clothes);
 
     if (pPlayer->m_nAreaCode == 0 && CGame::currArea == 0)
     {

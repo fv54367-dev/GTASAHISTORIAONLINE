@@ -2,6 +2,7 @@
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CHomeInvasion.h"
 #include "CActivityChallenge.h"
 #include "CCutscenePartners.h"
 #include "CCoopPool.h"
@@ -731,6 +732,17 @@ static void ApplyNetworkCounter(int index, Packets::Scripts::SOnscreenCounterSta
     static uint32_t aNetworkCounterVarId[4] = {};
 
     COnscreenCounterEntry& counter = CUserDisplay::OnscnTimer.m_aCounters[index];
+
+    // The guest owns GUNS1's noise value and its counter, including outside the house.
+    if (CHomeInvasion::OwnsNoise())
+    {
+        if (abCounterFromNetwork[index] && aNetworkCounterVarId[index] == 26820)
+        {
+            if (counter.m_nVarId == 26820) CUserDisplay::OnscnTimer.ClearCounter(26820);
+            abCounterFromNetwork[index] = false;
+        }
+        if ((state.enabled && state.varOffset == 26820) || counter.m_nVarId == 26820) return;
+    }
 
     if (!state.enabled || !IsValidOnscreenVarOffset(state.varOffset))
     {

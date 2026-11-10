@@ -44,7 +44,7 @@ Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de sal
 **Lista completa de las 135 misiones (id, nombre, script, si está adaptada y columnas Coop/Individual para ir anotando): `docs/MISIONES_COOP_CHECKLIST.md` (pendiente de crear; anotar por ahora en la tabla de arriba).** 99 scripts están adaptados (sincronizan opcodes); de historia faltan Initial 1/2, Intro, Beefy Baron (ZERO5); César Vialpando pasa a coop con T53 (sin probar).
 
 ## Home Invasion / GUNS1 — T64 parcial
-Solo resolución de los blips contra las cajas de CObjectSync, con `coop-home-invasion=true` (0.4.30-alpha); sin probar. Recogida/transporte/entrega por invitado, arbitraje, balaclava/sigilo y ruido siguen pendientes. No marcar esta misión como cooperativa completa.
+T69 parcial, `coop-home-invasion=true`, protocolo 0.4.33-alpha: blips contra objetos (T64), balaclava/sigilo nativo del invitado con restauración propia y ruido/barra por invitado. Ruido lleno se aplica en el bloque nativo del dueño; despertar con dueño afuera sigue pendiente porque GUNS1 omite ese bloque. Caja única: propiedad, transporte y entrega por invitado siguen SIN IMPLEMENTAR; no hay cola T68 ni respuestas holding/LOCATE habilitadas sin portador. SIN REVISAR / SIN PROBAR / SIN INSTALAR; no marcar esta misión como cooperativa completa.
 
 ## T65 — fotos de misión (SIN REVISAR / SIN PROBAR)
 | Misi?n | Coop | Individual | Pendiente |

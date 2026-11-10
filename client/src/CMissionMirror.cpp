@@ -1,5 +1,6 @@
 #include "CCutscenePartners.h"
 #include "stdafx.h"
+#include "CHomeInvasion.h"
 #include "CCoopPool.h"
 #include "CActivityChallenge.h"
 #include "CCoopLowrider.h"
@@ -547,6 +548,7 @@ bool CMissionMirror::WantsCommand(CRunningScript* pScript, uint16_t opcode)
 void CMissionMirror::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    CHomeInvasion::OnCommandExecuted(pScript, opcode);
     CCoopLowrider::AfterCommand(pScript, opcode);
     if (pScript == nullptr)
     {
@@ -647,6 +649,7 @@ bool CMissionMirror::OnCommandSerialized(
 void CMissionMirror::OnScriptsProcessed()
 {
     UpdateMission();
+    CHomeInvasion::Process();  // Also restores clothes after a network disconnect.
     CMirrorBlips::Process();  // M2: the owned blips' differences, the mirrored blips' reconciliation
     CMirrorPickups::Process();
     CMissionSyncRules::Process();

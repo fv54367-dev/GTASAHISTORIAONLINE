@@ -13,13 +13,11 @@
 5. Repetir con `coop-photos=false`: comportamiento anterior. Fuera de misión, fotos coleccionables de San Fierro siguen exclusivamente por CCollectibleSync.
 
 
-T68: DETENIDA sin implementacion; ver `tareas/TANDA_2026-11-10_codex_t68.md`. Las cuatro pruebas siguientes siguen pendientes.
-
-**T64 PARCIAL — Home Invasion (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Fuente 0.4.30-alpha. Solo está implementada la resolución de blips contra objetos; puntos 2–4 aún no están implementados.
-1. Con `coop-home-invasion=true`, entrar a la casa: las siete cajas deben mostrar sus flechas nativas y blips; repetir apagado para comparar el fallback anterior. Si llega primero el blip, debe resolverse al aparecer la copia del objeto. Registrar también el radar: los logs previos sí muestran recepción, no prueban su visibilidad.
-2. PENDIENTE: con 3–4 jugadores, levantar cajas distintas y competir por la misma; solo uno la recibe. Desconectar con caja y comprobar caída y nueva recogida.
-3. PENDIENTE: invitado entrega cerca de la furgoneta con su botón; cuenta una vez y no mueve/controla al dueño. Reintentar, abandonar y comparar con F1 individual.
-4. PENDIENTE: balaclava y marcha sigilosa propias; ruido del invitado despierta al coronel; fin/fallo/abandono restaura ropa propia, HUD, cajas y blips.
+**T69 PARCIAL — Home Invasion / GUNS1 (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Cliente/server 0.4.33-alpha; `coop-home-invasion=true`, scripts originales. No depende de mission-guest-counts. La caja única queda pendiente, sin cola T68.
+1. **Invitado levanta y carga una caja — PENDIENTE DE IMPLEMENTACIÓN:** debe llevarla su CJ y la copia remota en el dueño; un solo portador, entrada del portador en la furgoneta y una sola entrega. Con 3–4, competir por la misma; desconectar/F1 con caja debe soltarla. Este cambio NO habilita aún esta prueba.
+2. **Dueño carga otra:** comprobar entrega nativa sin regresión y las siete flechas/blips de T64 en el invitado. El transporte cooperativo de la prueba 1 sigue pendiente. Repetir apagado; no se toca el SCM ni el dinero/progreso individual.
+3. **Balaclava y sigilo en invitado:** ropa propia distinta del dueño, caminar en la casa. Terminar/fallar/abandonar, F1, muerte/arresto, desconectar y reintentar: recuperar ropa propia y limpiar barra. Repetir con dueño distinto del host y 3–4 participantes. `/guardarsv` no debe guardar la máscara temporal. Comparar apagado en todos.
+4. **Ruido del invitado despierta al coronel:** ambos en la casa, dueño quieto; moverse/hacer ruido solo con invitado: barra propia, el dueño conserva su barra; al llenarse debe reaccionar el bloque nativo del coronel. Alejar al dueño afuera y repetir: **despertar afuera pendiente**, el script omite BAD5A; la barra del invitado sigue propia. Individual/abandono/desconexión/reintento no deben aportar ruido ajeno o viejo. Apagado conserva el comportamiento anterior.
 
 
 **T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.

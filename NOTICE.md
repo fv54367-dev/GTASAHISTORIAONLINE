@@ -75,3 +75,8 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+T69: CHomeInvasion.cpp adapta la balaclava temporal y UpdateOwnNoise de
+`src/client/features/story/missions/Missions.cpp`, Karimov-Akbar/sa-coop (MIT,
+copyright y licencia completos arriba). El protocolo por intento, filtrado por
+participantes, protección del guardado y convivencia del HUD son propios.

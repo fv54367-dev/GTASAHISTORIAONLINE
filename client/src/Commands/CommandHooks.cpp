@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CHomeInvasion.h"
 #include "CommandHooks.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
@@ -13,6 +14,7 @@ static const uint8_t* commandIP = nullptr;
 bool ProcessCustomCommand()
 {
     commandIP = pScript->m_pCurrentIP;
+    CHomeInvasion::OnCommandStart(pScript, nCommand & 0x7FFF);
     CMissionGuestActions::OnCommandStart(pScript, nCommand & 0x7FFF);
     CMissionGuestCounts::OnCommandStart(pScript, nCommand & 0x7FFF);
     CMissionPhotos::OnCommandStart(pScript, nCommand & 0x7FFF);
