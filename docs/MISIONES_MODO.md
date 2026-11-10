@@ -36,7 +36,7 @@
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
 | Drive-Thru (SWEET3, 15) | T40 sin revisar / sin probar | sin cambios | mission-drive-thru-guest-car=true: un auto de red compartido para 1-3 invitados tras Cluckin Bell; subida automatica (conductor + pasajeros), blip por mirror y liberacion al terminar |
 | OG Loc (TWAR7, 27) | T40 sin revisar / sin probar | sin cambios | mission-og-loc-bikes=true: 1 moto por cada 2 invitados tras heading final; suben cuando monta el host. mission-og-loc-guest-car=true: auto compartido tras prision, escena o salteo, con subida automatica |
-| Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T43 sin revisar / sin probar: recupera solo lanzador SWEET ausente; otras cadenas pendientes, F1 y bloqueo conservados |
+| Resto de misiones de historia | en prueba | invitado no inicia (reporte 2026-11-09) | T44 sin revisar / sin probar / sin instalar: recupera SWEET, RYDER (Sweet >=5), SMOKE (Sweet >=4) y STRAP/OG Loc (Smoke >=1); contador del host conocido, nunca baja el propio; conserva F1, bloqueo y horarios nativos, sin blips propios; otras cadenas pendientes |
 
 Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de salida/caída/cancelación, HUD limpio al salir, menú F1, individual sin transmitir la misión, progreso de misión coop pasada, aviso de progreso distinto, `/mision` y `/igualar`. Pendiente: contadores de progreso de otras cadenas además de Sweet.
 

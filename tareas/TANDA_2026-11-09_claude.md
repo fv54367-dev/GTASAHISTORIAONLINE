@@ -266,5 +266,17 @@ Dueño de esta vuelta y del protocolo: Claude.
 
 | Tarea | Pedido | Estado |
 |---|---|---|
-| T44 | Lanzadores de Ryder, Smoke y OG Loc para invitados | pendiente |
+| T44 | Lanzadores de Ryder, Smoke y OG Loc para invitados | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
 | T45 | Ver a quien juega Cesar Vialpando | pendiente |
+
+### T44 - critica previa y alcance (Codex)
+Archivos reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA; resumen <=8 lineas.
+- Con 3-4 jugadores usar solo el host conocido; CHAIN_UNKNOWN en progreso o requisito omite esa fila, sin bloquear las otras.
+- F1 individual conserva lanzadores; muerte, arresto, escena y $onmission bloquean todo; desconexion e interruptor apagado conservan comportamiento previo.
+- No bajar contadores ni duplicar hilos: firma unica y espera de 5 s independientes por fila, pool libre validado; interior/distancia sin colas nuevas.
+- INITIAL inicializa coordenadas; horarios de RYDER/STRAP y filtro 03EE (lock, bAlone, autoridad) siguen nativos; no copiar flags ni crear blips.
+
+Resultado T44: tabla SWEET/RYDER/SMOKE/STRAP; progreso y habilitacion del host, CHAIN_UNKNOWN omite fila; contador nunca baja, firma unica y espera de 5 s por fila. SWEET conserva su salida al completar cadena.
+Original main.scm (3079599 bytes): firmas unicas 62090/63143/63492/63835, globales 1808/1812/1816/1820 y finales 9/3/4/5 verificados. INITIAL.txt:970-981 inicializa coordenadas; SWEET4:4012, SWEET2:3428 y TWAR7:3359 habilitan cadenas; RYDER/STRAP conservan horarios, sin otros flags impeditivos encontrados ni blips en los lanzadores.
+FilterMissionStart intacto: IsLaunchBlocked, bAlone y autoridad; $onmission comun. Referencia gta-reversed TheScripts.cpp:1029 (StartNewScript sin guard de pool, conservado en caller).
+Validacion T44: client -r OK (43.078 s), server -r OK (7.907 s); CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni escrituras en GTA.

@@ -1337,18 +1337,37 @@ static void ProcessMissionBoarding()
     CCommandPutNetworkPlayersInCar::PutPlayersInCar(vehicle, true);
 }
 
-// SWEET only waits and tests 03EE before writing $onmission; it creates no contact blips.
+// These launchers test 03EE before writing $onmission and create no contact blips.
 static void ProcessGuestStoryLaunchers()
 {
+    struct SGuestLauncher
+    {
+        const char* name;
+        int chain;
+        int counterOffset;
+        int endCounter;
+        int prerequisiteChain;
+        int prerequisiteCounter;
+        bool searched = false;
+        DWORD lastStart = 0;
+        int offset = -1;
+    };
+    static SGuestLauncher launchers[] = {
+        {"SWEET", 0, 1808, 9, 0, 0},
+        {"RYDER", 1, 1812, 3, 0, 5},
+        {"SMOKE", 2, 1816, 4, 0, 4},
+        {"STRAP", 3, 1820, 5, 2, 1},
+    };
     static unsigned int lastFrame = 0;
-    static bool searched = false;
-    static DWORD lastStart = 0;
-    static int offset = -1;
     const unsigned int frame = CTimer::m_FrameCounter;
     if (frame < lastFrame)
     {
-        searched = false;
-        offset = -1;
+        for (auto& launcher : launchers)
+        {
+            launcher.searched = false;
+            launcher.offset = -1;
+            launcher.lastStart = 0;
+        }
     }
     lastFrame = frame;
     CPlayerPed* player = FindPlayerPed(0);
@@ -1360,66 +1379,87 @@ static void ProcessGuestStoryLaunchers()
         *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
         return;
 
-    int hostCounter = -1;
+    CNetworkPlayer* host = nullptr;
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         if (networkPlayer && networkPlayer->m_bIsHost)
         {
-            hostCounter = networkPlayer->m_nSweetProgress;
+            host = networkPlayer;
             break;
         }
     }
-    if (hostCounter < 0 || hostCounter >= 9)
+    if (!host)
         return;
-    int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]);
-    if (counter < 0 || counter > 9)
-        return;
-    if (counter < hostCounter)
+    auto hostProgress = [&](int chain) {
+        return chain == 0 ? host->m_nSweetProgress : static_cast<int>(host->m_anChainProgress[chain]);
+    };
+    for (auto& launcher : launchers)
     {
-        CMissionMirror::LogEventf("guest-launcher counter from=%d to=%d", counter, hostCounter);
-        counter = hostCounter;
-        CMissionMode::UpdateSweetProgress(counter);
-    }
-    if (counter >= 9)
-        return;
-    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
-    {
-        if (_strnicmp(script->m_szName, "sweet", 8) == 0)
-            return;
-    }
-    if (!searched)
-    {
-        searched = true;
-        // Original main.scm: 03A4, short string (09), 8 bytes.
-        static const unsigned char signature[] = {0xA4, 0x03, 0x09};
-        const unsigned int size = CTheScripts::MainScriptSize;
-        int matches = 0;
-        // The SDK declares ScriptSpace as a pointer: sizeof would be 4 (the array has 200000 bytes).
-        if (size >= sizeof(signature) + 8 && size <= 200000)
+        const int hostCounter = hostProgress(launcher.chain);
+        const int prerequisite = hostProgress(launcher.prerequisiteChain);
+        if (hostCounter < 0 || hostCounter == CMissionMode::CHAIN_UNKNOWN || hostCounter > launcher.endCounter ||
+            prerequisite < 0 || prerequisite == CMissionMode::CHAIN_UNKNOWN || prerequisite < launcher.prerequisiteCounter)
+            continue;
+        // Preserve SWEET's existing completed-chain behavior.
+        if (launcher.chain == 0 && hostCounter >= launcher.endCounter)
+            continue;
+        int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[launcher.counterOffset]);
+        if (counter < 0 || counter > launcher.endCounter)
+            continue;
+        if (counter < hostCounter)
         {
-            for (unsigned int i = 0; i <= size - sizeof(signature) - 8; ++i)
+            CMissionMirror::LogEventf("guest-launcher counter name=%s from=%d to=%d", launcher.name, counter, hostCounter);
+            counter = hostCounter;
+            if (launcher.chain == 0)
+                CMissionMode::UpdateSweetProgress(counter);
+        }
+        if (counter >= launcher.endCounter)
+            continue;
+        bool exists = false;
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        {
+            if (_strnicmp(script->m_szName, launcher.name, 8) == 0)
             {
-                if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0 &&
-                    _strnicmp(reinterpret_cast<const char*>(&CTheScripts::ScriptSpace[i + sizeof(signature)]), "SWEET", 8) == 0)
-                {
-                    offset = static_cast<int>(i);
-                    ++matches;
-                }
+                exists = true;
+                break;
             }
         }
-        if (matches != 1)
+        if (exists)
+            continue;
+        if (!launcher.searched)
         {
-            offset = -1;
-            CMissionMirror::LogEventf("guest-launcher label-unavailable name=sweet matches=%d size=%u", matches, size);
+            launcher.searched = true;
+            // Original main.scm: 03A4, short string (09), 8 bytes.
+            static const unsigned char signature[] = {0xA4, 0x03, 0x09};
+            const unsigned int size = CTheScripts::MainScriptSize;
+            int matches = 0;
+            // ScriptSpace is a pointer in the SDK; its backing array has 200000 bytes.
+            if (size >= sizeof(signature) + 8 && size <= 200000)
+            {
+                for (unsigned int i = 0; i <= size - sizeof(signature) - 8; ++i)
+                {
+                    if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0 &&
+                        _strnicmp(reinterpret_cast<const char*>(&CTheScripts::ScriptSpace[i + sizeof(signature)]), launcher.name, 8) == 0)
+                    {
+                        launcher.offset = static_cast<int>(i);
+                        ++matches;
+                    }
+                }
+            }
+            if (matches != 1)
+            {
+                launcher.offset = -1;
+                CMissionMirror::LogEventf("guest-launcher label-unavailable name=%s matches=%d", launcher.name, matches);
+            }
         }
+        // Loaded saves may lack the thread; new threads get their name on their first command.
+        if (launcher.offset < 0 || !CTheScripts::pIdleScripts || GetTickCount() - launcher.lastStart < 5000)
+            continue;
+        // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
+        CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[launcher.offset]));
+        launcher.lastStart = GetTickCount();
+        CMissionMirror::LogEventf("guest-launcher start name=%s offset=%d counter=%d host=%d", launcher.name, launcher.offset, counter, hostCounter);
     }
-    // A loaded save can lack the thread again, and a new thread has no name until its first command runs.
-    if (offset < 0 || !CTheScripts::pIdleScripts || GetTickCount() - lastStart < 5000)
-        return;
-    // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
-    CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[offset]));
-    lastStart = GetTickCount();
-    CMissionMirror::LogEventf("guest-launcher start name=sweet offset=%d counter=%d host=%d", offset, counter, hostCounter);
 }
 
 void CMissionSyncRules::Process()

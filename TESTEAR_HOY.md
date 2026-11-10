@@ -1,5 +1,7 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-09)
 
+- [ ] T44 (sin instalar): invitado F1 individual inicia Ryder (12-20 h), Smoke y OG Loc en sus horarios tras habilitarlos el host; coop espera a todos, sin duplicar hilos; apagar `guest-story-launchers` conserva comportamiento anterior.
+
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
