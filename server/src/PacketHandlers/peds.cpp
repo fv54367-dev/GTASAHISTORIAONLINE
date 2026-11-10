@@ -446,3 +446,32 @@ PACKET_HANDLER(ePacketType::PED_TAKE_HOST, Packets::Peds::PedTakeHost* pPedTakeH
         }
     }
 }
+
+// ped-damage-authority: a player hurt the copy of an NPC; only its syncer applies it
+PACKET_HANDLER(ePacketType::PED_DAMAGE, Packets::Peds::PedDamage* pPedDamage, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedDamage->pedid);
+    if (pNetworkPed == nullptr || pNetworkPed->m_pSyncer == nullptr || pNetworkPed->m_pSyncer == pNetworkPlayer)
+    {
+        return;
+    }
+
+    pPedDamage->attackerId = pNetworkPlayer->m_playerId;
+    GetPacketFactory().Send(*pPedDamage, pNetworkPed->m_pSyncer);
+}
+
+// ped-damage-authority: the syncer of an NPC saw it hurt a player; only that player applies it
+PACKET_HANDLER(ePacketType::PED_HIT_PLAYER, Packets::Peds::PedHitPlayer* pPedHitPlayer, CNetworkPlayer* pNetworkPlayer)
+{
+    CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedHitPlayer->pedid);
+    if (pNetworkPed == nullptr || pNetworkPed->m_pSyncer != pNetworkPlayer)
+    {
+        return;
+    }
+
+    CNetworkPlayer* pTarget = CNetworkPlayerManager::GetPlayer(pPedHitPlayer->playerid);
+    if (pTarget != nullptr && pTarget != pNetworkPlayer)
+    {
+        GetPacketFactory().Send(*pPedHitPlayer, pTarget);
+    }
+}

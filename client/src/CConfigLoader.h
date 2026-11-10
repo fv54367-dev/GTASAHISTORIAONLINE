@@ -51,6 +51,7 @@ private:
 		{"mission-nines-far-boarding", "true"},
 		{"mission-hood-door-open", "true"},
 		{"remote-bullet-no-force", "true"},
+		{"ped-damage-authority", "true"},
 		{"mission-shared-on-screen", "true"},
 		{"mission-scripted-boarding", "true"},
 		{"mission-og-loc-bikes", "true"},
@@ -138,6 +139,8 @@ public:
 	static inline bool ms_bMissionNinesFarBoarding = true;
 	static inline bool ms_bMissionHoodDoorOpen = true;
 	static inline bool ms_bRemoteBulletNoForce = true;
+	// the syncer of an NPC decides its health, its death and its hits on players (see CPedDamageSync)
+	static inline bool ms_bPedDamageAuthority = true;
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;

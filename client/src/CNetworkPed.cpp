@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CPedDamageSync.h"
 #include <CPedModelInfo.h>
 #include "CNetworkPed.h"
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
@@ -733,6 +734,36 @@ void CNetworkPed::ApplyRemoteDeath()
         nLogged++;
         CMissionMirror::LogEventf("ped-remote-death model=%d", ped->m_nModelIndex);
     }
+}
+
+// ped-damage-authority: the health of the syncer always goes to the record, but it must not heal a copy the local
+// player just hurt (its PED_DAMAGE is still on its way) nor give health to a copy that already fell: that one is
+// rebuilt by CPedDamageSync::ProcessCopy if its syncer keeps it alive.
+void CNetworkPed::ApplyAuthorityHealth(float health)
+{
+    m_fHealth = health;
+
+    CPed* ped = m_pPed;
+    if (ped == nullptr)
+        return;
+
+    if (CPedDamageSync::IsEnabled())
+    {
+        if (!ped->IsAlive() && health >= 1.0f)
+            return;
+
+        if (m_nLocalDamageUntil != 0)
+        {
+            if ((int32_t)(m_nLocalDamageUntil - CConfigLoader::GetSyncTime()) > 0)
+            {
+                ped->m_fHealth = std::min(ped->m_fHealth, health);
+                return;
+            }
+            m_nLocalDamageUntil = 0;
+        }
+    }
+
+    ped->m_fHealth = health;
 }
 
 // the association can be destroyed by the game (damage, task changes) at any time

@@ -1,6 +1,7 @@
 #include "network/packets/peds.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CPedDamageSync.h"
 #include "CJackSync.h"
 #include "CPatientHandover.h"
 #include <CCarEnterExit.h>
@@ -259,7 +260,7 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
         pNetworkPed->m_fLookDirection = pPed->m_fLookDirection = pPedOnFoot->lookDirection.m_angle;
     }
 
-    pNetworkPed->m_fHealth = pPed->m_fHealth = pPedOnFoot->healthSnapshot.iHealth;
+    pNetworkPed->ApplyAuthorityHealth(pPedOnFoot->healthSnapshot.iHealth);
     pPed->m_fArmour = pPedOnFoot->healthSnapshot.iArmour;
     pNetworkPed->ApplyRemoteDeath();
 
@@ -374,7 +375,7 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
 
     pNetworkPed->ApplyWeaponSnapshot(pPedDriverUpdate->pedWeapon);
 
-    pNetworkPed->m_fHealth = pPed->m_fHealth = pPedDriverUpdate->pedHealth.iHealth;
+    pNetworkPed->ApplyAuthorityHealth(pPedDriverUpdate->pedHealth.iHealth);
     pPed->m_fArmour = pPedDriverUpdate->pedHealth.iArmour;
 
     pVehicle->m_nPrimaryColor = pPedDriverUpdate->color1;
@@ -462,7 +463,7 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
 
     pNetworkPed->ApplyWeaponSnapshot(pPedPassengerSync->weaponSnapshot);
 
-    pNetworkPed->m_fHealth = pNetworkPed->m_pPed->m_fHealth = pPedPassengerSync->healthSnapshot.iHealth;
+    pNetworkPed->ApplyAuthorityHealth(pPedPassengerSync->healthSnapshot.iHealth);
     pNetworkPed->m_pPed->m_fArmour = pPedPassengerSync->healthSnapshot.iArmour;
 }
 
@@ -537,4 +538,14 @@ PACKET_HANDLER(ePacketType::PED_RESET_ALL_CLAIMS, Packets::Peds::PedResetAllClai
             pNetworkPed->m_bClaimOnRelease = false;
         }
     }
+}
+
+PACKET_HANDLER(ePacketType::PED_DAMAGE, Packets::Peds::PedDamage* pPedDamage)
+{
+    CPedDamageSync::HandleDamage(*pPedDamage);
+}
+
+PACKET_HANDLER(ePacketType::PED_HIT_PLAYER, Packets::Peds::PedHitPlayer* pPedHitPlayer)
+{
+    CPedDamageSync::HandleHitPlayer(*pPedHitPlayer);
 }

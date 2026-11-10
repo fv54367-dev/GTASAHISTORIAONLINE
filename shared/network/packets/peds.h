@@ -577,4 +577,62 @@ private:
     }
 };
 
+// ped-damage-authority: a player hurt the copy of an NPC he does not sync (bullets, melee, run over). The server
+// sends it to the syncer of the NPC, the only one that decides its health and its death.
+class PedDamage : public Packet
+{
+    DEFINE_PACKET_TYPE(PedDamage, ePacketType::PED_DAMAGE, ePacketChannel::EVENT);
+
+public:
+    pedid_t pedid{};
+    playerid_t attackerId{};  // set by the server
+    eWeaponType weaponType = WEAPON_UNARMED;
+    uint8_t pedPiece = 0;
+    uint8_t direction = 0;
+    uint16_t loss = 0;  // health + armour the copy lost
+    bool killed = false;  // the copy died
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_playerid(stream, attackerId);
+        serialize_int(stream, (int&)weaponType, WEAPON_UNARMED, WEAPON_FLARE);
+        serialize_int(stream, pedPiece, 0, 15);
+        serialize_int(stream, direction, 0, 7);
+        serialize_int(stream, loss, 0, 5000);
+        serialize_bool(stream, killed);
+        return true;
+    }
+};
+
+// ped-damage-authority: an NPC hurt a player in the game of its syncer (bullets, melee). Sent to that player only,
+// who applies it to himself: the shots replayed on the copies do not decide it.
+class PedHitPlayer : public Packet
+{
+    DEFINE_PACKET_TYPE(PedHitPlayer, ePacketType::PED_HIT_PLAYER, ePacketChannel::EVENT);
+
+public:
+    pedid_t pedid{};
+    playerid_t playerid{};
+    eWeaponType weaponType = WEAPON_UNARMED;
+    uint8_t pedPiece = 0;
+    uint8_t direction = 0;
+    uint16_t loss = 0;  // health + armour the player lost in the game of the syncer
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_playerid(stream, playerid);
+        serialize_int(stream, (int&)weaponType, WEAPON_UNARMED, WEAPON_FLARE);
+        serialize_int(stream, pedPiece, 0, 15);
+        serialize_int(stream, direction, 0, 7);
+        serialize_int(stream, loss, 0, 5000);
+        return true;
+    }
+};
+
 }  // namespace Packets::Peds

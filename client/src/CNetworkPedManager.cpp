@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CPedDamageSync.h"
 #include "CNetworkVehicle.h"
 #include "CNetworkPed.h"
 
@@ -246,6 +247,9 @@ void CNetworkPedManager::Process()
 
         if (networkPed->m_bSyncing)
             continue;
+
+        // ped-damage-authority: a copy that stayed dead while its syncer keeps it alive is rebuilt here
+        CPedDamageSync::ProcessCopy(networkPed);
 
         CPed* ped = networkPed->m_pPed;
 

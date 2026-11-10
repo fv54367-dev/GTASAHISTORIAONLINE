@@ -82,6 +82,10 @@ public:
 	// remote copy: while the enter / leave car task runs, the position sync must not move it (max 5 s)
 	uint32_t m_nSkipPosSyncUntil = 0;
 	bool m_bTaskSyncExpectInside = false;
+	// ped-damage-authority (remote copy): the local player hurt it, its syncer has not answered yet
+	uint32_t m_nLocalDamageUntil = 0;
+	// ped-damage-authority (remote copy): dead here while its syncer keeps it alive, since this time
+	uint32_t m_nDeadMismatchSince = 0;
 
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed();
@@ -112,6 +116,8 @@ public:
 	void EnsureBaseAnimation();
 	// the syncer sent health 0: the copy dies the game's way (CTaskComplexDie) instead of standing with no health
 	void ApplyRemoteDeath();
+	// health sent by the syncer: kept in the record and given to the copy (see CPedDamageSync)
+	void ApplyAuthorityHealth(float health);
 
 	static CNetworkPed* CreateHosted(CPed* ped);
 	void WarpIntoVehicleDriver(CVehicle* vehicle);

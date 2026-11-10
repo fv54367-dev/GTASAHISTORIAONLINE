@@ -1,6 +1,7 @@
 #include "network/packets/players.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CPedDamageSync.h"
 #include "CBulletImpactForceGuard.h"
 #include <CAimSync.h>
 #include <CEntryExitTransitionSync.h>
@@ -286,8 +287,12 @@ PACKET_HANDLER(ePacketType::PLAYER_BULLET_SHOT, Packets::Players::PlayerBulletSh
     CStatsSync::SaveLocalStats();
     {
         CBulletImpactForceGuard forceGuard(victim, pNetworkPlayer->m_pPed->GetWeapon().m_eWeaponType, true);
+        // ped-damage-authority: the shooter reports what he did to an NPC (PED_DAMAGE): the replay must not hurt it again
+        CPedDamageSync::ms_bReplayingRemoteShot = true;
         pNetworkPlayer->m_pPed->GetWeapon().DoBulletImpact(
             owner, victim, &startPoint, &pPlayerBulletShot->endPos, &colPoint, incrementalHit);
+        CPedDamageSync::ms_bReplayingRemoteShot = false;
+        CPedDamageSync::AddReplayBlood(victim, colPoint, incrementalHit);
     }
     CStatsSync::RestoreLocalStats();
 }

@@ -6,6 +6,7 @@
 #include "CMissionMirror.h"
 #include "COpCodeSync.h"
 #include "CPedGroups.h"
+#include "CPedDamageSync.h"
 #include "mission_ids.h"
 
 // gta-reversed Event.h: GetEventType and GetSourceEntity are vtable slots 1 and 10.
@@ -83,7 +84,13 @@ bool __fastcall CEventDamage__AffectsPed_Hook(CEventDamage* This, SKIP_EDX, CPed
     // gta-reversed CEventDamage::AffectsPed (0x4B35A0): checked before damage calculation.
     if (DamageHooks::ShouldDiscardAllyEvent(This, pPed))
         return false;
-    return plugin::CallMethodAndReturn<bool, 0x4B35A0>(This, pPed);
+    // ped-damage-authority: the syncer of an NPC decides its damage and its hits on players
+    if (CPedDamageSync::ShouldDiscard(This, pPed))
+        return false;
+    const bool bAffects = plugin::CallMethodAndReturn<bool, 0x4B35A0>(This, pPed);
+    if (bAffects)
+        CPedDamageSync::OnAccepted(This, pPed);
+    return bAffects;
 }
 
 void DamageHooks::InjectHooks()
