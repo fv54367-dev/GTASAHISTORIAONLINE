@@ -122,6 +122,7 @@ void CConfigLoader::Load()
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bHighStakesCoop = readBool("high-stakes-coop");
+    ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");

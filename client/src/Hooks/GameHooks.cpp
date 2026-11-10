@@ -6,6 +6,7 @@
 #include <CWeatherSync.h>
 #include <CCoronas.h>
 #include <CCoopMission.h>
+#include "CCutsceneHidden.h"
 
 static void __cdecl CMenuManager__DrawFrontEnd_FixChat_Hook(float alpha)
 {
@@ -188,6 +189,7 @@ void GameHooks::InjectHooks()
     // patch::RedirectCall(0x48072B, CCutsceneMgr__StartCutscene_Hook);
 
     CCutsceneSkipVote::InjectHooks();
+    CCutsceneHidden::InjectHooks();
 
     patch::RedirectJump(PURECALL, __purecall_Hook);
 

@@ -204,3 +204,7 @@ T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no 
 - INTRO (id 2) corre local sin lock ni autoridad: no espeja y rechaza paquetes de misión entrantes durante su ejecución. No cambia F1, progreso, dinero ni estrellas.
 - Big Smoke y demás marcadores esperan al jugador todavía en INTRO aunque está cerca. Al terminar vuelve a las reglas normales. CCutscenePartners no incorpora compañeros; CCutsceneSkipVote oculta las copias durante cinemáticas.
 - `false`: comportamiento anterior, incluido bloqueo de la intro. Sin cambios de protocolo ni SCM.
+
+### T87: ocultos adicionales de cinematica
+- Cliente `UserFiles\coopandreas.ini`: `cutscene-hide-extras = true` por defecto (usar el UserFiles del modo activo; reiniciar). Oculta entidades visibles de building/dummy/object a 2 m de cada REMOVE de la escena local; excluye CCutsceneObject y restaura las que oculto al salir. No transmite estado por red.
+- `false`: conserva la ocultacion nativa, sin extras; el diagnostico `CoopAndreas_cutscene.log` sigue activo (inicio y +2 s, candidatos a 30 m). Tambien funciona en individual, solo para su propia escena.

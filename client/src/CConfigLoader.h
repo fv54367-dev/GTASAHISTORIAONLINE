@@ -47,6 +47,7 @@ private:
         {"coop-mission-machines", "true"},
         {"cutscene-partners", "true"},
         {"high-stakes-coop", "true"},
+        {"cutscene-hide-extras", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
 		{"native-markers", "true"},
@@ -113,6 +114,7 @@ public:
     static inline bool ms_bCoopMissionMachines = true;
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;
+    static inline bool ms_bCutsceneHideExtras = true;
     static inline bool ms_bMissionGuestCounts = true;
     static inline bool ms_bMissionGuestActions = true;
     static inline bool ms_bCoopPhotos = true;

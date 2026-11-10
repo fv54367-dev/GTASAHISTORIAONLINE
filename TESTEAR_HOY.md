@@ -13,6 +13,9 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T87 - puerta del mapa en cinematica (SIN REVISAR / SIN PROBAR / SIN INSTALAR):** iniciar Drive-Thru con dos jugadores y dejar correr la escena de la puerta de casa ("El respeto hay que ganarselo, como el dinero"). En ambos clientes debe verse solo la puerta del decorado. Conservar ambos `CoopAndreas_cutscene.log`: `cutscene-hide-snapshot` (native-hide, start y start+2s), `cutscene-hide-request` (found/native-found) y entidades modelo 1498; `cutscene-hide-extra` identifica lo ocultado por T87. Al terminar/saltar, la puerta del mapa debe reaparecer. Repetir cambiando dueno, con 3-4/F1 individual, cancelacion y otra cinematica; ningun decorado debe desaparecer ni quedar un objeto oculto al volver al juego. Repetir reiniciando con `cutscene-hide-extras=false`: solo ocultacion nativa y mismo diagnostico. La causa T21 sigue sin demostrar hasta leer estos logs.
+
+
 **T86 - reglas de invitados por escena (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
 - Big Smoke, salida de casa: observar el auto desde ambos clientes. Copias sentadas si queda asiento, u ocultas si esta lleno; ninguna corre detras. Repetir con 3-4 para ocupar/sobrar asientos; al terminar recuperan movimiento normal.
 - Big Smoke, cementerio (INTRO1B): observar la salida caminando. Cada copia sigue su recorrido con pasos o queda oculta donde la ruta no acompana a CJ; ninguna queda dura ni reaparece en un punto viejo mientras caminan.
