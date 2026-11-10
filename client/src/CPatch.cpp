@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "UI/CCheatMenu.h"
+#include "CConfigLoader.h"
 #include <Debug/CImGui.h>
 
 // temporary disable some game content
@@ -33,7 +34,8 @@ void CPatch::TemporaryPatches()
 void CPatch::RevertTemporaryPatches()
 {
     patch::SetFloat(0x8A5B20, 1.0f);  // CCarCtrl::fCarDensityMultiplier
-    CTrain::DisableRandomTrains(false);
+    // The handshake precedes role assignment; only the host may enable random trains.
+    CTrain::DisableRandomTrains(CConfigLoader::ms_bTrainSync);
     patch::SetUChar(0x8A5B28, true);  // CCarCtrl::bAllowEmergencyServicesToBeCreated
     CPlane::SwitchAmbientPlanes(true);
     patch::RedirectCall(0x53C1C1, (void*)CCarCtrl__GenerateRandomCars_ptr);

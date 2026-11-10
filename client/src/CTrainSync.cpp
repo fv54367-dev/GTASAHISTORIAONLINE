@@ -8,6 +8,8 @@
 #include "CNetworkPedManager.h"
 #include "CLocalPlayer.h"
 #include "CConfigLoader.h"
+#include "CMissionMirror.h"
+#include <vector>
 #include <CTrain.h>
 #include <CPopulation.h>
 #include <cmath>
@@ -617,6 +619,68 @@ void HostProcess()
     }
 }
 
+// DisableRandomTrains only changes a flag; existing random chains need explicit removal.
+void RemoveLocalRandomTrains()
+{
+    // delete the random trains this game generated while it was on its own (or before joining): they would
+    // duplicate the host's. Mission trains of a running local mission stay (T-D6)
+    std::vector<CTrain*> heads;
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (!vehicle || vehicle->m_nVehicleSubType != VEHICLE_TRAIN)
+            continue;
+
+        CTrain* pHead = (CTrain*)vehicle;
+        if (pHead->m_pPrevCarriage != nullptr || pHead->m_nTrainFlags.bMissionTrain ||
+            FindByHeadVehicle(pHead) != nullptr)
+            continue;
+        heads.push_back(pHead);
+    }
+
+    for (CTrain* pHead : heads)
+    {
+        if (!pHead->IsVTableValid())
+            continue;
+
+        // Diagnose once per removed chain, including randoms left before the role arrived.
+        CVector pos = pHead->GetPosition();
+        CMissionMirror::LogEventf("train-local-random head=%p model=%d track=%d pos=%.1f,%.1f,%.1f",
+            pHead, pHead->m_nModelIndex, pHead->m_nTrackId, pos.x, pos.y, pos.z);
+        std::vector<CTrain*> chain;
+        for (CTrain* carriage = pHead; carriage != nullptr; carriage = carriage->m_pNextCarriage)
+            chain.push_back(carriage);
+
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it)
+        {
+            CTrain* pCarriage = *it;
+            CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pCarriage);
+            auto warpOut = [pCarriage](CPed* ped)
+            {
+                if (!ped || !ped->IsVTableValid() || !ped->m_nPedFlags.bInVehicle)
+                    return;
+                CVector pos = pCarriage->GetPosition();
+                plugin::Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(
+                    CPools::GetPedRef(ped), pos.x + 2.0f, pos.y, pos.z + 0.5f);
+            };
+            // Same native exit path as CNetworkVehicle::DestroyGameVehicle.
+            if (pCarriage->m_pDriver && !IsKnownOccupant(pCarriage->m_pDriver))
+                CPopulation::RemovePed(pCarriage->m_pDriver);
+            warpOut(pCarriage->m_pDriver);
+            for (int seat = 0; seat < 8 && seat < pCarriage->m_nMaxPassengers; seat++)
+                warpOut(pCarriage->m_apPassengers[seat]);
+            CWorld::RemoveReferencesToDeletedObject(pCarriage);
+            CWorld::Remove(pCarriage);
+            delete pCarriage;
+
+            if (pRecord != nullptr)
+            {
+                CNetworkVehicleManager::Remove(pRecord);
+                delete pRecord;  // m_pVehicle is null already: no CleanUpOldReference, just the remove packet
+            }
+        }
+    }
+}
+
 // follower: a chain this game destroyed locally (its own scripts, a restart) is rebuilt from the descriptor at
 // the next state, after a cooldown so a local DELETE_ALL_TRAINS does not fight the rebuild
 void FollowerWatchdog()
@@ -665,7 +729,11 @@ void CTrainSync::Process()
     if (CLocalPlayer::m_bIsHost)
         HostProcess();
     else
+    {
+        CTrain::DisableRandomTrains(true);
+        RemoveLocalRandomTrains();
         FollowerWatchdog();
+    }
 }
 
 void CTrainSync::SendSnapshot()
@@ -701,68 +769,8 @@ void CTrainSync::OnBecameFollower()
     if (!IsEnabled())
         return;
 
-    // delete the random trains this game generated while it was on its own (or before joining): they would
-    // duplicate the host's. Mission trains of a running local mission stay (T-D6)
-    CTrain* aHeads[16];
-    int nHeads = 0;
-    for (auto vehicle : CPools::ms_pVehiclePool)
-    {
-        if (!vehicle || vehicle->m_nVehicleSubType != VEHICLE_TRAIN || nHeads >= 16)
-            continue;
-
-        CTrain* pHead = (CTrain*)vehicle;
-        if (pHead->m_pPrevCarriage != nullptr || pHead->m_nTrainFlags.bMissionTrain)
-            continue;
-        aHeads[nHeads++] = pHead;
-    }
-
-    for (int i = 0; i < nHeads; i++)
-    {
-        CTrain* pHead = aHeads[i];
-        if (!pHead->IsVTableValid())
-            continue;
-
-        // skip a train somebody known is riding; collect the rest (last first)
-        CTrain* aChain[MAX_CARRIAGES];
-        int nCount = 0;
-        bool bSkip = false;
-        for (CTrain* pCarriage = pHead; pCarriage != nullptr && nCount < MAX_CARRIAGES;
-            pCarriage = pCarriage->m_pNextCarriage)
-        {
-            aChain[nCount++] = pCarriage;
-            if (IsKnownOccupant(pCarriage->m_pDriver))
-                bSkip = true;
-            for (int seat = 0; seat < 8 && seat < pCarriage->m_nMaxPassengers; seat++)
-            {
-                if (IsKnownOccupant(pCarriage->m_apPassengers[seat]))
-                    bSkip = true;
-            }
-        }
-        if (bSkip)
-            continue;
-
-        logger::info("train-sync: follower deletes its own train (head model %d)", pHead->m_nModelIndex);
-        for (int c = nCount - 1; c >= 0; c--)
-        {
-            CTrain* pCarriage = aChain[c];
-
-            // the record of a formerly hosted carriage goes with it (the destructor sends VEHICLE_REMOVE); it
-            // must be taken BEFORE the delete: ResolveReferences nulls its m_pVehicle as the entity dies
-            CNetworkVehicle* pRecord = CNetworkVehicleManager::GetVehicle(pCarriage);
-
-            if (pCarriage->m_pDriver != nullptr && !IsKnownOccupant(pCarriage->m_pDriver))
-                CPopulation::RemovePed(pCarriage->m_pDriver);
-            CWorld::RemoveReferencesToDeletedObject(pCarriage);
-            CWorld::Remove(pCarriage);
-            delete pCarriage;
-
-            if (pRecord != nullptr)
-            {
-                CNetworkVehicleManager::Remove(pRecord);
-                delete pRecord;  // m_pVehicle is null already: no CleanUpOldReference, just the remove packet
-            }
-        }
-    }
+    CTrain::DisableRandomTrains(true);
+    RemoveLocalRandomTrains();
 }
 
 void CTrainSync::HandleSpawn(Packets::Trains::TrainEvent* pPacket)
@@ -961,9 +969,12 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
 
 void CTrainSync::ProcessGeneration()
 {
-    // follower with train sync on: no own random trains and no far-removal (copies are mission-flagged anyway)
-    if (IsEnabled() && !CLocalPlayer::m_bIsHost)
+    // Block before authentication too: reconnects must not run the generator under a stale role.
+    if (CConfigLoader::ms_bTrainSync && (!CNetwork::m_bAuthenticated || !CLocalPlayer::m_bIsHost))
+    {
+        CTrain::DisableRandomTrains(true);
         return;
+    }
 
     bool bKeep = IsEnabled() && CLocalPlayer::m_bIsHost;
     if (bKeep)
