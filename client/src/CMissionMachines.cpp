@@ -109,9 +109,10 @@ P AuthorityPhase()
     auto script = MissionScript();
     auto me = FindPlayerPed(0);
     if (!script || !me) return p;
-    if (!_strnicmp(script->m_szName, "ZERO1", 8))
+    if (!_strnicmp(script->m_szName, "ZERO1", 8) || !_strnicmp(script->m_szName, "HEIST5", 8))
     {
-        // the turret: the invisible object CJ is fixed to (CPed::m_pAttachedTo, AttachPedToEntity 0x5E7CB0)
+        // the turret: the invisible object CJ is fixed to (CPed::m_pAttachedTo, AttachPedToEntity 0x5E7CB0); the
+        // same in HEIST5 "Up, Up and Away!" at the fuel depot (HEIST5.txt 246/863, #MINIGUN_BASE, T75)
         auto on = game::Field<CEntity*>(me, 0xFC);
         if (on && on->m_nType == ENTITY_TYPE_OBJECT && on->m_matrix)
         {
@@ -394,7 +395,8 @@ void PartnerUpdate(CPed* me, int rank)
         now - own.goneMs < 8000)
         return;
     const bool turret = phase.kind == P::TURRET;
-    if ((me->GetPosition() - kRoof).Magnitude2D() > kNearShop)
+    // the toys are Zero's (a guest far from the shop is brought to its door); a turret is wherever the owner's is
+    if ((me->GetPosition() - (turret ? phase.pos : kRoof)).Magnitude2D() > kNearShop)
     {
         if (!turret && !own.cameOver) ComeOver(me);
         return;

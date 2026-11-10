@@ -11,6 +11,10 @@
 3. Dos invitados: cada uno su Goblin (puestos separados). Dos sobre el mismo barril: lo mueve el primero; si suelta, se baja, muere o se desconecta, el barril cae donde quedó (1,5 s si fue desconexión) y lo puede tomar otro.
 4. Apagar `coop-mission-machines`: espectador como hoy.
 
+**T75 - Up, Up and Away! coop (Fable, SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: mismo interruptor y protocolo.
+1. Coop en "Up, Up and Away!" (HEIST5): cuando el dueño se sube a la minigun del depósito de combustible, cada invitado cerca (300 m) recibe la suya pegada (como en Air Raid); los Hunter que derriban los invitados cuentan en el dueño. Enter deja el puesto. La parte del Leviathan sigue como hoy (un solo helicóptero, lo vuela el dueño).
+2. Apagar `coop-mission-machines`: espectador como hoy.
+
 **T70 - Robbing Uncle Sam coop (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.36-alpha.
 - Coop en Ryder (deposito nacional): cuando el dueño tiene la carretilla del deposito, cada invitado recibe la suya al lado (separadas si son 2). El invitado sube, levanta cajas de madera con las horquillas y las lleva a los carritos de carga: la caja cuenta en el dueño y desaparece con su efecto en todos.
 - Dos invitados con cajas distintas a la vez: cada caja la mueve uno solo (el otro la ve seguirla); si el que la lleva se baja, muere o se desconecta, la caja queda donde estaba y el otro puede tomarla.
