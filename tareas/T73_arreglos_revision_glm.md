@@ -10,3 +10,6 @@ Sin cambios de comportamiento con los interruptores apagados. Si hay protocolo: 
 
 ## Aceptación
 Compilan client/server/testbot; `tools\correr_testbot.bat` TODO PASS. CRLF. Al final de `tareas\REVISION_GLM_2026-11-10.md`, una sección "Arreglado (T73)" con el número de cada hallazgo y qué se hizo (o por qué no). No instales. Resumen ≤10 líneas.
+
+## Nota (2026-11-10 11:15)
+Una sesión anterior se cortó por límite de uso: **ya hay trabajo de esta tarea sin commitear en el árbol**. Mirá `git status` y `git diff`, seguí desde ahí y no rehagas lo que ya está bien.

@@ -172,3 +172,54 @@
 
 Altos 4 · Medios 10 · Bajas 12. De hoy: 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 15-21, 25, 26. Previos ya
 reportados al orchestrador en la sesión anterior y siguen sin corregir: 8, 9, 14, 22-24.
+
+## Arreglado (T73) — 2026-11-10
+
+Continúa la sesión cortada de Codex (su diff sin commitear, verificado hallazgo por hallazgo contra el árbol) y
+agrega lo que faltaba (20 y el blindaje del pool de peds en fotos). Compilan client/server/testbot; testbot del
+worktree TODO PASS (9 escenarios / 90 chequeos en handover=1 + escenario d en handover=0). Todo queda SIN REVISAR
+hasta la pasada del orquestador.
+
+- **1 (alto):** `XmlTag` devuelve "" si el `<` previo es npos y el worker de UPnP va en try/catch que loguea y
+  deja el server vivo (sin VPN como camino de salida).
+- **2 (alto):** `Back()`/`TakeAway()` con guard de pool+vtable, salud, vehículo, cinemática y wide-screen: difieren
+  la limpieza en `own.pending` y `Process()` la reintenta cada frame hasta que CJ reviva. Si el slot del ped se
+  reutilizó (pedRef capturado en `GiveTurret`/`GiveToy`), borra la base y descarta el estado propio.
+- **3 (alto):** `ValidPed()` (pool + vtable) justo antes de cada Fade/Blend, en `Fade()` y en la rama de `Process()`.
+- **4 (alto):** `OnDamage` y `ReportDamage` chequean `CPools::ms_pVehiclePool->IsObjectValid()` + vtable antes de
+  `InflictDamage`/lecturas; también pool+vtable del ped del reportante.
+- **5 (medio):** `micFailed`/`warned` se resetean en `Configure()` (por sesión de red).
+- **6 (medio):** `StartLowrider` rechaza pos no finita (igual que el camino de T54).
+- **7 (medio):** PRELOAD refresca el watchdog si ya hay concurso propio, y el aborto de `Process()` solo corre con
+  `g_part.play`; el timeout real de 30 s por stage queda como red de seguridad.
+- **8 (medio):** el server lleva `lowriderSessions` (dueño+invitados+kind, JOIN solo dentro de 30 s de began,
+  POINTS/DONE solo de invitados joineados con el juego en curso); espeja los límites del cliente (beat creciente y
+  <=500 por paquete en concurso kind 1, total acumulativo con salto <=500 en baile kind 2). Caduca a los 10 s sin
+  latido o si el dueño se desconecta.
+- **9 (medio):** partner reservado vence a los 5 s sin START en el server (`s.joined`) y en el cliente (`g.heard`):
+  el invitado puede re-joinear y el dueño no queda atascado.
+- **10 (medio):** el arma pesada se restaura siempre que `own.heavy > 0` (pide el modelo si no está cargado) y las
+  pruebas (bullet/fire/explosion/collision/melee) se guardan en `GiveTurret` y se reponen exactas en `Back()`.
+- **11 (medio):** isfinite de pos/heading en `OnPacket` y en el `Serialize` de SocialAction (paridad con
+  mission_machines.h).
+- **12 (medio):** `OnDamage` fuerza `kGun` como arma del `InflictDamage` (lo único que se manda).
+- **13 (medio):** null-check de `FindPlayerPed(0)` en el hook de render de cinemáticas (igual que `HandlePacket`).
+- **15 (bajo):** foco por `CTestMode::IsGameWindowFocused()` y HWND actualizado por pasada (`gameWindow` atómico);
+  el hilo de audio ya no usa un HWND congelado de arranque.
+- **16 (bajo):** renovación del lease fuera del mutex (`Stop` ya no espera el SOAP) y `stopping` se resetea al entrar
+  en `Start()`; el map de UPnP se hace antes de tomar el lock.
+- **17 (bajo):** `Process()` borra entradas de `inputs`/`lastAnimation` de jugadores que ya no están.
+- **18 (bajo):** `TakeAway` soporta ped null y `OnPhase` marca `pending` si el ped local no existe.
+- **20 (bajo):** `Request()` descarta el claim propio si el ciclo del slot terminó sin nosotros (un script tomó y
+  soltó el pedido); sigue sin soltar nunca el pedido de un script. Verificado contra PathFind.cpp de
+  gta-reversed: el slot es único y el rect perdido ya lo recoge el upkeep de 350 m (no había leak de nodos, solo
+  estado stale que ahora se limpia).
+- **21 (bajo):** el FILE* del worker de cuts.img va en unique_ptr con fclose (RAII ante bad_alloc).
+- **25 (bajo):** revalidación pool+vtable de peds y objetos después de `TakePhotograph`, antes de leer flags
+  (y null-check del pool de peds, como ya tenía el de objetos).
+- **26 (bajo, parcial):** rate-limit del relay de INPUT en el server (acumula deltas de mouse con tope +/-200 y
+  manda 1 paquete cada 20 ms) + isfinite de mouse. El tamaño de `keys[20]` se deja igual: los 4 campos que quedan
+  fuera (`m_bChatIndicated`, `m_bPedWalk`, `m_bVehicleMouseLook`, `m_bRadioTrackSkip`, offsets 0x28-0x2E) no los
+  usa el billar; agrandar el paquete subiría el protocolo sin beneficio visible (queda como propuesta).
+- **No tocados (como pedía la tanda):** 14 (hooks dobles CCarAI/CCarCtrl, propuesta pendiente de decisión),
+  19 (FloorWait muerto), 22, 23, 24.
