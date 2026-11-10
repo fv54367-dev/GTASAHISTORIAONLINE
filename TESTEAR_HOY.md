@@ -11,6 +11,12 @@
 - [ ] **3. El daño sigue igual**: al invitado le baja la vida cuando el host ve que le pegan, y no le pegan tiros de más.
 - Si algo falla: no cerrar los GTA y avisar. Apagar: `npc-aim-sync = false` en el que lo ve mal.
 
+**CJ propio en las cinemáticas (T48)** — antes las cinemáticas cruzaban los CJ (el invitado veía el del host, ropa bugeada, cuerpo deforme):
+- [ ] **1. Caso básico**: entran los dos y arrancan una misión con cinemática: cada uno ve SU propio CJ con SU ropa y SU cuerpo (el host ya no tiene que ver el CJ estándar).
+- [ ] **2. El caso gatillo**: el host se compra ropa llamativa y el INVITADO arranca una cinemática enseguida: el invitado tiene que ver su propio CJ, no la ropa nueva del host (esto reproducía el bug).
+- [ ] **3. El buzo**: en la misión del traje de buzo se ve "grande" en ambas pantallas, sin cuerpo flaco ni deformaciones.
+- Si algo falla: no cerrar los GTA y avisar.
+
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
 - [ ] **Vigilante en coop (T19)**: el premio nativo del que hace la misión (p. ej. +50 de chaleco con 055F) les llega también a los incluidos, una vez por misión (log `rule-oddjob-reward`; requiere `coop-side-missions=true`).
@@ -27,7 +33,6 @@
 - [ ] **Pickups de misión** (armas/salud que deja la misión): el invitado los ve; si los agarra él, la misión del host avanza y desaparecen para todos. Log `pickups own/copy/collected/collected-by-guest`. Apagar: `mirror-pickups = false`.
 
 ## Bugs conocidos
-- [I] **CJ de las cinemáticas**: el host ve el CJ estándar; el invitado sigue viendo el CJ del modo libre del host (causa sin encontrar). Preguntar antes de retomar.
 - [x] **Drive-By, subtítulos que aparecen y desaparecen** en el invitado: causa sin encontrar; si pasa, NO cerrar los GTA y avisar (logs `rx-text`, `rx-message`, `table-load`). (solucionado)
 
 ## Crashes y congelamientos
