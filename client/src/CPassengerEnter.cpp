@@ -136,7 +136,11 @@ void CPassengerEnter::Process()
                 packet.seatid = CCarEnterExit::ComputePassengerIndexFromCarDoor(pMinVehicle, doorId);
                 packet.bForce = false;
                 packet.bPassenger = true;
-                GetPacketFactory().Send(packet);
+                int seat = packet.seatid;
+                bool nativeJack = CConfigLoader::ms_bPlayerJackNative && seat >= 0 && seat < 8 &&
+                    CNetworkPlayerManager::GetPlayer(pMinVehicle->m_apPassengers[seat]) != nullptr;
+                if (!nativeJack)
+                    GetPacketFactory().Send(packet);
             }
         }
     }

@@ -383,6 +383,9 @@ bool CNetworkVehicleManager::ApplyRemoteDoors(CNetworkVehicle* pNetworkVehicle)
 
 void CNetworkVehicleManager::UpdatePassenger(CVehicle* pVehicle, CPlayerPed* pPlayerPed)
 {
+	 if (CJackSync::IsPlayerJackInProgress(pPlayerPed))
+		 return;
+
 	 CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicle);
 	 if (pNetworkVehicle)
 	 {

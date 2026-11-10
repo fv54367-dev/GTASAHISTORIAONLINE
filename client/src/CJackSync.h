@@ -5,6 +5,7 @@
 class CNetworkPlayer;
 class CNetworkPed;
 class CPlayerPed;
+class CPed;
 class CVehicle;
 
 namespace CJackSync
@@ -16,6 +17,9 @@ void Process();
 
 void SuppressWarp(playerid_t playerid, uint32_t durationMs = WARP_SUPPRESS_MS);
 bool IsWarpSuppressed(playerid_t playerid);
+
+// Native exit owns the transform and tasks until the victim has stood up.
+bool IsPlayerJackInProgress(CPed* ped);
 
 // the local game ped (NPC) warp suppression: PED_DRIVER_UPDATE / PED_PASSENGER_UPDATE must not put it back
 void SuppressPedWarp(pedid_t pedid, uint32_t durationMs = WARP_SUPPRESS_MS);

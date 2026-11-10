@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include <CTaskSimpleCarSetPedOut.h>
 #include "CMissionMirror.h"
+#include "CJackSync.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CTaskComplexEnterCarAsPassenger.h>
@@ -406,7 +407,7 @@ void CNetworkPlayer::RemoveFromVehicle(CVehicle* vehicle)
 
 void CNetworkPlayer::HandleTask(Packets::Players::SetPlayerTask& packet)
 {
-    if (!m_pPed || m_bDead)
+    if (!m_pPed || m_bDead || CJackSync::IsPlayerJackInProgress(m_pPed))
     {
         return;
     }

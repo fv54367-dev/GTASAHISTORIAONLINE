@@ -62,3 +62,58 @@ T47 (`ProcessAim`) y el gancho de emergencias: sin hallazgos.
 - NPC pasajero: `PedPassengerSync` salía con asiento 0 cuando el ped no estaba en el arreglo de pasajeros (cambio de asiento) y la copia saltaba al asiento delantero. Ahora no se manda sin asiento, y el receptor no hace warp a un asiento que el modelo no tiene.
 - `GetCameraResyncRate` comparaba la X vieja del mouse con la Y nueva: moviendo el mouse en un solo eje mandaba la cámara en cada frame.
 Hallazgos 3, 4 y 5 de esa auditoría: sin hacer.
+
+## T72: el sync interrumpía la salida nativa (2026-11-10, Codex)
+
+**SIN REVISAR / SIN PROBAR / SIN INSTALAR.** Tanda de archivos/reserva:
+TANDA_2026-11-10_codex_t72.md. Sin SCM, protocolo ni cambios del servidor.
+
+Evidencia del código y recorrido (no es confirmación visual del arreglo):
+- Antes, Hooks/TaskHooks.cpp:26 mandaba PLAYER_JACKED desde el constructor de entrada,
+  antes de caminar/abrir la puerta; el pasajero hacía lo mismo en CJackSync::Process.
+  La víctima local iniciaba su tarea y su reloj de 5 s inmediatamente (CJackSync.cpp:516).
+  Podía salir o llegar al fallback antes de que el ladrón la tocara, incluso si cancelaba.
+  El server libera el asiento al recibir PLAYER_JACKED (server/src/PacketHandlers/vehicles.cpp:385),
+  reenvía a todos, incluido ladrón; no mueve ningún ped del juego.
+- En la PC del ladrón el juego arrastra a la copia remota; en la de la víctima
+  ApplyLocalJacked inicia su propia tarea. En un tercer cliente PlayRemoteJacked
+  inicia la tarea de su copia. Los tres relojes pueden terminar en distintos frames.
+  PLAYER_ONFOOT_UPDATE hacía RemoveFromVehicle sin mirar la tarea
+  (client/src/PacketHandlers/players.cpp:68), y CNetworkPlayer::RemoveFromVehicle
+  (client/src/CNetworkPlayer.cpp:389) borra PRIMARY y ejecuta CarSetPedOut en modo warp.
+  Después ONFOOT aplica SetPosn; también VEHICLE_EXIT forzado ejecutaba CarSetPedOut.
+  La supresión de T51 solo cubría reentrar por DRIVER/PASSENGER, no esas salidas/posiciones.
+- El pasajero local seguía enviando PASSENGER_UPDATE mientras lo sacaban.
+  Si el ladrón ya ocupaba el asiento, el server contestaba SEAT_DENIED, cuyo handler
+  hace WARP_CHAR_FROM_CAR_TO_COORD a 3 m del auto (PacketHandlers/vehicles.cpp:530).
+  Ahora se protege ese handler y se deja de reclamar el asiento durante el arrastre.
+- gta-reversed Tasks/TaskTypes/TaskComplexEnterCar.cpp:801
+  CreateDragPedOutSubTask entrega CarSlowBeDraggedOutAndStandUp a la víctima;
+  TaskSimpleCarSlowBeDraggedOut::SetPedPosition (0x64C0E0) alinea con la puerta y
+  ProcessPed (0x64E180) espera animación/caída antes de salir. RemoveFromVehicle/SetPosn
+  compiten con ese dueño nativo de posición. El exe local confirma CreateFirstSubTask
+  en 0x648A10 y la tarea lenta 0x337; no se agregó ningún hook/dirección de parche.
+- Moto/bici: TaskComplexEnterCar.cpp:487-511 usa TaskSimpleBikeJacked (0x648B90),
+  no la tarea de puertas del auto. Se construye esa tarea con sus referencias nativas,
+  sin guardar punteros de red; se restaura CantBeKnockedOffBike=2 para permitir la caída.
+
+Cambio:
+- PLAYER_JACKED sale al detectar m_pDraggedPed con tarea de arrastre real.
+  Luego sale VEHICLE_ENTER por el mismo canal EVENT fiable: primero liberar víctima,
+  después reclamar asiento del ladrón. Los constructores no avisan un robo cancelable.
+- IsPlayerJackInProgress consulta la tarea viva, incluso quick/bike y levantarse;
+  protege ONFOOT, EXIT, KEY_SYNC, SET_PLAYER_TASK, smoothing y correcciones de asiento.
+  Health/armour siguen actualizándose y muerte/desconexión mantienen su limpieza normal.
+- No se modifican reglas de misión/F1. Con false no actúan los guards ni el aviso diferido:
+  queda el camino anterior a T51. El timeout local de recuperación de T51 sigue en 5 s.
+
+Casos borde/prueba: conductor/acompañante, ambos sentidos, 3–4 observadores,
+cancelación durante aproximación, misión coop sin muerte, F1 individual, otra área,
+desconexión de víctima, muerte de ladrón, moto/bici y opción apagada (TESTEAR_HOY).
+Un paquete de arrastre que llegue después de que la víctima ya no exista/siga sentada
+se descarta sin recrearla ni teletransportarla; no se promete sincronía exacta de frames.
+
+Verificación T72: cliente compiló tras todos los cambios; server/testbot reconstruidos
+con -r OK. Runner canónico con solo SRV1/SRV2 reubicados dentro de build por el
+sandbox: 90 + 3 chequeos, cero fallas, TODO PASS (build/t72_regression.log).
+No verifica animación en juego. CRLF/diff --check OK. Sin commit (.git solo lectura).

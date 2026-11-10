@@ -5,6 +5,7 @@
 #include "PlayerHooks.h"
 #include "CKeySync.h"
 #include "CAimSync.h"
+#include "CJackSync.h"
 #include <game_sa/CPedDamageResponseInfo.h>
 #include <CPacketBuffer.h>
 #include <CServerTime.h>
@@ -153,7 +154,8 @@ static void __fastcall CPlayerPed__ProcessControl_Hook(CPlayerPed* This)
 
     if (player->m_bHasPosError)
     {
-        if (CConfigLoader::ms_bSmoothOnFoot && !This->m_nPedFlags.bInVehicle)
+        if (CConfigLoader::ms_bSmoothOnFoot && !This->m_nPedFlags.bInVehicle &&
+            !CJackSync::IsPlayerJackInProgress(This))
             This->SetPosn(This->GetPosition() + NetworkSmoothing::Step(player->m_vecPosError, player->m_bHasPosError));
         else
             player->m_bHasPosError = false;

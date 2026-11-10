@@ -8,6 +8,7 @@
 #include <CProjectileInfo.h>
 #include "CTestMode.h"
 #include "CMissionMirror.h"
+#include "CJackSync.h"
 #include "CCoopMission.h"
 #include "COpCodeSync.h"
 #include "UI/CChat.h"
@@ -50,6 +51,16 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
         {
             return;  // the player pool is full, try again with the next update
         }
+    }
+
+    if (CJackSync::IsPlayerJackInProgress(pPlayerPed))
+    {
+        // Keep health current, but the native task owns position, velocity, rotation and pose.
+        pNetworkPlayer->m_onFootSnapshotInterpolated = *pOnFootUpdate;
+        pPlayerPed->m_fHealth = pOnFootUpdate->healthSnapshot.iHealth;
+        pPlayerPed->m_fArmour = pOnFootUpdate->healthSnapshot.iArmour;
+        pNetworkPlayer->m_bHasPosError = false;
+        return;
     }
 
     if (pPlayerPed->m_pVehicle != nullptr && pPlayerPed->m_nPedFlags.bInVehicle)
@@ -108,6 +119,9 @@ PACKET_HANDLER(ePacketType::PLAYER_KEY_SYNC, Packets::Players::KeyPressed* pKeyP
     }
 
     if (pNetworkPlayer->m_pPed == nullptr)
+        return;
+
+    if (CJackSync::IsPlayerJackInProgress(pNetworkPlayer->m_pPed))
         return;
 
     pNetworkPlayer->SetKeys(pKeyPressed->keySnapshot);

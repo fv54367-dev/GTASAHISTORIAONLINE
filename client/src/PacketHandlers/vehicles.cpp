@@ -300,6 +300,14 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
         pNetworkPlayer->m_pPed == nullptr)
         return;
 
+    if (CJackSync::IsPlayerJackInProgress(pNetworkPlayer->m_pPed))
+    {
+        pNetworkPlayer->m_onFootSnapshotInterpolated.healthSnapshot = pVehicleDriverUpdate->playerHealth;
+        pNetworkPlayer->m_pPed->m_fHealth = pVehicleDriverUpdate->playerHealth.iHealth;
+        pNetworkPlayer->m_pPed->m_fArmour = pVehicleDriverUpdate->playerHealth.iArmour;
+        return;
+    }
+
     LeavePassengerSeatIfVehicleWarps(pVehicle, pVehicleDriverUpdate->pos);
 
     // a victim that is being jacked must not be put back in the seat by its own driver sync
@@ -458,6 +466,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
         return;
     }
 
+    // The victim's game can finish first; its exit must not truncate our native drag.
+    if (CJackSync::IsPlayerJackInProgress(pPlayerPed))
+        return;
+
     CVehicle* pVehicle = pPlayerPed->m_pVehicle;
 
     if (!pVehicle->IsVTableValid() || !pPlayerPed->IsVTableValid())
@@ -509,6 +521,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_SEAT_DENIED, Packets::Vehicles::VehicleSeatD
             pVehicle->m_apPassengers[pVehicleSeatDenied->seatid] != pLocalPlayer)
             return;
     }
+
+    // An in-flight seat claim from the victim must not replace the dragged-out task with a warp.
+    if (CJackSync::IsPlayerJackInProgress(pLocalPlayer))
+        return;
 
     // leave the car right here: keeping the seat would only make every update warp both players into it again
     CVector exitPos = pVehicle->GetPosition() + pVehicle->m_matrix->right * 3.0f;
@@ -639,6 +655,14 @@ PACKET_HANDLER(
 
     if (!IsValidPassengerSeat(pVehicle, pVehiclePassengerUpdate->seatid))
         return;
+
+    if (CJackSync::IsPlayerJackInProgress(pPlayerPed))
+    {
+        pNetworkPlayer->m_onFootSnapshotInterpolated.healthSnapshot = pVehiclePassengerUpdate->playerHealth;
+        pPlayerPed->m_fHealth = pVehiclePassengerUpdate->playerHealth.iHealth;
+        pPlayerPed->m_fArmour = pVehiclePassengerUpdate->playerHealth.iArmour;
+        return;
+    }
 
     if (!CJackSync::IsWarpSuppressed(pVehiclePassengerUpdate->senderPlayerid.value) &&
         (!pPlayerPed->m_nPedFlags.bInVehicle || pPlayerPed->m_pVehicle != pVehicle ||

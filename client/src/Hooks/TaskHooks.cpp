@@ -23,6 +23,12 @@ static void __fastcall CTaskComplexEnterCarAsDriver__Ctor_Hook(
     // the destination seat (driver) is occupied by a network player: this is a jack, not a normal enter
     CPed* occupant = vehicle->m_pDriver;
     CNetworkPlayer* victim = CNetworkPlayerManager::GetPlayer(occupant);
+    if (victim != nullptr && CConfigLoader::ms_bPlayerJackNative)
+    {
+        // CJackSync sends the jack and enter only when this task actually starts dragging.
+        plugin::CallMethod<0x6402F0, CTaskComplexEnterCarAsDriver*, CVehicle*>(This, vehicle);
+        return;
+    }
     if (victim != nullptr)
     {
         int door = CCarEnterExit::ComputeTargetDoorToExit(vehicle, occupant);

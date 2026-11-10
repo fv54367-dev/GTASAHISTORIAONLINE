@@ -166,10 +166,16 @@ bool IsPedBeingDraggedOut(CPed* ped)
         return false;
 
     CTaskManager& taskManager = ped->m_pIntelligence->m_TaskMgr;
-    return taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT_AND_STAND_UP) != nullptr ||
-           taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT) != nullptr ||
-           taskManager.FindActiveTaskByType(TASK_SIMPLE_CAR_SLOW_BE_DRAGGED_OUT) != nullptr ||
-           taskManager.FindActiveTaskByType(TASK_COMPLEX_CAR_QUICK_BE_DRAGGED_OUT) != nullptr;
+    for (int type : {TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT_AND_STAND_UP,
+             TASK_COMPLEX_CAR_SLOW_BE_DRAGGED_OUT, TASK_SIMPLE_CAR_SLOW_BE_DRAGGED_OUT,
+             TASK_COMPLEX_CAR_QUICK_BE_DRAGGED_OUT, TASK_SIMPLE_CAR_QUICK_BE_DRAGGED_OUT,
+             TASK_SIMPLE_CAR_SET_PED_QUICK_DRAGGED_OUT, TASK_SIMPLE_CAR_SET_PED_SLOW_DRAGGED_OUT,
+             TASK_SIMPLE_BIKE_JACKED})
+    {
+        if (taskManager.FindActiveTaskByType(type) != nullptr)
+            return true;
+    }
+    return false;
 }
 
 // gta-reversed TaskComplexCarSlowBeDraggedOutAndStandUp.cpp: ctor 0x648620 (vehicle, target door), 0x14 bytes
@@ -249,6 +255,7 @@ bool StartNativeDraggedOutPlayer(CPed* ped, CVehicle* vehicle, int seatid, int d
         !vehicle->IsVTableValid() || !ped->IsAlive())
         return false;
 
+    ped->m_nPedFlags.CantBeKnockedOffBike = 2;
     if (IsPedBeingDraggedOut(ped))
         return true;
 
@@ -260,7 +267,19 @@ bool StartNativeDraggedOutPlayer(CPed* ped, CVehicle* vehicle, int seatid, int d
     if (door == TARGET_DOOR_FRONT_LEFT)
         door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
 
-    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+    CTask* task = nullptr;
+    if (vehicle->m_nVehicleType == VEHICLE_BIKE || vehicle->m_nVehicleType == VEHICLE_BMX)
+    {
+        // gta-reversed TaskComplexEnterCar::CreateNextSubTask uses BikeJacked for bikes, not car doors.
+        void* bikeTask = CTask::operator new(0x2C);
+        if (bikeTask != nullptr)
+            task = plugin::CallMethodAndReturn<CTask*, 0x648B90, void*, CVehicle*, unsigned int,
+                unsigned int, CPed*, bool>(bikeTask, vehicle, seatid < 0 ? 10 : 11, 1000, nullptr, seatid < 0);
+    }
+    else
+    {
+        task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+    }
     if (task == nullptr)
         return false;
 
@@ -312,8 +331,20 @@ void CJackSync::SuppressWarp(playerid_t playerid, uint32_t durationMs)
     ms_warpSuppressedUntil[playerid] = GetTickCount() + durationMs;
 }
 
+bool CJackSync::IsPlayerJackInProgress(CPed* ped)
+{
+    return CConfigLoader::ms_bPlayerJackNative && ped != nullptr && ped->IsVTableValid() &&
+           ped->IsAlive() && IsPedBeingDraggedOut(ped);
+}
+
 bool CJackSync::IsWarpSuppressed(playerid_t playerid)
 {
+    CNetworkPlayer* player = CNetworkPlayerManager::GetPlayer(playerid);
+    CPed* ped = playerid == CNetworkPlayerManager::m_localPlayerId
+                   ? FindPlayerPed(0) : (player != nullptr ? player->m_pPed : nullptr);
+    if (IsPlayerJackInProgress(ped))
+        return true;
+
     auto it = ms_warpSuppressedUntil.find(playerid);
     if (it == ms_warpSuppressedUntil.end())
         return false;
@@ -373,6 +404,16 @@ void CJackSync::NotifyRemoteJacked(CNetworkPlayer* victim, vehicleid_t vehicleid
     packet.seatid = static_cast<int8_t>(std::clamp(seatid, -1, 7));
     packet.door = static_cast<int8_t>(SanitizeDoor(door));
     GetPacketFactory().Send(packet);
+
+    if (CConfigLoader::ms_bPlayerJackNative)
+    {
+        // Same reliable EVENT channel: release the victim before claiming the thief's seat.
+        Packets::Vehicles::VehicleEnter enter{};
+        enter.vehicleid = vehicleid;
+        enter.bPassenger = seatid >= 0;
+        enter.seatid = seatid >= 0 ? seatid : 0;
+        GetPacketFactory().Send(enter);
+    }
 }
 
 void CJackSync::NotifyPedJacked(CNetworkPed* ped, vehicleid_t vehicleid, int seatid, int door)
@@ -640,7 +681,7 @@ void CJackSync::Process()
                           ? primaryTask
                           : nullptr;
 
-    if (jackTask != ms_lastPassengerJackTask)
+    if (!CConfigLoader::ms_bPlayerJackNative && jackTask != ms_lastPassengerJackTask)
     {
         ms_lastPassengerJackTask = jackTask;
 
@@ -687,6 +728,19 @@ void CJackSync::Process()
         CVehicle* vehicle = enterCar->m_pTargetVehicle;
         CNetworkPed* victimPed = CNetworkPedManager::GetPed(draggedPed);
         CNetworkVehicle* networkVehicle = vehicle != nullptr ? CNetworkVehicleManager::GetVehicle(vehicle) : nullptr;
+
+        CNetworkPlayer* victimPlayer = CNetworkPlayerManager::GetPlayer(draggedPed);
+        if (CConfigLoader::ms_bPlayerJackNative && victimPlayer != nullptr && networkVehicle != nullptr)
+        {
+            int seatid = enterCar->m_bAsDriver ? -1 :
+                CCarEnterExit::ComputePassengerIndexFromCarDoor(vehicle, enterCar->m_nTargetDoor);
+            if ((enterCar->m_bAsDriver || seatid >= 0) && seatid < 8)
+            {
+                draggedPed->m_nPedFlags.CantBeKnockedOffBike = 2;
+                NotifyRemoteJacked(victimPlayer, networkVehicle->m_vehicleId, seatid, enterCar->m_nTargetDoor);
+                CMissionMirror::LogEventf("player-jacked drag-start seat=%d door=%d", seatid, enterCar->m_nTargetDoor);
+            }
+        }
 
         if (victimPed != nullptr && networkVehicle != nullptr)
         {
