@@ -5,6 +5,14 @@
 
 ## Probar ahora
 
+**T65 — fotos del invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Cliente/server 0.4.31-alpha, `coop-photos=true` en ambos. En `CoopAndreas_mirror.log`: invitado `coop-photos shot ... targets=N`, dueño `coop-photos applied ...`. Las comprobaciones adicionales del script original siguen vigentes.
+1. **Badlands (BCRASH1):** en la etapa de fotografiar al cadáver, dueño sin disparar la cámara; invitado encuadra al reportero y toma la foto. Debe avanzar el objetivo del dueño. Una foto fuera de encuadre no debe contar; después debe poder reintentar.
+2. **Photo Opportunity (SYN1):** desde la posición exigida por la misión, invitado fotografía cada objetivo mientras el dueño no toma fotos; verificar que el script acepta cada objetivo. Probar una foto prematura/mala y luego otra válida del mismo personaje. Anotar si las comprobaciones adicionales de zoom/dirección del dueño bloquean el avance.
+3. **Architectural Espionage (HEIST1):** invitado fotografía los planos (copia del objeto) y el objetivo debe avanzar en el dueño. Sin copia del objeto, esa foto no puede contar.
+4. Con 3–4 jugadores fotografiar simultáneamente al mismo objetivo: una sola marca (ventana de agrupación 500 ms). Repetir con un jugador F1 individual, abandono, desconexión, muerte/fallo y reinicio: excluir ajenos y fotos del intento anterior. Cambiar de interior debe impedir aplicar a entidades de otra área.
+5. Repetir con `coop-photos=false`: comportamiento anterior. Fuera de misión, fotos coleccionables de San Fierro siguen exclusivamente por CCollectibleSync.
+
+
 **T64 PARCIAL — Home Invasion (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Fuente 0.4.30-alpha. Solo está implementada la resolución de blips contra objetos; puntos 2–4 aún no están implementados.
 1. Con `coop-home-invasion=true`, entrar a la casa: las siete cajas deben mostrar sus flechas nativas y blips; repetir apagado para comparar el fallback anterior. Si llega primero el blip, debe resolverse al aparecer la copia del objeto. Registrar también el radar: los logs previos sí muestran recepción, no prueban su visibilidad.
 2. PENDIENTE: con 3–4 jugadores, levantar cajas distintas y competir por la misma; solo uno la recibe. Desconectar con caja y comprobar caída y nueva recogida.

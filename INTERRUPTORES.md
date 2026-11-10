@@ -1,5 +1,8 @@
 # Interruptores
 
+- Cliente `[config]`: `coop-photos=true` (T65, default true). Cada disparo nativo del invitado comunica las entidades de misión fotografiadas al dueño, con sesión por intento y filtro de participantes/área. Fotos recibidas del mismo objetivo se agrupan durante 500 ms de captura en reloj compartido; permite reintentos posteriores porque el script consume la marca. Apagado en cualquiera de los dos extremos: no transmite/aplica fotos de invitados y mantiene TakePhotograph anterior. Sin copia de entidad no puede contar; no modifica coleccionables. Fuente 0.4.31-alpha, SIN REVISAR / SIN PROBAR.
+
+
 - Cliente `[config]`: `mission-guest-counts=true` (T63, por defecto). En el dueño amplía las consultas de daño, disparo y apuntado a participantes vivos en la misma área, y cuatro condiciones puntuales verificadas del script original. Nunca amplía marcadores de inicio ni la espera de todos. `false` conserva las respuestas anteriores y no envía/acepta estados nuevos. Para disparo/apuntado los invitados también necesitan la opción activa (valor predeterminado); estados caducan en 600 ms, por dueño/intento. No duplica el daño T46 ni modifica dinero/estrellas/progreso. Protocolo fuente 0.4.29-alpha; recompilar todos. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
 
 - Cliente `[config]`: `cutscene-partners=true` (T58; valor por defecto). Extras de misión por toma, caminos/asientos y clips COOPCS extraídos en memoria de `anim/cuts.img`. Solo los que confirman la misma cinemática coop y están cerca del dueño. `false`: sin extras, paquetes ni extracción; el CJ de T48 sigue igual. Cada cliente decide; quien lo apaga no aparece en los otros. Protocolo 0.4.28-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

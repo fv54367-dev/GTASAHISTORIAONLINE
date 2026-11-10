@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CAimSync.h"
 #include "CMissionGuestCounts.h"
+#include "CMissionPhotos.h"
 #include <CPacketBuffer.h>
 #include <CServerTime.h>
 
@@ -258,6 +259,7 @@ void GetCameraResyncRate(uint32_t& nResyncRate)
 void CAimSync::ProcessSyncing()
 {
     CMissionGuestCounts::Process();
+    CMissionPhotos::Process();
     static uint32_t lastPlayerCameraSyncTick = 0;
     static Packets::Players::PlayerCameraSync lastSentState{};
 

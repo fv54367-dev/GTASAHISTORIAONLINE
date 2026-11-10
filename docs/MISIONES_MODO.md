@@ -45,3 +45,11 @@ Transversal, ya probado: bloqueo solo en historia (cartel de 5 s), avisos de sal
 
 ## Home Invasion / GUNS1 — T64 parcial
 Solo resolución de los blips contra las cajas de CObjectSync, con `coop-home-invasion=true` (0.4.30-alpha); sin probar. Recogida/transporte/entrega por invitado, arbitraje, balaclava/sigilo y ruido siguen pendientes. No marcar esta misión como cooperativa completa.
+
+## T65 — fotos de misión (SIN REVISAR / SIN PROBAR)
+| Misi?n | Coop | Individual | Pendiente |
+|---|---|---|---|
+| Badlands (BCRASH1) | fotos del invitado con coop-photos | original | cadáver fotografiado por invitado avanza objetivo |
+| Photo Opportunity (SYN1) | fotos del invitado con coop-photos | original | cada objetivo; reintento tras foto mala y condiciones extra de zoom/dirección del script |
+| Architectural Espionage (HEIST1) | fotos de la copia de planos con coop-photos | original | aplicar marca al objeto original |
+Sin copia no cuenta. Sistema general de flags nativos, sin parches por nombre ni SCM. Protocolo 0.4.31-alpha; pruebas en TESTEAR_HOY.

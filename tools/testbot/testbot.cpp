@@ -6,7 +6,7 @@
 // server/src/PacketHandlers/peds.cpp + CHandover, y la desconexion del dueno en server/src/CNetwork.cpp).
 //
 // Uso: testbot.exe [host] [puerto] [escenario]
-//   escenario: all (por defecto: a, b, c, e) | a | b | c | d | e
+//   escenario: all (a, b, c, e, f, g, h, i) | a | b | c | d | e | f | g | h | i
 //   (a), (b) y (c) necesitan un server con handover = 1; (d) uno con handover = 0.
 // Imprime [PASS]/[FAIL] por chequeo y ">>> escenario (x): PASS/FAIL". Sale con 0 si todo pasa.
 
@@ -19,6 +19,7 @@
 
 #include "stdafx.h"
 #include "TestbotPackets.h"
+#include "network/packets/mission_photos.h"
 
 #include "enet/enet.h"
 #include "config.h"
@@ -101,6 +102,7 @@ public:
     // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
     const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
+    std::vector<Packets::Scripts::MissionPhoto> photoEvents;
     std::vector<Packets::Scripts::CutscenePartners> sceneEvents;
     std::vector<Packets::Scripts::ActivityChallenge> challengeEvents;
     const Packets::Scripts::ActivityChallenge* LastChallenge(uint8_t action) const {
@@ -412,6 +414,7 @@ void Bot::HandlePacket(const uint8_t* data, int size)
         return;
     }
 
+    if (type == ePacketType::MISSION_PHOTO) { photoEvents.push_back(*static_cast<Packets::Scripts::MissionPhoto*>(packet)); return; }
     if(type==ePacketType::CUTSCENE_PARTNERS) { sceneEvents.push_back(*static_cast<Packets::Scripts::CutscenePartners*>(packet)); return; }
     if (type == ePacketType::ACTIVITY_CHALLENGE) {
         challengeEvents.push_back(*static_cast<Packets::Scripts::ActivityChallenge*>(packet)); return;
@@ -916,6 +919,46 @@ bool ScenarioG(const char* host, uint16_t port) {
     a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
 }
 
+// Photo routing and real packet serialization with four clients; no GTA required.
+bool ScenarioI(const char* host, uint16_t port)
+{
+    using P = Packets::Scripts::MissionPhoto;
+    Bot a, b, c, d;
+    if (!OpenPair(a, b, host, port, "PH_A", "PH_B") || !c.Connect(host, port, "PH_C") || !c.Handshake() ||
+        !d.Connect(host, port, "PH_D") || !d.Handshake()) return false;
+    auto mode = [](Bot& bot, bool individual) {
+        Packets::Scripts::PlayerMissionMode p{}; p.individual = individual; p.vanillaScripts = true; bot.Send(p);
+    };
+    auto pump = [&] { a.Pump(80); b.Pump(80); c.Pump(80); d.Pump(80); a.Pump(80); };
+    mode(a, false); mode(b, false); mode(c, false); mode(d, true); pump();
+    P p{}; p.owner = a.Id(); p.epoch = 65; p.mission = 25; p.request = true;
+    a.Send(p); pump();
+    bool ok = Expect(b.photoEvents.empty(), "(i) no photo session outside mission");
+    Packets::Scripts::OnMissionFlagSync mission{}; mission.bOnMission = true; a.Send(mission); pump();
+    a.Send(p); pump();
+    ok &= Expect(b.photoEvents.size() == 1 && c.photoEvents.size() == 1 && d.photoEvents.empty(),
+        "(i) session reaches coop partners, excludes individual");
+    b.Send(p); pump();
+    ok &= Expect(c.photoEvents.size() == 1, "(i) guest cannot announce authority session");
+    p.request = false; p.shotAt = 0xF2345678; p.ped = pedid_t(a.Id(), 0x12345678); p.senderPlayerid = a.Id();
+    b.Send(p); pump();
+    ok &= Expect(a.photoEvents.size() == 1 && a.photoEvents.back().senderPlayerid.value == b.Id() &&
+        a.photoEvents.back().ped == p.ped && a.photoEvents.back().epoch == 65 && a.photoEvents.back().shotAt == p.shotAt,
+        "(i) full ped identity and epoch survive; sender is sealed");
+    ok &= Expect(c.photoEvents.size() == 1, "(i) guest photo is directed only to owner");
+    p.object = true; p.entity = 0xF1234567; p.ped = pedid_t{}; c.Send(p); pump();
+    ok &= Expect(a.photoEvents.size() == 2 && a.photoEvents.back().object && a.photoEvents.back().entity == p.entity,
+        "(i) object identity keeps all 32 bits");
+    d.Send(p); pump();
+    ok &= Expect(a.photoEvents.size() == 2, "(i) individual photo is rejected");
+    p.epoch = 0; b.Send(p); pump();
+    ok &= Expect(a.photoEvents.size() == 2, "(i) empty session rejected");
+    p.epoch = 65; mission.bOnMission = false; a.Send(mission); pump(); b.Send(p); pump();
+    ok &= Expect(a.photoEvents.size() == 2, "(i) mission end stops late photos");
+    a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false);
+    return ok;
+}
+
 bool ScenarioH(const char* host,uint16_t port) {
     using P=Packets::Scripts::CutscenePartners;
     Bot a,b,c,d;
@@ -971,7 +1014,7 @@ bool ScenarioH(const char* host,uint16_t port) {
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f, g, h) | a | b | c | d | e | f | g | h   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g, h, i) | a | b | c | d | e | f | g | h | i   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -1031,6 +1074,7 @@ int main(int argc, char* argv[])
         ok &= pass; ++nRun;
     }
     if(scenario=="all" || scenario=="h") { bool pass=ScenarioH(host,port); printf(">>> escenario (h): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
+    if (scenario == "all" || scenario == "i") { bool pass = ScenarioI(host, port); printf(">>> escenario (i): %s\n", pass ? "PASS" : "FAIL"); ok &= pass; ++nRun; }
     if (scenario == "d")
     {
         bool pass = ScenarioD(host, port);

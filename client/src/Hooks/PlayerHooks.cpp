@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CMissionPhotos.h"
 #include "CPedDamageSync.h"
 #include "CBulletImpactForceGuard.h"
 #include "PlayerHooks.h"
@@ -354,7 +355,7 @@ bool __fastcall CWeapon__TakePhotograph_Hook(CWeapon* This, SKIP_EDX, CEntity* e
 {
     if (entity == FindPlayerPed(0))
     {
-        return This->TakePhotograph(entity, point);
+        return CMissionPhotos::TakePhotograph(This, entity, point);
     }
 
     return false;

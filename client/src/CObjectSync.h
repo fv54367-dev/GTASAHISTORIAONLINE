@@ -1,6 +1,8 @@
 #pragma once
 
 #include "network/packets/world.h"
+#include <vector>
+#include <utility>
 class CObject;
 
 // Objects created by the host's coop mission (crates, props, doors, barriers...) only existed on the host.
@@ -9,6 +11,7 @@ class CObject;
 class CObjectSync
 {
 public:
+    static std::vector<std::pair<uint32_t, CObject*>> GetPhotoTargets(bool owned);
     static uint32_t GetNetworkId(int handle);
     static CObject* Resolve(uint32_t id);
     static void Process();

@@ -71,3 +71,7 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 ### T58 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
 - Port ScenePartner/SceneMocap MIT, lugares/caminos embebidos, incluye WAY y CAR. Protocolo 0.4.28-alpha, CUTSCENE_PARTNERS al final; default cutscene-partners=true.
 - Crítica: autoridad de misión, READY por escena/cercanía, sesión/secuencia/toma, latidos, filtro individual y limpieza explícita; T48 mantiene protagonista propio con sustitución de dueño en puesto del espectador. Clips en memoria y fallback sin cuts.img; nunca cargar COOPCS encima del bloque temporal de escena. Ver tanda T58 para verificaciones.
+
+### T65 — Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- Fotos nativas de peds/objetos del invitado al dueño, `coop-photos=true`, MISSION_PHOTO fiable y protocolo 0.4.31-alpha. MIT Objects.cpp; semántica gta-reversed TakePhotograph y consumo de flags; sin SCM.
+- Adaptado a autoridad/participantes/epoch y misma área. Agrupa duplicados 500 ms y permite repetir fotos descartadas; condiciones extra de SYN1 y ajuste del reloj pendientes de juego. Sin copia no cuenta. Testbot i cuatro clientes: 9 PASS. Detalle y pruebas en tanda codex_t65.
