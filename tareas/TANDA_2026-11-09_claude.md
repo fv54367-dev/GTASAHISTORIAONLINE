@@ -267,7 +267,7 @@ Dueño de esta vuelta y del protocolo: Claude.
 | Tarea | Pedido | Estado |
 |---|---|---|
 | T44 | Lanzadores de Ryder, Smoke y OG Loc para invitados | implementado; SIN REVISAR / SIN PROBAR / SIN INSTALAR |
-| T45 | Ver a quien juega Cesar Vialpando | pendiente |
+| T45 | Ver a quien juega Cesar Vialpando | investigado; NO IMPLEMENTADO por riesgo de interferencia; revision pendiente |
 
 ### T44 - critica previa y alcance (Codex)
 Archivos reservados: client/src/CMissionSyncRules.cpp, TESTEAR_HOY.md, ESTADO.md, docs/MISIONES_MODO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA; resumen <=8 lineas.
@@ -280,3 +280,21 @@ Resultado T44: tabla SWEET/RYDER/SMOKE/STRAP; progreso y habilitacion del host, 
 Original main.scm (3079599 bytes): firmas unicas 62090/63143/63492/63835, globales 1808/1812/1816/1820 y finales 9/3/4/5 verificados. INITIAL.txt:970-981 inicializa coordenadas; SWEET4:4012, SWEET2:3428 y TWAR7:3359 habilitan cadenas; RYDER/STRAP conservan horarios, sin otros flags impeditivos encontrados ni blips en los lanzadores.
 FilterMissionStart intacto: IsLaunchBlocked, bAlone y autoridad; $onmission comun. Referencia gta-reversed TheScripts.cpp:1029 (StartNewScript sin guard de pool, conservado en caller).
 Validacion T44: client -r OK (43.078 s), server -r OK (7.907 s); CRLF y git diff --check OK. SIN REVISAR / SIN PROBAR / SIN INSTALAR; sin protocolo, SCM ni escrituras en GTA.
+
+### T45 - critica previa y alcance (Codex)
+Archivos reservados: esta tanda, TESTEAR_HOY.md, ESTADO.md y docs/MISIONES_MODO.md. Solo documentacion; sin C++, protocolo, SCM, interruptor, instalacion ni GTA. Resumen <=8 lineas.
+- Con 3-4 jugadores y F1 individual, identificar entidades por mision y propietario: createdBy y creator del ID no distinguen SWEET6 de otros scripts del mismo jugador.
+- Conservar autoridad del jugador que corre SWEET6, incluso si es invitado: bloquear toma por host, conductor espectador y claims; la distancia sola no cubre esos caminos.
+- Proteger tambien en la simulacion del dueño: invulnerabilidad/no robo solo en la copia espectadora no detiene disparos replicados ni colisiones del jugador remoto.
+- Muerte, desconexion, fin, liberacion del script e interior/distancia requieren retirar proteccion sin transferir actores aun usados; apagado debe conservar exactamente el flujo previo. LOWR queda fuera.
+
+Resultado T45: NO IMPLEMENTADO, segun la salida de seguridad expresa de la tarea. No basta quitar SWEET6 de IsLocalOnlyMissionRunning; no se afirma imposibilidad general, sino ausencia de garantias en el flujo actual.
+
+1. Visibilidad actual (lectura estatica, sin juego): WorldHooks.cpp:122 excluye solo peds MISSION_CHAR mientras corre SWEET6/LOWR no sincronizado (COpCodeSync.cpp:661). Una mision F1 individual fuera de esa lista crea peds de red y envia tareas/estado en CNetworkPedManager::Update; individual no equivale a entidades aisladas. Los VEHICULOS de SWEET6 ya pasan por WorldHooks -> CNetworkVehicle::CreateHosted -> VehicleSpawn, sin ese filtro. CNetworkVehicleManager.cpp:152 y PacketHandlers/vehicles.cpp:122 solo quitan colision de copias remotas solapadas cuando el receptor corre su propia mision local-only (4/6 m de histeresis); un espectador sin esa mision no activa ese ghost. Esto no garantiza baile/hidraulicos ni apariencia completa.
+2. Autoridad: CHandover.cpp:192/271 excluye MISSION_CHAR/MISSION_VEHICLE del traspaso por distancia, pero procesa claims de peds antes del filtro; MoveNearbyPedsTo tampoco filtra MISSION_CHAR. PacketHandlers/peds.cpp:414 permite PED_TAKE_HOST al host sin reserva por SWEET6: si juega un invitado, el host podria tomar su ped. PacketHandlers/vehicles.cpp:120-146 acepta conductor con asiento libre y ReassignSyncer sin excluir MISSION_VEHICLE; entrar como pasajero si conserva el filtro de mision (:315). Los managers cliente no establecen una reserva exclusiva por script; perder syncer separa tareas locales y actualizaciones de red. La eliminacion habitual de entidades invalida referencias y elimina registros; no hay ciclo de reserva/proteccion SWEET6 que liberar al terminar.
+3. Interferencia: VEHICLE_DAMAGE (server PacketHandlers/vehicles.cpp:226) guarda y reenvia dano de cualquier emisor, sin exigir syncer. PacketHandlers/players.cpp ejecuta DoBulletImpact remoto sobre la entidad traducida tambien en el dueño; CBulletImpactForceGuard solo restaura velocidades, no salud ni gomas. DamageHooks::ShouldDiscardAllyEvent excluye misiones individuales y Cesar: no es proteccion para este caso. Chocar sigue usando fisica nativa; robar/conducir permite el cambio de syncer anterior. Una copia espectadora invulnerable o cerrada por si sola no protege al dueño de todos esos caminos.
+
+Referencia gta-reversed: source/game_sa/Events/EventDamage.cpp:78, AffectsPed tiene excepciones para bInvulnerable (jugador local, explosion y ahogo); no basta activar ese bit. source/game_sa/Entity/Physical.cpp:981, ApplyCollision aplica fuerzas y calcula intensidad de dano independientemente de la sincronizacion. No se copio codigo ni se parcheo el exe.
+Siguiente alcance necesario: disenar identidad y ciclo de vida por entidad SWEET6 (incluyendo entidades preexistentes usadas por el script), reserva de syncer validada en servidor y proteccion de golpes/disparos/explosiones/colisiones/entrada tambien en el dueño; sincronizar esa identidad con espectadores tardios y limpiar al terminar/desconectar. PedSpawn/VehicleSpawn solo llevan createdBy, modelo, posicion e ID de creador, no pertenencia a SWEET6; si ese diseño exige protocolo, detenerse y explicarlo antes de implementarlo. No se agrego mission-individual-spectate porque no existe implementacion segura que conmutar. LOWR intacto; baile y salto de lowriders no se replican en T45.
+
+Validacion T45: xmake build -r client OK (38.672 s), xmake build -r server OK (10.594 s); git diff --check OK. Solo cuatro documentos modificados, C++/CRLF intactos. SIN REVISAR / NO IMPLEMENTADO / SIN INSTALAR; sin ejecutar el juego.
