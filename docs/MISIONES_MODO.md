@@ -42,6 +42,7 @@
 | Carrera VS (CPRACE) | VS con 2 OK | OK | tabla de resultados sin probar; carreras del aeropuerto y VS con 3-4 pendientes |
 | Chulo, escuelas | — | sin probar | siempre individuales (`IsIndividualOnlyScript` en `shared/mission_ids.h`) |
 | Los Sepulcros (SWEET7, 20) | T93 sin revisar / sin probar | sin cambios | coop-los-sepulcros=true: autos T40 por invitado a pie (492/445), marcadores a 50 m, SWEET7A rutas/mocap, camaras fijas fuera de plano; dano/bajas T63/T46; proximidad tactica a Kane sigue del dueno |
+| Running Dog (SMOKE2, 28) | T94 sin revisar / sin probar | sin cambios | coop-running-dog=true: autos T40 por invitado a pie, destino a 50 m, persecucion 300 m considera invitados, bajas T46; SMOKE2A/B rutas/mocap u ocultos; camaras por script fuera de plano |
 | Drive-By (SWEET4, 17) | T92 sin revisar / sin probar | sin cambios | coop-drive-by=true: auto por invitado cercano a pie, Tec9; bajas por T46, espera minima 50 m salvo taller; SWEET4A rutas/mocap y GDB_CAR/GDB_CAR2 fuera de plano; sin protocolo/SCM |
 | Drive-Thru (SWEET3, 15) | T40 sin revisar / sin probar | sin cambios | mission-drive-thru-guest-car=true: un auto de red compartido para 1-3 invitados tras Cluckin Bell; subida automatica (conductor + pasajeros), blip por mirror y liberacion al terminar |
 | OG Loc (TWAR7, 27) | T40 sin revisar / sin probar | sin cambios | mission-og-loc-bikes=true: 1 moto por cada 2 invitados tras heading final; suben cuando monta el host. mission-og-loc-guest-car=true: auto compartido tras prision, escena o salteo, con subida automatica |
@@ -71,3 +72,4 @@ Sin copia no cuenta. Sistema general de flags nativos, sin parches por nombre ni
 Default true, apagado comportamiento anterior; colocaciones de invitados serializadas, no cambia esperas de todos ni lanzadores. Protocolo 0.4.32-alpha; pruebas y bordes en TESTEAR_HOY y tanda T66.
 
 T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no implementada. Puerta 60@/51@ anterior al LOCATE y WAIT dentro del borrado requieren estado persistente y propiedad de caja. Evidencia y continuacion: `tareas/TANDA_2026-11-10_codex_t68.md`, `tools/inspect_t68.py`. T64 sigue parcial; ropa/ruido/entrega pendientes.
+
