@@ -1,5 +1,6 @@
 // Ported from project_gta_sa_coop (sametozbalkan, GPL-3.0), package M2, and adapted.
 #include "stdafx.h"
+#include "CObjectSync.h"
 #include "CMirrorBlips.h"
 #include "CConfigLoader.h"
 #include "CMirrorBlipsPolicy.h"
@@ -73,7 +74,8 @@ static_assert(MirrorBlipsPolicy::Type::CAR == MirrorBlipsWire::TYPE_FIRST &&
 static_assert(static_cast<uint8_t>(MirrorBlipsPolicy::eEntityKind::NONE) == MirrorBlipsWire::ENTITY_NONE &&
                   static_cast<uint8_t>(MirrorBlipsPolicy::eEntityKind::PLAYER) == MirrorBlipsWire::ENTITY_PLAYER &&
                   static_cast<uint8_t>(MirrorBlipsPolicy::eEntityKind::PED) == MirrorBlipsWire::ENTITY_PED &&
-                  static_cast<uint8_t>(MirrorBlipsPolicy::eEntityKind::VEHICLE) == MirrorBlipsWire::ENTITY_VEHICLE,
+                  static_cast<uint8_t>(MirrorBlipsPolicy::eEntityKind::VEHICLE) == MirrorBlipsWire::ENTITY_VEHICLE &&
+                  static_cast<uint8_t>(MirrorBlipsPolicy::eEntityKind::OBJECT) == MirrorBlipsWire::ENTITY_OBJECT,
     "the wire's entity kinds");
 
 namespace
@@ -314,13 +316,22 @@ bool CaptureBlip(int index, SBlipState& state)
         }
         case MirrorBlipsPolicy::Type::OBJECT:
         {
-            // no object ids here: the others show it at this position
+            // Resolve the existing mission object identity; retain the fallback until announced.
             CObject* pObject = CPools::GetObject(handle);
             if (pObject == nullptr)
             {
                 return false;
             }
             SetPosition(state, pObject->GetPosition());
+            if (CConfigLoader::ms_bCoopHomeInvasion && CMissionMirror::GetRunningMissionId() == 24)
+            {
+                const uint32_t id = CObjectSync::GetNetworkId(handle);
+                if (id)
+                {
+                    state.entityKind = eEntityKind::OBJECT;
+                    state.entityId = id;
+                }
+            }
             return true;
         }
         case MirrorBlipsPolicy::Type::SPOTLIGHT:
@@ -620,6 +631,14 @@ SResolved ResolveEntity(const SBlipState& host)
     SResolved resolved;
     switch (host.entityKind)
     {
+        case eEntityKind::OBJECT:
+            if (CConfigLoader::ms_bCoopHomeInvasion)
+                if (CObject* object = CObjectSync::Resolve(static_cast<uint32_t>(host.entityId)))
+                {
+                    resolved.bResolved = true;
+                    resolved.entityRef = CPools::GetObjectRef(object);
+                }
+            break;
         case eEntityKind::PLAYER:
         {
             const playerid_t playerId(static_cast<uint32_t>(host.entityId));

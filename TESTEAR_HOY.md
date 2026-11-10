@@ -5,6 +5,13 @@
 
 ## Probar ahora
 
+**T64 PARCIAL — Home Invasion (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Fuente 0.4.30-alpha. Solo está implementada la resolución de blips contra objetos; puntos 2–4 aún no están implementados.
+1. Con `coop-home-invasion=true`, entrar a la casa: las siete cajas deben mostrar sus flechas nativas y blips; repetir apagado para comparar el fallback anterior. Si llega primero el blip, debe resolverse al aparecer la copia del objeto. Registrar también el radar: los logs previos sí muestran recepción, no prueban su visibilidad.
+2. PENDIENTE: con 3–4 jugadores, levantar cajas distintas y competir por la misma; solo uno la recibe. Desconectar con caja y comprobar caída y nueva recogida.
+3. PENDIENTE: invitado entrega cerca de la furgoneta con su botón; cuenta una vez y no mueve/controla al dueño. Reintentar, abandonar y comparar con F1 individual.
+4. PENDIENTE: balaclava y marcha sigilosa propias; ruido del invitado despierta al coronel; fin/fallo/abandono restaura ropa propia, HUD, cajas y blips.
+
+
 **T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.
 
 1. **Drive-Thru / Sweet & Kendl (combate genérico):** (a) que dispare y dañe a los Ballas solo el invitado: cuenta cuando el script consulta quién los dañó; (b) comparar pérdida de vida con T46: ningún golpe duplicado; (c) con tres/cuatro, alternar al que dispara; (d) repetir con el tirador en F1 individual: su acción no amplía consultas coop. La muerte de cualquier NPC ya contaba por T46: verlo morir, por sí solo, no demuestra T63.

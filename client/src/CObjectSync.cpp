@@ -52,6 +52,20 @@ static void RemoveAllCopies()
     ms_brokenCopies.clear();
 }
 
+uint32_t CObjectSync::GetNetworkId(int handle)
+{
+    const auto it = ms_sent.find(handle);
+    return it == ms_sent.end() ? 0 : it->second.objectid;
+}
+
+CObject* CObjectSync::Resolve(uint32_t id)
+{
+    const auto it = ms_copies.find(id);
+    CObject* object = it == ms_copies.end() ? nullptr : it->second;
+    return object && CPools::ms_pObjectPool && CPools::ms_pObjectPool->IsObjectValid(object) &&
+        object->IsVTableValid() ? object : nullptr;
+}
+
 void CObjectSync::ResendAll()
 {
     ms_bResendAll = true;

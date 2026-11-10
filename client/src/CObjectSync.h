@@ -1,6 +1,7 @@
 #pragma once
 
 #include "network/packets/world.h"
+class CObject;
 
 // Objects created by the host's coop mission (crates, props, doors, barriers...) only existed on the host.
 // The host sends every mission object while a synced mission runs (created/moved/rotated/hidden/removed,
@@ -8,6 +9,8 @@
 class CObjectSync
 {
 public:
+    static uint32_t GetNetworkId(int handle);
+    static CObject* Resolve(uint32_t id);
     static void Process();
     static void ResendAll();  // host: a player connected
     static void HandleSync(Packets::World::ObjectSync* pPacket);

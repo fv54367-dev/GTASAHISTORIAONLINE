@@ -29,3 +29,6 @@ Interruptor `coop-mission-machines` (cliente, default **true**, `INTERRUPTORES.m
 
 ## Aceptación
 Compilan client/server/testbot (versión si hay protocolo). CRLF. Cita MIT. 1 prueba por misión hecha en `TESTEAR_HOY.md`, `INTERRUPTORES.md`, `docs/MISIONES_MODO.md`, tanda. No instales. Resumen ≤10 líneas.
+
+## Reasignada (2026-11-10)
+**Esta tarea la hace GLM en `E:\juegos\gtasacoopnuevo\wt-glm` (rama `tanda/2026-11-10-glm`).** Si sos el Codex de la cadena en `coopandreas-server`: no hagas nada, no modifiques ningún archivo y terminá respondiendo "T67 reasignada a GLM".

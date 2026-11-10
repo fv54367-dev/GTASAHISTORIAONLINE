@@ -164,3 +164,6 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## T56 - activity-challenge (cliente, default true)
 U ofrece durante los primeros 20 s de basquet, blackjack, ruleta, rueda de la fortuna, Kickstart, Blood Ring o triatlon. Y/N responde; N abandona un desafio activo. Dos jugadores cercanos (12 m, misma area), F1 coop. Puntajes y recompensas propios; tabla/chat comparan resultados, tiempos en ms. Basquet/casino entran al recoger pelota/acercarse al puesto; estadios/triatlon lanzan mision nativa local. Con true, estos tres eltimos corren independientes; false conserva su menu coop anterior y desactiva todo el desafio. Carreras conservan CVsRace. Sin VS de baile/lowrider ni cambios al billar.
+
+## T64 parcial — `coop-home-invasion` (cliente, default `true`)
+Actualmente solo habilita identidad de objetos en los blips de GUNS1 (misión original 24), conservando marcador 3D nativo y seguimiento de la copia local. `false` conserva el FOLLOW por coordenadas anterior. No habilita todavía cajas transportables, entrega, ropa ni ruido. Requiere protocolo 0.4.30-alpha. SIN REVISAR / SIN PROBAR / SIN INSTALAR.

@@ -24,6 +24,7 @@ constexpr uint8_t ENTITY_NONE = 0;     // a coordinate, or an entity without a n
 constexpr uint8_t ENTITY_PLAYER = 1;   // a player's ped, by playerid_t
 constexpr uint8_t ENTITY_PED = 2;      // CNetworkPed id (pedid_t, packed)
 constexpr uint8_t ENTITY_VEHICLE = 3;  // CNetworkVehicle id (vehicleid_t, packed)
+constexpr uint8_t ENTITY_OBJECT = 4;   // CObjectSync mission object id
 
 constexpr uint8_t TYPE_FIRST = 1;  // eBlipType BLIP_CAR
 constexpr uint8_t TYPE_LAST = 8;   // eBlipType BLIP_AIRSTRIP
@@ -73,9 +74,16 @@ struct SMirrorBlipEntry
         }
 
         serialize_int(stream, type, MirrorBlipsWire::TYPE_FIRST, MirrorBlipsWire::TYPE_LAST);
-        serialize_int(stream, entityKind, MirrorBlipsWire::ENTITY_NONE, MirrorBlipsWire::ENTITY_VEHICLE);
+        serialize_int(stream, entityKind, MirrorBlipsWire::ENTITY_NONE, MirrorBlipsWire::ENTITY_OBJECT);
         switch (entityKind)
         {
+            case MirrorBlipsWire::ENTITY_OBJECT:
+            {
+                uint32_t object = static_cast<uint32_t>(entityId);
+                serialize_uint32(stream, object);
+                entityId = object;
+                break;
+            }
             case MirrorBlipsWire::ENTITY_PLAYER:
             {
                 uint32_t player = static_cast<uint32_t>(entityId);
