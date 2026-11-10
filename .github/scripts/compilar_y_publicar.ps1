@@ -1,4 +1,4 @@
-# Compila el commit actual y lo publica como canal (release canal-<nombre>) para ACTUALIZAR_CANALES.bat.
+# Compila el commit actual y lo publica como canal (release canal-<nombre>) para dist/ACTUALIZAR.bat.
 # Sin parametros deduce el canal de la rama: main -> canal-main, otra rama -> canal-<rama>.
 param([string]$Canal = '', [string]$Titulo = '', [string]$Prefijo = '')
 
@@ -44,7 +44,7 @@ $stage = Join-Path $env:RUNNER_TEMP 'paquete'
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
 foreach ($f in "$bld/CoopAndreasSA.dll", "$bld/LaunchCoopAndreas.exe", "$bld/LaunchCoopAndreas.exe.manifest",
                "$bld/server.exe", 'scm/main.scm', 'scm/script.img',
-               'dist/MODO_SCRIPTS_ORIGINALES.bat', 'dist/ACTUALIZAR_CANALES.bat') {
+               'dist/MODO_SCRIPTS_ORIGINALES.bat', 'dist/ACTUALIZAR.bat') {
     Copy-Item -LiteralPath $f -Destination $stage
 }
 
@@ -71,7 +71,7 @@ gh release edit $tag --title "$Titulo [$etiqueta]"
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo actualizar el titulo' }
 
 if ($pr) {
-    $cuerpo = "Build lista para probar: **$etiqueta**. En ACTUALIZAR_CANALES.bat elegi este PR o Todo junto."
+    $cuerpo = "Build lista para probar: **$etiqueta**. En ACTUALIZAR.bat elegi este PR o Todo junto."
     gh pr comment $pr.number --edit-last --body $cuerpo *> $null
     if ($LASTEXITCODE -ne 0) { gh pr comment $pr.number --body $cuerpo }
 }

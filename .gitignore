@@ -18,3 +18,10 @@ scm/sanny.stderr.txt
 # Runtime de tareas (log y salidas de Codex/opencode)
 tareas/cadena.log
 tareas/*_salida.txt
+
+# Binarios: los compila y publica el CI como paquete (AGENTS.md regla 4)
+dist/*.dll
+dist/*.exe
+dist/*.manifest
+dist/*.scm
+dist/*.img

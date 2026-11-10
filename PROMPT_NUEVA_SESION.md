@@ -8,4 +8,4 @@ Seguimos con el GTA San Andreas coop de historia (2–4 jugadores; fork de CoopA
 5. Por cada punto: evidencia (gta-reversed, logs, capstone), arreglo de raíz y nativo, compilar, instalar (cerrando GTA/server primero y leyendo sus logs antes; si digo "no abras nada", instalar sin abrir), commit + push (un commit por punto) y anotar en `TESTEAR_HOY.md` y en "Hecho SIN PROBAR" de `ESTADO.md`.
 6. Cuando yo confirme algo en juego: borralo de toda la documentación (queda en git) y poné el tag `probada-AAAA-MM-DD`.
 
-Lo último instalado: protocolo **0.4.18-alpha** (2026-11-08). Último tag: `probada-2026-11-08`. Un commit `dist:` = versión que el amigo baja con `ACTUALIZAR.bat`.
+Lo último instalado: protocolo **0.4.18-alpha** (2026-11-08). Último tag: `probada-2026-11-08`. Cada push a `main` lo compila GitHub y el amigo lo baja con `ACTUALIZAR.bat`; no se suben binarios a `dist/`.

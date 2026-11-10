@@ -1,45 +1,121 @@
 @echo off
 setlocal
-rem CoopAndreas - actualizador. Ponelo en la carpeta de tu GTA San Andreas (donde esta gta_sa.exe) y hacele doble clic.
-rem No hace falta instalar nada.
-
-set "GTA=%~dp0"
-set "TOKEN="
-if not exist "%GTA%token.txt" (echo Falta token.txt junto a este .bat. Pedile el archivo a quien te paso el mod. & goto error)
-set /p TOKEN=<"%GTA%token.txt"
-set "API=https://api.github.com/repos/fv54367-dev/GTASAHISTORIAONLINE/contents/dist"
-
-if not exist "%GTA%gta_sa.exe" (echo Este .bat tiene que estar en la carpeta del GTA ^(donde esta gta_sa.exe^). & goto error)
-if not exist "%GTA%CoopAndreas" mkdir "%GTA%CoopAndreas"
-if not exist "%GTA%SERVIDOR" mkdir "%GTA%SERVIDOR"
-
-echo Descargando ultima version...
-call :bajar CoopAndreasSA.dll "%GTA%CoopAndreasSA.dll" || goto error
-call :bajar LaunchCoopAndreas.exe "%GTA%LaunchCoopAndreas.exe" || goto error
-call :bajar LaunchCoopAndreas.exe.manifest "%GTA%LaunchCoopAndreas.exe.manifest" || goto error
-call :bajar main.scm "%GTA%CoopAndreas\main.scm" || goto error
-call :bajar script.img "%GTA%CoopAndreas\script.img" || goto error
-call :bajar server.exe "%GTA%SERVIDOR\server.exe" || goto error
-call :bajar MODO_SCRIPTS_ORIGINALES.bat "%GTA%MODO_SCRIPTS_ORIGINALES.bat" || goto error
-rem modo scripts coop archivado (2026-11-08): ya no se baja
-del "%GTA%MODO_SCRIPTS_COOP.bat" 2>nul
-curl.exe -fsSL -H "Authorization: Bearer %TOKEN%" -H "Accept: application/vnd.github.raw" -o "%GTA%ACTUALIZAR.bat.new" "%API%/ACTUALIZAR.bat"
-
-echo.
-echo Listo: CoopAndreas actualizado a la ultima version.
+rem CoopAndreas - actualizador. Ponelo junto a gta_sa.exe y token.txt y hacele doble clic: elegis que version instalar.
+set "GTA_DIR=%~dp0"
+set "SELF=%~f0"
+powershell.exe -NoProfile -Command "iex (((Get-Content -Raw -LiteralPath $env:SELF) -split ('#PS'+'-START'),2)[1])"
+set "RC=%errorlevel%"
 pause
 rem replace this updater last, on one line: cmd keeps reading the file after it changes
-if exist "%GTA%ACTUALIZAR.bat.new" (move /Y "%GTA%ACTUALIZAR.bat.new" "%~f0" >nul & exit /b 0)
-exit /b 0
+if exist "%SELF%.new" (move /Y "%SELF%.new" "%SELF%" >nul & exit /b %RC%)
+exit /b %RC%
+#PS-START
+$ErrorActionPreference = 'Stop'
+$repo = 'fv54367-dev/GTASAHISTORIAONLINE'
+$gta = $env:GTA_DIR
+$version = Join-Path $gta 'CoopAndreas_version.txt'
 
-:bajar
-curl.exe -fsSL -H "Authorization: Bearer %TOKEN%" -H "Accept: application/vnd.github.raw" -o "%~2.tmp" "%API%/%~1"
-if errorlevel 1 (echo Fallo la descarga de %~1. Si dice 401 o 404, el token.txt esta vencido: pedi uno nuevo. & del "%~2.tmp" 2>nul & exit /b 1)
-move /Y "%~2.tmp" "%~2" >nul
-exit /b 0
+function Falla([string]$texto) {
+    Write-Host ''
+    Write-Host "ERROR: $texto" -ForegroundColor Red
+    exit 1
+}
 
-:error
-echo.
-echo ERROR actualizando. Cerra el GTA si esta abierto y reintenta.
-pause
-exit /b 1
+function Bajar([string]$url, [string]$destino) {
+    & curl.exe -fsSL -H "Authorization: Bearer $token" -H 'Accept: application/octet-stream' -o $destino $url
+    if ($LASTEXITCODE -ne 0) { Falla 'Fallo la descarga. Si dice 401 o 404, el token.txt esta vencido: pedi uno nuevo.' }
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $gta 'gta_sa.exe'))) { Falla 'Este .bat tiene que estar junto a gta_sa.exe.' }
+if (-not (Test-Path -LiteralPath (Join-Path $gta 'token.txt'))) { Falla 'Falta token.txt junto a este .bat.' }
+if (Get-Process gta_sa,server -ErrorAction SilentlyContinue) { Falla 'Cerra el GTA y el servidor y volve a abrir este .bat.' }
+$token = (Get-Content -LiteralPath (Join-Path $gta 'token.txt') -TotalCount 1).Trim()
+
+$json = & curl.exe -fsSL -H "Authorization: Bearer $token" -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$repo/releases?per_page=100"
+if ($LASTEXITCODE -ne 0) { Falla 'No se pudo consultar GitHub. Si dice 401 o 404, el token.txt esta vencido.' }
+$canales = @(($json -join "`n" | ConvertFrom-Json) | Where-Object { $_.tag_name -like 'canal-*' } |
+    Sort-Object @{ e = { if ($_.tag_name -eq 'canal-main') { 0 } elseif ($_.tag_name -eq 'canal-todo') { 1 } else { 2 } } }, tag_name)
+if ($canales.Count -eq 0) { Falla 'Todavia no hay versiones publicadas.' }
+
+if (Test-Path -LiteralPath $version) { Write-Host "Tenes instalado: $(Get-Content -LiteralPath $version -TotalCount 1)" }
+Write-Host ''
+for ($i = 0; $i -lt $canales.Count; $i++) { Write-Host "  $($i + 1). $($canales[$i].name)" }
+Write-Host ''
+
+if ($env:CANAL) {
+    $elegido = @($canales | Where-Object { $_.tag_name -eq "canal-$($env:CANAL)" })[0]
+    if (-not $elegido) { Falla "No existe el canal $($env:CANAL)." }
+} else {
+    $resp = Read-Host 'Que version instalo? (Enter = 1)'
+    if (-not $resp) { $resp = '1' }
+    $n = 0
+    if (-not [int]::TryParse($resp, [ref]$n) -or $n -lt 1 -or $n -gt $canales.Count) { Falla 'Opcion invalida.' }
+    $elegido = $canales[$n - 1]
+}
+
+$zipAsset = @($elegido.assets | Where-Object { $_.name -eq 'coopandreas.zip' })[0]
+$manAsset = @($elegido.assets | Where-Object { $_.name -eq 'manifest.json' })[0]
+if (-not $zipAsset -or -not $manAsset) { Falla 'Ese canal todavia se esta publicando. Reintenta en un minuto.' }
+
+$respaldo = Join-Path $gta ('_backup_mod\canal-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+$stage = Join-Path $respaldo 'descarga'
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+
+Write-Host "Descargando $($elegido.name)..."
+$zip = Join-Path $stage 'coopandreas.zip'
+$man = Join-Path $stage 'manifest.json'
+Bajar $zipAsset.url $zip
+Bajar $manAsset.url $man
+$manifest = Get-Content -Raw -LiteralPath $man | ConvertFrom-Json
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $manifest.zipSha256) { Falla 'El archivo bajado no coincide con su hash. No se instalo nada. Reintenta en un minuto.' }
+$archivos = Join-Path $stage 'archivos'
+Expand-Archive -LiteralPath $zip -DestinationPath $archivos -Force
+
+$destinos = @(
+    @('CoopAndreasSA.dll', ''),
+    @('LaunchCoopAndreas.exe', ''),
+    @('LaunchCoopAndreas.exe.manifest', ''),
+    @('MODO_SCRIPTS_ORIGINALES.bat', ''),
+    @('main.scm', 'CoopAndreas'),
+    @('script.img', 'CoopAndreas'),
+    @('server.exe', 'SERVIDOR')
+)
+foreach ($d in $destinos) {
+    if (-not (Test-Path -LiteralPath (Join-Path $archivos $d[0]))) { Falla "Al paquete le falta $($d[0]). No se instalo nada." }
+}
+
+foreach ($d in $destinos) {
+    $actual = Join-Path (Join-Path $gta $d[1]) $d[0]
+    if (Test-Path -LiteralPath $actual) {
+        $carpeta = Join-Path $respaldo $d[1]
+        New-Item -ItemType Directory -Force -Path $carpeta | Out-Null
+        Copy-Item -LiteralPath $actual -Destination $carpeta -Force
+    }
+}
+
+$copiados = @()
+try {
+    foreach ($d in $destinos) {
+        $carpeta = Join-Path $gta $d[1]
+        New-Item -ItemType Directory -Force -Path $carpeta | Out-Null
+        $actual = Join-Path $carpeta $d[0]
+        Copy-Item -LiteralPath (Join-Path $archivos $d[0]) -Destination $actual -Force
+        $copiados += , $d
+    }
+} catch {
+    foreach ($d in $copiados) {
+        $previo = Join-Path (Join-Path $respaldo $d[1]) $d[0]
+        if (Test-Path -LiteralPath $previo) { Copy-Item -LiteralPath $previo -Destination (Join-Path (Join-Path $gta $d[1]) $d[0]) -Force }
+    }
+    Falla "No se pudo copiar un archivo; se volvio a la version anterior. $($_.Exception.Message)"
+}
+
+Set-Content -LiteralPath $version -Value $manifest.etiqueta -Encoding ascii
+$nuevoBat = Join-Path $archivos 'ACTUALIZAR.bat'
+if (Test-Path -LiteralPath $nuevoBat) { Copy-Item -LiteralPath $nuevoBat -Destination "$($env:SELF).new" -Force }
+Remove-Item -LiteralPath $stage -Recurse -Force
+
+Write-Host ''
+Write-Host "Listo: instalado $($manifest.etiqueta)." -ForegroundColor Green
+Write-Host "Tu amigo tiene que ver este mismo codigo. Respaldo: $respaldo"
+exit 0
