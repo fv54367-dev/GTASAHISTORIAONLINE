@@ -659,6 +659,7 @@ void CMissionMirror::OnScriptsProcessed()
     CMissionSyncRules::Process();
     CSideMissionRules::Process();
     CMirrorRaceCheckpoints::Process();
+    CCoopLowrider::AfterScripts();
 }
 
 bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)

@@ -9,6 +9,7 @@ public:
     static void Reset(bool gameRestarted);
     static bool OwnContest();
     static void Process();
+    static void AfterScripts();
     static void AfterCommand(CRunningScript* script, uint16_t opcode);
     static void OnPacket(const Packets::Scripts::CoopLowrider& packet);
 };

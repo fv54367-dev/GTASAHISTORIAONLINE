@@ -196,6 +196,96 @@ struct Partner {
     bool camButton = false;
 } g_part;
 
+struct Preparation {
+    PacketT state{};
+    int car = -1, girl = -1, blip = -1;
+    bool delivered = false, garageManaged = false, garageAllowed = true;
+    uint64_t heard = 0, sent = 0, betSeen = 0;
+} g_prep;
+int GuestSlot(playerid_t owner) {
+    std::vector<uint64_t> ids{CNetworkPlayerManager::m_localPlayerId.value()};
+    for (auto p : CNetworkPlayerManager::m_pPlayers)
+        if (p->m_playerId != owner && CCoopMission::ShouldIncludeNetworkPlayer(p)) ids.push_back(p->m_playerId.value());
+    std::sort(ids.begin(), ids.end());
+    return int(std::find(ids.begin(), ids.end(), CNetworkPlayerManager::m_localPlayerId.value()) - ids.begin());
+}
+bool FreeCarSpot(const PacketT& p, CVector& at, CVehicle* ignore = nullptr) {
+    const int slot = GuestSlot(p.owner);
+    for (int attempt = 0; attempt < 24; ++attempt) {
+        const float side = (slot % 2 ? -1.f : 1.f) * (4.8f + (slot / 2) * 5.0f);
+        const float back = float(attempt / 3) * 5.f;
+        at = p.pos + CVector(cosf(p.heading) * side - sinf(p.heading) * back,
+                             sinf(p.heading) * side + cosf(p.heading) * back, 0);
+        bool floor = false;
+        float z = plugin::CallAndReturn<float, 0x5696C0>(at.x, at.y, p.pos.z + 2.f, &floor, (CEntity**)nullptr);
+        if (!floor || !std::isfinite(z) || fabsf(z - p.pos.z) > 2.f) continue;
+        at.z = z + 0.8f;
+        // Two spheres cover the chassis without intersecting the road itself.
+        bool blocked = false;
+        for (float along : {-1.3f, 1.3f}) {
+            CVector body = at + CVector(-sinf(p.heading) * along, cosf(p.heading) * along, 0.5f);
+            if (CWorld::TestSphereAgainstWorld(body, 1.1f, ignore, true, true, true, true, true, false)) blocked = true;
+        }
+        if (!blocked) return true;
+    }
+    return false;
+}
+void ClearPreparation(bool restarted) {
+    if (!restarted) {
+        if (g_prep.blip >= 0) Cmd(0x0164).I(g_prep.blip).Run();
+        if (GetPed(g_prep.girl)) Cmd(0x009B).I(g_prep.girl).Run();
+        if (auto car = GetVehicle(g_prep.car)) {
+            auto me = FindPlayerPed(0);
+            if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle == car) {
+                auto at = me->GetPosition();
+                Cmd(0x0362).I(GetPedRef(me)).F(at.x + 3.f).F(at.y).F(at.z + 1.f).Run();
+            }
+            Cmd(0x00A6).I(g_prep.car).Run();
+        }
+        if (g_prep.garageManaged && !g_prep.garageAllowed) Cmd(0x0299).S8("MODLAST").Run();
+    }
+    g_prep = {};
+}
+void DrawWager() {
+    if (!(g_prep.state.beat & 2) || NowMs() - g_prep.heard > 1000) return;
+    Cmd(0x03F0).I(1).Run();
+    Cmd(0x0937).F(29).F(220).F(173).F(409).S8("BJ_TITL").I(2).Run();
+    const char* labels[] = {"WOF_04", "BJ_02", "BJ_03"};
+    for (int i = 0; i < 3; ++i) {
+        Cmd(0x03E4).I(0).Run(); Cmd(0x0341).I(0).Run(); Cmd(0x0342).I(0).Run();
+        Cmd(0x0343).F(640).Run(); Cmd(0x0348).I(1).Run(); Cmd(0x0345).I(0).Run();
+        Cmd(0x033F).F(0.4714f).F(2.5077f).Run();
+        Cmd(0x0340).I(134).I(155).I(184).I(255).Run();
+        Cmd(0x033E).F(36).F(240.f + i * 50.f).S8(labels[i]).Run();
+        Cmd(0x0340).I(180).I(180).I(180).I(255).Run();
+        Cmd(0x033F).F(0.6253f).F(2.7876f).Run();
+        Cmd(0x045A).F(36).F(260.f + i * 50.f).S8("DOLLAR").I(g_prep.state.wager[i]).Run();
+    }
+}
+void DeliverCar() {
+    if (g_prep.delivered || !(g_prep.state.beat & 1)) return;
+    auto me = FindPlayerPed(0);
+    if (!me || me->m_nAreaCode != 0 || (me->GetPosition() - g_prep.state.pos).Magnitude() > 100.f) return;
+    CVector at{};
+    if (!FreeCarSpot(g_prep.state, at)) return;
+    LoadModelNow(kLoanerModel); LoadModelNow(kHydraulics); LoadModelNow(kGirlModel);
+    if (!IsModelLoaded(kLoanerModel) || !IsModelLoaded(kHydraulics) || !IsModelLoaded(kGirlModel)) return;
+    int car = -1;
+    Cmd(0x00A5).I(kLoanerModel).F(at.x).F(at.y).F(at.z).Out(&car).Run();
+    if (!GetVehicle(car)) return;
+    g_prep.car = car; g_prep.delivered = true;
+    GetVehicle(car)->m_nPrimaryColor = g_prep.state.colors[0];
+    GetVehicle(car)->m_nSecondaryColor = g_prep.state.colors[1];
+    Cmd(0x0175).I(car).F(g_prep.state.heading * 57.29578f).Run();
+    int mod = -1; Cmd(0x06E7).I(car).I(kHydraulics).Out(&mod).Run();
+    Cmd(0x0186).I(car).Out(&g_prep.blip).Run();
+    Cmd(0x009A).I(24).I(kGirlModel).F(at.x).F(at.y).F(at.z + 2.f).Out(&g_prep.girl).Run();
+    if (GetPed(g_prep.girl)) Cmd(0x0430).I(g_prep.girl).I(car).I(0).Run();
+    for (int model : {kLoanerModel, kHydraulics, kGirlModel}) CStreaming::SetModelIsDeletable(model);
+    CMissionMirror::LogEventf("lowrider-delivery car=%d girl=%d slot=%d pos=%.2f,%.2f,%.2f", car, g_prep.girl,
+        GuestSlot(g_prep.state.owner), at.x, at.y, at.z);
+}
+
 // The host's playback position of the contest's track, our clock's offset from it. Our own track starts as late as the
 // host's word of its start comes, as do these: our arrows and judging run on them and stay with our music, and a stall
 // of either game's stream no more moves the two apart nor holds the arrows still.
@@ -262,8 +352,9 @@ float GirlProgress() {
 }
 void SpawnGirl() {
     if (!IsModelLoaded(kGirlModel)) LoadModelNow(kGirlModel);  // behind the host's black screen
-    int girl = -1;
-    Cmd(0x009A).I(24).I(kGirlModel).F(g_part.at.x).F(g_part.at.y).F(g_part.at.z + 2.0f).Out(&girl).Run();  // CREATE_CHAR
+    int girl = g_prep.girl;
+    g_prep.girl = -1;
+    if (!GetPed(girl)) Cmd(0x009A).I(24).I(kGirlModel).F(g_part.at.x).F(g_part.at.y).F(g_part.at.z + 2.0f).Out(&girl).Run();  // CREATE_CHAR
     if (girl < 0) return;
     g_part.girl = girl;
     Cmd(0x0430).I(girl).I(g_part.car).I(0).Run();                  // WARP_CHAR_INTO_CAR_AS_PASSENGER
@@ -445,27 +536,18 @@ bool StartLowrider(const PacketT& packet) {
     if (!me || me->m_fHealth <= 0 || !host || !host->m_pPed ||
         me->m_nAreaCode != host->m_pPed->m_nAreaCode || me->m_nAreaCode != 0 ||
         (me->GetPosition() - packet.pos).Magnitude() > 80.0f || !std::isfinite(packet.heading)) return false;
-    // Slots depend on the ordered participant ids, never the connection host's index.
-    std::vector<uint64_t> ids{CNetworkPlayerManager::m_localPlayerId.value()};
-    for (auto p : CNetworkPlayerManager::m_pPlayers)
-        if (p->m_playerId != packet.owner && CCoopMission::ShouldIncludeNetworkPlayer(p)) ids.push_back(p->m_playerId.value());
-    std::sort(ids.begin(), ids.end());
-    const int slot = int(std::find(ids.begin(), ids.end(), CNetworkPlayerManager::m_localPlayerId.value()) - ids.begin());
+    const int slot = GuestSlot(packet.owner);
     CVector at{};
-    bool found = false;
-    for (int attempt = 0; attempt < 8; ++attempt) {
-        const float side = (slot % 2 ? -1.0f : 1.0f) * (5.5f + (slot / 2) * 6.0f);
-        at = packet.pos + CVector(cosf(packet.heading) * side - sinf(packet.heading) * attempt * 6.0f,
-            sinf(packet.heading) * side + cosf(packet.heading) * attempt * 6.0f, 1.0f);
-        if (!CWorld::TestSphereAgainstWorld(at + CVector(0, 0, 2.5f), 2.4f, me->m_pVehicle, true, true, true, true, false, false)) {
-            found = true; break;
-        }
+    if (!FreeCarSpot(packet, at, GetVehicle(g_prep.car))) {
+        CMissionMirror::LogEvent("lowrider-no-free-slot"); return false;
     }
-    if (!found) { CMissionMirror::LogEvent("lowrider-no-free-slot"); return false; }
-    int car = -1;
+    int car = GetVehicle(g_prep.car) ? g_prep.car : -1;
     bool loaner = false;
-    if (me->m_nPedFlags.bInVehicle && me->m_pVehicle && me->m_pVehicle->m_pDriver == me && me->m_pVehicle->m_nNumPassengers == 0 &&
+    if (car < 0 && me->m_nPedFlags.bInVehicle && me->m_pVehicle && me->m_pVehicle->m_pDriver == me && me->m_pVehicle->m_nNumPassengers == 0 &&
         Cmd(0x0803).I(GetVehicleRef(me->m_pVehicle)).Run()) car = GetVehicleRef(me->m_pVehicle);
+    if (g_prep.delivered && (car < 0 || GetVehicle(car)->m_fHealth <= 0)) {
+        CMissionMirror::LogEvent("lowrider-loaner-lost"); return false;
+    }
     if (car < 0) {
         LoadModelNow(kLoanerModel); LoadModelNow(kHydraulics);
         if (!IsModelLoaded(kLoanerModel) || !IsModelLoaded(kHydraulics)) return false;
@@ -500,11 +582,78 @@ bool StartLowrider(const PacketT& packet) {
     CMissionMirror::LogEventf("lowrider-join session=%u slot=%d", g_session, slot);
     return true;
 }
+CRunningScript* SweetThread() {
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (s->m_bIsMission && !_strnicmp(s->m_szName, "SWEET6", 8)) return s;
+    return nullptr;
+}
 bool HostRunning() {
     if (!CCoopMission::IsScriptAuthority() || CMissionMode::IsPlayingAlone()) return false;
     for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
         if (s->m_bIsMission && _strnicmp(s->m_szName, "SWEET6", 8) == 0) return true;
     return false;
+}
+void ProcessPreparation() {
+    auto me = FindPlayerPed(0);
+    if (!CCoopLowrider::Enabled() || !CNetwork::m_bConnected || !me || me->m_fHealth <= 0 ||
+        CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft()) {
+        if (g_prep.state.session) ClearPreparation(false);
+        return;
+    }
+    if (HostRunning()) {
+        if (NowMs() - g_prep.sent < 200) return;
+        g_prep.sent = NowMs();
+        auto& p = g_prep.state;
+        if (!p.session) p.session = uint32_t(NowMs()) | 1u;
+        p.owner = CNetworkPlayerManager::m_localPlayerId;
+        p.kind = 3; p.action = PacketT::PRELOAD; p.value = kLoanerModel;
+        if (auto car = GetVehicle(CTheScripts::LocalVariablesForCurrentMission[71].iParam)) {
+            p.pos = car->GetPosition(); p.heading = car->GetHeading();
+            p.colors[0] = car->m_nPrimaryColor; p.colors[1] = car->m_nSecondaryColor;
+        }
+        p.beat = g_prep.delivered ? 1 : 0;
+        if (g_prep.betSeen && NowMs() - g_prep.betSeen < 500) {
+            p.beat |= 2;
+            const int vars[] = {276, 274, 275};
+            for (int i = 0; i < 3; ++i) p.wager[i] = std::clamp(CTheScripts::LocalVariablesForCurrentMission[vars[i]].iParam, 0, 10000000);
+        }
+        const CVector garage(2644.252f, -2028.246f, 12.5547f);
+        std::vector<std::pair<playerid_t, CVector>> nearby;
+        if (me->m_nAreaCode == 0) nearby.emplace_back(p.owner, me->GetPosition());
+        for (auto other : CNetworkPlayerManager::m_pPlayers)
+            if (CCoopMission::ShouldIncludeNetworkPlayer(other) && other->m_pPed && other->m_pPed->m_nAreaCode == 0 &&
+                other->m_pPed->m_fHealth > 0) nearby.emplace_back(other->m_playerId, other->m_pPed->GetPosition());
+        bool keep = false;
+        for (auto& entry : nearby)
+            if (entry.first == p.garageOwner && (entry.second - garage).Magnitude() < 28.f) keep = true;
+        if (!keep) {
+            std::sort(nearby.begin(), nearby.end(), [](auto& a, auto& b) { return a.first.value() < b.first.value(); });
+            for (auto& entry : nearby) if ((entry.second - garage).Magnitude() < 23.f) {
+                p.garageOwner = entry.first; keep = true; break;
+            }
+        }
+        if (keep) p.beat |= 4;
+        GetPacketFactory().Send(p);
+    } else {
+        if (!GuestEligible() || !g_prep.heard || !Authority(g_prep.state.owner) || NowMs() - g_prep.heard > 2000) {
+            if (g_prep.state.session) ClearPreparation(false);
+            return;
+        }
+        DeliverCar();
+        if (g_prep.delivered && (!GetVehicle(g_prep.car) || GetVehicle(g_prep.car)->m_fHealth <= 0)) {
+            // Do not replace a destroyed mission car every frame.
+            if (g_part.kind) FinishLowrider();
+        }
+    }
+    if (!(g_prep.state.beat & 1)) return;
+    const bool allowed = (g_prep.state.beat & 4) && g_prep.state.garageOwner == CNetworkPlayerManager::m_localPlayerId;
+    if (!g_prep.garageManaged || allowed != g_prep.garageAllowed) {
+        Cmd(allowed ? 0x0299 : 0x02B9).S8("MODLAST").Run();
+        g_prep.garageManaged = true; g_prep.garageAllowed = allowed;
+    }
+    if (!allowed && me->m_nAreaCode == 0 &&
+        (me->GetPosition() - CVector(2644.252f, -2028.246f, 12.5547f)).Magnitude() < 23.f)
+        CHud::SetHelpMessage("Garaje ocupado. Espera afuera tu turno.", true, false, false);
 }
 void ReleaseHold() {
     if (g_hold) { Var(kLowRunning) = 0; g_hold = 0; }
@@ -673,6 +822,7 @@ void CCoopLowrider::Reset(bool gameRestarted) {
         if (g_part.kind) FinishLowrider();
         ReleaseHold();
     }
+    ClearPreparation(gameRestarted);
     g_part = {}; g_clock = {}; g_took.clear();
     g_host = g_stopping = g_play = false; g_hold = 0; g_session = 0; g_owner = {};
 }
@@ -681,6 +831,27 @@ void CCoopLowrider::AfterCommand(CRunningScript* script, uint16_t opcode) {
     Dance::After(script, opcode);
     if (!Enabled() || !script || COpCodeSync::bProcessingNetworkOpcode || !HostRunning()) return;
     const bool sweet = _strnicmp(script->m_szName, "SWEET6", 8) == 0;
+    if (sweet && opcode == 0x01B4 && ScriptParams[1] == 1) {
+        auto me = FindPlayerPed(0);
+        if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle && me->m_pVehicle->m_nModelIndex == kLoanerModel &&
+            (me->GetPosition() - CVector(2644.252f, -2028.246f, 12.5547f)).Magnitude() < 40.f)
+            g_prep.delivered = true;
+    }
+    if (sweet && opcode == 0x0937) g_prep.betSeen = NowMs();
+    if (opcode == 0x00BC && !_strnicmp(script->m_szName, "AUDIOL", 8)) {
+        char key[8]{};
+        memcpy(key, &script->m_aLocalVars[5], 7);
+        if (!strncmp(key, "LOWR_", 5)) {
+            for (auto remote : CNetworkPlayerManager::m_pPlayers) if (CCoopMission::ShouldIncludeNetworkPlayer(remote)) {
+                Packets::Scripts::AddMessageGXT text;
+                text.forWhoPlayerId = remote->m_playerId;
+                text.type = Packets::Scripts::AddMessageGXT::sync_COMMAND_PRINT_NOW;
+                text.time = 10000; text.flag = 1; memcpy(text.gxt, key, 8);
+                GetPacketFactory().Send(text);
+            }
+            CMissionMirror::LogEventf("lowrider-subtitle key=%.7s", key);
+        }
+    }
     if (opcode == 0x0952 && sweet) {
         const int track = ScriptParams[0];
         auto me = FindPlayerPed(0);
@@ -692,7 +863,7 @@ void CCoopLowrider::AfterCommand(CRunningScript* script, uint16_t opcode) {
         GetPacketFactory().Send(p);
     } else if (g_host && opcode == 0x0954 && sweet) {
         g_play = true; Send(PacketT::PLAY);
-    } else if (g_host && opcode == 0x0955 && _strnicmp(script->m_szName, "LOWGAME", 8) == 0) {
+    } else if (g_host && opcode == 0x0955 && (sweet || _strnicmp(script->m_szName, "LOWGAME", 8) == 0)) {
         // STOP follows the final judgement; keep the result pending for reliable final scores.
         if (!g_stopping) { g_stopping = true; g_hold = NowMs() + 3000; }
         Send(PacketT::STOP);
@@ -702,6 +873,12 @@ void CCoopLowrider::AfterCommand(CRunningScript* script, uint16_t opcode) {
 }
 
 void CCoopLowrider::OnPacket(const PacketT& p) {
+    if (p.kind == 3) {
+        if (p.action != PacketT::PRELOAD || !GuestEligible() || p.sender != p.owner || !Authority(p.owner) ||
+            p.beat > 7 || !std::isfinite(p.pos.x) || !std::isfinite(p.pos.y) || !std::isfinite(p.pos.z) || !std::isfinite(p.heading)) return;
+        g_prep.state = p; g_prep.heard = NowMs();
+        return;
+    }
     if (p.kind == 2) { Dance::Packet(p); return; }
     if (!Enabled()) return;
     if (p.action >= PacketT::JOIN) {
@@ -731,8 +908,13 @@ void CCoopLowrider::OnPacket(const PacketT& p) {
     else if (p.action == PacketT::STOP) FinishLowrider();
 }
 
+void CCoopLowrider::AfterScripts() {
+    // CTheScripts::Process clears IntroTextLines before executing the scripts.
+    if (GuestEligible() && g_prep.heard && Authority(g_prep.state.owner)) DrawWager();
+}
 void CCoopLowrider::Process() {
     Dance::Process();
+    ProcessPreparation();
     static bool hooked = false;
     if (Enabled() && !hooked) {
         // Only replace the game's own call site; do not overwrite another plugin's hook.
@@ -755,16 +937,16 @@ void CCoopLowrider::Process() {
             }
             const bool allDone = std::all_of(g_took.begin(), g_took.end(), [](const auto& v) { return v.second.done; });
             if (g_hold && (NowMs() >= g_hold || allDone)) ReleaseHold();
-            if (g_play && !g_stopping && NowMs() - g_lastTime >= 100) {
+            if (!g_stopping && NowMs() - g_lastTime >= 100) {
                 g_lastTime = NowMs();
                 const int t = plugin::CallMethodAndReturn<int, 0x4F1530>(reinterpret_cast<void*>(kStreamThread));
-                if (t >= 0) Send(PacketT::TIME, t);
+                Send(PacketT::TIME, g_play && t >= 0 ? t : 0);
             }
         }
     }
     if (!g_part.kind) return;
     if (!GuestEligible() || !Authority(g_owner) || !GetVehicle(g_part.car) ||
-        !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0 || (g_part.play && NowMs() - g_lastPacket > 5000)) {
+        !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0 || (NowMs() - g_lastPacket > 5000)) {
         FinishLowrider(); return;
     }
     if (g_part.stage == 1) {
@@ -778,6 +960,14 @@ void CCoopLowrider::Process() {
             Cmd(0x0954).Run(); Var(kBeatShown) = 0;
             Cmd(0x004F).I(kBdisply).End().Run();
             g_part.stage = 2; StartCamera();
-        } else if (NowMs() - g_part.since > 30000) FinishLowrider();
-    } else PlayLowrider();
+            CMissionMirror::LogEventf("lowrider-playing car=%d girl=%d status=%d", g_part.car, g_part.girl, status);
+        } else if (NowMs() - g_lastPacket > 5000) {
+            CMissionMirror::LogEventf("lowrider-preload-timeout status=%d play=%d", status, g_part.play);
+            FinishLowrider();
+        }
+    } else {
+        auto me = FindPlayerPed(0);
+        if (!me->m_nPedFlags.bInVehicle || me->m_pVehicle != GetVehicle(g_part.car)) FinishLowrider();
+        else PlayLowrider();
+    }
 }

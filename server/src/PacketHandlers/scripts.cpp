@@ -264,6 +264,13 @@ PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packe
     if (!owner || !packet->session || !owner->m_bOnMission || !owner->m_bVanillaScripts ||
         !CCoopMission::IsScriptAuthority(owner) || !CCoopMission::CanReceiveMissionPacket(sender)) return;
     packet->sender = sender->m_playerId;
+    if (packet->kind == 3) {
+        if (sender != owner || packet->action != P::PRELOAD || packet->beat > 7 ||
+            !std::isfinite(packet->pos.x) || !std::isfinite(packet->pos.y) ||
+            !std::isfinite(packet->pos.z) || !std::isfinite(packet->heading)) return;
+        CCoopMission::Relay(*packet, owner, owner);
+        return;
+    }
     auto it = lowriderSessions.find(packet->owner.value());
     if (packet->action == P::PRELOAD) {
         if (sender != owner || !std::isfinite(packet->pos.x) || !std::isfinite(packet->pos.y) ||

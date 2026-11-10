@@ -169,6 +169,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - Cliente `train-sync=true` (predeterminado): host de conexión simula; invitados reciben copias reales y blips por vagón. `false`: sin TRAIN_*, sin borrado de randoms al conectar, trenes locales y blips por posición como antes. No habilita conducción del invitado. Requiere protocolo 0.4.23-alpha en todos.
 
 - **`coop-lowrider = true`** (cliente, sección `[config]` de `coopandreas.ini`, requiere `vanilla-scripts=true`): César Vialpando en equipo, autos/chicas de los invitados, flechas en el reloj musical del dueño y suma de puntos. `false`: César vuelve a individual como antes. Usar la misma configuración entre participantes. No activa VS.
+  - T88 cuelga del mismo interruptor (entrega temprana del auto/chica, subtítulos y panel de apuesta espejados, un solo jugador en el garaje). `false`: sin nada de esto. Protocolo 0.4.42-alpha.
 
 ## T54: baile de Life's a Beach
 - Cliente `UserFiles/coopandreas.ini`: `coop-dance=true` por defecto (requiere `vanilla-scripts=true`). Invitados participantes ejecutan DANCE local; puntos acumulados se suman al dueño. `false`: conserva baile solo del dueño como antes. Configurar igual en los clientes; no se negocia el interruptor.
