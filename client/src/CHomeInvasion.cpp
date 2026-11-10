@@ -8,6 +8,7 @@
 #include "COpCodeSync.h"
 #include "Commands/CommandHooks.h"
 #include "network/packets/home_invasion.h"
+#include <CUserDisplay.h>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -28,13 +29,12 @@ bool ownLook = false;
 uint32_t ownModel = 0, ownTexture = 0;
 int dressedPed = -1;
 struct Input { uint32_t sequence = 0; DWORD at = 0; uint32_t noiseTotal = 0; float pendingNoise = 0; bool holding = false; DWORD enterAt = 0; };
-uint32_t appliedCrate = 0;
-playerid_t appliedHolder;
-DWORD liftedAt = 0;
-bool wasEnter = false, atTruck = false;
-std::map<uint32_t, bool> locked;
-CVector lastHolderPosition;
-uint8_t lastHolderArea = 0;
+// One slot per crate of the script: every player carries his own crate at the same time.
+struct Applied { uint32_t crate = 0; playerid_t holder; DWORD liftedAt = 0; bool liftable = false; CVector position; uint8_t area = 0; };
+Applied applied[7];
+bool wasEnter = false, atTruck = false, woken = false;
+int barSlot = -1;
+float outsideNoise = 0;
 std::map<playerid_t, Input> inputs;
 
 // Local commands must not replace the captured parameters of a mission opcode.
@@ -79,6 +79,8 @@ bool GuestSession()
         session.active && session.epoch && GetTickCount() - heard < 1500 &&
         Owner(owner) && Eligible(owner) && owner->m_nRunningMission == 24;
 }
+bool House(CPed* me);
+bool HouseStage();
 // Adapted from Karimov-Akbar/sa-coop Objects.cpp (MIT): Held/TakeUp/FollowHolder.
 // gta-reversed TaskManager::FindActiveTaskByType; Ped::DropEntityThatThisPedIsHolding.
 CEntity* Held(CPed* ped)
@@ -97,7 +99,7 @@ CEntity* Taking(CPed* ped)
     auto task = ped->m_pIntelligence->m_TaskMgr.FindActiveTaskByType(310);
     return task ? *reinterpret_cast<CEntity**>(reinterpret_cast<uint8_t*>(task) + 12) : nullptr;
 }
-CPed* Holder(playerid_t id)
+CPed* HolderPed(playerid_t id)
 {
     if (id == CNetworkPlayerManager::m_localPlayerId) return FindPlayerPed(0);
     auto player = CNetworkPlayerManager::GetPlayer(id);
@@ -111,15 +113,22 @@ CObject* Object(uint32_t id)
         if (net == id) return object;
     return nullptr;
 }
-void LockCrates()
+int CrateIndex(uint32_t id)
 {
-    if (session.crate)
-        for (auto id : session.crates)
-            if (auto object = Object(id); object && object->m_nObjectFlags.bIsLiftable)
-            {
-                locked.emplace(id, true);
-                object->m_nObjectFlags.bIsLiftable = false;
-            }
+    if (id)
+        for (int i = 0; i < 7; ++i) if (session.crates[i] == id) return i;
+    return -1;
+}
+bool HoldsAny(playerid_t id)
+{
+    for (auto& holder : session.holders) if (holder == id) return true;
+    return false;
+}
+uint32_t OwnCrate()
+{
+    for (int i = 0; i < 7; ++i)
+        if (session.holders[i] == CNetworkPlayerManager::m_localPlayerId) return session.crates[i];
+    return 0;
 }
 void Drop(CPed* ped, CObject* object)
 {
@@ -139,21 +148,22 @@ void Drop(CPed* ped, CObject* object)
             }
     }
 }
-void Release()
+void Release(int i)
 {
-    auto object = Object(appliedCrate);
+    auto& a = applied[i];
+    auto object = Object(a.crate);
     if (object)
     {
         Drop(FindPlayerPed(0), object);
         for (auto player : CNetworkPlayerManager::m_pPlayers)
             if (player && player->m_pPed && player->m_pPed->IsVTableValid()) Drop(player->m_pPed, object);
-        if (CCoopMission::IsScriptAuthority() && appliedHolder != session.owner)
+        if (CCoopMission::IsScriptAuthority() && a.holder != session.owner)
         {
             CWorld::Remove(object);
-            auto position = lastHolderPosition;
+            auto position = a.position;
             if (auto collision = object->GetColModel()) position.z -= 1.0f + collision->m_boundBox.m_vecMin.z;
             object->SetPosn(position);
-            object->m_nAreaCode = lastHolderArea;
+            object->m_nAreaCode = a.area;
             object->UpdateRwMatrix(); object->UpdateRwFrame(); CWorld::Add(object);
             object->m_nObjectFlags.bIsLiftable = true;
             object->m_bUsesCollision = true;
@@ -165,11 +175,14 @@ void Release()
             object->m_nPhysicalFlags.bDisableMoveForce = true;
             object->m_nPhysicalFlags.bInfiniteMass = true;
         }
+        else if (a.liftable) object->m_nObjectFlags.bIsLiftable = true;
     }
-    appliedCrate = 0; appliedHolder = playerid_t{}; atTruck = false;
-    for (auto [id, liftable] : locked)
-        if (auto crate = Object(id)) crate->m_nObjectFlags.bIsLiftable = liftable;
-    locked.clear();
+    a = Applied{};
+}
+void ReleaseAll()
+{
+    for (int i = 0; i < 7; ++i) Release(i);
+    atTruck = false;
 }
 void TakeUp(CPed* ped, CObject* object)
 {
@@ -182,30 +195,33 @@ void TakeUp(CPed* ped, CObject* object)
     plugin::CallMethodAndReturn<void*, 0x4AB420>(reinterpret_cast<uint8_t*>(ped->m_pIntelligence) + 0x68, event, false);
     plugin::CallMethod<0x4B0A50>(event);
 }
-void Follow()
+void Follow(int i)
 {
-    if (appliedCrate != session.crate || appliedHolder != session.holder) Release();
-    auto object = Object(session.crate);
-    auto ped = Holder(session.holder);
-    if (!object || !ped || !session.holder.valid()) return;
-    lastHolderPosition = ped->GetPosition(); lastHolderArea = ped->m_nAreaCode;
-    if (!appliedCrate)
+    auto& a = applied[i];
+    const uint32_t crate = session.crates[i];
+    const playerid_t holder = session.holders[i];
+    if (a.crate && (a.crate != crate || a.holder != holder)) Release(i);
+    if (!holder.valid()) return;
+    auto object = Object(crate);
+    auto ped = HolderPed(holder);
+    if (!object || !ped) return;
+    a.position = ped->GetPosition(); a.area = ped->m_nAreaCode;
+    if (!a.crate)
     {
-        appliedCrate = session.crate; appliedHolder = session.holder; liftedAt = GetTickCount();
-        if (CCoopMission::IsScriptAuthority()) locked.emplace(session.crate, object->m_nObjectFlags.bIsLiftable != 0);
+        a.crate = crate; a.holder = holder; a.liftedAt = GetTickCount();
+        a.liftable = object->m_nObjectFlags.bIsLiftable != 0;
         object->m_nObjectFlags.bIsLiftable = false;
         object->m_nPhysicalFlags.bDisableMoveForce = false;
         object->m_nPhysicalFlags.bInfiniteMass = false;
         object->SetIsStatic(false);
         object->m_bUsesCollision = false;
-        if (CCoopMission::IsScriptAuthority()) LockCrates();
-        if (session.holder != CNetworkPlayerManager::m_localPlayerId) TakeUp(ped, object);
+        if (holder != CNetworkPlayerManager::m_localPlayerId) TakeUp(ped, object);
         else if (!CCoopMission::IsScriptAuthority()) TakeUp(ped, object);
     }
     object->m_nAreaCode = ped->m_nAreaCode;
     // Remote copies can be busy; the reference's fallback follows the carrier's chest.
-    if (session.holder != CNetworkPlayerManager::m_localPlayerId &&
-        Held(ped) != object && GetTickCount() - liftedAt > 2000)
+    if (holder != CNetworkPlayerManager::m_localPlayerId &&
+        Held(ped) != object && GetTickCount() - a.liftedAt > 2000)
     {
         RwV3d bone;
         ped->GetBonePosition(bone, 24, true);
@@ -214,43 +230,109 @@ void Follow()
         object->UpdateRwMatrix(); object->UpdateRwFrame(); CWorld::Add(object);
     }
 }
+void FollowAll()
+{
+    for (int i = 0; i < 7; ++i) Follow(i);
+}
 void AnnounceCrate()
 {
     ++session.sequence; GetPacketFactory().Send(session); announced = GetTickCount();
 }
-void FreeCrate()
+void FreeCrate(int i)
 {
-    CMissionMirror::LogEventf("home-invasion release epoch=%u crate=%u holder=%u", session.epoch, session.crate, session.holder.value());
-    Release(); session.crate = 0; session.holder = playerid_t{};
+    CMissionMirror::LogEventf("home-invasion release epoch=%u crate=%u holder=%u", session.epoch, session.crates[i], session.holders[i].value());
+    Release(i); session.holders[i] = playerid_t{};
     if (session.active && CNetwork::m_bAuthenticated) AnnounceCrate();
 }
 void OwnerCrates()
 {
     auto locals = CTheScripts::LocalVariablesForCurrentMission;
+    auto me = FindPlayerPed(0);
     session.liftable = 0;
     for (int i = 0; i < 7; ++i)
     {
         auto object = CPools::GetObject(locals[117 + i].iParam);
         session.crates[i] = object ? CObjectSync::GetNetworkId(locals[117 + i].iParam) : 0;
         if (object && object->m_nObjectFlags.bIsLiftable) session.liftable |= 1 << i;
-        if (!session.crate && object && Taking(FindPlayerPed(0)) == object)
+        // The owner's own native pickup claims the crate unless a guest already holds it.
+        if (object && session.crates[i] && !session.holders[i].valid() && Taking(me) == object)
+            session.holders[i] = session.owner;
+    }
+    for (int i = 0; i < 7; ++i)
+    {
+        const auto holder = session.holders[i];
+        if (!holder.valid()) continue;
+        auto object = Object(session.crates[i]);
+        if (!object) { FreeCrate(i); continue; }
+        if (holder == session.owner)
         {
-            session.crate = session.crates[i]; session.holder = session.owner;
+            if (Taking(me) != object) FreeCrate(i);
+            continue;
         }
-    }
-    if (session.crate && !Object(session.crate)) FreeCrate();
-    if (session.crate && session.holder == session.owner)
-    {
-        if (Taking(FindPlayerPed(0)) != Object(session.crate)) FreeCrate();
-    }
-    else if (session.crate)
-    {
-        auto player = CNetworkPlayerManager::GetPlayer(session.holder);
-        auto it = inputs.find(session.holder);
+        auto player = CNetworkPlayerManager::GetPlayer(holder);
+        auto it = inputs.find(holder);
         if (!Eligible(player) || it == inputs.end() || GetTickCount() - it->second.at > 1500 ||
-            (!it->second.holding && GetTickCount() - liftedAt > 3000)) FreeCrate();
+            (!it->second.holding && GetTickCount() - applied[i].liftedAt > 3000)) FreeCrate(i);
     }
-    Follow(); LockCrates();
+    FollowAll();
+}
+// The script drops the bar and its noise block when the owner leaves the house; keep the ONE shared bar
+// for the guests still inside (a counter of the owner's HUD, mirrored to everybody).
+void ShowBar()
+{
+    auto& timer = CUserDisplay::OnscnTimer;
+    for (auto& counter : timer.m_aCounters)
+        if (counter.m_nVarId == noiseVar) return;
+    for (int slot = 0; slot < 4; ++slot)
+        if (!timer.m_aCounters[slot].m_nVarId)
+        {
+            char key[] = "GUNS1_5";
+            const uint8_t type = 1; // line (bar)
+            timer.AddCounter(noiseVar, type, key, static_cast<unsigned short>(slot));
+            timer.m_aCounters[slot].m_bFlashWhenFirstDisplayed = false;
+            barSlot = slot;
+            return;
+        }
+}
+void ClearBar()
+{
+    if (barSlot < 0) return;
+    auto& counter = CUserDisplay::OnscnTimer.m_aCounters[barSlot];
+    if (counter.m_nVarId == noiseVar)
+    {
+        // Same fields as COnscreenCounterEntry::Clear (gta-reversed), only our slot.
+        counter.m_nVarId = 0; counter.m_nMaxVarValue = 0; counter.m_nType = 0; counter.m_bEnabled = false;
+        memset(counter.m_szDescriptionTextKey, 0, sizeof(counter.m_szDescriptionTextKey));
+    }
+    barSlot = -1;
+}
+bool GuestInHouse(CNetworkPlayer* player, const Input& input)
+{
+    return GetTickCount() - input.at < 600 && Eligible(player) && House(player->m_pPed);
+}
+void OutsideNoise(CPed* me)
+{
+    bool inside = false;
+    if (HouseStage() && CTheScripts::LocalVariablesForCurrentMission[94].iParam == 0 && me->m_nAreaCode == 0)
+        for (auto& [id, input] : inputs)
+            if (GuestInHouse(CNetworkPlayerManager::GetPlayer(id), input)) inside = true;
+    if (!inside) { ClearBar(); outsideNoise = 0; return; }
+    if (barSlot < 0) { ShowBar(); outsideNoise = 0; }
+    // Same per-frame rule as the script: add what the guests made, then decay by 0.99.
+    float total = outsideNoise * 0.99f;
+    for (auto& [id, input] : inputs)
+    {
+        if (GuestInHouse(CNetworkPlayerManager::GetPlayer(id), input)) total += input.pendingNoise * 0.99f;
+        input.pendingNoise = 0;
+    }
+    outsideNoise = std::min(total, 1000.0f);
+    *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[noiseVar]) = std::min(static_cast<int>(outsideNoise), 100);
+    if (outsideNoise >= 100.0f && !woken)
+    {
+        woken = true; // the sleeper wakes up: the mission fails for everybody, as inside the house
+        CMissionMirror::LogEventf("home-invasion woke-outside epoch=%u", session.epoch);
+        CCoopMission::RequestMissionFail();
+    }
 }
 CPedClothesDesc* Clothes()
 {
@@ -295,7 +377,9 @@ void EndOwner()
         session.active = false; ++session.sequence;
         GetPacketFactory().Send(session);
     }
-    Release(); session.crate = 0; session.holder = playerid_t{};
+    ReleaseAll();
+    for (auto& holder : session.holders) holder = playerid_t{};
+    ClearBar(); outsideNoise = 0; woken = false;
     active = nullptr; inputs.clear();
 }
 bool Original(CRunningScript* s)
@@ -333,17 +417,25 @@ void CHomeInvasion::OnCommandStart(CRunningScript* s, uint16_t op)
 {
     if (s && s->m_bIsMission && op == 0x03A4 && !COpCodeSync::bProcessingNetworkOpcode)
         EndOwner(); // SCRIPT_NAME also runs when the same slot is reused on retry.
+    if (Enabled() && s == active && op == 0x03C4)
+        ClearBar(); // the script shows its own bar again; never leave two
     if (Enabled() && s == active && op == 0x0108 &&
         CommandHooks::GetCurrentCommandIP() == s->m_pBaseIP + 0xBD67A - 0xB69A0)
-        BeforeObjectDelete(Object(session.crate));
+    {
+        const int index = CTheScripts::LocalVariablesForCurrentMission[36].iParam;
+        if (index >= 0 && index < 7) BeforeObjectDelete(Object(session.crates[index]));
+    }
 }
 void CHomeInvasion::OnCommandExecuted(CRunningScript* s, uint16_t op)
 {
     if (Enabled() && s == active && !COpCodeSync::bProcessingNetworkOpcode &&
-        CCoopMission::IsScriptAuthority() && session.holder.valid() && session.holder != session.owner)
+        CCoopMission::IsScriptAuthority())
     {
         const auto ip = CommandHooks::GetCurrentCommandIP();
-        if (ip == s->m_pBaseIP + 0xBAA62 - 0xB69A0 || ip == s->m_pBaseIP + 0xBAD13 - 0xB69A0) Follow();
+        const int index = CTheScripts::LocalVariablesForCurrentMission[36].iParam;
+        if ((ip == s->m_pBaseIP + 0xBAA62 - 0xB69A0 || ip == s->m_pBaseIP + 0xBAD13 - 0xB69A0) &&
+            index >= 0 && index < 7 && session.holders[index].valid() && session.holders[index] != session.owner)
+            Follow(index);
     }
     if (!Enabled() || COpCodeSync::bProcessingNetworkOpcode || !CCoopMission::IsScriptAuthority() ||
         !active || s != active || op != 0x0090 || !HouseStage() ||
@@ -365,7 +457,7 @@ void CHomeInvasion::Process()
     auto me = FindPlayerPed(0);
     if (!Enabled() || !me || !me->IsAlive())
     {
-        EndOwner(); Release(); CleanGuest();
+        EndOwner(); ReleaseAll(); CleanGuest();
         if (!CNetwork::m_bAuthenticated) session = P{};
         return;
     }
@@ -388,21 +480,22 @@ void CHomeInvasion::Process()
             announced = now - 200;
         }
         if (!active) return;
-        if (!HouseStage() || CTheScripts::LocalVariablesForCurrentMission[94].iParam != 1)
+        if (!HouseStage())
             for (auto& [id, input] : inputs) input.pendingNoise = 0;
         OwnerCrates();
+        OutsideNoise(me);
         if (now - announced >= 200)
         {
             announced = now;
             session.mask = Clothes() && Clothes()->m_anModelKeys[9] == MaskKey();
-            session.house = HouseStage() && CTheScripts::LocalVariablesForCurrentMission[94].iParam == 1;
+            session.house = HouseStage(); // also with the owner outside: guests inside keep adding noise
             ++session.sequence;
             GetPacketFactory().Send(session);
         }
         return;
     }
-    if (!GuestSession()) { Release(); CleanGuest(); return; }
-    Follow();
+    if (!GuestSession()) { ReleaseAll(); CleanGuest(); return; }
+    FollowAll();
     Dress(session.mask);
     const bool inside = session.house && House(me);
     // Sample once per game frame; the owner script applies decay to the shared accumulator.
@@ -427,13 +520,15 @@ void CHomeInvasion::Process()
         sent = now;
         P input; input.owner = session.owner; input.epoch = session.epoch;
         input.sequence = ++inputSequence; input.noiseTotal = noiseTotal;
-        input.crate = session.crate;
-        input.holding = session.holder == CNetworkPlayerManager::m_localPlayerId && Held(me) == Object(session.crate);
+        const uint32_t mine = OwnCrate();
+        input.crate = mine;
+        input.holding = mine && Held(me) == Object(mine);
         input.enter = press;
-        if (press && !session.crate && !Held(me) && !me->m_nPedFlags.bInVehicle)
+        if (press && !mine && !Held(me) && !me->m_nPedFlags.bInVehicle)
         {
             for (int i = 0; i < 7; ++i)
                 if (auto object = Object(session.crates[i]); object && (session.liftable & (1 << i)) &&
+                    !session.holders[i].valid() &&
                     object->m_nAreaCode == me->m_nAreaCode && (object->GetPosition() - me->GetPosition()).Magnitude() < 1.8f)
                 { input.crate = session.crates[i]; input.request = true; break; }
         }
@@ -451,9 +546,9 @@ void CHomeInvasion::Receive(const P& p)
             sender->m_nRunningMission != 24 || COpCodeSync::IsLocalMissionRunning()) return;
         if (session.owner == p.owner && (p.epoch < session.epoch ||
             (p.epoch == session.epoch && p.sequence <= session.sequence))) return;
-        if (p.owner != session.owner || p.epoch != session.epoch) { Release(); CleanGuest(); noiseTotal = 0; }
+        if (p.owner != session.owner || p.epoch != session.epoch) { ReleaseAll(); CleanGuest(); noiseTotal = 0; }
         session = p; heard = GetTickCount();
-        if (!p.active) { Release(); CleanGuest(); }
+        if (!p.active) { ReleaseAll(); CleanGuest(); }
     }
     else if (CCoopMission::IsScriptAuthority() && active && session.active && p.owner == session.owner && p.epoch == session.epoch)
     {
@@ -463,29 +558,31 @@ void CHomeInvasion::Receive(const P& p)
         const uint32_t delta = p.noiseTotal - input.noiseTotal;
         input.noiseTotal = p.noiseTotal;
         input.sequence = p.sequence; input.at = GetTickCount();
-        if (HouseStage() && CTheScripts::LocalVariablesForCurrentMission[94].iParam == 1 && House(sender->m_pPed))
+        if (HouseStage() && House(sender->m_pPed))
             input.pendingNoise = std::min(input.pendingNoise + std::min(delta / 1000.0f, 1000.0f), 1000.0f);
         else input.pendingNoise = 0;
-        if (p.crate == session.crate && session.holder == sender->m_playerId)
+        const int held = CrateIndex(p.crate);
+        if (held >= 0 && session.holders[held] == sender->m_playerId)
         {
             input.holding = p.holding;
             if (p.enter) input.enterAt = GetTickCount();
         }
-        if (p.request && !session.crate && !Taking(FindPlayerPed(0)) && HouseStage() &&
-            CTheScripts::LocalVariablesForCurrentMission[60].iParam == 0)
+        if (p.request && HouseStage())
         {
+            // First confirmed request wins; every player may carry his own crate meanwhile.
+            const int i = CrateIndex(p.crate);
             auto object = Object(p.crate);
-            bool allowed = false;
-            for (int i = 0; i < 7; ++i) if (session.crates[i] == p.crate && (session.liftable & (1 << i))) allowed = true;
-            if (allowed && object && object->m_nObjectFlags.bIsLiftable &&
+            if (i >= 0 && object && !session.holders[i].valid() && (session.liftable & (1 << i)) &&
+                object->m_nObjectFlags.bIsLiftable && !HoldsAny(sender->m_playerId) &&
+                Taking(FindPlayerPed(0)) != object &&
                 object->m_nAreaCode == sender->m_pPed->m_nAreaCode &&
                 !sender->m_pPed->m_nPedFlags.bInVehicle &&
                 (object->GetPosition() - sender->m_pPed->GetPosition()).Magnitude() < 2.5f)
             {
-                session.crate = p.crate; session.holder = sender->m_playerId;
+                session.holders[i] = sender->m_playerId;
                 input.holding = true; input.enterAt = 0;
-                CMissionMirror::LogEventf("home-invasion grant epoch=%u crate=%u holder=%u", session.epoch, session.crate, session.holder.value());
-                Follow(); AnnounceCrate();
+                CMissionMirror::LogEventf("home-invasion grant epoch=%u crate=%u holder=%u", session.epoch, session.crates[i], session.holders[i].value());
+                Follow(i); AnnounceCrate();
             }
         }
     }
@@ -493,51 +590,88 @@ void CHomeInvasion::Receive(const P& p)
 
 bool CHomeInvasion::IsCarried(uint32_t id)
 {
-    return id && (id == appliedCrate || (id == session.crate && session.active && session.holder.valid() &&
-        (CCoopMission::IsScriptAuthority() || GuestSession())));
+    if (!id) return false;
+    for (auto& a : applied) if (a.crate == id) return true;
+    const int i = CrateIndex(id);
+    return i >= 0 && session.active && session.holders[i].valid() &&
+        (CCoopMission::IsScriptAuthority() || GuestSession());
 }
 void CHomeInvasion::BeforeObjectDelete(CObject* object)
 {
-    if (!object || object != Object(appliedCrate)) return;
-    if (CCoopMission::IsScriptAuthority()) FreeCrate();
-    else Release();
+    if (!object) return;
+    for (int i = 0; i < 7; ++i)
+        if (applied[i].crate && object == Object(applied[i].crate))
+        {
+            if (CCoopMission::IsScriptAuthority()) FreeCrate(i);
+            else Release(i);
+        }
+}
+bool CHomeInvasion::SuppressGather(CRunningScript* script)
+{
+    if (!CConfigLoader::ms_bCoopHomeInvasion || !CConfigLoader::ms_bVanillaScripts) return false;
+    if (!script)
+        for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+            if (s->m_bIsMission && !_strnicmp(s->m_szName, "guns1", 8)) { script = s; break; }
+    if (!script || !script->m_bIsMission || _strnicmp(script->m_szName, "guns1", 8)) return false;
+    // Inside the house, or from the entry to the delivery (51@ 3..6): each player enters/leaves by himself.
+    auto me = FindPlayerPed(0);
+    const int stage = CTheScripts::LocalVariablesForCurrentMission[51].iParam;
+    return (me && me->m_nAreaCode != 0) || (stage >= 3 && stage <= 6);
 }
 bool CHomeInvasion::FilterCompare(CRunningScript* s, uint16_t op, bool state, bool& handled)
 {
     handled = false;
     if (!Enabled() || COpCodeSync::bProcessingNetworkOpcode || s != active ||
-        !CCoopMission::IsScriptAuthority() || !session.crate || !session.holder.valid() ||
-        session.holder == session.owner) return state;
-    auto player = CNetworkPlayerManager::GetPlayer(session.holder);
-    auto input = inputs.find(session.holder);
-    if (!Eligible(player) || input == inputs.end() || !input->second.holding ||
-        GetTickCount() - input->second.at > 1500) return state;
-    auto object = Object(session.crate);
+        !CCoopMission::IsScriptAuthority()) return state;
+    // A guest that confirmed his crate: eligible, still reporting and holding it.
+    auto guestHolding = [](int i) -> CNetworkPlayer*
+    {
+        const auto holder = session.holders[i];
+        if (!holder.valid() || holder == session.owner) return nullptr;
+        auto player = CNetworkPlayerManager::GetPlayer(holder);
+        auto input = inputs.find(holder);
+        if (!Eligible(player) || input == inputs.end() || !input->second.holding ||
+            GetTickCount() - input->second.at > 1500) return nullptr;
+        return player;
+    };
     const auto p = reinterpret_cast<const int*>(ScriptParams);
     const int cj = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[12]);
-    if ((op == 0x0737 || op == 0x0475) && p[0] == cj && object && CPools::GetObject(p[1]) == object)
-    { handled = true; return true; }
+    if ((op == 0x0737 || op == 0x0475) && p[0] == cj)
+    {
+        // Several crates may be carried: answer for the one the script asks about.
+        auto object = CPools::GetObject(p[1]);
+        for (int i = 0; object && i < 7; ++i)
+            if (guestHolding(i) && Object(session.crates[i]) == object) { handled = true; return true; }
+        return state;
+    }
     static const uint8_t truck[] = {0xFF,0x00,0x02,0x0C,0x00,0x03,0x9A,0x00,0x03,0x9B,0x00,0x06,
         0x00,0x00,0xC0,0x41,0x06,0x00,0x00,0xC0,0x3F,0x06,0x00,0x00,0xC0,0x3F,0x06,0x00,0x00,0x00,0x40,0x04,0x00};
     const auto locals = CTheScripts::LocalVariablesForCurrentMission;
     const int index = locals[36].iParam;
-    if (index < 0 || index > 6 || locals[60].iParam != 1 ||
-        CObjectSync::GetNetworkId(locals[117 + index].iParam) != session.crate) return state;
+    if (index < 0 || index > 6 || locals[60].iParam != 1 || !session.holders[index].valid() ||
+        CObjectSync::GetNetworkId(locals[117 + index].iParam) != session.crates[index]) return state;
     const auto ip = CommandHooks::GetCurrentCommandIP();
+    const bool ownerCrate = session.holders[index] == session.owner;
     if (op == 0x00FF && p[0] == cj && ip == s->m_pBaseIP + 0xBD1DE - 0xB69A0 && !memcmp(ip, truck, sizeof(truck)))
     {
+        // The owner's own delivery must not wait for guests who are inside (T91): native answer, no wait rule.
+        if (ownerCrate) { handled = true; return state; }
+        auto player = guestHolding(index);
+        if (!player) return state;
         float f[6]; memcpy(f, p + 1, sizeof(f));
         auto pos = player->m_pPed->GetPosition();
         atTruck = !player->m_pPed->m_nPedFlags.bInVehicle && player->m_pPed->m_nAreaCode == 0 &&
             std::fabs(pos.x - f[0]) <= f[3] && std::fabs(pos.y - f[1]) <= f[4] && std::fabs(pos.z - f[2]) <= f[5];
         handled = true; return atTruck;
     }
-    if (op == 0x00E1 && p[0] == 0 && p[1] == 15 && ip == s->m_pBaseIP + 0xBD264 - 0xB69A0)
+    if (op == 0x00E1 && p[0] == 0 && p[1] == 15 && ip == s->m_pBaseIP + 0xBD264 - 0xB69A0 && !ownerCrate)
     {
+        if (!guestHolding(index)) return state;
+        auto& input = inputs[session.holders[index]];
         handled = true;
-        const bool pressed = atTruck && input->second.enterAt && GetTickCount() - input->second.enterAt < 1000;
+        const bool pressed = atTruck && input.enterAt && GetTickCount() - input.enterAt < 1000;
         atTruck = false;
-        if (pressed) input->second.enterAt = 0;
+        if (pressed) input.enterAt = 0;
         return pressed;
     }
     return state;

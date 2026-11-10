@@ -404,7 +404,7 @@ static void ProcessEntryWindow()
         CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
         !CMirrorBlips::IsPerPlayerMissionRunning() && currentMission >= 0 && IsStoryMissionRunning() &&
         player && player->m_fHealth > 0.0f && CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
-        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED;
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED && !CHomeInvasion::SuppressGather(nullptr);
     if (!eligible)
     {
         missionId = -1;
@@ -1208,6 +1208,10 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     // the char the command moved is still the first collected parameter
     CPlayerPed* localPlayer = FindPlayerPed(0);
     if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer))
+        return;
+
+    // Home Invasion: each player walks into (and out of) the house by himself (T91).
+    if (CHomeInvasion::SuppressGather(pScript))
         return;
 
     // Boarding owns the passenger distribution for this warp; never also gather on foot.

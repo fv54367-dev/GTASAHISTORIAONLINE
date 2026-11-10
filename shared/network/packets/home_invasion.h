@@ -13,7 +13,7 @@ public:
     uint32_t epoch = 0, sequence = 0;
     bool snapshot = false, active = false, mask = false, house = false;
     uint32_t noiseTotal = 0;
-    playerid_t holder{};
+    playerid_t holders[7]{};  // per crate, so each player can carry his own (T91)
     uint32_t crate = 0, crates[7]{};
     uint8_t liftable = 0;
     bool request = false, holding = false, enter = false;
@@ -28,7 +28,7 @@ public:
         serialize_bool(stream, mask);
         serialize_bool(stream, house);
         serialize_bits(stream, noiseTotal, 32);
-        serialize_playerid(stream, holder);
+        for (auto& id : holders) serialize_playerid(stream, id);
         serialize_bits(stream, crate, 32);
         for (auto& id : crates) serialize_bits(stream, id, 32);
         serialize_bits(stream, liftable, 7);
