@@ -9,6 +9,9 @@
 #include "../resources.h"
 #include <Psapi.h>
 #include <CCrashReporter.h>
+#include <csignal>
+#include <exception>
+#include <intrin.h>
 #pragma comment(lib, "Version.lib")
 #pragma comment(lib, "dbghelp.lib")
 
@@ -254,6 +257,65 @@ static INT_PTR CALLBACK DialogProc(HWND hDlg, UINT message, WPARAM wParam, LPARA
     return (INT_PTR)FALSE;
 }
 
+static __declspec(noinline) void ReportAbort(const char* reason, void* returnAddress)
+{
+    static volatile LONG s_bReporting = 0;
+    if (InterlockedExchange(&s_bReporting, 1) != 0)
+        return;
+
+    strncpy_s(CCrashLog::ms_szAbortReason, reason, _TRUNCATE);
+
+    CONTEXT context{};
+    RtlCaptureContext(&context);
+    EXCEPTION_RECORD record{};
+    record.ExceptionCode = STATUS_STACK_BUFFER_OVERRUN;  // what __fastfail reports
+    record.ExceptionAddress = returnAddress;
+    EXCEPTION_POINTERS pointers{&record, &context};
+    CCrashLog::ExceptionHandler(&pointers);
+}
+
+static void TerminateHandler()
+{
+    char reason[256] = "std::terminate (uncaught C++ exception or joinable std::thread destroyed)";
+    try
+    {
+        if (std::exception_ptr current = std::current_exception())
+            std::rethrow_exception(current);
+    }
+    catch (const std::exception& e)
+    {
+        sprintf_s(reason, "std::terminate, uncaught C++ exception: %s", e.what());
+    }
+    catch (...)
+    {
+        strcpy_s(reason, "std::terminate, uncaught C++ exception of unknown type");
+    }
+    ReportAbort(reason, _ReturnAddress());
+}
+
+static void __cdecl AbortSignalHandler(int)
+{
+    ReportAbort("abort() (SIGABRT)", _ReturnAddress());
+}
+
+static void __cdecl PureCallHandler()
+{
+    ReportAbort("pure virtual function call", _ReturnAddress());
+}
+
+static void __cdecl InvalidParameterHandler(const wchar_t*, const wchar_t*, const wchar_t*, unsigned int, uintptr_t)
+{
+    ReportAbort("CRT invalid parameter", _ReturnAddress());
+}
+
+void CCrashLog::InstallAbortHandlers()
+{
+    std::set_terminate(TerminateHandler);
+    signal(SIGABRT, AbortSignalHandler);
+    _set_purecall_handler(PureCallHandler);
+    _set_invalid_parameter_handler(InvalidParameterHandler);
+}
+
 LONG __stdcall CCrashLog::ExceptionHandler(_EXCEPTION_POINTERS* exceptionInfo) {
     ms_pExceptionPointers = exceptionInfo;
 
@@ -285,6 +347,10 @@ LONG __stdcall CCrashLog::ExceptionHandler(_EXCEPTION_POINTERS* exceptionInfo) {
     }
 
     WriteExceptionText(exceptionInfo);
+    if (ms_szAbortReason[0])
+    {
+        WriteDumpf("\r\n%s", ms_szAbortReason);
+    }
 
     WriteDumpf("\r\n\r\n");
 

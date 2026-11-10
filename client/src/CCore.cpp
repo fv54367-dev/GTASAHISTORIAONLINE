@@ -55,6 +55,7 @@ void WinMain_AfterWindowInit()
 void CCore::Init()
 {
     CCrashLog::ms_lpPreviousFilter = SetUnhandledExceptionFilter(CCrashLog::ExceptionHandler);
+    CCrashLog::InstallAbortHandlers();
 
     // test mode / own user dir / windowed: must be in place before WinMain runs (see CTestMode.h)
     CTestMode::EarlyInit();
