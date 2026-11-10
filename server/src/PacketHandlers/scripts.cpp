@@ -325,3 +325,67 @@ PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* p, CNetworkPl
         s.tick = g_serverTime; PoolRelay(*p, owner);
     }
 }
+
+namespace {
+using ChallengePacket = Packets::Scripts::ActivityChallenge;
+struct ChallengeSession {
+    ChallengePacket packet;
+    uint32_t tick = 0;
+    bool active = false;
+    uint8_t state[2]{};
+    int32_t scores[2]{};
+};
+std::map<uint32_t, ChallengeSession> activitySessions;
+bool ChallengeNear(CNetworkPlayer* a, CNetworkPlayer* b) {
+    if (!a || !b || a == b || a->m_bIndividualMode || b->m_bIndividualMode ||
+        !a->m_bVanillaScripts || !b->m_bVanillaScripts || a->m_nAreaCode != b->m_nAreaCode) return false;
+    auto d = a->m_vecPos - b->m_vecPos;
+    return std::isfinite(d.x) && std::isfinite(d.y) && std::isfinite(d.z) && d.x*d.x+d.y*d.y+d.z*d.z <= 144;
+}
+}
+PACKET_HANDLER(ePacketType::ACTIVITY_CHALLENGE, Packets::Scripts::ActivityChallenge* p, CNetworkPlayer* sender)
+{
+    using P = Packets::Scripts::ActivityChallenge;
+    for (auto it = activitySessions.begin(); it != activitySessions.end();)
+        if (uint32_t(g_serverTime - it->second.tick) > (it->second.active ? 15000u : 20000u) ||
+            !CNetworkPlayerManager::GetPlayer(it->second.packet.owner) ||
+            !CNetworkPlayerManager::GetPlayer(it->second.packet.partner)) it = activitySessions.erase(it);
+        else ++it;
+    auto owner = CNetworkPlayerManager::GetPlayer(p->owner);
+    auto partner = CNetworkPlayerManager::GetPlayer(p->partner);
+    if (!owner || !partner || owner == partner || !p->session) return;
+    auto it = activitySessions.find(p->owner.value());
+    p->sender = sender->m_playerId;
+    if (p->action == P::OFFER) {
+        if (sender != owner || !ChallengeNear(owner, partner) || CCoopMission::IsActive() || partner->m_bOnMission) return;
+        for (auto& [id, s] : activitySessions)
+            if (s.packet.owner == p->owner || s.packet.partner == p->owner ||
+                s.packet.owner == p->partner || s.packet.partner == p->partner) return;
+        activitySessions.emplace(p->owner.value(), ChallengeSession{*p, g_serverTime});
+        GetPacketFactory().Send(*p, partner); return;
+    }
+    if (it == activitySessions.end()) return;
+    auto& s = it->second;
+    if (p->session != s.packet.session || p->partner != s.packet.partner || p->kind != s.packet.kind || p->variant != s.packet.variant ||
+        (sender != owner && sender != partner)) return;
+    auto target = sender == owner ? partner : owner;
+    if (p->action == P::DECLINE || p->action == P::LEAVE) {
+        GetPacketFactory().Send(*p, target); activitySessions.erase(it); return;
+    }
+    if (p->action == P::ACCEPT) {
+        if (sender != partner || s.active || CCoopMission::IsActive() || partner->m_bOnMission ||
+            !ChallengeNear(owner, partner)) return;
+        s.active = true; s.tick = g_serverTime; GetPacketFactory().Send(*p, owner);
+        GetPacketFactory().Send(*p, partner); return;
+    }
+    if (!s.active || p->action != P::STATE) return;
+    int slot = sender == owner ? 0 : 1;
+    auto& state = s.state[slot];
+    if (p->state < state) return;
+    // Finished results are immutable, but their heartbeat must continue until both finish.
+    if (state < 2) { state = p->state; s.scores[slot] = p->score; }
+    p->state = state; p->score = s.scores[slot];
+    GetPacketFactory().Send(*p, target);
+    s.tick = g_serverTime;
+    if (state == 3 || (s.state[0] >= 2 && s.state[1] >= 2)) activitySessions.erase(it);
+}

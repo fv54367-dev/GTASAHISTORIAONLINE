@@ -34,6 +34,7 @@
 #include "eScriptCommands.h"
 #include "stdafx.h"
 #include "CCoopPool.h"
+#include "CActivityChallenge.h"
 #include "CMissionMode.h"
 #include "CMissionSyncRules.h"
 #include "COpCodeSync.h"
@@ -433,6 +434,7 @@ static bool IsPhoneTextOpcode(int opcode)
 /// <param name="opcodeIdx">syncedOpcodes index</param>
 bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync, bool* pbMirrorOnly)
 {
+    if (CActivityChallenge::Independent(lastProcessedScript)) return false;
     if (CCoopPool::Enabled() && CCoopPool::IsPool(lastProcessedScript)) return false;
     bool bScriptSynced = false;
 
@@ -596,6 +598,7 @@ void COpCodeSync::ProcessOnscreenTimerSync()
 
 bool COpCodeSync::IsScriptSynced(CRunningScript* script)
 {
+    if (CActivityChallenge::Independent(script)) return false;
     if (CCoopPool::Enabled() && CCoopPool::IsPool(script)) return false;
     if (script && _strnicmp(script->m_szName, "SWEET6", 8) == 0 &&
         (!CConfigLoader::ms_bCoopLowrider || !CConfigLoader::ms_bVanillaScripts || CMissionMode::IsPlayingAlone()))
@@ -933,6 +936,7 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
 
 void BuildAndSendOpcode()
 {
+    CActivityChallenge::AfterCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed) & 0x7FFF);
     CCoopPool::AfterCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
     // the mission mirror layer's post-command call, after every command of every script
     CMissionMirror::OnCommandExecuted(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
@@ -1528,6 +1532,7 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 
 static void PoolBeforeCommand()
 {
+    CActivityChallenge::BeforeCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed) & 0x7FFF);
     CCoopPool::BeforeCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
 }
 

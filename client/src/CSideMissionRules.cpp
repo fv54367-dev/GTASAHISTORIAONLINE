@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CActivityChallenge.h"
 #include "CSideMissionRules.h"
 #include "CCoopMission.h"
 #include "CMissionMirror.h"
@@ -92,6 +93,8 @@ void CSideMissionRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     if (!IsEnabled() || !pScript || !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode)
         return;
 
+    // Kickstart contests run independently, including the first 20 seconds before U.
+    if (CActivityChallenge::Independent(pScript)) { RemoveSyncedName("KICKSTA"); RemoveSyncedName("BLOOD"); RemoveSyncedName("TRIA"); return; }
     opcode &= 0x7FFF;
     if (opcode == 0x055F)
     {

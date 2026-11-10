@@ -115,6 +115,7 @@ void CConfigLoader::Load()
     ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bCoopDance = readBool("coop-dance");
     ms_bPoolTwoPlayers = readBool("pool-two-players");
+    ms_bActivityChallenge = readBool("activity-challenge");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");

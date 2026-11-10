@@ -4,6 +4,7 @@
 #include "CPacketBuffer.h"
 #include "CServerTime.h"
 #include "stdafx.h"
+#include "CActivityChallenge.h"
 #include "CCoopPool.h"
 #include "CSpawnWatch.h"
 #include "CCutsceneMgr.h"
@@ -148,6 +149,7 @@ public:
             CCameraMirror::Process();
             CCoopLowrider::Process();
             CCoopPool::Process();
+            CActivityChallenge::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.

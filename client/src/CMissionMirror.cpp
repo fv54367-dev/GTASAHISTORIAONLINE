@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CCoopPool.h"
+#include "CActivityChallenge.h"
 #include "CCoopLowrider.h"
 #include "CMissionMirror.h"
 #include "CMirrorPolicy.h"
@@ -173,6 +174,7 @@ void CountText()
 // the family rule without the host condition: the code of the mission this game runs
 bool IsMissionCode(CRunningScript* pScript)
 {
+    if (CActivityChallenge::Independent(pScript)) return false;
     if (pScript == nullptr)
     {
         return false;
@@ -511,6 +513,7 @@ void CMissionMirror::OnReceiverReset()
 
 void CMissionMirror::OnGameRestarted()
 {
+    CActivityChallenge::Reset();
     CCoopPool::Reset();
     CCoopLowrider::Reset(true);
     // the HUD was reset. The mission itself is left to UpdateMission
@@ -521,6 +524,7 @@ void CMissionMirror::OnGameRestarted()
 
 bool CMissionMirror::WantsCommand(CRunningScript* pScript, uint16_t opcode)
 {
+    if (CActivityChallenge::Independent(pScript)) return false;
     opcode &= 0x7FFF;
     // the host's own scripts, inside a command CRunningScript::Process runs: not a network replay, not a command this DLL
     // runs with plugin-sdk's Command<> (CRunningScript::ProcessOneCommand, outside the hook)

@@ -62,3 +62,8 @@ Las tareas corren de a una. La que cambie el protocolo sube `COOPANDREAS_VERSION
 - Limpieza por F7/desconexión/individual/muerte, timeout 5 s, salida nativa 108@=1 y reset de handles al recargar. Referencia MIT Pool.cpp, licencia en NOTICE.md; semántica gta-reversed RunningScript/PadCommands/RpAnimBlend/Ped.
 - Crítica: viejo CNetworkPadSync elegía primer remoto sin consentimiento ni mouse/mesa. Se conserva solo apagado; nuevo módulo excluye POOL2 del espejo genérico para evitar duplicación.
 - Testbot f con cuatro clientes cubre consentimiento, remitente, tercer jugador, individual/lejanía, sesión vieja, snapshot máximo y liberación; resultados finales en tanda T55.
+
+### T56 - Codex, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+- Desafios dirigidos de dos: basquet, blackjack/ruleta/rueda, Kickstart, Blood Ring y triatlon; carreras conservan CVsRace. activity-challenge=true, protocolo 0.4.27-alpha.
+- Nativos independientes, dinero/estadisticas propios; critica: la referencia requiere entradas nativas y no separa nuestra autoridad de misiones. Se aislaron estadios/triatlon y validaron sesiones/consentimiento/resultado en servidor. Entradas de mesa/pelota pendientes de juego.
+- Referencia MIT contest/Contest.cpp; pruebas y limitaciones en TANDA_2026-11-10_codex_t56.md.

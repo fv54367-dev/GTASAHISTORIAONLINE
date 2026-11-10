@@ -100,6 +100,11 @@ public:
     // el ultimo MISSION_LOCK_STATE de esa mision (nullptr si no llego ninguno)
     const RecvEvent* LastLock(int missionId) const;
     std::string EventLog() const;
+    std::vector<Packets::Scripts::ActivityChallenge> challengeEvents;
+    const Packets::Scripts::ActivityChallenge* LastChallenge(uint8_t action) const {
+        for (auto it = challengeEvents.rbegin(); it != challengeEvents.rend(); ++it) if (it->action == action) return &*it;
+        return nullptr;
+    }
     std::vector<Packets::Scripts::CoopPool> poolEvents;
     const Packets::Scripts::CoopPool* LastPool(uint8_t action) const {
         for (auto it = poolEvents.rbegin(); it != poolEvents.rend(); ++it) if (it->action == action) return &*it;
@@ -405,6 +410,9 @@ void Bot::HandlePacket(const uint8_t* data, int size)
         return;
     }
 
+    if (type == ePacketType::ACTIVITY_CHALLENGE) {
+        challengeEvents.push_back(*static_cast<Packets::Scripts::ActivityChallenge*>(packet)); return;
+    }
     if (type == ePacketType::COOP_POOL) {
         poolEvents.push_back(*static_cast<Packets::Scripts::CoopPool*>(packet));
         return;
@@ -854,10 +862,61 @@ bool ScenarioF(const char* host, uint16_t port)
     return ok;
 }
 
+
+bool ScenarioG(const char* host, uint16_t port) {
+    using P = Packets::Scripts::ActivityChallenge;
+    Bot a, b, c, d;
+    if (!OpenPair(a,b,host,port,"CH_A","CH_B") || !c.Connect(host,port,"CH_C") || !c.Handshake() ||
+        !d.Connect(host,port,"CH_D") || !d.Handshake()) return false;
+    auto mode = [](Bot& bot, bool solo) { Packets::Scripts::PlayerMissionMode p{}; p.individual=solo; p.vanillaScripts=true; bot.Send(p); };
+    mode(a,false); mode(b,false); mode(c,true); mode(d,false);
+    a.SendOnFoot(0,0,GROUND_Z); b.SendOnFoot(1,0,GROUND_Z); c.SendOnFoot(2,0,GROUND_Z); d.SendOnFoot(100,0,GROUND_Z);
+    auto pump = [&] { a.Pump(100); b.Pump(100); c.Pump(100); d.Pump(100); a.Pump(100); }; pump();
+    P p{}; p.owner=a.Id(); p.partner=c.Id(); p.session=561;
+    a.Send(p); pump();
+    bool ok=Expect(!c.LastChallenge(P::OFFER),"(g) individual no recibe desafio");
+    p.partner=d.Id(); a.Send(p); pump();
+    ok &= Expect(!d.LastChallenge(P::OFFER),"(g) lejano no recibe desafio");
+    p.partner=b.Id(); a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::OFFER) && !c.LastChallenge(P::OFFER) && !d.LastChallenge(P::OFFER),"(g) oferta dirigida a uno de cuatro");
+    p.action=P::STATE; p.state=1; p.score=10; a.Send(p); pump();
+    ok &= Expect(!b.LastChallenge(P::STATE),"(g) puntajes sin consentimiento rechazados");
+    p.action=P::ACCEPT; c.Send(p); pump();
+    ok &= Expect(!a.LastChallenge(P::ACCEPT),"(g) tercero no acepta por otro");
+    p.sender=a.Id(); b.Send(p); pump();
+    ok &= Expect(a.LastChallenge(P::ACCEPT) && a.LastChallenge(P::ACCEPT)->sender==b.Id(),"(g) aceptar sella remitente real");
+    p.action=P::STATE; p.session=560; a.Send(p); pump();
+    ok &= Expect(!b.LastChallenge(P::STATE),"(g) sesion vieja rechazada");
+    p.session=561; a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::STATE) && b.LastChallenge(P::STATE)->score==10,"(g) puntaje del participante llega");
+    p.score=99; c.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::STATE)->score==10,"(g) tercero no altera puntaje");
+    p.state=2; p.score=20; a.Send(p); pump();
+    p.score=100; a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::STATE)->score==20,"(g) resultado final inmutable con latido");
+    p.action=P::LEAVE; mode(b,true); pump(); b.Send(p); pump();
+    ok &= Expect(a.LastChallenge(P::LEAVE),"(g) abandono llega tras cambiar a individual");
+    mode(b,false); pump(); p.action=P::OFFER; p.session=562; a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::OFFER)->session==562,"(g) abandono libera siguiente intento");
+    p.action=P::DECLINE; b.Send(p); pump();
+    ok &= Expect(a.LastChallenge(P::DECLINE),"(g) rechazo libera oferta");
+    p.action=P::OFFER; p.session=563; p.kind=7; p.variant=2; a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::OFFER) && b.LastChallenge(P::OFFER)->variant==2,"(g) triatlon conserva variante nativa");
+    p.action=P::ACCEPT; b.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::ACCEPT) && b.LastChallenge(P::ACCEPT)->session==563,"(g) invitado recibe confirmacion del servidor");
+    p.action=P::STATE; p.state=2; p.score=-105000; a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::STATE)->score==-105000,"(g) tiempo conserva signo y precision en ms");
+    p.score=-110000; b.Send(p); pump();
+    p.action=P::OFFER; p.session=564; a.Send(p); pump();
+    ok &= Expect(b.LastChallenge(P::OFFER)->session==564,"(g) ambos terminan y liberan sesion");
+    p.action=P::DECLINE; b.Send(p); pump();
+    a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); d.Disconnect(false); return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f) | a | b | c | d | e | f   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g) | a | b | c | d | e | f | g   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -910,6 +969,10 @@ int main(int argc, char* argv[])
     {
         bool pass = ScenarioF(host, port);
         printf(">>> escenario (f): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass; ++nRun;
+    }
+    if (scenario == "all" || scenario == "g") {
+        bool pass = ScenarioG(host, port); printf(">>> escenario (g): %s\n", pass ? "PASS" : "FAIL");
         ok &= pass; ++nRun;
     }
     if (scenario == "d")

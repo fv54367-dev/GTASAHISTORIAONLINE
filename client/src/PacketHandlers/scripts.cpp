@@ -2,6 +2,7 @@
 #include "network/packets/scripts.h"
 #include "network/packet_types.h"
 #include "stdafx.h"
+#include "CActivityChallenge.h"
 #include "CCoopPool.h"
 #include <CMissionMirror.h>
 #include <CNetworkCheckpoint.h>
@@ -831,4 +832,9 @@ PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packe
 PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* packet)
 {
     CCoopPool::OnPacket(*packet);
+}
+
+PACKET_HANDLER(ePacketType::ACTIVITY_CHALLENGE, Packets::Scripts::ActivityChallenge* p)
+{
+    CActivityChallenge::OnPacket(*p);
 }

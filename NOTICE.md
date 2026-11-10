@@ -44,6 +44,8 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 
 `client/src/CCoopPool.cpp`: adaptación de `src/client/features/story/pool/Pool.cpp` (modo nativo POOL2 con segundo pad remoto, cámara, objetos y pose). Mismo origen y licencia MIT; adaptado a sesiones independientes, consentimiento F7, máximo dos jugadores y partidas sin apuesta.
 
+`client/src/CActivityChallenge.cpp`: adapted from `src/client/features/story/contest/Contest.cpp` (sa-coop, Karimov-Akbar): native activity detection, score/time metrics and basketball entry. Adapted to directed two-player consent, independent rewards, server-validated sessions and existing race VS.
+
 MIT License
 
 Copyright (c) 2026 Karimov-Akbar

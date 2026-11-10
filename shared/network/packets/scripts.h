@@ -913,4 +913,25 @@ private:
     }
 };
 
+// Independent activity scores; the server binds exactly two consenting players.
+class ActivityChallenge : public Packet {
+    DEFINE_PACKET_TYPE(ActivityChallenge, ePacketType::ACTIVITY_CHALLENGE, ePacketChannel::SCRIPT);
+public:
+    enum : uint8_t { OFFER = 1, ACCEPT, DECLINE, STATE, LEAVE };
+    playerid_t owner{}, partner{}, sender{};
+    uint32_t session = 0;
+    uint8_t action = OFFER, kind = 1, state = 0; // waiting, playing, finished, abandoned
+    int32_t score = 0;
+    int32_t variant = 0;
+private:
+    template <typename Stream> bool Serialize(Stream& stream) {
+        serialize_playerid(stream, owner); serialize_playerid(stream, partner); serialize_playerid(stream, sender);
+        serialize_uint32(stream, session);
+        serialize_int(stream, action, OFFER, LEAVE); serialize_int(stream, kind, 1, 7);
+        serialize_int(stream, state, 0, 3); serialize_int(stream, score, -100000000, 100000000);
+        serialize_int(stream, variant, 0, 2);
+        return session != 0 && owner != partner;
+    }
+};
+
 }  // namespace Packets::Scripts

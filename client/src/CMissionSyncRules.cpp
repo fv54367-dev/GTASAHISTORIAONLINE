@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "CActivityChallenge.h"
 #include "CCoopPool.h"
 #include "CMissionSyncRules.h"
 #include "CMissionMirror.h"
@@ -656,6 +657,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         return state;
 
     const uint16_t opcode = CommandHooks::GetCurrentCommand() & 0x7FFF;
+    state = CActivityChallenge::FilterCompare(script, opcode, state);
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
     // BARB runs locally, outside mission authority and synchronization rules.

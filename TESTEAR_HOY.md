@@ -48,3 +48,15 @@
 3. Invitado abandona baile, abandona mision o desconecta: deja de sumar sin fallar a los demas; morir/arresto si falla mision colectiva. Dueño cancela: limpia baile/cámara/control en todos.
 4. F1 individual, otro interior, >40 m y coop-dance=false: no iniciar DANCE invitado. Clubes siguen igual. Revisar tambien lowrider T53 por paquete compartido.
 5. Salir/cargar partida durante baile: sin hilos, cámara ni HUD pegados. Sin VS.
+
+## T56 - desafios, SIN REVISAR / SIN PROBAR / SIN INSTALAR
+Con ambos en F1 coop y activity-challenge=true, <=12 m y misma area: el primero inicia y pulsa U en 20 s; el otro Y. N rechaza o abandona. Cada uno conserva premio propio.
+- [ ] Basquet: aceptar, recoger pelota local, BBCHAL inicia automaticamente; terminar ambos, comparar puntos y ganador/empate.
+- [ ] Blackjack: aceptar y ponerse en puesto de la mesa local; entrada automatica, apuestas manuales; salir ambos, comparar ganancia neta con dinero inicial/final.
+- [ ] Ruleta: mismo procedimiento, comprobar perdida negativa y saldo propio.
+- [ ] Rueda de la fortuna: entrada nativa, jugar/salir, comparar saldo neto propio.
+- [ ] Kickstart: dos en misma area/cercanos; U/Y lanza Kickstart local al invitado, comparar puntos al salir; premios separados.
+- [ ] Blood Ring: U/Y inicia local, ambos completar; comparar tiempo desde reloj nativo. Fallar/N da victoria al otro.
+- [ ] Triatlon: U/Y inicia misma variante local; completar y comparar tiempo en ms; comprobar fallo/abandono y carrera VS anterior intacta.
+- [ ] Cuatro clientes: solo destinatario recibe oferta; F1 individual/mision/lejos/otra area excluidos; rechazo, desconectar, morir, N y recargar liberan sin cuelgue. Probar terminar uno y esperar mas de 8 s al otro.
+- [ ] Opcion false: no hay U/Y/N del modulo y vuelven los modos anteriores de estadios/triatlon; baile/lowrider/billar sin cambios.
