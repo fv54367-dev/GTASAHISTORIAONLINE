@@ -260,3 +260,11 @@ Validacion T43: client OK (17.984 s), server -r OK (7.141 s); CRLF C++ y git dif
 
 ## Resultado de la prueba de la tercera vuelta
 T39, T40, T41 y T42 probados OK por el dueño. T43: el log del invitado dio `label-unavailable matches=0`: `ScriptSpace` es un puntero en el SDK, `sizeof` daba 4 y la búsqueda nunca corría (el nombre en el `main.scm` sí está en mayúsculas, offset 62090). Además `started` podía quedar puesto al cargar otra partida. Corregido a mano en 2026-11-09.5.
+
+## Cuarta vuelta (2026-11-09)
+Dueño de esta vuelta y del protocolo: Claude.
+
+| Tarea | Pedido | Estado |
+|---|---|---|
+| T44 | Lanzadores de Ryder, Smoke y OG Loc para invitados | pendiente |
+| T45 | Ver a quien juega Cesar Vialpando | pendiente |
