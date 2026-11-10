@@ -5,6 +5,12 @@
 
 ## Probar ahora
 
+**T67 — puestos de máquinas para el invitado (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.50-alpha.
+- **Air Raid (ZERO1)**: coop en Zero's, el dueño toma su ametralladora del techo: cada invitado recibe la suya pegada a la del dueño (puestos separados si hay 2 invitados). Los invitados derriban RC Barons y los derribos cuentan para todos (barra de aviones de la misión). La tecla de subir (Enter) deja el puesto y vuelve a CJ; el dueño baja de la torreta y los puestos desaparecen.
+- **Supply Lines... (ZERO2)**: el dueño recibe su RC Baron: cada invitado obtiene el suyo en el mismo techo. Los disparos de los invitados dañan las metas compartidas y el daño cuenta en el dueño (misiones de destruir metas avanzan con tiros de cualquiera). Que un invitado esté lejos de la tienda: se lo trae a la puerta al momento del pedido (como al seguimiento).
+- Casos: invitado muerto, en auto o en misión propia no recibe puesto; invitado desconectado no rompe nada; apagar `coop-mission-machines` en un cliente: ese cliente espectador como hoy.
+- **Quedan fuera de T67 (sin puesto aún)**: New Model Army (imán del Goblin sobre la mesa, interior area 10), Customs Fast Track (grúa), Up, Up and Away! (torreta/cabrestante del Leviathan), Robbing Uncle Sam (cajas de la carretilla) y Cop Wheels (moto al camión). Ver tanda T67 para qué falta por misión.
+
 **T57 — GPS ruta al punto del mapa (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `gps-route=true` (ya viene así; se cambia en F1).
 - En coop, subirse a un auto y marcar un punto en el mapa (pausa → mapa): el radar muestra la ruta por calles hasta el punto, roja y por debajo de los blips. Al salirse de la ruta se recalcula al instante; si el punto está lejos, la ruta avanza por tramos (aún sin calles cargadas adelante).
 - Apagar "GPS" en el menú F1: desaparece y queda guardado en `coopandreas.ini` (`gps-route=false`); encender de nuevo.

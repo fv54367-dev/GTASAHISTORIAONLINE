@@ -1,5 +1,6 @@
 ﻿#include "CSocialActions.h"
 #include "CGpsRoute.h"
+#include "CMissionMachines.h"
 #include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
@@ -161,6 +162,7 @@ public:
             CActivityChallenge::Process();
             CSocialActions::Process();
             CGpsRoute::Process();
+            CMissionMachines::Process();
             CrashfixHooks::ProcessPoolWatch();
 
             // These check authentication themselves and reset their state outside a session.

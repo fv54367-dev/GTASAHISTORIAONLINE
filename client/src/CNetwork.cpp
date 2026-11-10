@@ -1,5 +1,6 @@
 #include "CCutscenePartners.h"
 #include "CSocialActions.h"
+#include "CMissionMachines.h"
 #include "CPacketFactory.h"
 #include "enet/enet.h"
 #include "stdafx.h"
@@ -293,6 +294,7 @@ void CNetwork::Disconnect()
 void CNetwork::ResetSessionState()
 {
     CSocialActions::Reset();
+    CMissionMachines::Reset();
     CCutscenePartners::Reset();
     CMissionLock::Reset();
     for (CNetworkPlayer* pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)

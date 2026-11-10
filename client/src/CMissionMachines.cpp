@@ -1,0 +1,472 @@
+// T67: the guest's own seat of the mission's machines, and what his machine does counts in the owner's script.
+// While the mission authority's turret or RC toy is out ("Air Raid", "Supply Lines..."), each guest gets one of his
+// own beside it (a minigun on the roof, an RC Baron by the owner's), and his gun's hits on the shared mission
+// vehicles go to the authority as the copy's health: he applies the difference with the game's own
+// CVehicle::InflictDamage, so the script counts the kill natively, once.
+// Adapted from Karimov-Akbar/sa-coop (MIT), features/story/rc-toys/RcToys.cpp; see NOTICE.md.
+#include "stdafx.h"
+#include "CMissionMachines.h"
+#include "CConfigLoader.h"
+#include "CCoopMission.h"
+#include "COpCodeSync.h"
+#include "CMissionMirror.h"
+#include "SceneCompat/Game.h"
+#include "SceneCompat/Script.h"
+#include "network/packets/mission_machines.h"
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+
+namespace
+{
+using P = Packets::Scripts::MachinePhase;
+using D = Packets::Scripts::GuestMachineDamage;
+using scene_game::script::Cmd;
+namespace game = scene_game;
+
+constexpr int kBaron = 464, kGoblin = 501;
+constexpr int kMinigunModel = 362;  // the model of the weapon the turret carries
+constexpr int kGun = 38;            // WEAPON_MINIGUN: the machines' guns (their hits must count as minigun ones)
+constexpr int kTurretBase = 1485;   // #MINIGUN_BASE: what CJ is fixed to, out of sight (ZERO1's own is the mission's)
+// Zero's roof, where ZERO2 gives its player the RC Baron (ZERO2.txt 107-109, heading 40.09 at its line 196)
+const CVector kRoof{-2205.44f, 128.99f, 57.33f};
+constexpr float kRoofHeading = 40.09f;
+// the street at the shop's door: between where ZERO2 and ZERO4 put their player back, in neither
+const CVector kDoor{-2244.55f, 134.5f, 34.32f};
+constexpr float kNearShop = 300.0f;  // a guest farther from Zero's shop is brought to its door
+
+P sent;                // authority: what the guests were last told
+uint32_t sentAt = 0;   // authority: last send (change + a heartbeat every 2 s)
+P phase;               // guest: the authority's machine
+uint32_t phaseAt = 0;  // guest: when the last phase arrived (5 s without one turns it off)
+struct Own
+{
+    bool out = false, turret = false, camera = false, declined = false, cameOver = false;
+    int base = -1;                       // our turret's invisible base object
+    int heavy = 0, heavyAmmo = 0;        // what the minigun's slot held before
+    int weapon = 0;                      // the gun CJ held
+    CVector stood{};
+    uint32_t waitUntil = 0, goneMs = 0, cameraMs = 0, floorUntil = 0;
+} own;
+// guest: per shared mission vehicle, the last health told and when (150 ms at most per vehicle)
+std::map<uint64_t, std::pair<float, uint32_t>> told;
+
+void Message(const char* s) { CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} %s", s); }
+bool On() { return CConfigLoader::ms_bCoopMissionMachines; }
+bool Connected() { return CNetwork::m_bConnected && CNetwork::m_bAuthenticated; }
+bool InCoop()
+{
+    return CCoopMission::IsRunning() && !CCoopMission::IsLocalIndividualMission() && !CCoopMission::HasLocalLeft();
+}
+CPlayerInfo* PlayerInfo() { return &CWorld::Players[0]; }
+CVehicle* Toy() { return PlayerInfo()->m_pRemoteVehicle; }
+
+// the running mission script the authority syncs (the same search CMissionGuestCounts does)
+CRunningScript* MissionScript()
+{
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (s->m_bIsMission && COpCodeSync::IsScriptSynced(s)) return s;
+    return nullptr;
+}
+
+// this guest's rank among the others of the mission (0 = the first): the machine spots spread by rank, so with
+// 3-4 players every guest gets one of its own and nobody stacks on anybody
+int GuestRank(playerid_t owner)
+{
+    std::vector<playerid_t> ids;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!player || player->m_playerId == owner || player->m_bIndividualMode || player->m_bDead) continue;
+        ids.push_back(player->m_playerId);
+    }
+    std::sort(ids.begin(), ids.end(), [](playerid_t a, playerid_t b) { return a.value() < b.value(); });
+    const auto me = CNetworkPlayerManager::m_localPlayerId;
+    for (size_t i = 0; i < ids.size(); ++i)
+        if (ids[i] == me) return int(i);
+    return 0;
+}
+
+// --- authority side: the phase of my machine -----------------------------------------
+
+P AuthorityPhase()
+{
+    P p{};
+    p.owner = CNetworkPlayerManager::m_localPlayerId;
+    auto script = MissionScript();
+    auto me = FindPlayerPed(0);
+    if (!script || !me) return p;
+    if (!_strnicmp(script->m_szName, "ZERO1", 8))
+    {
+        // the turret: the invisible object CJ is fixed to (CPed::m_pAttachedTo, AttachPedToEntity 0x5E7CB0)
+        auto on = game::Field<CEntity*>(me, 0xFC);
+        if (on && on->m_nType == ENTITY_TYPE_OBJECT && on->m_matrix)
+        {
+            p.kind = P::TURRET;
+            p.pos = on->GetPosition();
+            p.heading = std::atan2(-on->m_matrix->up.x, on->m_matrix->up.y) * 57.29578f;
+        }
+    }
+    else if (!_strnicmp(script->m_szName, "ZERO2", 8))
+    {
+        auto toy = Toy();
+        if (toy && toy->IsVTableValid() && toy->m_nModelIndex == kBaron)
+        {
+            p.kind = P::RC_BARON;
+            p.pos = kRoof;
+            p.heading = kRoofHeading;
+        }
+    }
+    // "New Model Army" (ZERO4) stays out of this tanda: its table is an interior (area 10) and its magnet moves
+    // mission objects, which needs the object-move channel (see the tanda)
+    return p;
+}
+
+// --- guest side: back out of a machine ----------------------------------------------
+
+void Back(CPed* me)
+{
+    int h = CPools::GetPedRef(me);
+    if (own.turret)
+    {
+        Cmd(0x0465).I(h).Run();  // DETACH_CHAR_FROM_CAR, from an object too: the engine puts the held gun back
+        if (own.base >= 0) Cmd(0x0108).I(own.base).Run();  // DELETE_OBJECT
+        Cmd(0x0555).I(h).I(kGun).Run();  // REMOVE_WEAPON_FROM_CHAR: the minigun was the turret's
+        if (own.heavy > 0 && own.heavyAmmo > 0)
+        {
+            int model = -1;
+            Cmd(0x0781).I(own.heavy).Out(&model).Run();  // GET_WEAPONTYPE_MODEL
+            if (model > 0 && CStreaming::ms_aInfoForModel[model].m_nLoadState == LOADSTATE_LOADED)
+                Cmd(0x01B2).I(h).I(own.heavy).I(own.heavyAmmo).Run();  // GIVE_WEAPON_TO_CHAR
+        }
+        Cmd(0x02AB).I(h).I(0).I(0).I(0).I(0).I(0).Run();  // SET_CHAR_PROOFS off
+        Cmd(0x00A1).I(h).F(own.stood.x).F(own.stood.y).F(own.stood.z - 1.0f).Run();  // SET_CHAR_COORDINATES (feet)
+        own.base = -1;
+        own.turret = false;
+    }
+    else
+    {
+        Cmd(0x04D7).I(h).I(0).Run();  // FREEZE_CHAR_POSITION off
+    }
+    if (own.camera) Cmd(0x02EB).Run();  // RESTORE_CAMERA_JUMPCUT
+    if (own.weapon) Cmd(0x01B9).I(h).I(own.weapon).Run();  // SET_CURRENT_CHAR_WEAPON
+    own.out = own.camera = false;
+    own.waitUntil = 0;
+    own.weapon = 0;
+    own.goneMs = GetTickCount();
+}
+
+void DropToy()
+{
+    // REMOVE_RC_BUGGY only takes it from the player; a plane left in the air fell and blew up (sa-coop): it goes too
+    auto t = Toy();
+    int h = t ? CPools::GetVehicleRef(t) : -1;
+    Cmd(0x04DB).Run();  // REMOVE_RC_BUGGY
+    if (h >= 0 && CPools::GetVehicle(h)) Cmd(0x00A6).I(h).Run();  // DELETE_CAR
+}
+
+void TakeAway(CPed* me)
+{
+    own.declined = own.cameOver = false;  // the authority's next part offers one again
+    if (!own.out && !own.waitUntil) return;
+    if (Toy()) DropToy();
+    Back(me);
+}
+
+bool FloorWait(CPed* me)
+{
+    if (!own.floorUntil) return false;
+    bool found = false;
+    float z = scene_game::Call<0x5696C0, float>(own.stood.x, own.stood.y, own.stood.z + 1.0f, &found,
+                                               (CEntity**)nullptr);  // CWorld::FindGroundZFor3DCoord
+    if ((!found || z < own.stood.z - 2.5f) && GetTickCount() < own.floorUntil) return true;
+    Cmd(0x04D7).I(CPools::GetPedRef(me)).I(0).Run();  // FREEZE_CHAR_POSITION off
+    own.floorUntil = 0;
+    return false;
+}
+
+// --- guest side: take a machine of our own ------------------------------------------
+
+// beside the authority's turret: the roof's floor as high as the turret's, room for CJ (spread by rank)
+bool TurretSpot(CVector& out, int rank)
+{
+    for (float r : {2.5f, 3.5f, 1.8f})
+        for (int k = 0; k < 12; ++k)
+        {
+            float a = float(k + rank * 4) * 0.5235988f;
+            CVector p = phase.pos + CVector{std::cos(a) * r, std::sin(a) * r, 0.0f};
+            bool found = false;
+            float z = scene_game::Call<0x5696C0, float>(p.x, p.y, phase.pos.z + 1.5f, &found,
+                                                       (CEntity**)nullptr);  // CWorld::FindGroundZFor3DCoord
+            if (!found || std::fabs(z - phase.pos.z) > 0.6f) continue;
+            CVector body{p.x, p.y, z + 1.0f};
+            if (scene_game::Call<0x569E20, CEntity*>(body, 0.4f, (CEntity*)nullptr, true, true, false, true, false,
+                                                     false))  // CWorld::TestSphereAgainstWorld
+                continue;
+            out = {p.x, p.y, z};
+            return true;
+        }
+    return false;
+}
+
+// "Air Raid": a minigun of our own as the mission makes the authority's, an object out of sight with no collision
+// and CJ fixed to it (ZERO1.txt 739: the same offset, the whole round)
+void GiveTurret(CPed* me, int rank)
+{
+    CVector at;
+    if (!TurretSpot(at, rank))
+    {
+        own.goneMs = GetTickCount();  // again in a while
+        return;
+    }
+    int h = CPools::GetPedRef(me);
+    Cmd(0x0107).I(kTurretBase).F(at.x).F(at.y).F(at.z).Out(&own.base).Run();  // CREATE_OBJECT
+    if (own.base < 0) return;
+    own.stood = me->GetPosition();
+    own.weapon = me->GetWeapon().m_eWeaponType;
+    auto info = CWeaponInfo::GetWeaponInfo((eWeaponType)kGun, (unsigned char)1);
+    const int slot = info ? (int)info->m_nSlot : 7;
+    own.heavy = me->m_aWeapons[std::clamp(slot, 0, 12)].m_eWeaponType;
+    own.heavyAmmo = (int)me->m_aWeapons[std::clamp(slot, 0, 12)].m_nTotalAmmo;
+    Cmd(0x0382).I(own.base).I(0).Run();                // SET_OBJECT_COLLISION
+    Cmd(0x0750).I(own.base).I(0).Run();                // SET_OBJECT_VISIBLE
+    Cmd(0x0177).I(own.base).F(phase.heading).Run();    // SET_OBJECT_HEADING
+    // as ZERO1 fixes its player: this offset, the whole round, the minigun (the attachment gives it)
+    Cmd(0x04F4).I(h).I(own.base).F(-0.25f).F(-0.5f).F(1.25f).I(2).F(360.0f).I(kGun).Run();  // ATTACH_CHAR_TO_OBJECT
+    Cmd(0x01B9).I(h).I(kGun).Run();                    // SET_CURRENT_CHAR_WEAPON
+    Cmd(0x0858).I(0).F(270.0f).F(300.0f).Run();        // SET_HEADING_FOR_ATTACHED_PLAYER, as ZERO1
+    Cmd(0x02AB).I(h).I(1).I(1).I(1).I(1).I(1).Run();   // SET_CHAR_PROOFS: Berkley's planes bomb the roof
+    own.out = own.turret = true;
+    Message("Tu propio bunker de minigun junto al de la mision. La tecla de subir borra tu puesto.");
+}
+
+// the floor under the toy's place, with room around (CRemote puts the toy on the ground under the point given;
+// the check keeps clear of the authority's toy by rank)
+bool ToyPlace(CVector& out, int rank)
+{
+    for (float r : {6.0f, 4.0f, 8.0f})
+        for (int k = 0; k < 12; ++k)
+        {
+            float a = phase.heading * 0.0174533f + float(k + rank * 4) * 0.5235988f;
+            CVector p = phase.pos + CVector{std::cos(a) * r, std::sin(a) * r, 0.0f};
+            bool found = false;
+            float z = scene_game::Call<0x5696C0, float>(p.x, p.y, phase.pos.z + 1.0f, &found,
+                                                       (CEntity**)nullptr);  // CWorld::FindGroundZFor3DCoord
+            if (!found || z < phase.pos.z - 1.5f || z > phase.pos.z + 1.0f) continue;
+            CVector body{p.x, p.y, z + 1.2f};
+            if (scene_game::Call<0x569E20, CEntity*>(body, 1.0f, (CEntity*)nullptr, true, true, false, true, false,
+                                                     false))  // CWorld::TestSphereAgainstWorld
+                continue;
+            out = {p.x, p.y, z + 0.5f};
+            return true;
+        }
+    return false;
+}
+
+void Launch(const CVector& at)
+{
+    Cmd(0x046E).I(0).F(at.x).F(at.y).F(at.z).F(phase.heading).I(phase.kind == P::RC_GOBLIN ? kGoblin : kBaron)
+        .Run();  // GIVE_REMOTE_CONTROLLED_MODEL_TO_PLAYER
+    Cmd(0x048A).I(0).Run();              // SET_ENABLE_RC_DETONATE off, as ZERO2 (on, the fire button blew it up)
+    Cmd(0x04D6).I(0).Run();              // SET_ENABLE_RC_DETONATE_ON_CONTACT off
+    own.out = true;
+    own.camera = false;  // CRemote puts the camera on the toy
+    Message("Tu propio avion a radiocontrol. Ayudales a derribar las metas. La tecla de subir te devuelve a CJ.");
+}
+
+// waiting for the floor under the toy's place: at once when it is there, 8 s at most
+void ToyWait(CPed* me, int rank)
+{
+    CVector at;
+    if (ToyPlace(at, rank))
+    {
+        own.waitUntil = 0;
+        return Launch(at);
+    }
+    if (GetTickCount() < own.waitUntil) return;
+    Back(me);
+    own.declined = true;  // not the void again and again
+}
+
+// a guest far from Zero's shop is brought to its door (the authority's mission moved him there; ZERO2 parks its
+// player in a frozen vehicle meanwhile): not out of an activity of its own, a shop or death
+void ComeOver(CPed* me)
+{
+    own.cameOver = true;
+    if (*reinterpret_cast<uint8_t*>(0xA444A8) || me->m_fHealth <= 0.0f) return;  // CTheScripts::bMiniGameInProgress
+    int h = CPools::GetPedRef(me);
+    auto v = me->m_nPedFlags.bInVehicle && me->m_pVehicle ? me->m_pVehicle : nullptr;
+    if (v && (me->m_nAreaCode != 0 || v->m_pDriver != me))
+        Cmd(0x0362).I(h).F(kDoor.x).F(kDoor.y).F(kDoor.z).Run();  // WARP_CHAR_FROM_CAR_TO_COORD
+    Cmd(0x04BB).I(0).Run();                              // SET_AREA_VISIBLE
+    Cmd(0x0860).I(h).I(0).Run();                         // SET_CHAR_AREA_VISIBLE
+    Cmd(0x03CB).F(kDoor.x).F(kDoor.y).F(kDoor.z).Run();  // LOAD_SCENE: the roof's floor with it
+    Cmd(0x00A1).I(h).F(kDoor.x).F(kDoor.y).F(kDoor.z - 1.0f).Run();  // SET_CHAR_COORDINATES (feet)
+}
+
+void GiveToy(CPed* me, int rank)
+{
+    int h = CPools::GetPedRef(me);
+    own.stood = me->GetPosition();
+    own.weapon = me->GetWeapon().m_eWeaponType;
+    Cmd(0x01B9).I(h).I(0).Run();  // SET_CURRENT_CHAR_WEAPON: bare hands, the fire button fires the toy's gun
+    Cmd(0x04D7).I(h).I(1).Run();  // FREEZE_CHAR_POSITION: the sticks drive the toy, not CJ
+    own.waitUntil = GetTickCount() + 8000;
+    ToyWait(me, rank);
+}
+
+void PartnerUpdate(CPed* me, int rank)
+{
+    if (own.waitUntil) return ToyWait(me, rank);
+    if (own.out && (own.turret ? game::Field<CEntity*>(me, 0xFC) == nullptr : Toy() == nullptr))
+    {
+        // shot down, or something took CJ off the turret
+        Back(me);
+        return;
+    }
+    const uint32_t now = GetTickCount();
+    if (now - phaseAt > 5000) return TakeAway(me);  // the heartbeat stopped: the machine part is over
+    const CPad* pad = CPad::GetPad(0);
+    if (own.out && pad->NewState.ButtonTriangle && !pad->OldState.ButtonTriangle)
+    {
+        // the enter key: CJ back for the rest of the authority's part
+        if (Toy()) DropToy();
+        Back(me);
+        own.declined = true;
+        return;
+    }
+    // the camera back on our toy (CRemote gives it with CCamera::TakeControl): a scene of the mission takes it and
+    // gives it to CJ, and the sticks flew a toy out of sight (sa-coop, 31.10)
+    if (own.out && !own.turret && Toy() && !CCutsceneMgr::ms_running && !CCutsceneMgr::ms_cutsceneLoadStatus &&
+        now - own.cameraMs > 1000)
+    {
+        own.cameraMs = now;
+        scene_game::CallMethod<0x50C7C0>(&TheCamera, (CEntity*)Toy(), 0x12, 1, 1);  // CCamera::TakeControl, BEHINDCAR
+    }
+    // no toy while a scene holds the camera: one given then was never in the picture
+    if (own.out || own.declined || Toy() || CCutsceneMgr::ms_running || CCutsceneMgr::ms_cutsceneLoadStatus ||
+        now - own.goneMs < 8000)
+        return;
+    const bool turret = phase.kind == P::TURRET;
+    if ((me->GetPosition() - kRoof).Magnitude2D() > kNearShop)
+    {
+        if (!turret && !own.cameOver) ComeOver(me);
+        return;
+    }
+    if (me->m_nPedFlags.bInVehicle || me->m_nAreaCode != 0 || me->m_fHealth <= 0.0f) return;
+    const int model = turret ? kTurretBase : (phase.kind == P::RC_GOBLIN ? kGoblin : kBaron);
+    bool ready = CStreaming::ms_aInfoForModel[model].m_nLoadState == LOADSTATE_LOADED;
+    if (turret && CStreaming::ms_aInfoForModel[kMinigunModel].m_nLoadState != LOADSTATE_LOADED) ready = false;
+    if (!ready)
+    {
+        CStreaming::RequestModel(model, eStreamingFlags::MISSION_REQUIRED);
+        if (turret) CStreaming::RequestModel(kMinigunModel, eStreamingFlags::MISSION_REQUIRED);
+        CStreaming::LoadAllRequestedModels(false);
+        return;
+    }
+    if (turret) GiveTurret(me, rank);
+    else GiveToy(me, rank);
+}
+
+// what our machine did to the authority's shared mission vehicles: the copy's health after our hits, 150 ms at
+// most per vehicle, only ever down (the authority applies the difference with InflictDamage)
+void ReportDamage()
+{
+    const uint32_t now = GetTickCount();
+    for (auto networkVehicle : CNetworkVehicleManager::m_pVehicles)
+    {
+        if (!networkVehicle || networkVehicle->m_bSyncing) continue;  // our own vehicles are the others' worry
+        auto vehicle = networkVehicle->m_pVehicle;
+        if (!vehicle || !vehicle->IsVTableValid() || vehicle->m_nCreatedBy != MISSION_VEHICLE) continue;
+        const float health = std::max(vehicle->m_fHealth, 0.0f);
+        const uint64_t id = networkVehicle->m_vehicleId.packed();
+        auto it = told.find(id);
+        if (it != told.end())
+        {
+            if (health >= it->second.first || now - it->second.second < 150) continue;
+            it->second = {health, now};
+        }
+        else
+        {
+            told.emplace(id, std::make_pair(health, now));
+            if (health <= 0.0f) continue;  // nothing to tell about a vehicle that arrived dead
+        }
+        D d{};
+        d.vehicleid = networkVehicle->m_vehicleId;
+        d.health = health;
+        d.weapon = (uint8_t)kGun;
+        d.pos = vehicle->GetPosition();
+        GetPacketFactory().Send(d);
+    }
+}
+}  // namespace
+
+void CMissionMachines::Init() {}
+
+void CMissionMachines::Reset()
+{
+    sent = phase = P{};
+    sentAt = phaseAt = 0;
+    if (auto me = FindPlayerPed(0)) TakeAway(me);
+    told.clear();
+}
+
+void CMissionMachines::Process()
+{
+    auto me = FindPlayerPed(0);
+    if (!On() || !Connected() || !me || !me->IsVTableValid())
+    {
+        if (me) TakeAway(me);
+        sent = phase = P{};
+        told.clear();
+        return;
+    }
+    const uint32_t now = GetTickCount();
+    if (CCoopMission::IsScriptAuthority())
+    {
+        TakeAway(me);  // the authority never runs a guest machine of his own
+        P p = AuthorityPhase();
+        if (p.kind != sent.kind || now - sentAt >= 2000)  // change + heartbeat (a lost OFF expires on the guest)
+        {
+            sent = p;
+            sentAt = now;
+            GetPacketFactory().Send(p);
+        }
+        return;
+    }
+    if (!InCoop())
+    {
+        TakeAway(me);
+        phase = P{};
+        told.clear();
+        return;
+    }
+    PartnerUpdate(me, GuestRank(phase.owner));
+    ReportDamage();
+}
+
+void CMissionMachines::OnPhase(const P& p)
+{
+    if (!On() || !Connected() || CCoopMission::IsScriptAuthority() || p.kind > P::RC_BARON) return;
+    if (p.kind != phase.kind && own.out) TakeAway(FindPlayerPed(0));
+    phase = p;
+    phaseAt = GetTickCount();
+}
+
+void CMissionMachines::OnDamage(const D& p)
+{
+    if (!On() || !Connected() || !CCoopMission::IsScriptAuthority() || !CCoopMission::IsRunning()) return;
+    auto networkVehicle = CNetworkVehicleManager::GetVehicle(p.vehicleid);
+    auto vehicle = networkVehicle ? networkVehicle->m_pVehicle : nullptr;
+    if (!vehicle || !vehicle->IsVTableValid() || !networkVehicle->m_bSyncing) return;  // only my own hosted ones
+    if (vehicle->m_nCreatedBy != MISSION_VEHICLE || vehicle->m_fHealth <= 0.0f) return;
+    const float delta = vehicle->m_fHealth - p.health;
+    if (delta <= 0.0f) return;
+    auto player = CNetworkPlayerManager::GetPlayer(p.senderPlayerid);
+    if (!player || !player->m_pPed || !player->m_pPed->IsVTableValid()) return;
+    // the game's own damage path: records the weapon, explodes at 0 (gta-reversed Vehicle.cpp InflictDamage)
+    reinterpret_cast<void(__thiscall*)(CVehicle*, CEntity*, int, float, float, float, float)>(0x6D7C90)(
+        vehicle, player->m_pPed, p.weapon, delta, p.pos.x, p.pos.y, p.pos.z);
+    CMissionMirror::LogEventf("machine-damage vehicle=%llu player=%u delta=%.0f", (unsigned long long)p.vehicleid.packed(),
+                              p.senderPlayerid.value.value(), delta);
+}
