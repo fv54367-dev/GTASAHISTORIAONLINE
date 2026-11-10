@@ -13,6 +13,12 @@
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 
+**T80 — trenes sin copias huérfanas (SIN REVISAR / SIN PROBAR / SIN INSTALAR):**
+- Con `train-sync=true`, dos clientes: esperar varios trenes y viajar por el mapa; ambos deben ver las mismas cadenas, sin copias quietas ni trenes extra en sentido contrario. Conectar al invitado cuando ya circulan.
+- Subir/bajar; borrar/descarrilar un tren con invitado dentro o encima: queda fuera sin crash, sin vagones sueltos; si se reconstruye hay una sola copia. Repetir entrando/saliendo de interiores y con uno en F1 individual.
+- Desconectar/reconectar y desconectar al host para cambiar autoridad; repetir con 3–4. Los trenes de misiones locales deben conservarse. Revisar `train-sync:` y `train-orphan-removed id=... pos=... reason=...` en CoopAndreas_mirror.log (también aparecen al retirar una copia normalmente).
+- `train-sync=false` en todos: comportamiento anterior, cada juego con sus trenes. El testbot valida regresión del servidor; no prueba esta limpieza dentro de GTA.
+
 **Tanda de la tarde del 2026-11-10 (0.4.39-alpha):** probada el 2026-11-10 a la noche; moto del policía, robo entre jugadores, `/tp`, GPS del conductor y partida nueva simultánea anduvieron (esta última no se cerró; si vuelve a cerrarse tiene que dejar `.log` en `CoopAndreas_crashes`). Trenes siguen duplicados: T80. Lo reportado de la Historia temprana: `tareas/TANDA_2026-11-10_pruebas_b.md` (T80-T87).
 
 **T75 - New Model Army coop (Fable, SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `coop-mission-machines=true` en todos, protocolo 0.4.38-alpha (cliente y server iguales).

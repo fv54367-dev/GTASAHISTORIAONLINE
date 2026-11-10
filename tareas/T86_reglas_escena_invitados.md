@@ -20,6 +20,8 @@ Si ya hay un mecanismo de reglas o excepciones por escena, usalo. Si no, creá u
    - Si entraron a la misión en un auto: ponelos en un auto unos 2 m detrás del auto del jugador de la misión (detrás, preferentemente). Tiene sentido porque al terminar la cinemática los invitados aparecen dentro de un auto.
    - Si no entraron en auto: que no aparezcan en el plano.
 
+5. **Nines and AKs (SWEET2), cinemática de Emmet** ("Y no lo olvidéis: ¡cuando hace falta un arma, Emmet es la solución!"): CJ y Smoke caminan por el callejón y los invitados quedan quietos. Que caminen igual que los otros, con recorrido y animación de caminar.
+
 Regla general que se desprende: cuando la escena no tiene un lugar coherente para el invitado (persecución, plano de cerca del protagonista, toma muy cerrada), es mejor no mostrarlo que mostrarlo raro.
 
 ## Aceptación
