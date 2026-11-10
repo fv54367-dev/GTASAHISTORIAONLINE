@@ -6,6 +6,8 @@
 // Adapted from Karimov-Akbar/sa-coop (MIT), features/story/rc-toys/RcToys.cpp; see NOTICE.md.
 #include "stdafx.h"
 #include "CMissionMachines.h"
+#include "CMissionObjectMoves.h"
+#include "CObjectSync.h"
 #include "CConfigLoader.h"
 #include "CCoopMission.h"
 #include "COpCodeSync.h"
@@ -29,6 +31,8 @@ constexpr int kBaron = 464, kGoblin = 501;
 constexpr int kMinigunModel = 362;  // the model of the weapon the turret carries
 constexpr int kGun = 38;            // WEAPON_MINIGUN: the machines' guns (their hits must count as minigun ones)
 constexpr int kTurretBase = 1485;   // #MINIGUN_BASE: what CJ is fixed to, out of sight (ZERO1's own is the mission's)
+constexpr int kForklift = 530;      // the forklift of the depot (RYDER2 "Robbing Uncle Sam", T70)
+constexpr int kCrate = 1224;        // #WOODENBOX: the crates the forklift carries to the carts
 // Zero's roof, where ZERO2 gives its player the RC Baron (ZERO2.txt 107-109, heading 40.09 at its line 196)
 const CVector kRoof{-2205.44f, 128.99f, 57.33f};
 constexpr float kRoofHeading = 40.09f;
@@ -48,7 +52,10 @@ struct Own
     int weapon = 0;                      // the gun CJ held
     CVector stood{};
     uint32_t waitUntil = 0, goneMs = 0, cameraMs = 0, floorUntil = 0;
+    int forklift = -1;                   // our forklift of RYDER2 (a plain one of our own)
+    uint32_t forkliftGoneMs = 0;
 } own;
+std::map<uint32_t, std::pair<CVector, uint32_t>> crateMoved;  // objectid -> last pos and when it moved
 // guest: per shared mission vehicle, the last health told and when (150 ms at most per vehicle)
 std::map<uint64_t, std::pair<float, uint32_t>> told;
 
@@ -115,6 +122,22 @@ P AuthorityPhase()
             p.kind = P::RC_BARON;
             p.pos = kRoof;
             p.heading = kRoofHeading;
+        }
+    }
+    else if (!_strnicmp(script->m_szName, "RYDER2", 8))
+    {
+        // the depot's forklift: each guest gets one of his own and the crates move by the move channel
+        for (auto networkVehicle : CNetworkVehicleManager::m_pVehicles)
+        {
+            auto* vehicle = networkVehicle && networkVehicle->m_bSyncing ? networkVehicle->m_pVehicle : nullptr;
+            if (vehicle && vehicle->IsVTableValid() && vehicle->m_nCreatedBy == MISSION_VEHICLE &&
+                vehicle->m_nModelIndex == kForklift && vehicle->m_matrix)
+            {
+                p.kind = P::FORKLIFT;
+                p.pos = vehicle->GetPosition();
+                p.heading = std::atan2(-vehicle->m_matrix->up.x, vehicle->m_matrix->up.y) * 57.29578f;
+                break;
+            }
         }
     }
     // "New Model Army" (ZERO4) stays out of this tanda: its table is an interior (area 10) and its magnet moves
@@ -399,6 +422,126 @@ void ReportDamage()
         GetPacketFactory().Send(d);
     }
 }
+// --- RYDER2 "Robbing Uncle Sam": our own forklift and the crates of the depot (T70) ------------------
+
+// a free spot on the yard beside the authority's forklift, spread by rank
+bool ForkliftSpot(CVector& out, int rank)
+{
+    for (float r : {4.0f, 5.5f, 3.0f})
+        for (int k = 0; k < 12; ++k)
+        {
+            float a = phase.heading * 0.0174533f + float(k + rank * 4) * 0.5235988f;
+            CVector p = phase.pos + CVector{std::cos(a) * r, std::sin(a) * r, 0.0f};
+            bool found = false;
+            float z = scene_game::Call<0x5696C0, float>(p.x, p.y, phase.pos.z + 1.5f, &found, (CEntity**)nullptr);
+            if (!found || std::fabs(z - phase.pos.z) > 2.0f) continue;
+            CVector body{p.x, p.y, z + 1.2f};
+            if (scene_game::Call<0x569E20, CEntity*>(body, 1.2f, (CEntity*)nullptr, true, true, false, true, false,
+                                                     false))  // CWorld::TestSphereAgainstWorld
+                continue;
+            out = {p.x, p.y, z};
+            return true;
+        }
+    return false;
+}
+
+CVehicle* OurForklift()
+{
+    auto* lift = own.forklift >= 0 ? CPools::GetVehicle(own.forklift) : nullptr;
+    if (lift && !lift->IsVTableValid()) lift = nullptr;
+    if (lift && lift->m_fHealth <= 0.0f) lift = nullptr;
+    return lift;
+}
+
+// claims go away when the machine stops carrying; the last position told stands, and the owner's own check
+// (Car.IsTouchingObject of the carts) counts the crate when our copy stands at his
+void ReportCrates(CPed* me, CVehicle* lift)
+{
+    const uint32_t now = GetTickCount();
+    const bool driving = me->m_nPedFlags.bInVehicle && me->m_pVehicle == lift;
+    for (auto& [id, copy] : CObjectSync::GetPhotoTargets(false))
+    {
+        if (!copy || copy->m_nModelIndex != kCrate || !copy->m_matrix) continue;
+        const CVector& at = copy->m_matrix->pos;
+        auto moved = crateMoved.find(id);
+        const bool itMoved = moved != crateMoved.end() && (at - moved->second.first).Magnitude() > 0.03f;
+        if (itMoved)
+            moved->second = {at, now};
+        else if (moved == crateMoved.end())
+            crateMoved.emplace(id, std::make_pair(at, now));
+        const bool claimed = CMissionObjectMoves::IsClaimed(id);
+        const float d = (at - lift->GetPosition()).Magnitude();
+        if (claimed)
+        {
+            if (d > 7.0f || (!driving && (!itMoved || now - moved->second.second > 1500)))
+                CMissionObjectMoves::Unclaim(id);
+            else if (itMoved)
+                CMissionObjectMoves::Report(id);
+        }
+        else if (driving && d < 4.5f && itMoved)
+        {
+            CMissionObjectMoves::Claim(id);
+        }
+    }
+}
+
+void GuestForkliftEnd(CPed* me)
+{
+    for (const auto& [id, ignored] : crateMoved) CMissionObjectMoves::Unclaim(id);
+    crateMoved.clear();
+    if (auto* lift = OurForklift())
+    {
+        if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle == lift)
+            Cmd(0x0362).I(CPools::GetPedRef(me)).F(lift->GetPosition().x).F(lift->GetPosition().y)
+                .F(lift->GetPosition().z + 2.0f).Run();  // WARP_CHAR_FROM_CAR_TO_COORD: not under a deleted car
+        Cmd(0x00A6).I(own.forklift).Run();  // DELETE_CAR: our forklift goes with the part
+    }
+    if (own.forklift >= 0) own.forkliftGoneMs = GetTickCount();
+    own.forklift = -1;
+}
+
+// our own forklift beside the authority's, and the depot crates we move with it
+void GuestForklift(CPed* me, int rank)
+{
+    const uint32_t now = GetTickCount();
+    auto* lift = OurForklift();
+    if (!lift)
+    {
+        for (const auto& [id, ignored] : crateMoved) CMissionObjectMoves::Unclaim(id);
+        crateMoved.clear();
+        if (own.forklift >= 0)
+        {
+            own.forklift = -1;
+            own.forkliftGoneMs = now;  // it just died or the part ended: a pause before the next one
+        }
+        if (now - phaseAt > 5000 || now - own.forkliftGoneMs < 8000) return;
+        if (me->m_nPedFlags.bInVehicle || me->m_nAreaCode != 0 || me->m_fHealth <= 0.0f ||
+            CCutsceneMgr::ms_running || CCutsceneMgr::ms_cutsceneLoadStatus)
+            return;
+        if (CStreaming::ms_aInfoForModel[kForklift].m_nLoadState != LOADSTATE_LOADED)
+        {
+            CStreaming::RequestModel(kForklift, eStreamingFlags::MISSION_REQUIRED);
+            CStreaming::LoadAllRequestedModels(false);
+            return;
+        }
+        CVector at;
+        if (!ForkliftSpot(at, rank)) return;
+        int h = -1;
+        Cmd(0x00A5).I(kForklift).F(at.x).F(at.y).F(at.z).Out(&h).Run();  // CREATE_VEHICLE
+        if (h < 0)
+        {
+            own.forkliftGoneMs = now;
+            return;
+        }
+        own.forklift = h;
+        Cmd(0x0175).I(h).F(phase.heading).Run();  // SET_CAR_HEADING, facing like the authority's
+        return;
+    }
+    if (now - phaseAt > 5000) { GuestForkliftEnd(me); return; }  // the heartbeat stopped: the part is over
+    if (me->m_fHealth <= 0.0f) { GuestForkliftEnd(me); return; }  // dead: CJ alone, nothing left behind
+    ReportCrates(me, lift);
+}
+
 }  // namespace
 
 void CMissionMachines::Init() {}
@@ -407,7 +550,12 @@ void CMissionMachines::Reset()
 {
     sent = phase = P{};
     sentAt = phaseAt = 0;
-    if (auto me = FindPlayerPed(0)) TakeAway(me);
+    if (auto me = FindPlayerPed(0))
+    {
+        TakeAway(me);
+        GuestForkliftEnd(me);
+    }
+    CMissionObjectMoves::Reset();
     told.clear();
 }
 
@@ -417,6 +565,8 @@ void CMissionMachines::Process()
     if (!On() || !Connected() || !me || !me->IsVTableValid())
     {
         if (me) TakeAway(me);
+        CMissionObjectMoves::Reset();
+        own.forklift = -1;  // our machines go with the world; nothing to delete on a dead session
         sent = phase = P{};
         told.clear();
         return;
@@ -437,18 +587,29 @@ void CMissionMachines::Process()
     if (!InCoop())
     {
         TakeAway(me);
+        GuestForkliftEnd(me);
         phase = P{};
         told.clear();
         return;
     }
-    PartnerUpdate(me, GuestRank(phase.owner));
+    if (phase.kind == P::FORKLIFT)
+        GuestForklift(me, GuestRank(phase.owner));
+    else
+        PartnerUpdate(me, GuestRank(phase.owner));
     ReportDamage();
 }
 
 void CMissionMachines::OnPhase(const P& p)
 {
-    if (!On() || !Connected() || CCoopMission::IsScriptAuthority() || p.kind > P::RC_BARON) return;
-    if (p.kind != phase.kind && own.out) TakeAway(FindPlayerPed(0));
+    if (!On() || !Connected() || CCoopMission::IsScriptAuthority() || p.kind > P::FORKLIFT) return;
+    if (p.kind != phase.kind)
+    {
+        if (auto me = FindPlayerPed(0))
+        {
+            TakeAway(me);
+            GuestForkliftEnd(me);
+        }
+    }
     phase = p;
     phaseAt = GetTickCount();
 }

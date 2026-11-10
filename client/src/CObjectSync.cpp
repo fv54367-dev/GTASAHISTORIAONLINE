@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CObjectSync.h"
+#include "CMissionObjectMoves.h"
 #include "CHomeInvasion.h"
 #include "COpCodeSync.h"
 #include <CObject.h>
@@ -210,6 +211,8 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
         return;
 
     if (CHomeInvasion::IsCarried(pPacket->objectid) && Resolve(pPacket->objectid)) return;
+    // a guest that is moving the object with his own machine owns the copy meanwhile (T70)
+    if (CMissionObjectMoves::IsClaimed(pPacket->objectid)) return;
 
     CObject*& pObject = ms_copies[pPacket->objectid];
 
