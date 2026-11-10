@@ -4,7 +4,7 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
-**High Stakes Low-Rider (rama codex/high-stakes-coop, 0.4.29-alpha), SIN PROBAR:**
+**High Stakes Low-Rider (PR #4, 0.4.40-alpha), SIN PROBAR:**
 - [ ] Con 2 jugadores, intentar iniciar faltando uno, uno sin auto, en auto comun o pasajero: espera y avisa. Conductor de lowrider por jugador cerca del marcador: inicia. Repetir con 3-4; F1 individual no cuenta.
 - [ ] Seguir a Cesar al segundo marcador: no aparece menu de secundaria/VS, cada uno conserva su lowrider y tiene lugar propio en la salida. Una cuenta atras comun; NPC presentes y comunes, sin duplicados.
 - [ ] Separarse durante la carrera: cada invitado tiene su siguiente checkpoint y puesto; el checkpoint del dueño no lo reemplaza. Saltarse uno o usar un auto comun no avanza su recorrido.
