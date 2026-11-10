@@ -189,6 +189,21 @@ CTask* CreateSlowBeDraggedOutAndStandUpTask(CVehicle* vehicle, int door)
     return static_cast<CTask*>(task);
 }
 
+// the task the game gives a jacked ped: bikes have no slow jack (gta-reversed CCarEnterExit::IsCarSlowJackRequired,
+// TaskComplexEnterCar.cpp:460) and their anim group has no CAR_JACKEDLHS/RHS, so the car task crashes in
+// CAnimManager::UncompressAnimation; TaskComplexEnterCar::CreateNextSubTask uses BikeJacked (ctor 0x648B90) for them
+CTask* CreateJackedVictimTask(CVehicle* vehicle, int seatid, int door)
+{
+    if (vehicle->m_nVehicleType != VEHICLE_BIKE && vehicle->m_nVehicleType != VEHICLE_BMX)
+        return CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+
+    void* bikeTask = CTask::operator new(0x2C);
+    if (bikeTask == nullptr)
+        return nullptr;
+    return plugin::CallMethodAndReturn<CTask*, 0x648B90, void*, CVehicle*, unsigned int, unsigned int, CPed*, bool>(
+        bikeTask, vehicle, seatid < 0 ? 10 : 11, 1000, nullptr, seatid < 0);
+}
+
 // gta-reversed EventDraggedOutCar.cpp (ctor 0x4AD250, dtor 0x4AD330, 0x20 bytes) and EventGroup.cpp (Add 0x4AB420
 // clones it): the event the victim's decision maker answers with flee, fight or stealing the car back
 void AddDraggedOutCarEvent(CPed* ped, CVehicle* vehicle, CPed* jacker)
@@ -220,7 +235,7 @@ bool StartNativeDraggedOut(CNetworkPed* networkPed, CVehicle* vehicle, int seati
     if (door == TARGET_DOOR_FRONT_LEFT)
         door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
 
-    CTask* task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
+    CTask* task = CreateJackedVictimTask(vehicle, seatid, door);
     if (task == nullptr)
         return false;
 
@@ -267,19 +282,7 @@ bool StartNativeDraggedOutPlayer(CPed* ped, CVehicle* vehicle, int seatid, int d
     if (door == TARGET_DOOR_FRONT_LEFT)
         door = 10;  // TARGET_DOOR_DRIVER (missing in plugin-sdk)
 
-    CTask* task = nullptr;
-    if (vehicle->m_nVehicleType == VEHICLE_BIKE || vehicle->m_nVehicleType == VEHICLE_BMX)
-    {
-        // gta-reversed TaskComplexEnterCar::CreateNextSubTask uses BikeJacked for bikes, not car doors.
-        void* bikeTask = CTask::operator new(0x2C);
-        if (bikeTask != nullptr)
-            task = plugin::CallMethodAndReturn<CTask*, 0x648B90, void*, CVehicle*, unsigned int,
-                unsigned int, CPed*, bool>(bikeTask, vehicle, seatid < 0 ? 10 : 11, 1000, nullptr, seatid < 0);
-    }
-    else
-    {
-        task = CreateSlowBeDraggedOutAndStandUpTask(vehicle, door);
-    }
+    CTask* task = CreateJackedVictimTask(vehicle, seatid, door);
     if (task == nullptr)
         return false;
 
