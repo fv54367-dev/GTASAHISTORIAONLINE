@@ -85,6 +85,9 @@ public:
     static inline bool ms_bProcessingTaskSequence = false;
     static inline bool bProcessingNetworkOpcode = false;
 
+	// Native read-only condition on immediate parameters; preserves script and sync context.
+    static bool ProbeCondition(CRunningScript* source, uint16_t opcode, const int* params, int count);
+
 	static void Init();
 	static void HandlePacket(const uint8_t* buffer, int bufferSize);
 	static std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize);

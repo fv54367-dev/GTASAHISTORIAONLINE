@@ -5,6 +5,16 @@
 
 ## Probar ahora
 
+**T63 — acciones del invitado cuentan (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**. Requiere cliente y servidor 0.4.29-alpha, scripts originales y `mission-guest-counts=true` en todos. Repetir con quien inicia la misión distinto del host cuando corresponda. Mirar `guest-counts script=... opcode=... spot=...` en `CoopAndreas_mirror.log` del dueño.
+
+1. **Drive-Thru / Sweet & Kendl (combate genérico):** (a) que dispare y dañe a los Ballas solo el invitado: cuenta cuando el script consulta quién los dañó; (b) comparar pérdida de vida con T46: ningún golpe duplicado; (c) con tres/cuatro, alternar al que dispara; (d) repetir con el tirador en F1 individual: su acción no amplía consultas coop. La muerte de cualquier NPC ya contaba por T46: verlo morir, por sí solo, no demuestra T63.
+2. **Nines and AKs / Robbing Uncle Sam (disparo y apuntado):** (a) en un paso que consulte disparar o apuntar, hacerlo solo con el invitado, dueño quieto; (b) dejar de apuntar y cambiar de blanco: no debe quedar el anterior seleccionado; (c) disparar fuera del rectángulo que consulta la misión no satisface IS_CHAR_SHOOTING_IN_AREA; (d) apagar la opción en el dueño y reiniciar: respuesta anterior. Si el paso no usa esos opcodes, anotarlo y no atribuirle el resultado a T63.
+3. **Black Project:** (a) el invitado llega y se detiene a pie en el interruptor de las compuertas, dueño lejos en la misma área: abre la puerta; (b) dueño permanece donde estaba, sin congelarse; (c) otro invitado en individual/otra área no activa ese interruptor; (d) con la opción apagada se necesita al dueño. Los paneles que llevan animación NO están incluidos.
+4. **Green Goo:** (a) que el invitado recoja el frasco: desaparece objeto/blip y avanza el contador; (b) el dueño no cambia posición ni tareas por esa recogida; (c) volver a la entrega: sigue esperando a todos por su LOCATE independiente; (d) con opción apagada solo la consulta al dueño activa esta recogida.
+5. **Vertical Bird:** (a) que un guardia de las dos líneas incluidas detecte al invitado: activa su estado de alarma; (b) dueño quieto y fuera de su vista, sin teletransporte/control; (c) repetir con tercer/cuarto participante y luego uno individual: solo los incluidos cuentan; (d) reintentar tras fallar/desconectar: no reutiliza apuntado de la misión anterior. Solo `spot=2614F8` y `spot=264BA2`; otros guardias quedan para fase 2.
+
+Transversal: confirmar que el inicio y destinos siguen esperando a todos; muerte/arresto falla la misión para todos y abandono saca solo al que abandona. Ice Cold Killa, Interdiction, tramos con animación y Catalyst NO se ampliaron en T63.
+
 **T58 — compañeros en cinemáticas (SIN REVISAR / SIN PROBAR / SIN INSTALAR)**: `cutscene-partners=true` en todos, ropa diferente por jugador.
 - Big Smoke / `INTRO1A`: acompañante al lado de CJ, escucha y camina sin atravesar actores. Mirar ropa, altura y entrada/salida de la escena en ambas ventanas; T48 conserva el CJ propio.
 - Cleaning the Hood / `SWEET2B`: comprobar compañero sentado en el auto de la escena, sin ocupar otro actor. Con 3–4 jugadores: puestos/rangos estables y ocultar plazas que no existan.

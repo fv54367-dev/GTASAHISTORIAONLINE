@@ -48,6 +48,8 @@ Paquete M2 (blips de la misión): `client/src/CMirrorBlips.*`, `client/src/CMirr
 
 `client/src/CScenePartner.cpp`, `CSceneMocap.cpp`, `CSceneGame.cpp`, `CSceneScript.cpp` y `SceneCompat/`: portados y adaptados de `features/story/cutscene-partner/ScenePartner.*`, `cutscene-clips/SceneMocap.*` y `shared/game/{Game,Types,Anim,Script}.*` de Karimov-Akbar/sa-coop. Incluye sus tablas `cutscenes.txt` y `cutscene_ways.txt`; no incluye datos de animación de Rockstar. Autoridad de misión, confirmación de escena, protocolo y limpieza propios.
 
+T63: `client/src/CMissionGuestCounts.cpp` adapta `Ask`, `Answer` y una selección conservadora de `kSpots` de `src/client/features/story/mission-rules/MissionRules.cpp` (Karimov-Akbar/sa-coop, MIT, mismo origen indicado arriba). Autoridad de misión, reconsultas aisladas, participantes y protocolo propios.
+
 MIT License
 
 Copyright (c) 2026 Karimov-Akbar

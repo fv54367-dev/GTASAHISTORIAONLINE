@@ -9,5 +9,6 @@ public:
 	static CRunningScript* GetCurrentScript();
 	// the opcode being processed, with its NOT bit (0x8000)
 	static uint16_t GetCurrentCommand();
+    static const uint8_t* GetCurrentCommandIP();
 };
 

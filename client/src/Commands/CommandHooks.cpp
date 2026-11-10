@@ -1,13 +1,17 @@
 #include "stdafx.h"
 #include "CommandHooks.h"
+#include "CMissionGuestCounts.h"
 #include "CCustomCommandMgr.h"
 #include "Commands/CCommandAddChatMessage.h"
 
 uint16_t nCommand = 0x0;
 CRunningScript* pScript = nullptr;
+static const uint8_t* commandIP = nullptr;
 
 bool ProcessCustomCommand()
 {
+    commandIP = pScript->m_pCurrentIP;
+    CMissionGuestCounts::OnCommandStart(pScript, nCommand & 0x7FFF);
 	// if is in custom command range
 	uint16_t commandNormalised = (nCommand & 0x7FFF);
 	if (commandNormalised >= CCustomCommandMgr::MIN_CUSTOM_COMMAND && commandNormalised <= CCustomCommandMgr::MAX_CUSTOM_COMMAND)
@@ -89,6 +93,11 @@ void __declspec(naked) CRunningScript__Process_Hook()
 //		jmp CRunningScript__ProcessOneCommand_Ret
 //	}
 //}
+
+const uint8_t* CommandHooks::GetCurrentCommandIP()
+{
+    return commandIP;
+}
 
 void CommandHooks::InjectHooks()
 {

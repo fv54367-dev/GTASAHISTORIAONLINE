@@ -1564,6 +1564,40 @@ void __declspec(naked) FinishedOpcodeProcessing_Hook()
 }
 
 static uint16_t argParamCount = 0;
+bool COpCodeSync::ProbeCondition(CRunningScript* source, uint16_t opcode, const int* params, int count)
+{
+    // Only read-only handlers used by T63 may enter here.
+    const int expected = opcode == 0x02E0 ? 1 : opcode == 0x02D6 ? 6 :
+        (opcode == 0x00FE || opcode == 0x0102) ? 8 :
+        (opcode == 0x051A || opcode == 0x051C || opcode == 0x09ED) ? 2 : 0;
+    if (!source || !params || !expected || count != expected)
+        return false;
+    uint8_t code[8 * 5]{};
+    for (int i = 0; i < count; ++i)
+    {
+        code[i * 5] = 1; // immediate int32, also preserves float parameter bits
+        memcpy(code + i * 5 + 1, &params[i], 4);
+    }
+    int savedParams[32];
+    memcpy(savedParams, ScriptParams, sizeof(savedParams));
+    OpcodeParameter savedBuffer[NUM_SYNCED_PARAMS];
+    memcpy(savedBuffer, scriptParamsBuffer, sizeof(savedBuffer));
+    const auto savedCount = scriptParamCount;
+    const auto savedArgCount = argParamCount;
+    CRunningScript probe = *source;
+    probe.m_pCurrentIP = code;
+    probe.m_bNotFlag = false;
+    probe.m_nLogicalOp = 0;
+    probe.m_bCondResult = false;
+    CRunningScript::CommandHandlerTable[opcode / 100](&probe, opcode);
+    const bool result = probe.m_bCondResult;
+    memcpy(ScriptParams, savedParams, sizeof(savedParams));
+    memcpy(scriptParamsBuffer, savedBuffer, sizeof(savedBuffer));
+    scriptParamCount = savedCount;
+    argParamCount = savedArgCount;
+    return result;
+}
+
 static void CollectParamsProperly()
 {
     if (scriptParamCount >= NUM_SYNCED_PARAMS)
