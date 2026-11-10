@@ -203,7 +203,7 @@ Dueño de esta vuelta y del protocolo: Claude.
 | T40 | Vehículos para invitados con subida automática (Drive-Thru, OG Loc) | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
 | T41 | Nines and AKs: subir a los invitados al volver de Emmet | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
 | T42 | Balas: sin empuje en la pantalla del que dispara | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
-| T43 | Lanzador de Sweet para invitados (punto 8) | revisado por Claude (ajustes a mano en T39/T40); sin probar en juego |
+| T43 | Lanzador de Sweet para invitados (punto 8) | probado OK por el dueño (build 2026-11-09.6) |
 
 ### T39 - critica previa y alcance (Codex)
 Archivos reservados: client/src/CMissionSyncRules.cpp y .h, client/src/COpCodeSync.cpp, client/src/CConfigLoader.cpp y .h, INTERRUPTORES.md, TESTEAR_HOY.md, ESTADO.md y esta tanda. Sin protocolo, SCM, instalacion ni GTA.

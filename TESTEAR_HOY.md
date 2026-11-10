@@ -3,11 +3,7 @@
 > **Modo actual de los GTA: SCRIPTS ORIGINALES** (`vanilla-scripts=true`, partidas en `UserFilesOriginal`). Lo confirmado se **borra** de acá (queda en git y en los tags `probada-*`). Los crashes difíciles de repetir no se anotan: se arreglan cuando salen.
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
-## Probar ahora (build 2026-11-09.6, protocolo 0.4.20-alpha)
-
-**Invitado solo (punto 8)**
-1. Invitado en individual (F1) entra al marcador de Sweet: arranca la misión de Sweet que corresponde.
-2. Con Sweet en Cesar Vialpando: el invitado la inicia solo, en coop o en individual, y le avisa que es individual.
+## Probar ahora
 
 **Pendientes de antes**
 - [ ] **La puerta no se cierra para el que sigue afuera**: en misiones donde el host entra a un interior y la puerta se cierra enseguida (CAT4, DESERT9, HEIST2, CASINO6), el invitado todavía puede entrar. Log `enex-keep-open`.
