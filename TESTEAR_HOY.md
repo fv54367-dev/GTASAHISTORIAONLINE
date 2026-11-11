@@ -13,9 +13,19 @@
 
 **Avisos nativos de marcadores (2026-11-11, Claude, compila, SIN PROBAR, `native-hints`):**
 1. Con 2 jugadores en coop, scripts originales, de noche/día según la misión (Los Sepulcros solo 9-17, Home Invasion 12-20, Life's a Beach 22-6, Management Issues 12-5, House Party / Ice Cold Killa / Amphibious / Black Project / Up Up and Away 20-6): el INVITADO parado en el marcador fuera de horario ve el texto del juego "vuelve entre..." abajo (MTIMEx, fuente del juego). Dentro de horario no sale nada y el host arranca normal. Con `/ayuda` o F8 cambiar la hora para probar ambos lados. Al invitado de un tercero lejos del marcador no le sale.
-2. El host sin que lleguen los otros al marcador: cuadro de ayuda arriba a la izquierda "Esperando a X en el marcador..." además del chat.
+2. El host sin que lleguen los otros al marcador: cuadro de ayuda arriba a la izquierda "Esperando a X en el marcador..." (ya no en el chat, ver bloque siguiente).
 3. Misión coop en curso (otro intenta empezar), cancelar, desconexión del dueño y caída de un compañero: ayuda arriba a la izquierda con el mismo texto que el chat.
 4. `native-hints=false` y reiniciar: vuelve a solo chat y a lo de antes (el invitado no ve el texto de horario).
+**Subtitulos y avisos de espera para todos (2026-11-11, Claude, rama `texts`, compila, SIN PROBAR / SIN INSTALAR; protocolo 0.4.43-alpha, recompilar server):**
+1. Just Business (DRUGS1) con invitado: despues de la cinematica, en el viaje con Smoke el invitado ve los dialogos abajo (SMO4_AA...) igual que el host. Log del invitado: `rx-text op=00BC key=SMO4_AA`.
+2. Cinematica del inicio de una mision (SMOKE4A u otra): el invitado ve los subtitulos de la cinematica. Si su tabla no estaba cargada, el log dice `table-load ... key=cutscene`.
+3. Host en el marcador de una mision coop sin el invitado: el host ve arriba a la izquierda "Esperando a X en el marcador para empezar la mision"; el invitado lejos ve "Te esperan en el marcador para empezar la mision". Nada en el chat. El cuadro no suena cada segundo y se va solo ~2 s despues de que llegan todos (o al salir el titulo).
+4. Invitado en el marcador y host lejos: el invitado ve "Esperando a <host> en el marcador para empezar la mision" (log `rule-start-ask`).
+5. Dentro de una mision, marcador que espera al grupo (rule-wait): el que llego ve "Esperando a X para seguir la mision", el que falta "Te esperan en el marcador para seguir la mision". Lo mismo afuera/adentro de un interior ("salga"/"entre", "Te esperan afuera/adentro") y en la playa de Life's a Beach.
+6. Si la mision muestra su propio cuadro de ayuda, el aviso de espera no lo tapa (vuelve cuando el de la mision se va).
+7. Con 3 jugadores: el tercero que ya llego ve "Esperando a <el que falta> ...".
+8. `mission-wait-notices=false`: vuelve el chat de antes y solo el host ve el aviso de inicio. `sync-local-text-vars=false`: el invitado vuelve a no ver los dialogos de 237@s.
+
 **T97 - Life's a Beach y autos de invitados por tramo (2026-11-11, Claude, compila, SIN PROBAR / SIN INSTALAR):**
 Life's a Beach (MUSIC1):
 1. Host llega primero a la fiesta de la playa e invitado lejos: el host NO ve la escenita "hay una fiesta" hasta que el invitado llega a ~60 m (chat "Esperando a ..."). Cuando llega, la escena arranca para los dos y el invitado no es teletransportado (log `rule-teleport players=0 near-kept=1`).

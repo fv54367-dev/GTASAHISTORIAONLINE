@@ -62,6 +62,7 @@ private:
 		{"mission-sync-rules", "true"},
         {"intro-independent", "true"},
         {"native-hints", "true"},
+        {"mission-wait-notices", "true"},
         {"sync-local-text-vars", "true"},
         {"mission-guest-counts", "true"},
         {"mission-guest-actions", "true"},
@@ -191,6 +192,8 @@ public:
     static inline bool ms_bIntroIndependent = true;
     // hints in the game's own style (help box, mission text) for the guests at launchers and for the mod's mission notices
     static inline bool ms_bNativeHints = true;
+    // the authority's "waiting for ..." notices in the help box of every player of the mission, not in the chat
+    static inline bool ms_bMissionWaitNotices = true;
     // texts the scripts print from a local string variable (PRINT_NOW 237@s) are synced too
     static inline bool ms_bSyncLocalTextVars = true;
 	// a small fixed place of the mission with no marker (the pizza counter in Ryder) waits until every player of the

@@ -1,5 +1,7 @@
 #pragma once
 #include <string>
+#include <cstdint>
+#include "network/ids.h"
 
 class CRunningScript;
 
@@ -19,4 +21,18 @@ public:
     // when the mission it would start next only starts at some hours, shows the game's own "come back at..." text
     // (MTIMEx, what the launcher prints after the check this player never reaches)
     static void OnLauncherAsked(CRunningScript* pLauncher);
+
+    // mission-wait-notices: the script authority waits for players of the mission (kind = MissionWaitNotice::Kind;
+    // missing = their names, ", " between them). Shows it in his help box and sends it to the others, once a second.
+    static bool WaitNoticesEnabled();
+    static void AuthorityWait(uint8_t kind, const std::string& missing);
+    // a guest standing in a start marker the authority is not at (nobody sends a notice then): his own help box
+    static void LocalStartWait(const std::string& missing);
+    static void ReceiveWaitNotice(playerid_t sender, uint8_t kind, const char* missing);
+    // after the scripts: takes the notice away once nobody renews it
+    static void Process();
+
+private:
+    // the help box without the sound every frame: kept up (permanent) while the wait lasts, never over another help
+    static void ShowWait(const std::string& text);
 };

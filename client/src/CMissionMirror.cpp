@@ -659,6 +659,7 @@ bool CMissionMirror::OnCommandSerialized(
 void CMissionMirror::OnScriptsProcessed()
 {
     UpdateMission();
+    CMissionHints::Process();  // clears a wait notice nobody renews
     CHomeInvasion::Process();  // Also restores clothes after a network disconnect.
     CHighStakesRace::Process();
     CMirrorBlips::Process();  // M2: the owned blips' differences, the mirrored blips' reconciliation

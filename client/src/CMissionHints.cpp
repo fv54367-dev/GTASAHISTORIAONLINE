@@ -1,6 +1,14 @@
 #include "stdafx.h"
 #include "CMissionHints.h"
 #include "CConfigLoader.h"
+#include "CCoopMission.h"
+#include "CLocalPlayer.h"
+#include "CMissionMirror.h"
+#include "CMissionMode.h"
+#include "CNetwork.h"
+#include "CNetworkPlayerManager.h"
+#include "CPacketFactory.h"
+#include "network/packets/mission_wait_notice.h"
 
 namespace
 {
@@ -121,4 +129,153 @@ void CMissionHints::OnLauncherAsked(CRunningScript* pLauncher)
             CMessages::AddMessageJumpQ(szText, 1000, 1, false);
         return;
     }
+}
+
+namespace
+{
+using WaitNotice = Packets::Scripts::MissionWaitNotice;
+
+std::string s_waitShown;    // game text of the wait notice this game put in the help box
+DWORD s_waitRenewed = 0;    // last time somebody asked for it
+DWORD s_waitDrawn = 0;      // last SetHelpMessage of it
+DWORD s_networkWait = 0;    // last notice from the authority
+
+std::string WaitingFor(uint8_t kind, const std::string& missing)
+{
+    switch (kind)
+    {
+        case WaitNotice::START: return "Esperando a " + missing + " en el marcador para empezar la mision";
+        case WaitNotice::LEAVE_INTERIOR: return "Esperando a que " + missing + " salga para seguir la mision";
+        case WaitNotice::ENTER_INTERIOR: return "Esperando a que " + missing + " entre para seguir la mision";
+        default: return "Esperando a " + missing + " para seguir la mision";
+    }
+}
+
+std::string WaitedText(uint8_t kind)
+{
+    switch (kind)
+    {
+        case WaitNotice::START: return "Te esperan en el marcador para empezar la mision";
+        case WaitNotice::LEAVE_INTERIOR: return "Te esperan afuera para seguir la mision";
+        case WaitNotice::ENTER_INTERIOR: return "Te esperan adentro para seguir la mision";
+        case WaitNotice::BEACH: return "Te esperan en la fiesta de la playa para seguir la mision";
+        default: return "Te esperan en el marcador para seguir la mision";
+    }
+}
+
+// the help box is up (0x58B6E0: state 0 = none) or a new one waits for the next draw
+bool IsHelpBoxUp()
+{
+    return CHud::m_nHelpMessageState != 0 ||
+        (CHud::m_pHelpMessage[0] != '\0' && strncmp(CHud::m_pHelpMessage, CHud::m_pLastHelpMessage, 400) != 0);
+}
+}
+
+bool CMissionHints::WaitNoticesEnabled()
+{
+    return Enabled() && CConfigLoader::ms_bMissionWaitNotices;
+}
+
+void CMissionHints::ShowWait(const std::string& text)
+{
+    const DWORD now = GetTickCount();
+    const std::string game = ToGameText(text);
+    s_waitRenewed = now;
+    if (IsHelpBoxUp())
+    {
+        if (strncmp(CHud::m_pHelpMessageToPrint, game.c_str(), 400) == 0)
+            return;  // already up
+        // another help box (the mission's): never over it, the notice comes back when it is gone
+        if (s_waitShown.empty() || strncmp(CHud::m_pHelpMessageToPrint, s_waitShown.c_str(), 400) != 0)
+            return;
+    }
+    else if (game == s_waitShown && now - s_waitDrawn < 500)
+        return;  // the game refused it (cutscene, garage text): try again a bit later
+
+    static char szWait[200];
+    strncpy_s(szWait, game.c_str(), _TRUNCATE);
+    // permanent: it stays while the wait lasts and the box never replays its sound (Process takes it away)
+    CHud::SetHelpMessage(szWait, false, true, false);
+    s_waitShown = game;
+    s_waitDrawn = now;
+}
+
+void CMissionHints::AuthorityWait(uint8_t kind, const std::string& missing)
+{
+    if (!WaitNoticesEnabled() || missing.empty())
+        return;
+    ShowWait(WaitingFor(kind, missing));
+
+    static DWORD nSent = 0;
+    static uint8_t nLastKind = 0xFF;
+    static std::string lastMissing;
+    const DWORD now = GetTickCount();
+    if (!CNetwork::m_bAuthenticated || (now - nSent < 1000 && kind == nLastKind && missing == lastMissing))
+        return;
+    nSent = now;
+    nLastKind = kind;
+    lastMissing = missing;
+    WaitNotice packet{};
+    packet.kind = kind;
+    strncpy_s(packet.missing, missing.c_str(), _TRUNCATE);
+    GetPacketFactory().Send(packet);
+}
+
+void CMissionHints::LocalStartWait(const std::string& missing)
+{
+    // the authority's notice says it better (it knows who is in its marker)
+    if (!WaitNoticesEnabled() || missing.empty() || GetTickCount() - s_networkWait < 2000)
+        return;
+    ShowWait(WaitingFor(WaitNotice::START, missing));
+}
+
+void CMissionHints::ReceiveWaitNotice(playerid_t sender, uint8_t kind, const char* missing)
+{
+    if (!WaitNoticesEnabled() || !CNetwork::m_bAuthenticated || kind >= WaitNotice::KIND_COUNT || missing == nullptr ||
+        CMissionMode::IsIndividual() || CCoopMission::IsLocalIndividualMission() || CCoopMission::HasLocalLeft() ||
+        CCoopMission::IsScriptAuthority())
+        return;
+
+    // this player among the missing ones, and the others
+    bool bMine = false;
+    std::string others;
+    const std::string list(missing, strnlen(missing, 128));
+    size_t from = 0;
+    while (from <= list.size())
+    {
+        size_t to = list.find(", ", from);
+        if (to == std::string::npos)
+            to = list.size();
+        const std::string name = list.substr(from, to - from);
+        if (!name.empty())
+        {
+            if (name == CLocalPlayer::m_Name)
+                bMine = true;
+            else
+                others += (others.empty() ? "" : ", ") + name;
+        }
+        from = to + 2;
+    }
+    if (!bMine && others.empty())
+        return;
+
+    s_networkWait = GetTickCount();
+    ShowWait(bMine ? WaitedText(kind) : WaitingFor(kind, others));
+
+    static DWORD nLastLog = 0;
+    if (GetTickCount() - nLastLog > 5000)
+    {
+        nLastLog = GetTickCount();
+        CMissionMirror::LogEventf("rx-wait kind=%d mine=%d missing=%s", kind, bMine ? 1 : 0, list.c_str());
+    }
+}
+
+void CMissionHints::Process()
+{
+    if (s_waitShown.empty() || GetTickCount() - s_waitRenewed < 2500)
+        return;
+    // nobody renews it: the wait is over (a mission title or another help box may have taken it away already)
+    if (IsHelpBoxUp() && strncmp(CHud::m_pHelpMessageToPrint, s_waitShown.c_str(), 400) == 0)
+        CHud::SetHelpMessage(nullptr, true, false, false);
+    s_waitShown.clear();
 }
