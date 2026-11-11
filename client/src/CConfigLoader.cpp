@@ -120,6 +120,7 @@ void CConfigLoader::Load()
     ms_bActivityChallenge = readBool("activity-challenge");
     ms_bEmotes = readBool("emotes");
     ms_bGpsRoute = readBool("gps-route");
+    ms_bMenusEstiloSa = readBool("menus-estilo-sa");
     ms_bGarageSync = readBool("garage-sync");
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");

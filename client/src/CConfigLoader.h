@@ -119,6 +119,7 @@ public:
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;
     static inline bool ms_bGpsRoute = true;
+    static inline bool ms_bMenusEstiloSa = true;
     static inline bool ms_bGarageSync = true;
     static inline bool ms_bCoopMissionMachines = true;
     static inline bool ms_bActivityChallenge = true;

@@ -145,3 +145,5 @@ Cómo funciona cada sistema ya hecho (movido): **docs/SISTEMAS.md**.
 
 ## Verificado sin juego (testbot del server)
 - `tools\correr_testbot.bat` → **TODO PASS** (4 escenarios + traspaso, 19 + 3 chequeos): a, b, c, d y e (bloqueo de misiones).
+
+- **Menus estilo SA (rama `menus`), SIN REVISAR / SIN PROBAR:** `menus-estilo-sa=true`; tema ImGui con paleta/forma de los menus nativos (negro translucido, celeste 172,203,241, Arial Bold). Solo apariencia.

@@ -12,8 +12,10 @@
 #include "CVsLobby.h"
 #include "CVsRace.h"
 #include "CCoopMission.h"
+#include "CConfigLoader.h"
 
 ImFont* pFont;
+ImFont* pFontSa;
 
 void InitFonts()
 {
@@ -34,16 +36,82 @@ void InitFonts()
     {
         pFont = io.Fonts->AddFontDefault();
     }
+
+    // menus-estilo-sa: SA's own fonts are game textures (not usable by ImGui); Arial Bold is the closest TTF to the
+    // "Arial" subtitles/menu font the game was drawn from
+    pFontSa = nullptr;
+    std::string arialBoldPath = fontsDir + "arialbd.ttf";
+    if (FileExists(arialBoldPath.c_str()))
+        pFontSa = io.Fonts->AddFontFromFileTTF(arialBoldPath.c_str(), 17.0f);
+    if (!pFontSa)
+        pFontSa = pFont;
+}
+
+// Palette of CHud/CMenuManager: pause-menu highlight is HUD_COLOUR_LIGHT_BLUE (172,203,241); panels are black with alpha
+static void ApplyStyle(bool sa)
+{
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImGui::StyleColorsDark(&style);
+    if (!sa)
+    {
+        style.Colors[ImGuiCol_WindowBg] = ImColor(13, 19, 33, 255);
+        style.Colors[ImGuiCol_ChildBg] = ImColor(24, 31, 47, 255);
+        style.ChildRounding = 3.0f;
+        style.WindowRounding = 0.0f; style.FrameRounding = 0.0f; style.GrabRounding = 0.0f;
+        style.WindowBorderSize = 1.0f; style.FrameBorderSize = 0.0f; style.WindowPadding = ImVec2(8.0f, 8.0f);
+        style.ItemSpacing = ImVec2(8.0f, 4.0f); style.FramePadding = ImVec2(4.0f, 3.0f);
+        style.PopupRounding = 0.0f; style.ScrollbarRounding = 9.0f; style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
+        return;
+    }
+
+    const float scale = RsGlobal.maximumHeight > 0 ? RsGlobal.maximumHeight / 900.0f : 1.0f; // like the HUD: tied to resolution
+    const ImVec4 black = ImColor(0, 0, 0, 190);
+    const ImVec4 blue = ImColor(172, 203, 241, 255);
+    const ImVec4 text = ImColor(225, 225, 225, 255);
+    const ImVec4 blueSoft = ImColor(172, 203, 241, 70);
+    const ImVec4 blueMid = ImColor(172, 203, 241, 120);
+    ImVec4* c = style.Colors;
+    c[ImGuiCol_Text] = text;
+    c[ImGuiCol_TextDisabled] = ImColor(130, 130, 130, 255);
+    c[ImGuiCol_WindowBg] = black;
+    c[ImGuiCol_ChildBg] = ImColor(0, 0, 0, 0);
+    c[ImGuiCol_PopupBg] = ImColor(0, 0, 0, 230);
+    c[ImGuiCol_Border] = ImColor(0, 0, 0, 255);
+    c[ImGuiCol_TitleBg] = ImColor(0, 0, 0, 230);
+    c[ImGuiCol_TitleBgActive] = ImColor(0, 0, 0, 230);
+    c[ImGuiCol_TitleBgCollapsed] = ImColor(0, 0, 0, 230);
+    c[ImGuiCol_FrameBg] = ImColor(0, 0, 0, 160);
+    c[ImGuiCol_FrameBgHovered] = blueSoft;
+    c[ImGuiCol_FrameBgActive] = blueMid;
+    c[ImGuiCol_CheckMark] = blue;
+    c[ImGuiCol_Button] = ImColor(0, 0, 0, 150);
+    c[ImGuiCol_ButtonHovered] = blueMid;   // selected row of a script menu: light-blue highlight
+    c[ImGuiCol_ButtonActive] = blue;
+    c[ImGuiCol_Header] = blueSoft;
+    c[ImGuiCol_HeaderHovered] = blueMid;
+    c[ImGuiCol_HeaderActive] = blue;
+    c[ImGuiCol_Separator] = ImColor(172, 203, 241, 90);
+    c[ImGuiCol_SliderGrab] = blue;
+    c[ImGuiCol_SliderGrabActive] = text;
+    c[ImGuiCol_ScrollbarBg] = ImColor(0, 0, 0, 120);
+    c[ImGuiCol_ScrollbarGrab] = blueMid;
+    style.WindowRounding = 0.0f;
+    style.ChildRounding = 0.0f;
+    style.FrameRounding = 0.0f;
+    style.GrabRounding = 0.0f;
+    style.PopupRounding = 0.0f;
+    style.ScrollbarRounding = 0.0f;
+    style.WindowBorderSize = 2.0f;
+    style.FrameBorderSize = 0.0f;
+    style.WindowTitleAlign = ImVec2(0.5f, 0.5f);
+    style.WindowPadding = ImVec2(12.0f * scale, 10.0f * scale);
+    style.ItemSpacing = ImVec2(8.0f * scale, 6.0f * scale);
+    style.FramePadding = ImVec2(8.0f * scale, 4.0f * scale);
 }
 
 void InitStyles()
 {
-    ImGuiStyle& style = ImGui::GetStyle();
-    ImGui::StyleColorsDark(&style);
-
-    style.Colors[ImGuiCol_WindowBg] = ImColor(13, 19, 33, 255);
-    style.Colors[ImGuiCol_ChildBg] = ImColor(24, 31, 47, 255);
-    style.ChildRounding = 3.0f;
+    ApplyStyle(CConfigLoader::ms_bMenusEstiloSa);
 }
 
 void CImGui::SetActive(bool bActive)
@@ -117,7 +185,14 @@ void CImGui::Init()
                 CPad::GetPad(0)->DisablePlayerControls &= ~0x200;
             }
 
-            ImGui::PushFont(pFont);
+            // reapplied per frame: cheap, and the F1 config can flip menus-estilo-sa at runtime
+            static int s_appliedSa = -1;
+            if (s_appliedSa != (CConfigLoader::ms_bMenusEstiloSa ? 1 : 0))
+            {
+                s_appliedSa = CConfigLoader::ms_bMenusEstiloSa ? 1 : 0;
+                ApplyStyle(CConfigLoader::ms_bMenusEstiloSa);
+            }
+            ImGui::PushFont(CConfigLoader::ms_bMenusEstiloSa && pFontSa ? pFontSa : pFont);
 
             CVoice::Draw();
             CMinigameVs::Draw();

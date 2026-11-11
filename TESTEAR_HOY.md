@@ -262,3 +262,9 @@ SIN REVISAR / SIN PROBAR / SIN INSTALAR. Usar scripts originales, `coop-wrong-si
 - Moto: una 581 por invitado a pie, separada y sobre suelo; nadie ocupa el asiento de Smoke/CJ. Embarque al subir CJ, conducir y disparar. Validar que conservan control/moto tras cada camara dirigida, salto/autobus, canal y puente; medir retraso frente a Smoke al recuperar control.
 - Un invitado dispara a perseguidores: verificar bajas y explosiones por dano 051C. No se frena playback por participantes retrasados. Despedida/pass/fail y limpieza sin motos/colas/blips residuales.
 - Muerte/arresto de cualquiera falla para todos; mantener 2 saca solo al invitado, desconexion/otro interior cancelan su cola. F1 individual no recibe vehiculos/escenas ni cuenta; repetir con opcion false para comparar comportamiento previo.
+
+**Menus estilo SA (SIN REVISAR / SIN PROBAR)**: `menus-estilo-sa=true` (default).
+- F1: el panel "Modo de misiones" se ve negro translucido con borde negro, texto claro, hover celeste; casillas y radio funcionan igual.
+- F8: panel "Trucos": botones oscuros que se aclaran a celeste al pasar el mouse; un truco aplica igual.
+- F9 (animaciones/pedidos), desafio de a dos, lobby Carrera VS, mision cooperativa y icono de voz: mismo estilo, legibles en 1080p y otra resolucion.
+- Poner `menus-estilo-sa=false` en coopandreas.ini y reiniciar: vuelve el azul oscuro anterior.
