@@ -16,6 +16,25 @@
 2. El host sin que lleguen los otros al marcador: cuadro de ayuda arriba a la izquierda "Esperando a X en el marcador..." además del chat.
 3. Misión coop en curso (otro intenta empezar), cancelar, desconexión del dueño y caída de un compañero: ayuda arriba a la izquierda con el mismo texto que el chat.
 4. `native-hints=false` y reiniciar: vuelve a solo chat y a lo de antes (el invitado no ve el texto de horario).
+**T98 - Autos de invitados sin subirlos, aviso "solo el host maneja" y garaje de Life's a Beach (2026-11-11, Claude, rama `veh`, compila, SIN PROBAR / SIN INSTALAR):** si algo falla, mandar el `CoopAndreas_mirror.log` del host (buscar `rule-guest-car-miss`: dice por qué no se tomó al invitado al volante).
+Drive-By (SWEET4):
+1. Al terminar la cinemática, al lado del Greenwood de Sweet ya hay un auto extra con blip (antes de que el host se suba). Nadie es metido adentro: el invitado se sube solo.
+2. El invitado maneja el Greenwood de Sweet con los 3 aliados y el host lo sigue en el auto extra: la misión avanza (marcadores esperan al host a 50 m).
+Los Sepulcros (SWEET7):
+3. Igual que 1, con el auto de ida y con el de vuelta.
+Running Dog (SMOKE2):
+4. Al subirse el host al auto de Smoke, el invitado aparece sentado atrás (como antes). Si el invitado se sienta al volante: cuadro de ayuda "Solo Jugador1 puede manejar este vehiculo en esta mision".
+Wrong Side of the Tracks (SMOKE3):
+5. Con 2 jugadores: al subirse el host al auto, el invitado aparece atrás (como antes). Al llegar a las motos ya hay una Sanchez extra con blip; el invitado se sube solo (nadie lo teletransporta).
+6. Persecución del tren: si el invitado se sube al volante de la Sanchez de la misión, ve "Solo Jugador1 puede manejar este vehiculo en esta mision".
+Just Business (DRUGS1):
+7. El invitado maneja el auto con Smoke y el host va a pie u otro auto cerca: la misión avanza igual (no hace falta que el host vaya de acompañante).
+8. Moto de Smoke: aparece una moto extra con blip al lado; el invitado se sube solo.
+Life's a Beach (MUSIC1):
+9. El invitado maneja la furgoneta y el host va de acompañante hasta el garaje: el host queda al volante, la furgoneta entra sola al garaje y la escena termina sin saltearla.
+10. El invitado maneja la furgoneta solo (host afuera): ¿avanza? Anotar y mandar el log (`rule-any-player-in-car` o `rule-guest-car-miss`).
+11. Con `mission-guest-vehicles-self-board=false`, `mission-host-driver-hint=false`, `mission-guest-car-host-reach=false` o `music1-garage-host-driver=false`: lo de antes.
+
 **T97 - Life's a Beach y autos de invitados por tramo (2026-11-11, Claude, compila, SIN PROBAR / SIN INSTALAR):**
 Life's a Beach (MUSIC1):
 1. Host llega primero a la fiesta de la playa e invitado lejos: el host NO ve la escenita "hay una fiesta" hasta que el invitado llega a ~60 m (chat "Esperando a ..."). Cuando llega, la escena arranca para los dos y el invitado no es teletransportado (log `rule-teleport players=0 near-kept=1`).
