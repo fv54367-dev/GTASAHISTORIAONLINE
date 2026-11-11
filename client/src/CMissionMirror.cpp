@@ -680,6 +680,15 @@ bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)
         ((view.textCount > 0 && strncmp(view.texts[0], "DNC_", 4) == 0) ||
         view.opcode == 0x015F || view.opcode == 0x0160 || view.opcode == 0x02EB || view.opcode == 0x0373))
         return false;
+    // the cutscene prints its subtitles itself from the mission table (CCutsceneMgr::Update: TheText.Get of the .cut
+    // TEXT keys): this game needs the host's table loaded before it starts, whatever its own scripts loaded since
+    if (view.opcode == 0x02E4 && CConfigLoader::ms_bSyncLocalTextVars && ms_szHostTable[0] != '\0' &&
+        !IsTableLoaded(ms_szHostTable) && IsKnownTable(ms_szHostTable))
+    {
+        TheText.LoadMissionTable(ms_szHostTable);
+        ++ms_counters.tableLoads;
+        LogLine("event=table-load table=%.7s key=cutscene", ms_szHostTable);
+    }
     if (!MirrorPolicy::IsTextCommand(view.opcode))
     {
         return true;
