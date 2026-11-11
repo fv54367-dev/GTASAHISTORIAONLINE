@@ -45,6 +45,11 @@ static const char* const aszSyncedScripts[] = {"BCESAR4", "BCRASH1", "CASIN10", 
 static bool bRegistered = false;
 static bool bTeleportPending = false;
 static DWORD nLastTeleport = 0;
+// T97: a pending gather leaves out the players already this near the host (0 = everybody, as before)
+static float fGatherSkipNear = 0.0f;
+// T97 MUSIC1: when the arrival scene at the beach party started (its ground snap of the host follows in the same tick)
+static DWORD nBeachArrivalTick = 0;
+static bool bBeachArrived = false;
 
 static void RegisterSyncedScripts()
 {
@@ -496,7 +501,69 @@ static int nGuestCarRef = -1;
 static CRunningScript* pGuestCarScript = nullptr;
 static int nGuestCarMission = -1;
 
-static bool CanUseGuestCar(CRunningScript* script)
+// T97: requiresHostCar scripts whose original block is known exclude only these sections (offsets from the mission's
+// start, equal to the labels of scm/scripts/*.txt). Block: offset in the original main.scm, size and FNV-1a, like
+// CMissionGuestActions; anything else (other main.scm, coop scripts) keeps the whole-script exclusion.
+struct SHostCarRange { uint32_t from, to; };
+struct SHostCarSections { const char* name; uint32_t start, length, hash; SHostCarRange ranges[2]; int count; };
+static const SHostCarSections hostCarSections[] = {
+    // MUSIC1_14856..15131: beach arrival scene, turns the car the host is in (T12 MUSIC1.txt:2373/2381)
+    {"MUSIC1", 0x0ECBFF, 15958, 0xD17035CC, {{14856, 15131}}, 1},
+    // SMOKE3_10370..16921: the train chase, stage 80@ == 2 (drive-by and distances to the train, T12 SMOKE3.txt:1535/1578)
+    {"SMOKE3", 0x0DABCA, 20874, 0x03FA2446, {{10370, 16921}}, 1},
+};
+
+static const SHostCarSections* FindHostCarSections(CRunningScript* script)
+{
+    static int cachedMission = -2;
+    static const SHostCarSections* cachedEntry = nullptr;
+    static bool cachedMatch = false;
+    if (!script->m_bIsMission || script->m_pBaseIP != reinterpret_cast<uint8_t*>(CTheScripts::MissionBlock))
+        return nullptr;
+    const int mission = CMissionMirror::GetRunningMissionId();
+    for (const auto& entry : hostCarSections)
+    {
+        if (_strnicmp(script->m_szName, entry.name, 8) != 0)
+            continue;
+        if (cachedMission == mission && cachedEntry == &entry)
+            return cachedMatch ? &entry : nullptr;
+        uint32_t hash = 2166136261u;
+        for (uint32_t i = 0; i < entry.length; ++i)
+            hash = (hash ^ script->m_pBaseIP[i]) * 16777619u;
+        CMissionMirror::LogEventf("rule-guest-car-sections script=%.8s match=%d", entry.name, hash == entry.hash ? 1 : 0);
+        cachedMission = mission;
+        cachedEntry = &entry;
+        cachedMatch = hash == entry.hash;
+        return cachedMatch ? &entry : nullptr;
+    }
+    return nullptr;
+}
+
+// T97 MUSIC1: LOCATE_CHAR_ANY_MEANS_2D($scplayer, 34@ 35@ = 526.84 -1885.19, 50 x 50) at MUSIC1_3053 starts the arrival
+// scene (MUSIC1_14856: widescreen, fixed camera, MUS1_2, the host snapped to the ground). Not a marker: it started with
+// the host alone and its snap gathered the guests that were still arriving.
+static bool IsBeachArrival(CRunningScript* script, const SLocate& locate)
+{
+    return CConfigLoader::ms_bMusic1BeachArrival && _strnicmp(script->m_szName, "MUSIC1", 8) == 0 && !locate.bSphere &&
+        fabsf(locate.radius - 50.0f) < 0.01f && fabsf(locate.center.x - 526.84f) < 0.5f &&
+        fabsf(locate.center.y + 1885.19f) < 0.5f;
+}
+
+static void ProcessBeachArrival()
+{
+    if (!bBeachArrived && !nBeachArrivalTick)
+        return;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script->m_bIsMission && _strnicmp(script->m_szName, "MUSIC1", 8) == 0)
+            return;
+    }
+    // a new attempt waits again
+    bBeachArrived = false;
+    nBeachArrivalTick = 0;
+}
+
+static bool CanUseGuestCar(CRunningScript* script, const uint8_t* ip)
 {
     // These scripts read the host's car or need him in a chase or a continuous scene.
     static const char* const requiresHostCar[] = {"CAT4", "GARAG1", "GUNS1", "MANSIO2", "RYDER2", "SYN1", "SYN2",
@@ -504,8 +571,19 @@ static bool CanUseGuestCar(CRunningScript* script)
         "DES3", "MUSIC2", "HOODS5", "INTRO1", "DRIV2", "MUSIC1"};
     for (const char* name : requiresHostCar)
     {
-        if (_strnicmp(script->m_szName, name, 8) == 0)
+        if (_strnicmp(script->m_szName, name, 8) != 0)
+            continue;
+        const SHostCarSections* sections =
+            CConfigLoader::ms_bMissionGuestCarSections && CConfigLoader::ms_bVanillaScripts ? FindHostCarSections(script) : nullptr;
+        if (!sections || !ip || ip < script->m_pBaseIP || ip >= script->m_pBaseIP + sections->length)
             return false;
+        const uint32_t offset = static_cast<uint32_t>(ip - script->m_pBaseIP);
+        for (int i = 0; i < sections->count; ++i)
+        {
+            if (offset >= sections->ranges[i].from && offset < sections->ranges[i].to)
+                return false;
+        }
+        break;
     }
     CPlayerPed* player = FindPlayerPed(0);
     return CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionAnyPlayerInCar &&
@@ -544,7 +622,7 @@ static void ProcessGuestCar()
         return;
     for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
     {
-        if (script == pGuestCarScript && CanUseGuestCar(script) &&
+        if (script == pGuestCarScript && CanUseGuestCar(script, script->m_pCurrentIP) &&
             nGuestCarMission == CMissionMirror::GetRunningMissionId() &&
             FindGuestInMissionCar(CPools::GetVehicle(nGuestCarRef)))
             return;
@@ -554,7 +632,7 @@ static void ProcessGuestCar()
 
 static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
 {
-    if (!CanUseGuestCar(script) || ScriptParams[0] != CPools::GetPedRef(FindPlayerPed(0)))
+    if (!CanUseGuestCar(script, CommandHooks::GetCurrentCommandIP()) || ScriptParams[0] != CPools::GetPedRef(FindPlayerPed(0)))
         return state;
 
     CVehicle* vehicle = nullptr;
@@ -883,7 +961,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         const bool bLocalCar = localPlayer->m_nPedFlags.bInVehicle && localPlayer->m_pVehicle &&
             ScriptParams[0] == CPools::GetVehicleRef(localPlayer->m_pVehicle);
         // Keep marker waits when the authority is on foot and a guest drives the remembered car.
-        const bool bGuestCar = pGuestCarScript == script && CanUseGuestCar(script) &&
+        const bool bGuestCar = pGuestCarScript == script && CanUseGuestCar(script, CommandHooks::GetCurrentCommandIP()) &&
             nGuestCarMission == CMissionMirror::GetRunningMissionId() && ScriptParams[0] == nGuestCarRef &&
             FindGuestInMissionCar(CPools::GetVehicle(nGuestCarRef));
         if (!bLocalCar && !bGuestCar && !bGuestDrivenCar)
@@ -928,6 +1006,30 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     if (driveBy && locate.bFixedPlace && locate.b3D && locate.radius <= 20.0f &&
         ((DistanceBetweenPoints(locate.center, CVector(2075.55f, -1831.09f, 12.21f)) < 0.2f) ||
          (DistanceBetweenPoints(locate.center, CVector(1024.55f, -1039.09f, 35.21f)) < 0.2f))) return state;
+    if (opcode == 0x00EC && !script->m_bNotFlag && IsBeachArrival(script, locate))
+    {
+        // the arrival scene waits for the players of the mission (60 m around the party; this 50 x 50 box plus a margin)
+        std::string waiting;
+        if (bBeachArrived || AreMissionPlayersNear(locate.center, 20.0f, 0.0f, false, waiting, 60.0f))
+        {
+            if (!bBeachArrived)
+            {
+                bBeachArrived = true;
+                nBeachArrivalTick = GetTickCount();
+                CMissionMirror::LogEvent("rule-beach-arrival");
+            }
+            return state;
+        }
+        static DWORD nLastBeachMessage = 0;
+        if (GetTickCount() - nLastBeachMessage > 5000)
+        {
+            nLastBeachMessage = GetTickCount();
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", waiting.c_str());
+            CMissionMirror::LogEventf("rule-wait-beach missing=%s", waiting.c_str());
+        }
+        return false;
+    }
+
     std::string missing;
     if (locate.bSphere || (bGuestDrivenCar && locate.radius <= 20.0f))
     {
@@ -1327,6 +1429,14 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     {
         bTeleportPending = false;
         return;
+    }
+    // T97: the ground snap of the MUSIC1 arrival scene only gathers who is still far (the scene waited for the near ones)
+    fGatherSkipNear = 0.0f;
+    if (opcode == 0x00A1 && nBeachArrivalTick && GetTickCount() - nBeachArrivalTick < 2000 &&
+        CConfigLoader::ms_bMusic1BeachArrival && _strnicmp(pScript->m_szName, "MUSIC1", 8) == 0)
+    {
+        fGatherSkipNear = 60.0f;
+        nBeachArrivalTick = 0;
     }
     bTeleportPending = true;
 }
@@ -1785,6 +1895,7 @@ void CMissionSyncRules::Process()
     ProcessLosSepulcrosGuestCars();
     ProcessRunningDogGuestCars();
     ProcessWrongSideTracksGuestCars();
+    ProcessBeachArrival();
     ProcessJustBusinessGuestCars();
     ProcessMissionBoarding();
     ProcessOgLocGuestCar();
@@ -1819,12 +1930,25 @@ void CMissionSyncRules::Process()
         return;
 
     CNetworkPlayer* networkPlayers[MAX_TELEPORT_SLOTS];
-    int playerCount = 0;
+    int playerCount = 0, nearCount = 0;
+    const float skipNear = fGatherSkipNear;
+    fGatherSkipNear = 0.0f;
+    CPlayerPed* host = FindPlayerPed(0);
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
         if (playerCount < MAX_TELEPORT_SLOTS && networkPlayer->m_pPed && CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+        {
+            CPed* ped = networkPlayer->m_pPed;
+            const CVector delta = ped->GetPosition() - host->GetPosition();
+            if (skipNear > 0.0f && ped->m_nAreaCode == host->m_nAreaCode &&
+                delta.x * delta.x + delta.y * delta.y <= skipNear * skipNear)
+            {
+                ++nearCount;
+                continue;
+            }
             networkPlayers[playerCount++] = networkPlayer;
+        }
     }
     CCommandTeleportPlayersToHostSafely::TeleportToHost(networkPlayers, playerCount);
-    CMissionMirror::LogEventf("rule-teleport players=%d", playerCount);
+    CMissionMirror::LogEventf("rule-teleport players=%d near-kept=%d", playerCount, nearCount);
 }
