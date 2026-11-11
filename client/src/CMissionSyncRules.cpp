@@ -19,6 +19,7 @@
 #include "CMissionMode.h"
 #include "CMissionLock.h"
 #include "CMissionHints.h"
+#include "network/packets/mission_wait_notice.h"
 #include "network/packets/scripts.h"
 #include "CPedGroups.h"
 #include "CPedIntelligence.h"
@@ -162,20 +163,36 @@ static bool FilterMissionStart(CRunningScript* script)
         return false;
     }
 
-    // a coop guest never starts it: the authority runs it for everybody
-    if (!CCoopMission::IsScriptAuthority())
-        return false;
-
     std::string missing;
+    // a coop guest never starts it: the authority runs it for everybody. The authority only tells who is missing when
+    // he is in the marker himself: a guest here alone sees who he waits for.
+    if (!CCoopMission::IsScriptAuthority())
+    {
+        const bool bAllHere = AreMissionPlayersNear(FindPlayerCoors(0), 1.0f, 1.0f, true, missing, 4.0f);
+        if (!bAllHere)
+            CMissionHints::LocalStartWait(missing);
+        static DWORD nLastGuestLog = 0;
+        if (GetTickCount() - nLastGuestLog > 5000)
+        {
+            nLastGuestLog = GetTickCount();
+            CMissionMirror::LogEventf("rule-start-ask launcher=%.8s authority=0 missing=%s", script->m_szName, missing.c_str());
+        }
+        return false;
+    }
+
     // the start marker is small: everybody within a few metres of him
     if (!AreMissionPlayersNear(FindPlayerCoors(0), 1.0f, 1.0f, true, missing, 4.0f))
     {
+        CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::START, missing);
         static DWORD nLastMessage = 0;
         if (GetTickCount() - nLastMessage > 5000)
         {
             nLastMessage = GetTickCount();
-            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s en el marcador para empezar la mision.", missing.c_str());
-            CMissionHints::Help("Esperando a " + missing + " en el marcador para empezar la mision.");
+            if (!CMissionHints::WaitNoticesEnabled())
+            {
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s en el marcador para empezar la mision.", missing.c_str());
+                CMissionHints::Help("Esperando a " + missing + " en el marcador para empezar la mision.");
+            }
             CMissionMirror::LogEventf("rule-start-wait launcher=%.8s missing=%s", script->m_szName, missing.c_str());
         }
         return false;
@@ -1025,11 +1042,13 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
             }
             return state;
         }
+        CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::BEACH, waiting);
         static DWORD nLastBeachMessage = 0;
         if (GetTickCount() - nLastBeachMessage > 5000)
         {
             nLastBeachMessage = GetTickCount();
-            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", waiting.c_str());
+            if (!CMissionHints::WaitNoticesEnabled())
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", waiting.c_str());
             CMissionMirror::LogEventf("rule-wait-beach missing=%s", waiting.c_str());
         }
         return false;
@@ -1043,11 +1062,13 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, (driveBy || sepulcros || runningDog || tracks || (business && locate.bCarSelf)) ? 50.0f : 12.0f))
             return state;
 
+        CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::MARKER, missing);
         static DWORD nLastMessage = 0;
         if (GetTickCount() - nLastMessage > 5000)
         {
             nLastMessage = GetTickCount();
-            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", missing.c_str());
+            if (!CMissionHints::WaitNoticesEnabled())
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s para seguir la mision.", missing.c_str());
             CMissionMirror::LogEventf("rule-wait opcode=%04X at=%.1f,%.1f missing=%s", opcode, locate.center.x,
                 locate.center.y, missing.c_str());
         }
@@ -1069,11 +1090,17 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         !FindPlayersInOtherPlace(localPlayer->m_nAreaCode, missing, CConfigLoader::ms_bMissionWaitOnEntry))
         return state;
 
+    CMissionHints::AuthorityWait(bOutside ? Packets::Scripts::MissionWaitNotice::LEAVE_INTERIOR
+                                          : Packets::Scripts::MissionWaitNotice::ENTER_INTERIOR, missing);
     static DWORD nLastInteriorMessage = 0;
     if (GetTickCount() - nLastInteriorMessage > 5000)
     {
         nLastInteriorMessage = GetTickCount();
-        if (bOutside)
+        if (CMissionHints::WaitNoticesEnabled())
+        {
+            // the help box of every player of the mission (AuthorityWait above)
+        }
+        else if (bOutside)
             CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s salga para seguir la mision.", missing.c_str());
         else
             CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s entre para seguir la mision.", missing.c_str());

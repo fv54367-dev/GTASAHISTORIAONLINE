@@ -1783,6 +1783,11 @@ void COpCodeSync::Init()
 
     std::vector<int> hookPositions = {
         0x463D92, 0x463DBF, 0x463E1A, 0x463E6B, 0x463EAC, 0x463F2A, 0x463F7F, 0x463FA2, 0x463FDA, 0x463FFB, 0x464034};
+    // the last exit (0x46404D, after the strncpy_s at 0x464042) serves SCRIPT_PARAM_LOCAL_SHORT_STRING_VARIABLE (the jump at
+    // 0x463DDC) and the long local strings of 16+ chars: without it a PRINT_NOW of 237@s (DRUGS1's dialogue, 29 scripts)
+    // went out with no text and the guests never saw it (gta-reversed CRunningScript::ReadTextLabelFromScript, dumpbin)
+    if (CConfigLoader::ms_bSyncLocalTextVars)
+        patch::RedirectJump(0x46404D, CRunningScript__ReadTextLabelFromScript_Hook_GetSyncingParams);
     patch::RedirectJump(hookPositions, CRunningScript__ReadTextLabelFromScript_Hook_GetSyncingParams);
     patch::RedirectJump(0x46421D, CRunningScript__CollectParameters_Hook_GetSyncingParams);
 
