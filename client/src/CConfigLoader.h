@@ -129,6 +129,14 @@ public:
     static inline bool ms_bMissionAudioZones = true;
     // requiresHostCar scripts with a validated vanilla block exclude only their listed sections (T97)
     static inline bool ms_bMissionGuestCarSections = true;
+    // T98: guest vehicles of the 5 LS rules are parked when the mission makes the host's one, nobody is put in them
+    static inline bool ms_bMissionGuestVehiclesSelfBoard = true;
+    // T98: a guest driving a mission vehicle only the host can drive there gets the "Solo <host>..." help box
+    static inline bool ms_bMissionHostDriverHint = true;
+    // T98: a guest-driven car reaching a small marker waits for the host within 50 m (not 12) in the 5 LS rules
+    static inline bool ms_bMissionGuestCarHostReach = true;
+    // T98 MUSIC1: the garage scene with a guest driving the van makes the host its driver first
+    static inline bool ms_bMusic1GarageHostDriver = true;
     // a guest left black by a mirrored fade-out gets the screen back after a few seconds
     static inline bool ms_bFadeGuard = true;
     static inline bool ms_bPoolTwoPlayers = true;

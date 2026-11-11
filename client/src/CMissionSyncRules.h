@@ -42,4 +42,7 @@ public:
     // Coop.Update/RemoveCheckpointForAllNetworkPlayers do nothing: 534 of the 545 updates come with Blip.AddForCoord at
     // the same place (mirrored by CMirrorBlips) and the cylinder is the host's own LOCATE one (CMissionAreaMarkers)
     static bool MutesCheckpointCommands(CRunningScript* pScript);
+    // T98: MISSION_SCRIPTED_EXIT with this opcode (none of the game's) only shows the guest the help box "Solo <host>
+    // puede manejar este vehiculo en esta mision" (mission-host-driver-hint); it never takes him out
+    static constexpr uint16_t HOST_DRIVER_HINT_OPCODE = 0x7FFF;
 };

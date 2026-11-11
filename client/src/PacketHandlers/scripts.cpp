@@ -27,6 +27,8 @@
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
 #include <CConfigLoader.h>
+#include <CMissionSyncRules.h>
+#include <CMissionHints.h>
 #include <CPedIntelligence.h>
 #include <Commands/Commands/CCommandPutNetworkPlayersInCar.h>
 #include <Commands/Commands/CCommandTeleportPlayersToHostSafely.h>
@@ -63,15 +65,30 @@ PACKET_HANDLER(ePacketType::MISSION_SCRIPTED_EXIT, Packets::Scripts::MissionScri
 
     const playerid_t authorityId = CCoopMission::IsRunning() ? CCoopMission::GetOwnerId() : playerid_t{};
     bool authorityPresent = false;
+    std::string authorityName;
     for (auto remote : CNetworkPlayerManager::m_pPlayers)
         if (authorityId.valid() ? remote->m_playerId == authorityId : remote->m_bIsHost)
+        {
             authorityPresent = remote->m_pPed != nullptr;
+            authorityName = remote->GetName();
+        }
     if (!authorityPresent)
         return;
 
     CPlayerPed* player = FindPlayerPed(0);
     if (!player || player->m_fHealth <= 0.0f)
         return;
+    // T98: only the help box, never an exit (CMissionSyncRules::ProcessHostDriverHint)
+    if (packet->opcode == CMissionSyncRules::HOST_DRIVER_HINT_OPCODE)
+    {
+        if (CConfigLoader::ms_bMissionHostDriverHint && player->m_nPedFlags.bInVehicle && player->m_pVehicle &&
+            player->m_pVehicle->m_pDriver == player)
+        {
+            CMissionHints::Help("Solo " + authorityName + " puede manejar este vehiculo en esta mision");
+            CMissionMirror::LogEventf("rx-host-driver-hint host=%s", authorityName.c_str());
+        }
+        return;
+    }
     CCommandPutNetworkPlayersInCar::ClearPendingBoarding();
     if (!player->m_nPedFlags.bInVehicle || !player->m_pVehicle)
         return;

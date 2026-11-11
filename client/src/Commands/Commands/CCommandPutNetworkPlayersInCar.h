@@ -15,8 +15,17 @@ public:
     // a receiver: the parked copy it made (PUT_IN_VEHICLE_SCRIPTED with seat PARKED_COPY_SEAT) keeps a blip until the
     // local player gets on it, and is released then or when the authority's mission ends
     static void AddParkedCopy(int vehicleHandle, CRunningScript* mirrorScript = nullptr);
-    static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script, const char* rule = "drive-thru", int perVehicle = 3, bool waitForHost = false);
+    // phase (T98): GUEST_PARK_ALL as before (park and put the guests in); GUEST_PARK_ONLY parks the vehicles the guests
+    // need besides the host's free seats, with their blip, and puts nobody in them; GUEST_HOST_SEATS_ONLY only sits
+    // guests in the host's free seats
+    static constexpr int GUEST_PARK_ALL = 0;
+    static constexpr int GUEST_PARK_ONLY = 1;
+    static constexpr int GUEST_HOST_SEATS_ONLY = 2;
+    static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script, const char* rule = "drive-thru", int perVehicle = 3,
+        bool waitForHost = false, int phase = GUEST_PARK_ALL);
     static void ProcessParkedCopies();
+    // one of the vehicles parked for the guests (AddParkedCopy), not the mission's own
+    static bool IsParkedCopy(CVehicle* vehicle);
 
     static void ProcessGuestVehicles();
     static constexpr int8_t GUEST_DRIVER_SEAT = -3;

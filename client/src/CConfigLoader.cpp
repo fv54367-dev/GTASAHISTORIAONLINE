@@ -120,6 +120,10 @@ void CConfigLoader::Load()
     ms_bMusic1BeachArrival = readBool("music1-beach-arrival");
     ms_bMissionAudioZones = readBool("mission-audio-zones");
     ms_bMissionGuestCarSections = readBool("mission-guest-car-sections");
+    ms_bMissionGuestVehiclesSelfBoard = readBool("mission-guest-vehicles-self-board");
+    ms_bMissionHostDriverHint = readBool("mission-host-driver-hint");
+    ms_bMissionGuestCarHostReach = readBool("mission-guest-car-host-reach");
+    ms_bMusic1GarageHostDriver = readBool("music1-garage-host-driver");
     ms_bFadeGuard = readBool("fade-guard");
     ms_bPoolTwoPlayers = readBool("pool-two-players");
     ms_bActivityChallenge = readBool("activity-challenge");
