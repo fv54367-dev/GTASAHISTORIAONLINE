@@ -61,6 +61,23 @@ public:
 	// warped back into the vehicle by the driver/passenger updates still in flight
 	bool m_bDead = false;
 	uint32_t m_deadSince = 0;
+	// the death was an arrest (the ped is alive with the hands up): never refreshed
+	bool m_bBusted = false;
+
+	// last state the network said about him (any update kind), used to detect a copy that looks dead but is not
+	uint32_t m_netAliveTick = 0;
+	int m_netHealth = 0;
+	int m_netArmour = 0;
+	bool m_bNetOnFoot = false;
+	CVector m_vecNetFootPos{};
+	Packets::Players::SWeaponSnapshot m_netWeapon{};
+	// since when the copy looks dead while the network says alive (0 = it does not)
+	uint32_t m_looksDeadSince = 0;
+
+	void NoteNetState(int health, int armour, const Packets::Players::SWeaponSnapshot* weapon, const CVector* footPos);
+	bool LooksDeadButAlive() const;
+	// rebuilds the copy from the last network state; false when it is not safe/needed
+	bool Refresh(bool force);
 
 	~CNetworkPlayer();
 	CNetworkPlayer(playerid_t id, CVector position);

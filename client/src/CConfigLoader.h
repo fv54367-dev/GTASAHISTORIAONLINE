@@ -102,6 +102,8 @@ public:
 	static inline bool ms_bRemoteHornSync = true;
 	// experimental: same for players and peds on foot
 	static inline bool ms_bSmoothOnFoot = true;
+	// remote players that look dead/fallen while the network says alive are rebuilt after a few seconds
+	static inline bool ms_bRemoteReviveAuto = true;
 	// own vehicle sent at ~35 Hz while moving instead of 20 Hz
 	static inline bool ms_bHighSyncRate = true;
 	// the delay applied to received packets follows the measured network jitter instead of a fixed 50 ms

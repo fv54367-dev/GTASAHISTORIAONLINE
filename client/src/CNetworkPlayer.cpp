@@ -174,6 +174,8 @@ void CNetworkPlayer::Respawn(const Packets::Players::RespawnPlayer& packet)
 {
     // a respawn always ends the death/arrest state
     m_bDead = false;
+    m_bBusted = false;
+    m_looksDeadSince = 0;
     m_bHasPosError = false;
     m_vecPosError = CVector(0.0f, 0.0f, 0.0f);
 
@@ -210,6 +212,8 @@ void CNetworkPlayer::HandleDeath(const Packets::Players::PlayerDeath& packet)
     }
     m_bDead = true;
     m_deadSince = GetTickCount();
+    m_bBusted = packet.deathState == Packets::Players::PlayerDeath::BUSTED;
+    m_looksDeadSince = 0;
 
     // let go of the seat first: the driver/passenger updates still in flight must not warp the corpse back into
     // the vehicle it died in
@@ -476,4 +480,87 @@ void CNetworkPlayer::ApplyWeaponSnapshot(Packets::Players::SWeaponSnapshot& weap
     // TODO refactor CUtil
     CUtil::GiveWeaponByPacket(this, weaponSnapshot.iWeaponType, weaponSnapshot.nAmmo);
     m_pPed->m_aWeapons[m_pPed->m_nActiveWeaponSlot].m_nState = static_cast<eWeaponState>(weaponSnapshot.iWeaponState);
+}
+
+void CNetworkPlayer::NoteNetState(int health, int armour, const Packets::Players::SWeaponSnapshot* weapon, const CVector* footPos)
+{
+    m_netAliveTick = GetTickCount();
+    m_netHealth = health;
+    m_netArmour = armour;
+    if (weapon != nullptr)
+    {
+        m_netWeapon = *weapon;
+    }
+    m_bNetOnFoot = footPos != nullptr;
+    if (footPos != nullptr)
+    {
+        m_vecNetFootPos = *footPos;
+    }
+}
+
+bool CNetworkPlayer::LooksDeadButAlive() const
+{
+    if (m_pPed == nullptr || !m_pPed->IsVTableValid() || m_bBusted)
+    {
+        return false;
+    }
+
+    // the network must say alive with an update that is recent, and after the death packet if there was one
+    uint32_t now = GetTickCount();
+    if (m_netHealth < 1 || m_netAliveTick == 0 || now - m_netAliveTick > 2500)
+    {
+        return false;
+    }
+    if (m_bDead && (int32_t)(m_netAliveTick - m_deadSince) < 1500)
+    {
+        return false;
+    }
+
+    // the copy: death state kept by us, zero health, or the game's dying/dead ped state (corpse pose, frozen)
+    return m_bDead || m_pPed->m_fHealth <= 0.0f || m_pPed->m_ePedState == PEDSTATE_DIE || m_pPed->m_ePedState == PEDSTATE_DEAD;
+}
+
+bool CNetworkPlayer::Refresh(bool force)
+{
+    if (!LooksDeadButAlive())
+    {
+        return false;
+    }
+
+    // never during a cutscene, never with the local ped in the slot, never in the middle of a native jack
+    if (CCutsceneMgr::ms_running)
+    {
+        return false;
+    }
+    if (GetInternalId() < 2 || CJackSync::IsPlayerJackInProgress(m_pPed))
+    {
+        return false;
+    }
+    (void)force;
+
+    CVector position = m_bNetOnFoot ? m_vecNetFootPos : m_pPed->GetPosition();
+    uint8_t areaCode = m_pPed->m_nAreaCode;
+
+    // a corpse cannot be revived cleanly: the existing respawn path builds a fresh ped
+    m_bDead = false;
+    m_bBusted = false;
+    m_looksDeadSince = 0;
+    m_bHasPosError = false;
+    m_vecPosError = CVector(0.0f, 0.0f, 0.0f);
+
+    DestroyPed();
+    if (!CreatePed(position))
+    {
+        return true;  // the next on-foot update retries the creation
+    }
+
+    m_pPed->m_nAreaCode = areaCode;
+    m_pPed->m_fHealth = (float)m_netHealth;
+    m_pPed->m_fArmour = (float)m_netArmour;
+    m_onFootSnapshotInterpolated.vecPos = position;
+    m_onFootSnapshotInterpolated.healthSnapshot.iHealth = (uint8_t)m_netHealth;
+    m_onFootSnapshotInterpolated.healthSnapshot.iArmour = (uint8_t)m_netArmour;
+    ApplyWeaponSnapshot(m_netWeapon);  // a vehicle update puts him back in his car
+    CMissionMirror::LogEventf("remote-refresh player=%d", (int)m_playerId.value());
+    return true;
 }

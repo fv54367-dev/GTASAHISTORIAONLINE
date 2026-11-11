@@ -73,3 +73,53 @@ int CNetworkPlayerManager::GetFreeSlot()
 
     return -1;
 }
+
+static constexpr uint32_t AUTO_REFRESH_AFTER_MS = 4000;
+
+int CNetworkPlayerManager::RefreshLookingDead(std::vector<std::string>* names)
+{
+    int count = 0;
+    // Refresh can rebuild a ped but never adds/removes players, still iterate a copy
+    std::vector<CNetworkPlayer*> players = m_pPlayers;
+    for (CNetworkPlayer* player : players)
+    {
+        if (player == nullptr || player->m_playerId == m_localPlayerId)
+            continue;
+        if (player->Refresh(true))
+        {
+            count++;
+            if (names)
+                names->push_back(player->GetName());
+        }
+    }
+    return count;
+}
+
+void CNetworkPlayerManager::ProcessAutoRefresh()
+{
+    if (!CConfigLoader::ms_bRemoteReviveAuto)
+        return;
+
+    uint32_t now = GetTickCount();
+    std::vector<CNetworkPlayer*> players = m_pPlayers;
+    for (CNetworkPlayer* player : players)
+    {
+        if (player == nullptr || player->m_playerId == m_localPlayerId)
+            continue;
+
+        if (!player->LooksDeadButAlive())
+        {
+            player->m_looksDeadSince = 0;
+            continue;
+        }
+
+        if (player->m_looksDeadSince == 0)
+        {
+            player->m_looksDeadSince = now;
+        }
+        else if (now - player->m_looksDeadSince >= AUTO_REFRESH_AFTER_MS)
+        {
+            player->Refresh(false);
+        }
+    }
+}

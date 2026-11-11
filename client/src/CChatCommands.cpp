@@ -133,6 +133,22 @@ static void ExecuteCommand(const std::wstring& text)
             playerName.pop_back();
         CMissionMode::EqualizeWith(playerName);
     }
+    else if (name == L"actualizar" || name == L"refrescar")
+    {
+        std::vector<std::string> names;
+        int count = CNetworkPlayerManager::RefreshLookingDead(&names);
+        if (count == 0)
+        {
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} No hay nadie que se vea muerto estando vivo (o estas en una cinematica).");
+        }
+        else
+        {
+            std::string list;
+            for (auto& n : names)
+                list += (list.empty() ? "" : ", ") + n;
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Actualizado: %s.", list.c_str());
+        }
+    }
     else if (name == L"guardarsv" || name == L"guardarserver")
     {
         if (!CNetwork::m_bAuthenticated)
@@ -155,6 +171,7 @@ static void ExecuteCommand(const std::wstring& text)
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardar - abre el menu de guardado del juego (elegis el slot).");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /guardarsv - guarda ya el estado de todos los jugadores en el servidor.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /igualar <jugador> - tu progreso de todas las cadenas de historia pasa a ser el suyo.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /actualizar (o /refrescar) - arregla a los jugadores que ves muertos o caidos estando vivos.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - tus siguientes misiones de cada cadena y en cuales difieren los demas.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /tp <jugador>, /ir <jugador>, /traer <jugador>: pedido Y/N (15 s); en modo prueba, sin preguntar. F9 o /anims: animaciones.");
         if (CTestMode::ms_bEnabled)

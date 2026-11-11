@@ -334,6 +334,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     pVehicle->m_vecMoveSpeed = pVehicleDriverUpdate->velocity;
     pVehicle->m_vecTurnSpeed = pVehicleDriverUpdate->turnSpeed;
 
+    pNetworkPlayer->NoteNetState(pVehicleDriverUpdate->playerHealth.iHealth, pVehicleDriverUpdate->playerHealth.iArmour,
+        &pVehicleDriverUpdate->playerWeapon, nullptr);
     pNetworkPlayer->ApplyWeaponSnapshot(pVehicleDriverUpdate->playerWeapon);
     pNetworkPlayer->m_onFootSnapshotInterpolated.healthSnapshot = pVehicleDriverUpdate->playerHealth;
     pNetworkPlayer->m_pPed->m_fHealth = pVehicleDriverUpdate->playerHealth.iHealth;
@@ -680,6 +682,8 @@ PACKET_HANDLER(
         pNetworkPlayer->WarpIntoVehiclePassenger(pNetworkVehicle->m_pVehicle, pVehiclePassengerUpdate->seatid);
     }
 
+    pNetworkPlayer->NoteNetState(pVehiclePassengerUpdate->playerHealth.iHealth, pVehiclePassengerUpdate->playerHealth.iArmour,
+        &pVehiclePassengerUpdate->playerWeapon, nullptr);
     pNetworkPlayer->ApplyWeaponSnapshot(pVehiclePassengerUpdate->playerWeapon);
     pNetworkPlayer->m_onFootSnapshotInterpolated.healthSnapshot = pVehiclePassengerUpdate->playerHealth;
     pNetworkPlayer->m_pPed->m_fHealth = pVehiclePassengerUpdate->playerHealth.iHealth;
