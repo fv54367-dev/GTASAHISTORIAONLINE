@@ -40,6 +40,10 @@ private:
 		{"coop-side-missions", "true"},
         {"coop-lowrider", "true"},
         {"coop-dance", "true"},
+        {"dance-guest-story", "true"},
+        {"music1-beach-arrival", "true"},
+        {"mission-audio-zones", "true"},
+        {"mission-guest-car-sections", "true"},
         {"fade-guard", "true"},
         {"pool-two-players", "true"},
         {"activity-challenge", "true"},
@@ -117,6 +121,14 @@ public:
 	static inline bool ms_bCameraMirror = true;
     static inline bool ms_bCoopLowrider = true;
     static inline bool ms_bCoopDance = true;
+    // story missions have no CCoopMission participants: the dance guest is checked like the lowrider one (T97)
+    static inline bool ms_bDanceGuestStory = true;
+    // MUSIC1: the beach arrival scene waits for the mission players and does not gather the near ones (T97)
+    static inline bool ms_bMusic1BeachArrival = true;
+    // SWITCH_AUDIO_ZONE (0917) of a synced mission reaches the guests: party music, lowrider meet (T97)
+    static inline bool ms_bMissionAudioZones = true;
+    // requiresHostCar scripts with a validated vanilla block exclude only their listed sections (T97)
+    static inline bool ms_bMissionGuestCarSections = true;
     // a guest left black by a mirrored fade-out gets the screen back after a few seconds
     static inline bool ms_bFadeGuard = true;
     static inline bool ms_bPoolTwoPlayers = true;

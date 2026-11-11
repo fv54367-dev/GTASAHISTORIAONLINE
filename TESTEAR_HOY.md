@@ -16,6 +16,17 @@
 2. El host sin que lleguen los otros al marcador: cuadro de ayuda arriba a la izquierda "Esperando a X en el marcador..." además del chat.
 3. Misión coop en curso (otro intenta empezar), cancelar, desconexión del dueño y caída de un compañero: ayuda arriba a la izquierda con el mismo texto que el chat.
 4. `native-hints=false` y reiniciar: vuelve a solo chat y a lo de antes (el invitado no ve el texto de horario).
+**T97 - Life's a Beach y autos de invitados por tramo (2026-11-11, Claude, compila, SIN PROBAR / SIN INSTALAR):**
+Life's a Beach (MUSIC1):
+1. Host llega primero a la fiesta de la playa e invitado lejos: el host NO ve la escenita "hay una fiesta" hasta que el invitado llega a ~60 m (chat "Esperando a ..."). Cuando llega, la escena arranca para los dos y el invitado no es teletransportado (log `rule-teleport players=0 near-kept=1`).
+2. Invitado cerca de la fiesta: escucha la música de la playa igual que el host (log `rx-audio-zone name=BEACH on=1`). Al terminar o fallar la misión la música se va (log `audio-zone-reset` solo si quedó prendida).
+3. Baile: el invitado entra a su propio baile al lado del host (log del invitado `dance-join` y `dance-guest-started`; del host `dance-guest-joined`), con su música, flechas y cámara; sus puntos suman al host. Si no entra, el log del invitado dice `dance-skip reason=...`: anotarlo.
+4. Después del baile: el invitado maneja la camioneta de la misión y el host va a pie o en otro auto: la misión avanza igual (marcador de entrega espera al host cerca, como en otras misiones).
+Wrong Side of the Tracks (SMOKE3):
+5. Antes de la persecución (auto 466 con Smoke): si el invitado está en el auto de la misión, la misión lo acepta. Log del host `rule-guest-car-sections script=SMOKE3 match=1`.
+6. Persecución del tren (Sanchez): sigue exigiendo al host como antes (el invitado en la moto del host no cuenta por el host).
+7. Con `music1-beach-arrival=false`, `mission-audio-zones=false`, `dance-guest-story=false` o `mission-guest-car-sections=false`: comportamiento anterior de cada cosa.
+
 **Autos de invitados al mínimo (2026-11-11, Claude, compila, SIN PROBAR):** en Drive-By, Los Sepulcros, Running Dog, Wrong Side of the Tracks y Just Business ya no sale un auto por invitado.
 1. Running Dog / Wrong Side of the Tracks / Just Business con 2 jugadores: al subir el host al 466 con Smoke, el invitado aparece sentado atrás en el auto del host (no se crea auto extra). Smoke sigue en su asiento.
 2. Las mismas con 3-4 jugadores: 2 invitados atrás del host y el que sobra en un auto propio al lado.

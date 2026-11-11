@@ -98,6 +98,8 @@ public:
 	static CRunningScript* GetScriptRunningCommand();
 	static bool IsLocalMissionRunning();
 	static bool IsSyncedMissionRunning();
+	// T97: audio zones the host's mission switched on here (SWITCH_AUDIO_ZONE 0917); off again when its mission ends
+	static void ResetNetworkAudioZones();
 	static bool IsLocalOnlyMissionRunning();
 
 	// true while the local player is in a phone call (`TASK_COMPLEX_USE_MOBILE_PHONE` / `TASK_SIMPLE_PHONE_TALK`),
