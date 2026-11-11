@@ -4,6 +4,18 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**T98 - invitados visibles en escenas (2026-11-11, Claude, compila, SIN PROBAR, `scene-guests-visible`):** mirar las DOS pantallas en cada escena; logs `scene-guests-visible`, `scene-guest-place/keep/hide/restore` en `CoopAndreas_mirror.log`.
+Wrong Side of the Tracks (SMOKE3):
+1. Escena por script con barras al llegar/irse de lo de Smoke: el invitado (a pie) aparece parado al costado o detras del host en las dos pantallas; no queda adentro de un auto ni tapando la camara.
+2. Cinematica SMOKE3A: el invitado sigue apareciendo como compañero en el host (en su propia pantalla el CJ es el, como siempre).
+3. Al terminar o saltear la escena, el invitado vuelve a donde estaba y tiene control.
+Just Business (DRUGS1):
+4. Escena SMOKE4A y escenas por script (charla en el interior 18, salida, motos): invitado a pie visible al lado del host en las dos pantallas; si esta en su moto queda en su moto.
+5. Si el host camina durante la escena, el invitado camina detras (no se teletransporta salvo saltos grandes).
+Drive-By (SWEET4), Los Sepulcros (SWEET7), Running Dog (SMOKE2):
+6. Escenas por script: igual que 1; con el auto del host andando el invitado queda donde estaba (log `reason=host-car-moving`), no desaparece.
+7. `scene-guests-visible=false` y reiniciar: vuelve a ocultar las copias como antes.
+
 **`/actualizar` - copias muertas que estan vivas (2026-11-11, Claude, compila, SIN PROBAR):** comando `/actualizar` (alias `/refrescar`, listado en `/ayuda`) e interruptor `remote-revive-auto`.
 1. Con 2 jugadores: A muere (o es arrestado) y se recupera/respawnea; si B lo sigue viendo tirado, B escribe `/actualizar`: A aparece de pie, con su vida y arma, en su lugar real.
 2. Si todos estan bien, `/actualizar` dice que no hay nadie que arreglar y no mueve a nadie.
