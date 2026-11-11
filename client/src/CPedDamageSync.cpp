@@ -191,6 +191,29 @@ bool CPedDamageSync::OnDamageComputed(void* calculator, CPed* ped, CPedDamageRes
     return true;
 }
 
+// SET_CHAR_ONLY_DAMAGED_BY_PLAYER only sets bInvulnerable, and CEventDamage::AffectsPed (gta-reversed EventDamage.cpp:106)
+// lets through only FindPlayerPed(): the damage of another coop player was refused by the syncer (DRUGS1 59@, model
+// 111: ped-damage-apply before=150 after=150) and the copy the guest killed stood up again. For an NPC every player
+// counts as "the player"; the flag is lifted only around the authoritative damage.
+struct InvulnerableLift
+{
+    CPed* ped = nullptr;
+    InvulnerableLift(CPed* victim, bool bByPlayer)
+    {
+        if (CConfigLoader::ms_bPedDamageAnyPlayer && bByPlayer && victim != nullptr && !victim->IsPlayer() &&
+            victim->m_nPhysicalFlags.bInvulnerable)
+        {
+            ped = victim;
+            ped->m_nPhysicalFlags.bInvulnerable = false;
+        }
+    }
+    ~InvulnerableLift()
+    {
+        if (ped != nullptr && IsPedPointerValid(ped))
+            ped->m_nPhysicalFlags.bInvulnerable = true;
+    }
+};
+
 static float GetTotalHealth(CPed* ped)
 {
     return std::max(ped->m_fHealth, 0.0f) + std::max(ped->m_fArmour, 0.0f);
@@ -214,9 +237,14 @@ static void ApplyAuthoritativeDamage(CPed* victim, CEntity* attacker, eWeaponTyp
         nDirection = victim->GetLocalDirection(CVector2D(offset.x, offset.y));
     }
 
-    s_bApplying = true;
-    CWeapon::GenerateDamageEvent(victim, attacker, weaponType, nDamage, static_cast<ePedPieceTypes>(pedPiece), nDirection);
-    s_bApplying = false;
+    {
+        const bool bByPlayer = attacker != nullptr && attacker->m_nType == ENTITY_TYPE_PED &&
+                               static_cast<CPed*>(attacker)->IsPlayer();
+        InvulnerableLift lift(victim, bByPlayer);
+        s_bApplying = true;
+        CWeapon::GenerateDamageEvent(victim, attacker, weaponType, nDamage, static_cast<ePedPieceTypes>(pedPiece), nDirection);
+        s_bApplying = false;
+    }
 
     if (!victim->IsAlive() || fExpected < 1.0f)
         return;
@@ -310,9 +338,13 @@ bool CPedDamageSync::KillCopy(CNetworkPed* networkPed)
 
     networkPed->m_nDeathRequestedAt = now | 1;
     ped->m_fHealth = 1.0f;
-    s_bApplying = true;
-    CWeapon::GenerateDamageEvent(ped, nullptr, WEAPON_PISTOL, 5000, static_cast<ePedPieceTypes>(3 /* torso */), 0);
-    s_bApplying = false;
+    {
+        // the syncer already decided the death: an only-damaged-by-player copy must not refuse it
+        InvulnerableLift lift(ped, true);
+        s_bApplying = true;
+        CWeapon::GenerateDamageEvent(ped, nullptr, WEAPON_PISTOL, 5000, static_cast<ePedPieceTypes>(3 /* torso */), 0);
+        s_bApplying = false;
+    }
 
     const bool bAccepted = ped->m_fHealth < 1.0f;
     ped->m_fHealth = 0.0f;

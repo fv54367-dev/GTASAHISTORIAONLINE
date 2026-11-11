@@ -41,6 +41,8 @@ private:
         {"coop-lowrider", "true"},
         {"coop-dance", "true"},
         {"dance-guest-story", "true"},
+        {"dance-side-by-side", "true"},
+        {"player-full-rebuild", "true"},
         {"music1-beach-arrival", "true"},
         {"mission-audio-zones", "true"},
         {"mission-guest-car-sections", "true"},
@@ -76,6 +78,7 @@ private:
 		{"mission-hood-door-open", "true"},
 		{"remote-bullet-no-force", "true"},
 		{"ped-damage-authority", "true"},
+		{"ped-damage-any-player", "true"},
 		{"npc-aim-sync", "true"},
 		{"npc-anim-mirror", "true"},
 		{"emergency-dedupe", "true"},
@@ -123,6 +126,10 @@ public:
     static inline bool ms_bCoopDance = true;
     // story missions have no CCoopMission participants: the dance guest is checked like the lowrider one (T97)
     static inline bool ms_bDanceGuestStory = true;
+    // the dance guest dances 1.25 m beside the host, across the dance camera's view, and both are in the shot
+    static inline bool ms_bDanceSideBySide = true;
+    // CClothes::RebuildPlayer always builds the clump in full (no PlayerClothes cache): a remote CJ took our clothes
+    static inline bool ms_bPlayerFullRebuild = true;
     // MUSIC1: the beach arrival scene waits for the mission players and does not gather the near ones (T97)
     static inline bool ms_bMusic1BeachArrival = true;
     // SWITCH_AUDIO_ZONE (0917) of a synced mission reaches the guests: party music, lowrider meet (T97)
@@ -209,6 +216,8 @@ public:
 	static inline bool ms_bRemoteBulletNoForce = true;
 	// the syncer of an NPC decides its health, its death and its hits on players (see CPedDamageSync)
 	static inline bool ms_bPedDamageAuthority = true;
+	// SET_CHAR_ONLY_DAMAGED_BY_PLAYER (bInvulnerable) lets any coop player hurt the NPC, not only player 0
+	static inline bool ms_bPedDamageAnyPlayer = true;
 	// the copy of an NPC keeps its gun task under control every frame, so it aims and plays its shots
 	static inline bool ms_bNpcAimSync = true;
 	// the copy of an NPC on foot plays the same set of animations as in the game of its syncer (PED_ANIM_SET)
