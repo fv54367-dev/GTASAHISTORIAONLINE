@@ -681,6 +681,13 @@ CRunningScript* Thread() {
         if (!_strnicmp(s->m_szName, "DANCE", 8)) return s;
     return nullptr;
 }
+// Story missions never open a CCoopMission (only side missions do), so IsLocalParticipant was always false there and
+// every guest skipped the dance as "not-participant" (T97). Same test as the lowrider's GuestEligible.
+bool Participant() {
+    if (CConfigLoader::ms_bDanceGuestStory)
+        return !CCoopMission::HasLocalLeft() && (!CCoopMission::IsActive() || CCoopMission::IsLocalParticipant());
+    return CCoopMission::IsLocalParticipant();
+}
 void Send(uint8_t action, int value = 0) {
     auto p = run; p.action = action; p.value = value; GetPacketFactory().Send(p);
 }
@@ -736,7 +743,11 @@ void Packet(const PacketT& p) {
         auto remote = CNetworkPlayerManager::GetPlayer(p.sender);
         if (!host || (stopping && !hold) || !Music() || p.owner != run.owner || p.session != run.session || !remote ||
             !CCoopMission::ShouldIncludeNetworkPlayer(remote)) return;
-        if (p.action == PacketT::JOIN) { scores.emplace(p.sender.value(), ScoreState{}); return; }
+        if (p.action == PacketT::JOIN) {
+            scores.emplace(p.sender.value(), ScoreState{});
+            CMissionMirror::LogEventf("dance-guest-joined session=%u", run.session);
+            return;
+        }
         auto it = scores.find(p.sender.value());
         if (it == scores.end() || it->second.done) return;
         auto& score = it->second;
@@ -746,7 +757,10 @@ void Packet(const PacketT& p) {
         } else if (p.action == PacketT::DONE) score.done = true;
         return;
     }
-    if (p.sender != p.owner || !Authority(p.owner)) return;
+    if (p.sender != p.owner || !Authority(p.owner)) {
+        if (p.action == PacketT::PRELOAD) CMissionMirror::LogEvent("dance-skip reason=not-authority");
+        return;
+    }
     if (guest && p.owner == run.owner && p.session == run.session) {
         heard = NowMs();
         if (p.action == PacketT::STOP) Var(Quit) = 1;
@@ -764,7 +778,7 @@ void Packet(const PacketT& p) {
     if (CCoopMission::IsScriptAuthority()) return skip("authority");
     if (CMissionMode::IsIndividual()) return skip("individual");
     if (CCoopMission::HasLocalLeft()) return skip("left");
-    if (!CCoopMission::IsLocalParticipant()) return skip("not-participant");
+    if (!Participant()) return skip("not-participant");
     if (COpCodeSync::IsLocalMissionRunning()) return skip("local-mission");
     if (Thread()) return skip("dance-thread");
     auto me = FindPlayerPed(0); auto owner = CNetworkPlayerManager::GetPlayer(p.owner);
@@ -807,14 +821,16 @@ void Process() {
     if (!guest) return;
     auto me = FindPlayerPed(0);
     bool cancel = !Enabled() || !CNetwork::m_bConnected || !Authority(run.owner) ||
-        CCoopMission::HasLocalLeft() || !CCoopMission::IsLocalParticipant() || CMissionMode::IsIndividual() ||
+        CCoopMission::HasLocalLeft() || !Participant() || CMissionMode::IsIndividual() ||
         !me || me->m_fHealth <= 0 || NowMs() - heard > 5000;
     if (!started) {
         if (cancel || NowMs() - since > 10000) { Reset(false); return; }
         if (!Cmd(0x08AB).I(35).Run()) return;
         memcpy(&Var(Cams), run.cameras, sizeof run.cameras); Var(Quit) = 0; Var(Score) = 0;
         Cmd(0x0913).I(35).F(run.pos.x).F(run.pos.y).F(-100.f).F(run.heading).I(run.value).I(-1).End().Run();
-        started = true; since = NowMs(); Send(PacketT::JOIN); return;
+        started = true; since = NowMs(); Send(PacketT::JOIN);
+        CMissionMirror::LogEventf("dance-guest-started session=%u", run.session);
+        return;
     }
     if (cancel) Var(Quit) = 1;
     // Final score must precede DONE on the reliable SCRIPT channel.
@@ -822,6 +838,7 @@ void Process() {
     if (Thread()) { saw = true; return; }
     if (!saw && NowMs() - since < 5000) return;
     Send(PacketT::DONE); Cmd(0x090F).I(35).Run();
+    CMissionMirror::LogEventf("dance-guest-done score=%d saw=%d", sent, saw ? 1 : 0);
     guest = started = saw = false;
     CCameraMirror::ArmFadeGuard();
 }

@@ -115,6 +115,10 @@ void CConfigLoader::Load()
     ms_bCoopSideMissions = readBool("coop-side-missions");
     ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bCoopDance = readBool("coop-dance");
+    ms_bDanceGuestStory = readBool("dance-guest-story");
+    ms_bMusic1BeachArrival = readBool("music1-beach-arrival");
+    ms_bMissionAudioZones = readBool("mission-audio-zones");
+    ms_bMissionGuestCarSections = readBool("mission-guest-car-sections");
     ms_bFadeGuard = readBool("fade-guard");
     ms_bPoolTwoPlayers = readBool("pool-two-players");
     ms_bActivityChallenge = readBool("activity-challenge");
