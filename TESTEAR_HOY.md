@@ -4,6 +4,12 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**Baile al lado, ropa del invitado y NPC que revivía (2026-11-11, Claude, rama `sync`, compila, SIN PROBAR):**
+1. Life's a Beach, baile: los dos bailan juntos (~1,25 m) y cada uno ve al otro en cuadro en las cámaras fijas, en las dos pantallas; nadie atraviesa la furgoneta ni a los NPC (log del invitado `dance-spot slot=0 side=.. dist=..`).
+2. Después de Life's a Beach (y de cualquier cinemática), en la pantalla del host el invitado sigue con SU ropa (y el host con la suya en la del invitado).
+3. Just Business: el invitado mata a los rusos del techo/edificio (el de MP5 que antes revivía): mueren y no se levantan (log del host `ped-damage-apply ... after=0`, no `before=150 after=150`).
+4. Con `dance-side-by-side=false`, `player-full-rebuild=false` o `ped-damage-any-player=false`: comportamiento anterior.
+
 **`/actualizar` - copias muertas que estan vivas (2026-11-11, Claude, compila, SIN PROBAR):** comando `/actualizar` (alias `/refrescar`, listado en `/ayuda`) e interruptor `remote-revive-auto`.
 1. Con 2 jugadores: A muere (o es arrestado) y se recupera/respawnea; si B lo sigue viendo tirado, B escribe `/actualizar`: A aparece de pie, con su vida y arma, en su lugar real.
 2. Si todos estan bien, `/actualizar` dice que no hay nadie que arreglar y no mueve a nadie.

@@ -239,3 +239,9 @@ Cliente `UserFiles/coopandreas.ini`, todos `true` por defecto; `false` = comport
 - `mission-guest-car-sections=true` (con `vanilla-scripts=true`): en la lista `requiresHostCar` de `CMissionSyncRules.cpp`, un script cuyo bloque original de `main.scm` se reconoce (offset, tamaño y FNV-1a) excluye solo sus tramos en vez de la misión entera; fuera de esos tramos vale `mission-any-player-in-car`. Por ahora solo MUSIC1 y SMOKE3 tienen tramos; el resto de la lista sigue excluido entero. Log `rule-guest-car-sections script=... match=`. `false` (o bloque distinto): misión entera excluida como antes.
   - MUSIC1 excluye `MUSIC1_14856..15131` (escena de llegada a la fiesta: guarda y gira el auto en que está el host; T12 MUSIC1.txt:2373/2381).
   - SMOKE3 excluye `SMOKE3_10370..16921` (etapa `80@ == 2`, persecución del tren: drive-by de Smoke y distancias del host al tren/Vagos; T12 SMOKE3.txt:1535/1578).
+
+## Sync de baile, ropa y daño (2026-11-11, Claude, rama `sync`)
+Cliente `UserFiles/coopandreas.ini`, todos `true` por defecto; `false` = comportamiento anterior. SIN PROBAR.
+- `dance-side-by-side=true`: en el baile de MUSIC1 el invitado baila a 1,25 m del host (perpendicular a la cámara fija, esquivando peds, la furgoneta y paredes) y su cámara se corre la mitad: los dos salen en cuadro. `false`: 3 m al costado del rumbo con la cámara propia (no se veían).
+- `player-full-rebuild=true`: `CClothes::RebuildPlayer` arma siempre el CJ completo (sin la caché `PlayerClothes`). `false`: armado incremental del juego (un CJ remoto podía salir con la ropa del jugador local tras una cinemática).
+- `ped-damage-any-player=true`: un NPC con `SET_CHAR_ONLY_DAMAGED_BY_PLAYER` (bInvulnerable) recibe el daño/la muerte autoritativos de cualquier jugador coop. `false`: el dueño rechaza el daño de otro jugador y la copia revive (DRUGS1 59@).
