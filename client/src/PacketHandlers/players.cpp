@@ -25,6 +25,9 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
 
     CPlayerPed* pPlayerPed = pNetworkPlayer->m_pPed;
 
+    pNetworkPlayer->NoteNetState(pOnFootUpdate->healthSnapshot.iHealth, pOnFootUpdate->healthSnapshot.iArmour,
+        &pOnFootUpdate->weaponSnapshot, &pOnFootUpdate->vecPos);
+
     if (pNetworkPlayer->m_bDead)
     {
         // still dead (or arrested): keep the pose, a live update would stand the corpse up again. Only a respawn

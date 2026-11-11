@@ -327,6 +327,7 @@ public:
                 }
 
                 CChatCommands::Process();
+                CNetworkPlayerManager::ProcessAutoRefresh();
                 CTestMode::Process();
 
                 if (tickCount > lastFireSyncTickRate + 200)

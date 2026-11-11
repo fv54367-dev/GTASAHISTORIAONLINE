@@ -97,7 +97,7 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 - Instalar: `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (copia a `GTA_JUGADOR1/2/3`, `server\` y `coopandreas-server\dist\`, borra los `CoopAndreas_*.log`).
 - Probar: `PROBAR_SOLO.bat` (server + `GTA_JUGADOR1` izquierda/host + `GTA_JUGADOR2` derecha; `JUGADORES=3` abre el tercero). **Las IAs no juegan: todo queda "compilado, sin probar" hasta que el usuario confirme.**
 - Push: `origin` = GitHub `fv54367-dev/GTASAHISTORIAONLINE` (privado, rama `main`). El amigo actualiza con `ACTUALIZAR.bat` (menú: Principal, Todo junto o un PR) + `token.txt`, los dos en su carpeta del GTA, fuera del repo; el token nunca se commitea.
-- Chat en juego: T o F6 (`/traer /ir /tp x y /caminar /mision /igualar <jugador> /guardar /guardarsv /municion /ayuda`); F1 modo coop/individual; F8 trucos.
+- Chat en juego: T o F6 (`/traer /ir /tp x y /caminar /mision /actualizar /igualar <jugador> /guardar /guardarsv /municion /ayuda`); F1 modo coop/individual; F8 trucos.
 
 ## Cuándo leer cada archivo
 | Archivo | Cuándo |

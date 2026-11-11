@@ -12,4 +12,8 @@ public:
     static CNetworkPlayer* GetPlayer(SenderPlayerId senderPlayerid);
     static CNetworkPlayer* GetPlayer(CEntity* entity);
     static int GetFreeSlot();
+    // /actualizar: rebuilds the copies that look dead while the network says alive; returns how many
+    static int RefreshLookingDead(std::vector<std::string>* names = nullptr);
+    // automatic version (remote-revive-auto): waits a few seconds of mismatch
+    static void ProcessAutoRefresh();
 };

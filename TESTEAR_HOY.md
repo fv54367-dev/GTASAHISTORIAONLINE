@@ -4,6 +4,13 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**`/actualizar` - copias muertas que estan vivas (2026-11-11, Claude, compila, SIN PROBAR):** comando `/actualizar` (alias `/refrescar`, listado en `/ayuda`) e interruptor `remote-revive-auto`.
+1. Con 2 jugadores: A muere (o es arrestado) y se recupera/respawnea; si B lo sigue viendo tirado, B escribe `/actualizar`: A aparece de pie, con su vida y arma, en su lugar real.
+2. Si todos estan bien, `/actualizar` dice que no hay nadie que arreglar y no mueve a nadie.
+3. Con A realmente muerto en el piso, `/actualizar` no lo toca. Con A arrestado (manos arriba) tampoco.
+4. En una cinematica el comando no hace nada.
+5. `remote-revive-auto=true`: si la copia queda caida >4 s mientras A se mueve, se arregla sola (log `remote-refresh player=` en `CoopAndreas_mirror.log`). Con `false` solo funciona el comando.
+
 **Autos de invitados al mínimo (2026-11-11, Claude, compila, SIN PROBAR):** en Drive-By, Los Sepulcros, Running Dog, Wrong Side of the Tracks y Just Business ya no sale un auto por invitado.
 1. Running Dog / Wrong Side of the Tracks / Just Business con 2 jugadores: al subir el host al 466 con Smoke, el invitado aparece sentado atrás en el auto del host (no se crea auto extra). Smoke sigue en su asiento.
 2. Las mismas con 3-4 jugadores: 2 invitados atrás del host y el que sobra en un auto propio al lado.
