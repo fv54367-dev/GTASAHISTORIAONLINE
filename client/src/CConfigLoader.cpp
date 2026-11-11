@@ -136,6 +136,7 @@ void CConfigLoader::Load()
     ms_bTrainSync = readBool("train-sync");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bIntroIndependent = readBool("intro-independent");
+    ms_bNativeHints = readBool("native-hints");
     ms_bMissionGuestCounts = readBool("mission-guest-counts");
     ms_bMissionGuestActions = readBool("mission-guest-actions");
     ms_bCoopPhotos = readBool("coop-photos");
@@ -280,6 +281,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "mission-sync-rules", ms_bMissionSyncRules ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "intro-independent", ms_bIntroIndependent ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "native-hints", ms_bNativeHints ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-same-place", ms_bMissionWaitSamePlace ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-on-entry", ms_bMissionWaitOnEntry ? "true" : "false",

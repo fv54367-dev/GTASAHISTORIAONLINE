@@ -57,6 +57,7 @@ private:
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
         {"intro-independent", "true"},
+        {"native-hints", "true"},
         {"mission-guest-counts", "true"},
         {"mission-guest-actions", "true"},
         {"coop-photos", "true"},
@@ -175,6 +176,8 @@ public:
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
     static inline bool ms_bIntroIndependent = true;
+    // hints in the game's own style (help box, mission text) for the guests at launchers and for the mod's mission notices
+    static inline bool ms_bNativeHints = true;
 	// a small fixed place of the mission with no marker (the pizza counter in Ryder) waits until every player of the
 	// mission is in the same place as the authority (same interior, or outside); off = only the way out of an interior
 	static inline bool ms_bMissionWaitSamePlace = true;
