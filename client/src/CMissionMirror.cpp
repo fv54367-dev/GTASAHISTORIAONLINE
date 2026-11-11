@@ -477,6 +477,7 @@ void CMissionMirror::OnHostMissionEnded(bool bHostLost)
     CCoopLowrider::Reset(false);
     if (!CCoopMission::IsScriptAuthority())
     {
+        COpCodeSync::ResetNetworkAudioZones();
         CleanUpAfterHostMission(bHostLost);
     }
 }
@@ -510,6 +511,8 @@ void CMissionMirror::OnReceiverReset()
 {
     CCutscenePartners::Reset();
     CCoopLowrider::Reset(false);
+    if (!CCoopMission::IsScriptAuthority())
+        COpCodeSync::ResetNetworkAudioZones();
     // a new owner starts empty (its own table comes with its next mission or its join snapshot)
     ms_szHostTable[0] = '\0';
     ms_bMirroredFlash = false;

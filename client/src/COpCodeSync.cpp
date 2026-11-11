@@ -82,6 +82,8 @@ const SSyncedOpCode syncedOpcodes[] = {
     {0x03E5},  // print_help {key} [gxt_key]
     {0x054C},  // load_mission_text {tableName} [string]
     {0x0998},  // award_player_mission_respect {value} [int]
+    // Audio: the zones that play a mission's music (MUSIC1 'BEACH' party, SWEET6 'LOWRIDE' meet). T97, mission-audio-zones
+    {0x0917},  // switch_audio_zone {zone} [string] {state} [bool]
 
     // Population management
     {0x01EB},  // set_car_density_multiplier {multiplier} [float]
@@ -436,6 +438,7 @@ static bool IsPhoneTextOpcode(int opcode)
 /// <param name="opcodeIdx">syncedOpcodes index</param>
 bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync, bool* pbMirrorOnly)
 {
+    if (opcode == 0x0917 && !CConfigLoader::ms_bMissionAudioZones) return false;
     if (CActivityChallenge::Independent(lastProcessedScript)) return false;
     if (CCoopPool::Enabled() && CCoopPool::IsPool(lastProcessedScript)) return false;
     bool bScriptSynced = false;
@@ -480,6 +483,33 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
     }
 
     return false;
+}
+
+// T97: CAudioZones::SwitchAudioZone (gta-reversed AudioZones.cpp, 0x508320; the 0917 handler at 0x476810 calls it after
+// ReadTextLabelFromScript(8) and CollectParameters(1)). Zones are off until a mission switches them on.
+static char networkAudioZones[8][9];
+static int networkAudioZoneCount = 0;
+static void NoteNetworkAudioZone(const char* name, bool on)
+{
+    char key[9]{};
+    strncpy_s(key, name, 8);
+    for (int i = 0; i < networkAudioZoneCount; ++i)
+    {
+        if (_stricmp(networkAudioZones[i], key) != 0) continue;
+        if (!on) memmove(networkAudioZones[i], networkAudioZones[i + 1], sizeof(networkAudioZones[0]) * (--networkAudioZoneCount - i));
+        return;
+    }
+    if (on && networkAudioZoneCount < 8) memcpy(networkAudioZones[networkAudioZoneCount++], key, sizeof(key));
+}
+
+void COpCodeSync::ResetNetworkAudioZones()
+{
+    for (int i = 0; i < networkAudioZoneCount; ++i)
+    {
+        plugin::Call<0x508320, const char*, bool>(networkAudioZones[i], false);
+        CMissionMirror::LogEventf("audio-zone-reset name=%.8s", networkAudioZones[i]);
+    }
+    networkAudioZoneCount = 0;
 }
 
 bool COpCodeSync::IsLocalMissionRunning()
@@ -1424,6 +1454,15 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
             CMissionMirror::LogEventf("rx-text op=%04X key=%.8s time=%d", header.opcode, textParamBuffer[0],
                 scriptParamCount >= 1 ? scriptParamsBuffer[0].value : -1);
         }
+    }
+
+    // T97: the host's mission music zone; remembered so a mission that ends without its switch-off leaves no music here
+    if (header.opcode == 0x0917)
+    {
+        if (!CConfigLoader::ms_bMissionAudioZones || textParamCount < 1 || scriptParamCount < 1)
+            return;
+        NoteNetworkAudioZone(textParamBuffer[0], scriptParamsBuffer[0].value != 0);
+        CMissionMirror::LogEventf("rx-audio-zone name=%.8s on=%d", textParamBuffer[0], scriptParamsBuffer[0].value != 0 ? 1 : 0);
     }
 
     static CRunningScript script;
