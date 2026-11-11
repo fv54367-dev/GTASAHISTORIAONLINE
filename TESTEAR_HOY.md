@@ -4,6 +4,9 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+
+- Launcher: en Propiedades > Detalles de LaunchCoopAndreas.exe, verificar 0.4.43.0, 0.4.43-alpha y CoopSA (C) 2026.
+
 **T98 - invitados visibles en escenas (2026-11-11, Claude, compila, SIN PROBAR, `scene-guests-visible`):** mirar las DOS pantallas en cada escena; logs `scene-guests-visible`, `scene-guest-place/keep/hide/restore` en `CoopAndreas_mirror.log`.
 Wrong Side of the Tracks (SMOKE3):
 1. Escena por script con barras al llegar/irse de lo de Smoke: el invitado (a pie) aparece parado al costado o detras del host en las dos pantallas; no queda adentro de un auto ni tapando la camara.
