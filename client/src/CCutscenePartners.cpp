@@ -5,6 +5,7 @@
 #include "CCoopMission.h"
 #include "CMissionMode.h"
 #include "CMissionMirror.h"
+#include "CCameraMirror.h"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -171,6 +172,210 @@ void SendReady() {
     Snapshot p=current; p.kind=1; p.sender=CNetworkPlayerManager::m_localPlayerId;
     GetPacketFactory().Send(p); lastReady=GetTickCount();
 }
+
+// --- scripted scenes (bars, fixed camera; no cutscene file): guests stay in the picture -----------------------------
+// Each guest's own game places its CJ beside the principal (the copies everywhere else follow by the normal sync, so
+// every screen shows the same). A copy is hidden only while it stands between the camera and the principal, which every
+// game sees alike; that guest's own game moves him first if it can. Interruptor scene-guests-visible.
+struct SceneGuest {
+    int handle = -1;
+    CPed* ped = nullptr;
+    CVector saved{};
+    float savedHeading = 0.0f;
+    bool savedVisible = true, hidden = false, placed = false, walking = false;
+    CVector spot{}, anchor{};
+    float heading = 0.0f;
+    uint32_t lastTry = 0;
+    const char* why = "";
+};
+std::map<playerid_t, SceneGuest> sceneGuests;
+bool sceneHeld = false;
+uint32_t sceneStart = 0;
+int sceneMission = -1;
+
+bool IsGuestOf(playerid_t id) { return id.valid() && id != Owner(); }
+int GuestRank(playerid_t id) {
+    int rank = 0;
+    auto counts = [&](playerid_t other) { if (IsGuestOf(other) && other < id) ++rank; };
+    counts(CNetworkPlayerManager::m_localPlayerId);
+    for (auto p : CNetworkPlayerManager::m_pPlayers)
+        if (p->m_pPed && !p->m_bDead && CCoopMission::ShouldIncludeNetworkPlayer(p)) counts(p->m_playerId);
+    return rank;
+}
+CVector Chest(CPed* ped) { return ped->GetPosition() + CVector{0.0f, 0.0f, 0.35f}; }
+// Between the camera and the principal (or right at the lens): the one reason left to hide a guest.
+bool CoversCamera(const CVector& chest, const CVector& target) {
+    CVector cam = TheCamera.GetPosition();
+    CVector seg = target - cam;
+    float len2 = seg.x * seg.x + seg.y * seg.y + seg.z * seg.z;
+    CVector rel = chest - cam;
+    if (rel.Magnitude() < 1.2f) return true;
+    if (len2 < 0.01f) return false;
+    float t = (rel.x * seg.x + rel.y * seg.y + rel.z * seg.z) / len2;
+    if (t <= 0.02f || t >= 0.98f) return false;
+    return (rel - seg * t).Magnitude() < 0.85f;
+}
+float HeadingTo(const CVector& from, const CVector& to) {
+    return std::atan2(-(to.x - from.x), to.y - from.y) * 57.29578f;  // SA heading: 0 = north, degrees
+}
+// gta-reversed World.cpp: FindGroundZFor3DCoord (0x5696C0), TestSphereAgainstWorld (0x569E20),
+// GetIsLineOfSightClear (0x56A490). Spots at the principal's sides and behind, never in front of him.
+bool FindSceneSpot(CPed* me, CPed* principal, int rank, CVector& out, float& heading, const char*& why) {
+    CEntity* base = principal;
+    float side = 1.3f, back = 0.0f, refFeet = principal->GetPosition().z - 1.0f, tolDown = 1.2f;
+    CVehicle* car = principal->m_nPedFlags.bInVehicle ? principal->m_pVehicle : nullptr;
+    if (car && CPools::ms_pVehiclePool->IsObjectValid(car)) {
+        if (car->m_vecMoveSpeed.Magnitude() * 50.0f > 2.0f) { why = "host-car-moving"; return false; }
+        base = car;
+        auto* col = car->GetColModel();
+        float halfW = col ? (col->m_boundBox.m_vecMax.x - col->m_boundBox.m_vecMin.x) * 0.5f : 1.0f;
+        float halfL = col ? (col->m_boundBox.m_vecMax.y - col->m_boundBox.m_vecMin.y) * 0.5f : 2.5f;
+        side = halfW + 0.9f; back = halfL + 1.1f;
+        refFeet = car->GetPosition().z - 0.6f; tolDown = 2.0f;
+    } else car = nullptr;
+    if (!base->m_matrix) { why = "no-matrix"; return false; }
+    CVector origin = base->GetPosition(), right = base->GetRight(), fwd = base->GetForward();
+    right.z = 0.0f; fwd.z = 0.0f; right.Normalise(); fwd.Normalise();
+    // (right, forward) in metres from the principal, or from the car's centre; `edge` = where the line of sight starts
+    struct Cand { float r, f, er, ef; };
+    Cand list[16]; int count = 0;
+    if (car) {
+        float halfW = side - 0.9f, halfL = back - 1.1f;
+        for (float f : {0.0f, -0.5f * halfL, 0.4f * halfL})
+            for (float s : {1.0f, -1.0f}) list[count++] = {s * side, f, s * (halfW + 0.25f), f};
+        for (float r : {0.0f, 0.6f * halfW, -0.6f * halfW}) list[count++] = {r, -back, r, -(halfL + 0.25f)};
+    } else {
+        const float ped[][2] = {{1.3f,-0.4f},{-1.3f,-0.4f},{1.0f,-1.4f},{-1.0f,-1.4f},{2.2f,-0.2f},{-2.2f,-0.2f},
+            {1.8f,-2.0f},{-1.8f,-2.0f},{0.0f,-1.9f},{2.6f,0.7f},{-2.6f,0.7f},{3.2f,-1.2f},{-3.2f,-1.2f}};
+        for (const auto& c : ped) list[count++] = {c[0], c[1], 0.0f, 0.0f};
+    }
+    CVector target = car ? origin : Chest(principal);
+    CVector camFwd = TheCamera.GetForward(), cam = TheCamera.GetPosition();
+    bool haveAny = false;
+    CVector any{};
+    why = "no-safe-spot";
+    for (int k = 0; k < count; ++k) {
+        const Cand& c = list[(k + rank * 2) % count];
+        CVector p = origin + right * c.r + fwd * c.f;
+        CVector from = car ? origin + right * c.er + fwd * c.ef + CVector{0.0f, 0.0f, 0.3f} : Chest(principal);
+        bool found = false;
+        float z = CWorld::FindGroundZFor3DCoord(p.x, p.y, refFeet + 1.5f, &found, nullptr);
+        if (!found || z > refFeet + 1.0f || z < refFeet - tolDown) continue;
+        p.z = z;
+        CVector chest{p.x, p.y, z + 1.35f};
+        if (CWorld::TestSphereAgainstWorld(CVector{p.x, p.y, z + 1.0f}, 0.45f, me, true, true, true, true, true, false)) continue;
+        if (!CWorld::GetIsLineOfSightClear(from, chest, true, true, false, true, false, false, false)) continue;
+        if (CoversCamera(chest, target)) continue;
+        CVector toSpot = chest - cam;
+        if (toSpot.x * camFwd.x + toSpot.y * camFwd.y + toSpot.z * camFwd.z > 0.5f) {
+            out = p; heading = HeadingTo(p, origin + fwd * 2.0f);
+            return true;  // in the shot
+        }
+        if (!haveAny) { haveAny = true; any = p; }
+    }
+    if (!haveAny) return false;
+    out = any; heading = HeadingTo(any, origin + fwd * 2.0f);
+    return true;
+}
+void SetSceneHidden(SceneGuest& g, CPed* ped, bool hide, playerid_t id, const char* why) {
+    if (hide == g.hidden) { if (hide) ped->m_bIsVisible = false; return; }
+    if (hide) { g.savedVisible = ped->m_bIsVisible; ped->m_bIsVisible = false; }
+    else ped->m_bIsVisible = g.savedVisible;
+    g.hidden = hide;
+    CMissionMirror::LogEventf("scene-guest-%s player=%u mission=%d reason=%s", hide ? "hide" : "show", id.value(), sceneMission, why);
+}
+SceneGuest& TrackGuest(playerid_t id, CPed* ped) {
+    auto& g = sceneGuests[id];
+    if (g.ped != ped || CPools::GetPed(g.handle) != ped) {
+        g = SceneGuest{};
+        g.ped = ped; g.handle = CPools::GetPedRef(ped);
+        g.saved = ped->GetPosition(); g.savedHeading = ped->m_fCurrentRotation * 57.29578f;
+        g.savedVisible = ped->m_bIsVisible;
+    }
+    return g;
+}
+void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
+    playerid_t id = CNetworkPlayerManager::m_localPlayerId;
+    auto& g = TrackGuest(id, me);
+    auto keep = [&](const char* why) {
+        if (strcmp(g.why, why)) { g.why = why; CMissionMirror::LogEventf("scene-guest-keep player=%u mission=%d reason=%s", id.value(), sceneMission, why); }
+    };
+    if (me->m_fHealth <= 0.0f) return keep("dead");
+    if (me->m_nPedFlags.bInVehicle) return keep("in-vehicle");  // seen in his own seat, as everywhere
+    if (me->m_nAreaCode != principal->m_nAreaCode) return keep("other-area");
+    if (!g.placed && DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) > 150.0f) return keep("far");
+    if (now - sceneStart < 400) return;  // the scene's own move of CJ comes over the sync first
+    CVector anchor = principal->m_nPedFlags.bInVehicle && principal->m_pVehicle ? principal->m_pVehicle->GetPosition() : principal->GetPosition();
+    bool covers = CoversCamera(Chest(me), Chest(principal));
+    CVector d = anchor - g.anchor;
+    bool need = !g.placed || d.x * d.x + d.y * d.y > 3.5f * 3.5f || covers;
+    if (need && now - g.lastTry >= 500) {
+        g.lastTry = now;
+        CVector spot; float heading = 0.0f; const char* why = "";
+        if (FindSceneSpot(me, principal, GuestRank(id), spot, heading, why)) {
+            CVector delta = spot - me->GetPosition();
+            float dist = std::sqrt(delta.x * delta.x + delta.y * delta.y);
+            bool walk = g.placed && dist < 12.0f && !covers;
+            if (walk) Command<Commands::TASK_GO_STRAIGHT_TO_COORD>(g.handle, spot.x, spot.y, spot.z, 4, 10000);  // PEDMOVE_WALK
+            else {
+                Command<Commands::CLEAR_CHAR_TASKS>(g.handle);
+                Command<Commands::SET_CHAR_COORDINATES>(g.handle, spot.x, spot.y, spot.z);
+                Command<Commands::SET_CHAR_HEADING>(g.handle, heading);
+            }
+            if (principal->m_nPedFlags.bInVehicle == false)
+                Command<Commands::TASK_LOOK_AT_CHAR>(g.handle, CPools::GetPedRef(principal), 8000);
+            g.placed = true; g.walking = walk; g.spot = spot; g.anchor = anchor; g.heading = heading; g.why = "";
+            CMissionMirror::LogEventf("scene-guest-place player=%u mission=%d rank=%d at=%.1f,%.1f,%.1f %s %.1f m",
+                id.value(), sceneMission, GuestRank(id), spot.x, spot.y, spot.z, walk ? "walk" : "warp", dist);
+            covers = false;
+        } else keep(why);
+    }
+    if (g.walking) {
+        CVector rest = g.spot - me->GetPosition();
+        if (rest.x * rest.x + rest.y * rest.y < 0.6f * 0.6f) { g.walking = false; Command<Commands::SET_CHAR_HEADING>(g.handle, g.heading); }
+    }
+    SetSceneHidden(g, me, covers, id, "covers-camera");
+}
+void ReleaseSceneGuests() {
+    for (auto& [id, g] : sceneGuests) {
+        CPed* ped = CPools::GetPed(g.handle);
+        if (!ped || ped != g.ped) continue;
+        if (g.hidden) ped->m_bIsVisible = g.savedVisible;
+        if (id == CNetworkPlayerManager::m_localPlayerId && g.placed && ped->m_fHealth > 0.0f && !ped->m_nPedFlags.bInVehicle) {
+            CVector off = ped->GetPosition() - g.spot;
+            // moved by somebody else meanwhile (a rule's teleport, the end of the scene): that stays
+            if (off.x * off.x + off.y * off.y < (g.walking ? 144.0f : 4.0f)) {
+                Command<Commands::CLEAR_CHAR_TASKS>(g.handle);
+                Command<Commands::SET_CHAR_COORDINATES>(g.handle, g.saved.x, g.saved.y, g.saved.z - ped->GetDistanceFromCentreOfMassToBaseOfModel());
+                Command<Commands::SET_CHAR_HEADING>(g.handle, g.savedHeading);
+                CMissionMirror::LogEventf("scene-guest-restore player=%u mission=%d", id.value(), sceneMission);
+            }
+        }
+    }
+    sceneGuests.clear();
+    sceneHeld = false;
+}
+void ProcessSceneGuests(CPed* principal, int mission) {
+    uint32_t now = GetTickCount();
+    if (!sceneHeld) {
+        sceneHeld = true; sceneStart = now; sceneMission = mission;
+        CMissionMirror::LogEventf("scene-guests-visible mission=%d", mission);
+    }
+    auto* me = FindPlayerPed(0);
+    if (me && IsGuestOf(CNetworkPlayerManager::m_localPlayerId) && !CCoopMission::IsScriptAuthority())
+        PlaceLocalGuest(me, principal, now);
+    for (auto p : CNetworkPlayerManager::m_pPlayers) {
+        auto* ped = p->m_pPed;
+        if (!ped || p->m_bDead || !IsGuestOf(p->m_playerId) || !CCoopMission::ShouldIncludeNetworkPlayer(p) ||
+            ped->m_nPedFlags.bInVehicle || ped->m_nAreaCode != principal->m_nAreaCode) {
+            auto it = sceneGuests.find(p->m_playerId);
+            if (it != sceneGuests.end() && it->second.hidden && ped == it->second.ped) SetSceneHidden(it->second, ped, false, p->m_playerId, "left");
+            continue;
+        }
+        auto& g = TrackGuest(p->m_playerId, ped);
+        SetSceneHidden(g, ped, CoversCamera(Chest(ped), Chest(principal)), p->m_playerId, "covers-camera");
+    }
+}
 }
 
 // gta-reversed app_game.cpp Idle: before visibility enumeration, with the frame's camera.
@@ -197,6 +402,7 @@ void CCutscenePartners::Reset() {
     Restore(); current=Snapshot{}; ready.clear(); prepared=false; running=false;
     preparedName[0]=0; lastSequence=lastReceive=lastReady=0;
     scriptedHeld=false;
+    if (sceneHeld) ReleaseSceneGuests();
     if (!CNetwork::m_bAuthenticated) { beforeMission.clear(); entryRides.clear(); observedMission=-1; }
 }
 
@@ -204,7 +410,7 @@ void CCutscenePartners::Process() {
     // Start extraction before a mission; load only below the temporary cutscene block.
     if(CConfigLoader::ms_bCutscenePartners && CNetwork::m_bAuthenticated) coop::scene::ProcessMocap();
     if (CConfigLoader::ms_bCutscenePartners && CNetwork::m_bAuthenticated) ObserveEntryRides();
-    if (!Eligible()) { if(prepared || running || current.session || scriptedHeld) Reset(); return; }
+    if (!Eligible()) { if(prepared || running || current.session || scriptedHeld || sceneHeld) Reset(); return; }
     if(current.owner.valid() && current.owner!=Owner()) Reset();
     const bool loaded=CCutsceneMgr::ms_cutsceneLoadStatus != 0 && CCutsceneMgr::ms_cutsceneName[0];
     if(loaded && (!prepared || _strnicmp(preparedName,CCutsceneMgr::ms_cutsceneName,8))) {
@@ -257,6 +463,15 @@ void CCutscenePartners::Render() {
             (mission == 29 && CConfigLoader::ms_bCoopWrongSideTracks) ||
             (mission == 30 && CConfigLoader::ms_bCoopJustBusiness);
     }
+    // general (every mission): a scene the synced mission script directs with its bars on
+    const bool visibleScene = CConfigLoader::ms_bSceneGuestsVisible && Eligible() && !CCutsceneMgr::ms_running &&
+        principal && (scripted || CCameraMirror::IsMissionSceneWide());
+    if (visibleScene) {
+        if (scriptedHeld) { Restore(); scriptedHeld=false; }
+        ProcessSceneGuests(principal, mission);
+        return;
+    }
+    if (sceneHeld) ReleaseSceneGuests();
     if (scripted) {
         if (!scriptedHeld) { Restore(); scriptedHeld=true; CMissionMirror::LogEventf("scene-script-rule mission=%d",mission); }
         std::set<playerid_t> included;

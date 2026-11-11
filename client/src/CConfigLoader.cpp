@@ -129,6 +129,7 @@ void CConfigLoader::Load()
     ms_bGarageSync = readBool("garage-sync");
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
+    ms_bSceneGuestsVisible = readBool("scene-guests-visible");
     ms_bHighStakesCoop = readBool("high-stakes-coop");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");

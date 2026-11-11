@@ -52,6 +52,7 @@ private:
         {"garage-sync", "true"},
         {"coop-mission-machines", "true"},
         {"cutscene-partners", "true"},
+        {"scene-guests-visible", "true"},
         {"high-stakes-coop", "true"},
         {"cutscene-hide-extras", "true"},
 		{"auto-reconnect", "true"},
@@ -139,6 +140,7 @@ public:
     static inline bool ms_bCoopMissionMachines = true;
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;
+    static inline bool ms_bSceneGuestsVisible = true;
     static inline bool ms_bCutsceneHideExtras = true;
     static inline bool ms_bMissionGuestCounts = true;
     static inline bool ms_bMissionGuestActions = true;

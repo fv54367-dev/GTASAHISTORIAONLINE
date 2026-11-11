@@ -25,6 +25,9 @@ public:
     static void ArmFadeGuard();
     // true if it faded back in; `why` goes to the log
     static bool RestoreFade(const char* why);
+    // the bars of a scene the synced mission script directs (authority) or the authority's bars mirrored here (guest);
+    // not a real cutscene, a garage or a shop
+    static bool IsMissionSceneWide();
 
 private:
     static void ProcessFadeGuard();

@@ -188,6 +188,15 @@ void CCameraMirror::Process()
     UpdateClient();
 }
 
+bool CCameraMirror::IsMissionSceneWide()
+{
+    if (!TheCamera.m_bWideScreenOn || CCutsceneMgr::ms_running)
+        return false;
+    if (CCoopMission::IsScriptAuthority())
+        return ms_bScriptWide && COpCodeSync::IsSyncedMissionRunning() && CMissionMirror::IsHostMissionMirrored();
+    return ms_bWideForced && ms_bHostWide && GetTickCount() - ms_nLastWideTick <= 3000;
+}
+
 void CCameraMirror::SendHost()
 {
     // a scene = a mirrored mission (not a shop or a gym that also moves the camera) + (widescreen, or no player control +

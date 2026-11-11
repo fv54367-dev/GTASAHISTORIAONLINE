@@ -3027,6 +3027,8 @@ bool SceneRule(Spot& out) {
         if (MocapWalkCount() && MocapCount() > 1 && way && WayAt(*way, tr.time, w)) {
             out.ground = w.feet; out.heading = w.heading;
             out.pose = POSE_WAY; out.walk = false;
+        } else if (CConfigLoader::ms_bSceneGuestsVisible) {
+            return false;  // no route or clips: the general choice beside CJ, not out of the picture
         } else { out.pose = POSE_HIDDEN; out.walk = false; }
         return true;
     }
@@ -3059,6 +3061,8 @@ bool SceneRule(Spot& out) {
                 return true;
             }
         }
+        // no route/clips (INTRO1B): the general choice; a low shot still hides him (he would cover the lens)
+        if (CConfigLoader::ms_bSceneGuestsVisible && rule.rule != LOW_SHOT) return false;
         out.pose = POSE_HIDDEN; out.walk = false;
         return true;
     }
