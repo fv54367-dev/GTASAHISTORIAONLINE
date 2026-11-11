@@ -18,6 +18,7 @@
 #include "UI/CChat.h"
 #include "CMissionMode.h"
 #include "CMissionLock.h"
+#include "CMissionHints.h"
 #include "network/packets/scripts.h"
 #include "CPedGroups.h"
 #include "CPedIntelligence.h"
@@ -145,6 +146,9 @@ static bool FilterMissionStart(CRunningScript* script)
     if (bAlone)
         return true;
 
+    // the launcher never reaches its own "come back at..." text from here on: show it to this player
+    CMissionHints::OnLauncherAsked(script);
+
     std::string name;
     int theirCounter = 0;
     if (bSweet && !CConfigLoader::ms_bVanillaScripts && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
@@ -166,6 +170,7 @@ static bool FilterMissionStart(CRunningScript* script)
         {
             nLastMessage = GetTickCount();
             CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a %s en el marcador para empezar la mision.", missing.c_str());
+            CMissionHints::Help("Esperando a " + missing + " en el marcador para empezar la mision.");
             CMissionMirror::LogEventf("rule-start-wait launcher=%.8s missing=%s", script->m_szName, missing.c_str());
         }
         return false;

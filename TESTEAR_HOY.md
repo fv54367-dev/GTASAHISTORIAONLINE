@@ -4,6 +4,11 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**Avisos nativos de marcadores (2026-11-11, Claude, compila, SIN PROBAR, `native-hints`):**
+1. Con 2 jugadores en coop, scripts originales, de noche/día según la misión (Los Sepulcros solo 9-17, Home Invasion 12-20, Life's a Beach 22-6, Management Issues 12-5, House Party / Ice Cold Killa / Amphibious / Black Project / Up Up and Away 20-6): el INVITADO parado en el marcador fuera de horario ve el texto del juego "vuelve entre..." abajo (MTIMEx, fuente del juego). Dentro de horario no sale nada y el host arranca normal. Con `/ayuda` o F8 cambiar la hora para probar ambos lados. Al invitado de un tercero lejos del marcador no le sale.
+2. El host sin que lleguen los otros al marcador: cuadro de ayuda arriba a la izquierda "Esperando a X en el marcador..." además del chat.
+3. Misión coop en curso (otro intenta empezar), cancelar, desconexión del dueño y caída de un compañero: ayuda arriba a la izquierda con el mismo texto que el chat.
+4. `native-hints=false` y reiniciar: vuelve a solo chat y a lo de antes (el invitado no ve el texto de horario).
 **Autos de invitados al mínimo (2026-11-11, Claude, compila, SIN PROBAR):** en Drive-By, Los Sepulcros, Running Dog, Wrong Side of the Tracks y Just Business ya no sale un auto por invitado.
 1. Running Dog / Wrong Side of the Tracks / Just Business con 2 jugadores: al subir el host al 466 con Smoke, el invitado aparece sentado atrás en el auto del host (no se crea auto extra). Smoke sigue en su asiento.
 2. Las mismas con 3-4 jugadores: 2 invitados atrás del host y el que sobra en un auto propio al lado.

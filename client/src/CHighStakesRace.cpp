@@ -7,6 +7,7 @@
 #include "CMissionMirror.h"
 #include "CMissionMode.h"
 #include "CMissionLock.h"
+#include "CMissionHints.h"
 #include "COpCodeSync.h"
 #include "CMirrorRaceCheckpoints.h"
 #include "network/packets/scripts.h"
@@ -206,6 +207,7 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
         if (GetTickCount()-last > 3000) {
             last = GetTickCount();
             CChat::AddMessage("{c7a6ff}[High Stakes]{ffffff} Esperando lowrider y cercania de: %s", missing.c_str());
+            CMissionHints::Help(std::string("Esperando lowrider y cercania de: ") + missing);
             CMissionMirror::LogEventf("high-stakes-start-wait missing=%s", missing.c_str());
         }
         return false;

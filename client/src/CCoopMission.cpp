@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CMissionLock.h"
+#include "CMissionHints.h"
 #include "CCoopMission.h"
 
 #include "COpCodeSync.h"
@@ -197,6 +198,7 @@ bool CCoopMission::CanOfferCoop()
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Ya hay una misi\xC3\xB3n cooperativa en curso: %s de %s.", GetTitle(),
             PlayerName(ms_ownerId).c_str());
+        CMissionHints::Help("Ya hay una mision cooperativa en curso: " + std::string(GetTitle()) + " de " + PlayerName(ms_ownerId) + ".");
         return false;
     }
 
@@ -409,6 +411,7 @@ void CCoopMission::ProcessAbandon(uint32_t now)
         ms_bOwnerCancelled = true;
         RequestMissionFail();
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Cancelaste la mision: termina para todos los jugadores.");
+        CMissionHints::Help("Cancelaste la mision: termina para todos los jugadores.");
         return;
     }
 
@@ -572,6 +575,7 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
     {
         RequestMissionFail();
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Un companero cayo: la mision fallo para todos.");
+        CMissionHints::Help("Un companero cayo: la mision fallo para todos.");
     }
 
     ms_ePhase = packet.phase;
@@ -626,9 +630,15 @@ void CCoopMission::OnState(const Packets::Scripts::CoopMissionState& packet)
         if (bWasRunning && bWasLocalParticipant && !bWasOwner && !ms_bLocalLeft)
         {
             if (packet.reason == Packets::Scripts::CoopMissionState::OWNER_LEFT)
+            {
                 CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(packet.owner) + " cancelo la mision: termina para todos.");
+                CMissionHints::Help(PlayerName(packet.owner) + " cancelo la mision: termina para todos.");
+            }
             else if (packet.reason == Packets::Scripts::CoopMissionState::DISCONNECT)
+            {
                 CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(packet.owner) + " se desconecto: la mision termino.");
+                CMissionHints::Help(PlayerName(packet.owner) + " se desconecto: la mision termino.");
+            }
         }
 
         ms_bLocalLeft = false;
