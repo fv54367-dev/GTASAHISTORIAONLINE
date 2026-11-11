@@ -70,11 +70,17 @@ $manifest = Get-Content -Raw -LiteralPath $man | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $manifest.zipSha256) { Falla 'El archivo bajado no coincide con su hash. No se instalo nada. Reintenta en un minuto.' }
 $archivos = Join-Path $stage 'archivos'
 Expand-Archive -LiteralPath $zip -DestinationPath $archivos -Force
+foreach ($viejo in @('LaunchCoopAndreas.exe', 'LaunchCoopAndreas.exe.manifest')) {
+    $renombre = 'CoopSA' + $viejo.Substring('LaunchCoopAndreas'.Length)
+    if (-not (Test-Path -LiteralPath (Join-Path $archivos $renombre)) -and (Test-Path -LiteralPath (Join-Path $archivos $viejo))) {
+        Move-Item -LiteralPath (Join-Path $archivos $viejo) -Destination (Join-Path $archivos $renombre) -Force
+    }
+}
 
 $destinos = @(
     @('CoopAndreasSA.dll', ''),
-    @('LaunchCoopAndreas.exe', ''),
-    @('LaunchCoopAndreas.exe.manifest', ''),
+    @('CoopSA.exe', ''),
+    @('CoopSA.exe.manifest', ''),
     @('MODO_SCRIPTS_ORIGINALES.bat', ''),
     @('main.scm', 'CoopAndreas'),
     @('script.img', 'CoopAndreas'),
@@ -108,6 +114,13 @@ try {
         if (Test-Path -LiteralPath $previo) { Copy-Item -LiteralPath $previo -Destination (Join-Path (Join-Path $gta $d[1]) $d[0]) -Force }
     }
     Falla "No se pudo copiar un archivo; se volvio a la version anterior. $($_.Exception.Message)"
+}
+
+foreach ($viejo in @('LaunchCoopAndreas.exe', 'LaunchCoopAndreas.exe.manifest')) {
+    $previoGta = Join-Path $gta $viejo
+    if (Test-Path -LiteralPath $previoGta) {
+        Move-Item -LiteralPath $previoGta -Destination (Join-Path $respaldo $viejo) -Force
+    }
 }
 
 Set-Content -LiteralPath $version -Value $manifest.etiqueta -Encoding ascii

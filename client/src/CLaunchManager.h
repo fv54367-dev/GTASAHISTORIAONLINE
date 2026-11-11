@@ -2,7 +2,7 @@
 
 class CMenuManager;
 
-// command line given by the launcher (-id/-serial) and, optionally, by PROBAR_SOLO.bat:
+// command line given by the launcher (--coop, no serial key since 2026-11-11) and, optionally, by PROBAR_SOLO.bat:
 //   -connect <ip>[:port]  -nick <name>  -autoload new|slot<1-8>
 // with -connect the ip/port/nick go to coopandreas.ini; -autoload skips the menus (only together with -connect)
 class CLaunchManager

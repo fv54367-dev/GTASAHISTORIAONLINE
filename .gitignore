@@ -25,3 +25,6 @@ dist/*.exe
 dist/*.manifest
 dist/*.scm
 dist/*.img
+
+# Launcher Rust (cargo)
+launcher/target/

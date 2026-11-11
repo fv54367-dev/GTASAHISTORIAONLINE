@@ -58,7 +58,7 @@ The launcher is required to start the game's executable and pass the needed cmd 
 xmake --build launcher
 ```
 
-2. Copy both `LaunchCoopAndreas.exe` and `LaunchCoopAndreas.exe.manifest` to your game folder.
+2. Copy both `CoopSA.exe` and `CoopSA.exe.manifest` to your game folder.
 
 ---
 
@@ -77,7 +77,7 @@ xmake --build launcher
 ### Running CoopAndreas
 
 1. Run `server.exe` it will start accepting client connections.
-2. Run `LaunchCoopAndreas.exe`, and follow the serial key instructions, then click "Launch CoopAndreas".
+2. Run `CoopSA.exe` and click **Jugar GTA San Andreas**.
 3. (in-game) press **Start Game**, enter your nickname, then provide the server IP and port.
    - If the server is running on the same machine, use `127.0.0.1`
    - Default port: `6767`
