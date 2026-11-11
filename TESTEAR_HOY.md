@@ -5,6 +5,7 @@
 
 ## Probar ahora
 
+- Launcher CoopSA: revisar la barra oscura, los controles de minimizar y cerrar, el logo COOP SA centrado, el icono propio y el pie COOPSA 2026. Probar el clic en Jugar GTA San Andreas.
 - Launcher CoopSA.exe: abrir en la carpeta del GTA actualizado, pulsar Jugar GTA San Andreas y comprobar que se cierra el launcher y abre el menú coop sin pedir serial. Entrar a un server desde el menú del juego. En Propiedades > Detalles, comprobar descripción en español, versión 0.4.43.0 / 0.4.43-alpha y copyright CoopSA (C) 2026. Usar el ACTUALIZAR.bat nuevo para el paquete con CoopSA.exe.
 
 **T98 - invitados visibles en escenas (2026-11-11, Claude, compila, SIN PROBAR, `scene-guests-visible`):** mirar las DOS pantallas en cada escena; logs `scene-guests-visible`, `scene-guest-place/keep/hide/restore` en `CoopAndreas_mirror.log`.

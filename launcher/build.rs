@@ -8,6 +8,7 @@ fn main() {
     let out_dir = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     println!("cargo:rerun-if-changed=version.rc");
     println!("cargo:rerun-if-changed=icon.ico");
+    println!("cargo:rerun-if-changed=coopsa-logo.bmp");
     println!("cargo:rerun-if-changed=CoopSA.exe.manifest");
 
     let rc = find_rc().expect("no se encontro rc.exe (Windows SDK)");

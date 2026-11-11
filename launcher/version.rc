@@ -21,13 +21,13 @@ BEGIN
     BEGIN
         BLOCK "040004b0"
         BEGIN
-            VALUE "CompanyName", "Tornamic"
+            VALUE "CompanyName", "CoopSA"
             VALUE "FileDescription", "Modo cooperativo para GTA San Andreas"
             VALUE "FileVersion", "0.4.43.0"
             VALUE "InternalName", "CoopAndreas"
             VALUE "LegalCopyright", "CoopSA (C) 2026"
             VALUE "OriginalFilename", "CoopSA.exe"
-            VALUE "ProductName", "CoopAndreas"
+            VALUE "ProductName", "CoopSA"
             VALUE "ProductVersion", "0.4.43-alpha"
         END
     END
@@ -37,7 +37,9 @@ BEGIN
     END
 END
 
-// application icon (same file as before)
+101 BITMAP "coopsa-logo.bmp"
+
+// application icon
 1 ICON "icon.ico"
 
 // embedded manifest (also copied next to the exe for tools that expect it)

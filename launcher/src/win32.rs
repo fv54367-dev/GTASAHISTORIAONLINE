@@ -159,6 +159,19 @@ pub const DT_NOCLIP: u32 = 0x100;
 pub const DT_NOPREFIX: u32 = 0x800;
 pub const TRANSPARENT: i32 = 1;
 pub const NULL_PEN: i32 = 8;
+pub const IMAGE_BITMAP: UINT = 0;
+pub const IMAGE_ICON: UINT = 1;
+pub const ICON_SMALL: WPARAM = 0;
+pub const LR_SHARED: UINT = 0x8000;
+pub const WM_SETICON: UINT = 0x0080;
+pub const SM_CXSMICON: i32 = 49;
+pub const SM_CYSMICON: i32 = 50;
+pub const LR_CREATEDIBSECTION: UINT = 0x2000;
+pub const HALFTONE: i32 = 4;
+pub const SRCCOPY: DWORD = 0x00CC0020;
+pub const DWMWA_USE_IMMERSIVE_DARK_MODE: DWORD = 20;
+pub const DWMWA_CAPTION_COLOR: DWORD = 35;
+pub const DWMWA_TEXT_COLOR: DWORD = 36;
 pub const FW_BOLD: i32 = 700;
 pub const FW_NORMAL: i32 = 400;
 pub const DEFAULT_CHARSET: u32 = 1;
@@ -197,6 +210,7 @@ extern "system" {
         hInstance: HINSTANCE,
         lpParam: *const c_void,
     ) -> HWND;
+    pub fn SendMessageW(hwnd: HWND, message: UINT, wparam: WPARAM, lparam: LPARAM) -> LRESULT;
     pub fn ShowWindow(hWnd: HWND, nCmdShow: i32) -> BOOL;
     pub fn UpdateWindow(hWnd: HWND) -> BOOL;
     pub fn GetMessageW(lpMsg: *mut MSG, hWnd: HWND, wMsgFilterMin: UINT, wMsgFilterMax: UINT) -> i32;
@@ -211,6 +225,7 @@ extern "system" {
     pub fn BeginPaint(hWnd: HWND, lpPaint: *mut PAINTSTRUCT) -> HDC;
     pub fn EndPaint(hWnd: HWND, lpPaint: *const PAINTSTRUCT) -> BOOL;
     pub fn LoadCursorW(hInstance: HINSTANCE, lpCursorName: *const u16) -> HCURSOR;
+    pub fn LoadImageW(instance: HINSTANCE, name: *const u16, image_type: UINT, cx: i32, cy: i32, flags: UINT) -> HANDLE;
     pub fn LoadIconW(hInstance: HINSTANCE, lpIconName: *const u16) -> HICON;
     pub fn SetCursor(hCursor: HCURSOR) -> HCURSOR;
     pub fn SetCapture(hWnd: HWND) -> HWND;
@@ -237,8 +252,21 @@ extern "system" {
     pub fn ReleaseDC(hWnd: HWND, hDC: HDC) -> i32;
 }
 
+#[link(name = "dwmapi")]
+extern "system" {
+    pub fn DwmSetWindowAttribute(hwnd: HWND, attribute: DWORD, value: *const c_void, size: DWORD) -> i32;
+}
+
 #[link(name = "gdi32")]
 extern "system" {
+    pub fn CreateCompatibleDC(hdc: HDC) -> HDC;
+    pub fn DeleteDC(hdc: HDC) -> BOOL;
+    pub fn SetStretchBltMode(hdc: HDC, mode: i32) -> i32;
+    pub fn StretchBlt(
+        dest: HDC, x: i32, y: i32, width: i32, height: i32,
+        source: HDC, source_x: i32, source_y: i32,
+        source_width: i32, source_height: i32, operation: DWORD,
+    ) -> BOOL;
     pub fn CreateSolidBrush(color: COLORREF) -> HBRUSH;
     pub fn CreateFontW(
         cHeight: i32,

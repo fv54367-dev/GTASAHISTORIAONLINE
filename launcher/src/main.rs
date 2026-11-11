@@ -1,4 +1,4 @@
-// CoopSA launcher: one Win32 window in Spanish (graphite background, yellow accent).
+// CoopSA launcher: one Win32 window in Spanish (dark background, yellow accent).
 // No account, no serial, no network: it stays idle until "JUGAR" is clicked, starts
 // gta_sa.exe --coop from its own folder and exits (no resident process).
 #![windows_subsystem = "windows"]
@@ -12,7 +12,7 @@ use win32::*;
 const fn rgb(r: u32, g: u32, b: u32) -> u32 {
     r | (g << 8) | (b << 16)
 }
-const COL_BG: u32 = rgb(0x21, 0x20, 0x24); // grafito #212024
+const COL_BG: u32 = rgb(0, 0, 0);
 const COL_YELLOW: u32 = rgb(0xF5, 0xB2, 0x18); // acento amarillo #F5B218
 const COL_YELLOW_HOT: u32 = rgb(0xFF, 0xC6, 0x2E); // #FFC62E
 const COL_YELLOW_DOWN: u32 = rgb(0xD9, 0x9E, 0x0F); // #D99E0F
@@ -21,7 +21,12 @@ const COL_MUTED: u32 = rgb(0x9C, 0x9A, 0xA4);
 const COL_BTN_TEXT: u32 = rgb(0x18, 0x12, 0x02);
 
 const CLIENT_W: i32 = 460;
-const CLIENT_H: i32 = 340;
+const CLIENT_H: i32 = 352;
+const LOGO_RESOURCE: usize = 101;
+const LOGO_SOURCE_W: i32 = 360;
+const LOGO_SOURCE_H: i32 = 360;
+const LOGO_W: i32 = 172;
+const LOGO_H: i32 = LOGO_W;
 const VERSION: &str = "0.4.43-alpha";
 
 struct App {
@@ -29,7 +34,7 @@ struct App {
     hover: bool,
     pressed: bool,
     launching: bool,
-    hfont_title: HFONT,
+    logo: HANDLE,
     hfont_sub: HFONT,
     hfont_btn: HFONT,
     hfont_small: HFONT,
@@ -65,7 +70,14 @@ impl App {
             hover: false,
             pressed: false,
             launching: false,
-            hfont_title: make_font(30, dpi, true),
+            logo: LoadImageW(
+                GetModuleHandleW(std::ptr::null()),
+                LOGO_RESOURCE as *const u16,
+                IMAGE_BITMAP,
+                0,
+                0,
+                LR_CREATEDIBSECTION,
+            ),
             hfont_sub: make_font(11, dpi, false),
             hfont_btn: make_font(14, dpi, true),
             hfont_small: make_font(8, dpi, false),
@@ -79,10 +91,10 @@ impl App {
 
     fn button_rect(&self, cr: &RECT) -> RECT {
         RECT {
-            left: self.px(24),
-            top: self.px(150),
-            right: cr.right - self.px(24),
-            bottom: self.px(214),
+            left: self.px(48),
+            top: self.px(220),
+            right: cr.right - self.px(48),
+            bottom: self.px(272),
         }
     }
 }
@@ -137,38 +149,36 @@ unsafe fn paint(hwnd: HWND) {
     GetClientRect(hwnd, &mut cr);
     let app = &*app;
 
-    // background + yellow accent bar
-    let hbg = CreateSolidBrush(COL_BG);
-    FillRect(hdc, &cr, hbg);
-    DeleteObject(hbg as HGDIOBJ);
-    let bar = RECT { left: 0, top: 0, right: cr.right, bottom: app.px(4) };
-    let hy = CreateSolidBrush(COL_YELLOW);
-    FillRect(hdc, &bar, hy);
-    DeleteObject(hy as HGDIOBJ);
+    let background = CreateSolidBrush(COL_BG);
+    FillRect(hdc, &cr, background);
+    DeleteObject(background as HGDIOBJ);
     SetBkMode(hdc, TRANSPARENT);
 
-    // title: "Coop" white + "SA" yellow
-    let old_font = SelectObject(hdc, app.hfont_title as HGDIOBJ);
-    SetTextColor(hdc, COL_TEXT);
-    let mut r = RECT {
-        left: app.px(24),
-        top: app.px(30),
-        right: cr.right - app.px(24),
-        bottom: app.px(82),
-    };
-    DrawTextW(hdc, wide("Coop").as_ptr(), 4, &mut r, DT_SINGLELINE | DT_NOPREFIX | DT_NOCLIP);
-    let mut sz = SIZE { cx: 0, cy: 0 };
-    GetTextExtentPoint32W(hdc, wide("Coop").as_ptr(), 4, &mut sz);
-    SetTextColor(hdc, COL_YELLOW);
-    let mut r2 = r;
-    r2.left = r.left + sz.cx;
-    DrawTextW(hdc, wide("SA").as_ptr(), 2, &mut r2, DT_SINGLELINE | DT_NOPREFIX | DT_NOCLIP);
+    let old_font = SelectObject(hdc, app.hfont_sub as HGDIOBJ);
+    if app.logo != 0 {
+        let source = CreateCompatibleDC(hdc);
+        if source != 0 {
+            let previous = SelectObject(source, app.logo);
+            let old_mode = SetStretchBltMode(hdc, HALFTONE);
+            StretchBlt(
+                hdc, (cr.right - app.px(LOGO_W)) / 2, app.px(10),
+                app.px(LOGO_W), app.px(LOGO_H), source, 0, 0,
+                LOGO_SOURCE_W, LOGO_SOURCE_H, SRCCOPY,
+            );
+            SetStretchBltMode(hdc, old_mode);
+            SelectObject(source, previous);
+            DeleteDC(source);
+        }
+    } else {
+        SetTextColor(hdc, COL_TEXT);
+        let mut title = RECT { left: 0, top: app.px(25), right: cr.right, bottom: app.px(145) };
+        DrawTextW(hdc, wide("CoopSA").as_ptr(), -1, &mut title, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    }
 
-    // subtitle + flow line
-    SelectObject(hdc, (*app).hfont_sub as HGDIOBJ);
     SetTextColor(hdc, COL_MUTED);
-    let mut r3 = RECT { left: app.px(24), top: app.px(90), right: cr.right - app.px(24), bottom: app.px(114) };
-    DrawTextW(hdc, wide("GTA San Andreas \u{b7} Modo cooperativo").as_ptr(), -1, &mut r3, DT_SINGLELINE | DT_NOPREFIX);
+    let mut subtitle = RECT { left: 0, top: app.px(182), right: cr.right, bottom: app.px(206) };
+    DrawTextW(hdc, wide("Mod cooperativo no oficial").as_ptr(), -1, &mut subtitle, DT_CENTER | DT_SINGLELINE | DT_NOPREFIX);
+
     // big yellow button
     let btn = (*app).button_rect(&cr);
     let color = if (*app).pressed {
@@ -190,10 +200,13 @@ unsafe fn paint(hwnd: HWND) {
     let mut rb = btn;
     DrawTextW(hdc, wide("JUGAR GTA SAN ANDREAS").as_ptr(), -1, &mut rb, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-    // footer
-    let mut rf = RECT { left: app.px(24), top: cr.bottom - app.px(24), right: cr.right - app.px(24), bottom: cr.bottom - app.px(6) };
-    let foot = format!("v{} \u{b7} CoopSA (C) 2026", VERSION);
-    DrawTextW(hdc, wide(&foot).as_ptr(), -1, &mut rf, DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(hdc, app.hfont_small as HGDIOBJ);
+    SetTextColor(hdc, COL_MUTED);
+    let footer = RECT { left: app.px(24), top: cr.bottom - app.px(28), right: cr.right - app.px(24), bottom: cr.bottom - app.px(8) };
+    let mut credit = footer;
+    DrawTextW(hdc, wide("COOPSA 2026").as_ptr(), -1, &mut credit, DT_SINGLELINE | DT_NOPREFIX);
+    let mut version = footer;
+    DrawTextW(hdc, wide(VERSION).as_ptr(), -1, &mut version, DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
 
     SelectObject(hdc, old_font);
     EndPaint(hwnd, &ps);
@@ -223,7 +236,9 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: UINT, wp: WPARAM, lp: LPARAM)
         WM_DESTROY => {
             let app = app_ptr(hwnd);
             if !app.is_null() {
-                DeleteObject((*app).hfont_title as HGDIOBJ);
+                if (*app).logo != 0 {
+                    DeleteObject((*app).logo);
+                }
                 DeleteObject((*app).hfont_sub as HGDIOBJ);
                 DeleteObject((*app).hfont_btn as HGDIOBJ);
                 DeleteObject((*app).hfont_small as HGDIOBJ);
@@ -344,6 +359,19 @@ fn main() {
         );
         if hwnd == 0 {
             std::process::exit(1);
+        }
+        let small_icon = LoadImageW(
+            hinstance, 1usize as *const u16, IMAGE_ICON,
+            GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_SHARED,
+        );
+        if small_icon != 0 {
+            SendMessageW(hwnd, WM_SETICON, ICON_SMALL, small_icon);
+        }
+
+        let dark_mode: BOOL = TRUE;
+        DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, (&dark_mode as *const BOOL).cast(), 4);
+        for (attribute, color) in [(DWMWA_CAPTION_COLOR, COL_BG), (DWMWA_TEXT_COLOR, COL_TEXT)] {
+            DwmSetWindowAttribute(hwnd, attribute, (&color as *const u32).cast(), 4);
         }
         ShowWindow(hwnd, SW_SHOW);
         UpdateWindow(hwnd);
