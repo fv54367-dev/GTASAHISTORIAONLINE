@@ -4,6 +4,13 @@
 > `[x]` probado y funciona · `[N]` probado y no funciona · `[I]` funciona con cosas por corregir.
 
 ## Probar ahora
+**Autos de invitados al mínimo (2026-11-11, Claude, compila, SIN PROBAR):** en Drive-By, Los Sepulcros, Running Dog, Wrong Side of the Tracks y Just Business ya no sale un auto por invitado.
+1. Running Dog / Wrong Side of the Tracks / Just Business con 2 jugadores: al subir el host al 466 con Smoke, el invitado aparece sentado atrás en el auto del host (no se crea auto extra). Smoke sigue en su asiento.
+2. Las mismas con 3-4 jugadores: 2 invitados atrás del host y el que sobra en un auto propio al lado.
+3. Drive-By y Los Sepulcros con 2-4: el auto del host va lleno de aliados, así que sale UN solo auto para todos los invitados (uno maneja, los demás de pasajeros).
+4. Wrong Side of the Tracks, tramo de la Sanchez: los invitados van de a 2 por moto.
+5. Si algo sale mal: buscar `rule-guest-vehicle` (dice `host-seats=` y `vehicles=`) y `rule-guest-host-seat dropped` en `CoopAndreas_mirror.log`.
+
 **T90 - garajes sincronizados (SIN PROBAR):**
 - [ ] Con 2 jugadores en una mision con garaje de script (por ejemplo el garaje de Sweet o un lockup): uno dispara la apertura/cierre y el otro ve la misma puerta moverse. Un tercero que entra con la puerta ya abierta la ve abierta. Pay 'n' Spray y tuneo siguen locales. `garage-sync=false` vuelve a lo de antes.
 
