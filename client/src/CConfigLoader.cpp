@@ -117,6 +117,8 @@ void CConfigLoader::Load()
     ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bCoopDance = readBool("coop-dance");
     ms_bDanceGuestStory = readBool("dance-guest-story");
+    ms_bDanceSideBySide = readBool("dance-side-by-side");
+    ms_bPlayerFullRebuild = readBool("player-full-rebuild");
     ms_bMusic1BeachArrival = readBool("music1-beach-arrival");
     ms_bMissionAudioZones = readBool("mission-audio-zones");
     ms_bMissionGuestCarSections = readBool("mission-guest-car-sections");
@@ -160,6 +162,7 @@ void CConfigLoader::Load()
     ms_bMissionHoodDoorOpen = readBool("mission-hood-door-open");
     ms_bRemoteBulletNoForce = readBool("remote-bullet-no-force");
     ms_bPedDamageAuthority = readBool("ped-damage-authority");
+    ms_bPedDamageAnyPlayer = readBool("ped-damage-any-player");
     ms_bNpcAimSync = readBool("npc-aim-sync");
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
     ms_bEmergencyDedupe = readBool("emergency-dedupe");

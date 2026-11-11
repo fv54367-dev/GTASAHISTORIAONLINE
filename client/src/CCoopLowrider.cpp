@@ -737,6 +737,49 @@ void After(CRunningScript* script, uint16_t opcode) {
         if (!scores.empty()) { Var(Flags) |= int32_t(0x80000000u); hold = NowMs() + 3000; }
     }
 }
+// A spot beside the host's: across the view of the first fixed camera (MUSIC1 sets the five to 531.18,-1893.8 looking at
+// 533.94,-1891.82, 3.4 m from the dancer: the old 3 m left the other one out of the shot), 1.25 m per pair of slots,
+// the other side or 1.0/1.5 m when a ped, a car (the van) or a wall is there. Without fixed cameras (camX[0] <= 0 the
+// script films each dancer from offsets of its own CJ) the side of the heading. z stays -100: DANCE finds the ground.
+CVector SideBySide(const PacketT& p, CPed* host, CPed* me, int slot) {
+    const float angle = p.heading * 0.0174533f;
+    CVector2D side(cosf(angle), sinf(angle));
+    if (p.cameras[0] > 0.f) {
+        CVector2D view(p.cameras[15] - p.cameras[0], p.cameras[20] - p.cameras[5]);
+        const float len = view.Magnitude();
+        if (len > 0.1f) side = CVector2D(-view.y / len, view.x / len);
+    }
+    const float pref = slot % 2 ? -1.f : 1.f;
+    const float base = 1.25f * (1 + slot / 2);
+    // the dance spot (the copy of the host may still be on its way there), one metre over its ground
+    bool hostGround = false;
+    CVector origin(p.pos.x, p.pos.y, host->GetPosition().z);
+    const float spotZ = CWorld::FindGroundZFor3DCoord(origin.x, origin.y, origin.z + 2.f, &hostGround, nullptr);
+    if (hostGround) origin.z = spotZ + 1.f;
+    const float sides[2] = {pref, -pref};
+    const float extra[3] = {0.f, 0.25f, -0.25f};
+    for (float s : sides) for (float e : extra) {
+        const float d = (base + e) * s;
+        CVector at(p.pos.x + side.x * d, p.pos.y + side.y * d, origin.z);
+        bool found = false;
+        const float ground = CWorld::FindGroundZFor3DCoord(at.x, at.y, origin.z + 1.5f, &found, nullptr);
+        if (!found || fabsf(ground - (origin.z - 1.0f)) > 1.2f) continue;
+        at.z = ground;
+        if (!CWorld::GetIsLineOfSightClear(origin, at + CVector(0, 0, 1.f), true, true, false, true, false, false, false)) continue;
+        bool blocked = false;
+        for (float h : {0.6f, 1.3f})
+            if (auto hit = CWorld::TestSphereAgainstWorld(at + CVector(0, 0, h), 0.45f, me, true, true, true, true, false, false);
+                hit && hit != host) blocked = true;
+        auto& vehicles = *CPools::ms_pVehiclePool;
+        for (int i = 0; !blocked && i < vehicles.m_nSize; ++i)
+            if (auto car = vehicles.GetAt(i); car && (car->GetPosition() - at).Magnitude2D() < 2.2f) blocked = true;
+        if (blocked) continue;
+        CMissionMirror::LogEventf("dance-spot slot=%d side=%.0f dist=%.2f", slot, s, base + e);
+        return CVector(side.x * d, side.y * d, 0.f);
+    }
+    CMissionMirror::LogEventf("dance-spot slot=%d side=%.0f dist=%.2f reason=all-blocked", slot, pref, base);
+    return CVector(side.x * base * pref, side.y * base * pref, 0.f);
+}
 void Packet(const PacketT& p) {
     if (!Enabled()) return;
     if (p.action >= PacketT::JOIN) {
@@ -797,8 +840,14 @@ void Packet(const PacketT& p) {
     const float offset = (slot % 2 ? -1.f : 1.f) * (3.f + (slot / 2) * 3.f);
     const float angle = p.heading * 0.0174533f;
     CVector shift(cosf(angle) * offset, sinf(angle) * offset, 0);
+    float camShare = 1.f;
+    if (CConfigLoader::ms_bDanceSideBySide) {
+        shift = SideBySide(p, owner->m_pPed, me, slot);
+        camShare = 0.5f;
+    }
     run = p; run.pos += shift;
-    for (int i = 0; i < 30; ++i) run.cameras[i] += (i / 5 % 3 == 0 ? shift.x : i / 5 % 3 == 1 ? shift.y : 0.f);
+    // full shift: our own shot (old); half: the shot between the host and us, both in it
+    for (int i = 0; i < 30; ++i) run.cameras[i] += camShare * (i / 5 % 3 == 0 ? shift.x : i / 5 % 3 == 1 ? shift.y : 0.f);
     if (me->m_nPedFlags.bInVehicle) {
         auto at = me->GetPosition(); Cmd(0x0362).I(GetPedRef(me)).F(at.x).F(at.y).F(at.z + 1).Run();
     }
