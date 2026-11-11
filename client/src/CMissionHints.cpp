@@ -57,15 +57,37 @@ void CMissionHints::Help(const std::string& text)
     lastText = text;
     lastTick = now;
 
-    size_t n = 0;
-    for (unsigned char c : text)
-    {
-        if (n + 1 >= sizeof(szHelp))
-            break;
-        szHelp[n++] = (c == '~' || c >= 0x80) ? ((c == '~') ? '-' : '?') : static_cast<char>(c);
-    }
-    szHelp[n] = 0;
+    strncpy_s(szHelp, ToGameText(text).c_str(), _TRUNCATE);
     CHud::SetHelpMessage(szHelp, true, false, false);
+}
+
+std::string CMissionHints::ToGameText(const std::string& text)
+{
+    std::string out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i)
+    {
+        const unsigned char c = static_cast<unsigned char>(text[i]);
+        if (c < 0x80)
+        {
+            out += c == '~' ? '-' : static_cast<char>(c);
+            continue;
+        }
+        // a two-byte UTF-8 sequence covers all of Latin-1; a lone byte is taken as Latin-1 (cp1252 strings)
+        unsigned int cp = c;
+        if ((c & 0xE0) == 0xC0 && i + 1 < text.size() && (static_cast<unsigned char>(text[i + 1]) & 0xC0) == 0x80)
+            cp = ((c & 0x1F) << 6) | (static_cast<unsigned char>(text[++i]) & 0x3F);
+        else if (c >= 0xC0)
+        {
+            while (i + 1 < text.size() && (static_cast<unsigned char>(text[i + 1]) & 0xC0) == 0x80)
+                ++i;  // longer UTF-8 sequence: no game glyph, dropped
+            continue;
+        }
+        static const char* const latin = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+        if (cp >= 0xC0 && cp <= 0xFF)
+            out += latin[cp - 0xC0];
+    }
+    return out;
 }
 
 void CMissionHints::OnLauncherAsked(CRunningScript* pLauncher)

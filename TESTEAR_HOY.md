@@ -290,4 +290,6 @@ SIN REVISAR / SIN PROBAR / SIN INSTALAR. Usar scripts originales, `coop-wrong-si
 - F1: el panel "Modo de misiones" se ve negro translucido con borde negro, texto claro, hover celeste; casillas y radio funcionan igual.
 - F8: panel "Trucos": botones oscuros que se aclaran a celeste al pasar el mouse; un truco aplica igual.
 - F9 (animaciones/pedidos), desafio de a dos, lobby Carrera VS, mision cooperativa y icono de voz: mismo estilo, legibles en 1080p y otra resolucion.
+- Titulos de los menus (F1, F8, F9, Carrera VS, mision coop...) en Pricedown, la fuente del propio juego (celeste con borde negro, centrado en la barra). Revisar que no se corte ni quede chico en tu resolucion.
+- Avisos del mod en el cuadro de ayuda: sin acentos y sin "?" (ej. "Esperando a X en el marcador para empezar la mision").
 - Poner `menus-estilo-sa=false` en coopandreas.ini y reiniciar: vuelve el azul oscuro anterior.

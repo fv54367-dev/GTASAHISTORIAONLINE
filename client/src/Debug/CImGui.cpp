@@ -13,6 +13,9 @@
 #include "CVsRace.h"
 #include "CCoopMission.h"
 #include "CConfigLoader.h"
+#include "CMissionHints.h"
+#include <CFont.h>
+#include <CSprite2d.h>
 
 ImFont* pFont;
 ImFont* pFontSa;
@@ -107,6 +110,45 @@ static void ApplyStyle(bool sa)
     style.WindowPadding = ImVec2(12.0f * scale, 10.0f * scale);
     style.ItemSpacing = ImVec2(8.0f * scale, 6.0f * scale);
     style.FramePadding = ImVec2(8.0f * scale, 4.0f * scale);
+}
+
+// menus-estilo-sa: ImGui cannot use the game's texture fonts, so after it draws, each title bar is covered and its
+// title written again with the game's own Pricedown (CFont, FONT_PRICEDOWN), like the HUD's money and mission titles
+static void DrawSaTitles()
+{
+    bool bAny = false;
+    for (ImGuiWindow* window : GImGui->Windows)
+    {
+        if (!window->Active || window->Hidden || (window->Flags & (ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_ChildWindow |
+            ImGuiWindowFlags_Tooltip | ImGuiWindowFlags_Popup)))
+            continue;
+        const std::string title = CMissionHints::ToGameText(std::string(window->Name, ImGui::FindRenderedTextEnd(window->Name) - window->Name));
+        if (title.empty())
+            continue;
+        const ImRect bar = window->TitleBarRect();
+        CSprite2d::DrawRect(CRect(bar.Min.x, bar.Min.y, bar.Max.x, bar.Max.y), CRGBA(0, 0, 0, 255));
+        // CFont::GetHeight = scale.y * 18 (gta-reversed Font.cpp): the title fills ~85% of the bar
+        const float scaleY = bar.GetHeight() * 0.85f / 18.0f;
+        CFont::SetScale(scaleY * 0.55f, scaleY);
+        CFont::SetFontStyle(FONT_PRICEDOWN);
+        CFont::SetProportional(true);
+        CFont::SetJustify(false);
+        CFont::SetBackground(false, false);
+        CFont::SetOrientation(ALIGN_CENTER);
+        CFont::SetCentreSize(bar.GetWidth());
+        CFont::SetDropShadowPosition(0);
+        CFont::SetEdge(1);
+        CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+        CFont::SetColor(CRGBA(172, 203, 241, 255));
+        CFont::PrintString((bar.Min.x + bar.Max.x) * 0.5f, bar.Min.y + bar.GetHeight() * 0.05f, title.c_str());
+        bAny = true;
+    }
+    if (bAny)
+    {
+        CFont::DrawFonts();
+        CFont::SetEdge(0);
+        CFont::SetOrientation(ALIGN_LEFT);
+    }
 }
 
 void InitStyles()
@@ -245,6 +287,9 @@ void CImGui::Init()
             ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());
 
             ImGui_ImplDX9_InvalidateDeviceObjects();
+
+            if (CConfigLoader::ms_bMenusEstiloSa)
+                DrawSaTitles();
         }
     };
 
