@@ -447,7 +447,7 @@ void CCommandPutNetworkPlayersInCar::ProcessGuestVehicles()
 }
 
 int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script,
-    const char* rule, int perVehicle, bool waitForHost)
+    const char* rule, int perVehicle, bool waitForHost, int phase)
 {
     if (!vehicle || !script || perVehicle < 1 || perVehicle > 3) return 0;
     const bool driveBy = strcmp(rule, "drive-by") == 0;
@@ -473,12 +473,16 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
         if (!bike && vehicle->m_nMaxPassengers < 3)
             model = FOUR_DOOR_GUEST_MODEL;
     }
+    // T98: parking (when the mission makes the vehicle) counts every guest of the mission around; nobody is in a seat yet
+    const bool parkOnly = phase == GUEST_PARK_ONLY;
     std::vector<CNetworkPlayer*> guests;
     for (auto player : CNetworkPlayerManager::m_pPlayers)
         if (player->m_pPed && player->m_pPed->m_fHealth > 0.0f &&
             player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
-            (!(driveBy || sepulcros || runningDog || tracks || business) || (!player->m_pPed->m_nPedFlags.bInVehicle &&
-                DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f)))
+            (!(driveBy || sepulcros || runningDog || tracks || business) || (parkOnly
+                ? DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 300.0f
+                : (!player->m_pPed->m_nPedFlags.bInVehicle &&
+                   DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f))))
             guests.push_back(player);
     const float carOffsets[][2] = {{6,0},{9,0},{0,4},{0,-4},{6,4},{6,-4},{9,4},{9,-4}};
     const float bikeOffsets[][2] = {{0,3},{0,-3},{4,3},{4,-3},{7,0},{7,3},{7,-3},{10,0}};
@@ -489,14 +493,32 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     {
         bool reserved[MAX_PASSENGER_SEATS] = {};
         ReserveMissionPassengers(vehicle, reserved);
+        // parked before Smoke boards: keep his seat out of the count (he rides in all three of these)
+        if (parkOnly && !HasMissionPassenger(vehicle, true))
+            for (int seat = 0; seat < vehicle->m_nMaxPassengers && seat < MAX_PASSENGER_SEATS; ++seat)
+                if (!vehicle->m_apPassengers[seat])
+                {
+                    reserved[seat] = true;
+                    break;
+                }
         const int hostRef = CPools::GetVehicleRef(vehicle);
         for (int seat = 0; seat < vehicle->m_nMaxPassengers && seat < MAX_PASSENGER_SEATS && first < guests.size(); ++seat)
         {
             if (reserved[seat] || vehicle->m_apPassengers[seat])
                 continue;
-            guestBoarding.push_back({guests[first++]->m_playerId, hostRef, hostRef, seat, GetTickCount(), 0, false, script, enabled});
+            // parking only counts the free seats: they are given when the host gets in (GUEST_HOST_SEATS_ONLY)
+            if (parkOnly)
+                ++first;
+            else
+                guestBoarding.push_back({guests[first++]->m_playerId, hostRef, hostRef, seat, GetTickCount(), 0, false, script, enabled});
             ++seated;
         }
+    }
+    if (phase == GUEST_HOST_SEATS_ONLY)
+    {
+        CMissionMirror::LogEventf("rule-guest-vehicle case=%s phase=host-seats guests=%d host-seats=%d",
+            rule, (int)guests.size(), seated);
+        return 0;
     }
     if (first < guests.size() && model != vehicle->m_nModelIndex &&
         CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
@@ -518,14 +540,15 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
         if (driveBy) Command<Commands::SET_CAR_HEALTH>(handle, 1450);
         AddParkedCopy(handle, script);
         ++vehicles;
-        for (size_t seat = 0; seat < (size_t)perVehicle && first + seat < guests.size(); ++seat)
+        // T98: parked with its blip; each guest gets on it by himself
+        for (size_t seat = 0; !parkOnly && seat < (size_t)perVehicle && first + seat < guests.size(); ++seat)
         {
             guestBoarding.push_back({guests[first + seat]->m_playerId, handle, CPools::GetVehicleRef(vehicle),
                 seat == 0 ? GUEST_DRIVER_SEAT : (int)seat - 1, GetTickCount(), 0, waitForHost, script, enabled});
         }
     }
-    CMissionMirror::LogEventf("rule-guest-vehicle case=%s guests=%d host-seats=%d vehicles=%d model=%d",
-        rule, (int)guests.size(), seated, vehicles, model);
+    CMissionMirror::LogEventf("rule-guest-vehicle case=%s guests=%d host-seats=%d vehicles=%d model=%d park-only=%d",
+        rule, (int)guests.size(), seated, vehicles, model, parkOnly ? 1 : 0);
     return vehicles;
 }
 
@@ -535,6 +558,17 @@ struct SParkedCopy
 	int blipHandle;
 };
 static std::vector<SParkedCopy> aParkedCopies;
+
+bool CCommandPutNetworkPlayersInCar::IsParkedCopy(CVehicle* vehicle)
+{
+    if (!vehicle)
+        return false;
+    const int handle = CPools::GetVehicleRef(vehicle);
+    for (const auto& copy : aParkedCopies)
+        if (copy.vehicleHandle == handle)
+            return true;
+    return false;
+}
 
 void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle, CRunningScript* mirrorScript)
 {

@@ -585,7 +585,21 @@ static void ProcessBeachArrival()
     nBeachArrivalTick = 0;
 }
 
-static bool CanUseGuestCar(CRunningScript* script, const uint8_t* ip)
+// T98: a vehicle the running mission script made itself (CTheScripts::MissionCleanUp, gta-reversed MissionCleanup.cpp):
+// not a network copy of a guest's vehicle nor one this DLL parked (both are MISSION_VEHICLE too)
+static bool IsMissionCleanupVehicle(CVehicle* vehicle)
+{
+    if (!vehicle)
+        return false;
+    const int handle = CPools::GetVehicleRef(vehicle);
+    for (const auto& entry : CTheScripts::MissionCleanUp.m_Objects)
+        if (entry.type == MISSION_CLEANUP_ENTITY_TYPE_VEHICLE && entry.handle == handle)
+            return true;
+    return false;
+}
+
+// the mission needs the host himself in its vehicle here: a guest driving it does not count
+static bool IsHostCarRequired(CRunningScript* script, const uint8_t* ip)
 {
     // These scripts read the host's car or need him in a chase or a continuous scene.
     static const char* const requiresHostCar[] = {"CAT4", "GARAG1", "GUNS1", "MANSIO2", "RYDER2", "SYN1", "SYN2",
@@ -598,15 +612,22 @@ static bool CanUseGuestCar(CRunningScript* script, const uint8_t* ip)
         const SHostCarSections* sections =
             CConfigLoader::ms_bMissionGuestCarSections && CConfigLoader::ms_bVanillaScripts ? FindHostCarSections(script) : nullptr;
         if (!sections || !ip || ip < script->m_pBaseIP || ip >= script->m_pBaseIP + sections->length)
-            return false;
+            return true;
         const uint32_t offset = static_cast<uint32_t>(ip - script->m_pBaseIP);
         for (int i = 0; i < sections->count; ++i)
         {
             if (offset >= sections->ranges[i].from && offset < sections->ranges[i].to)
-                return false;
+                return true;
         }
-        break;
+        return false;
     }
+    return false;
+}
+
+static bool CanUseGuestCar(CRunningScript* script, const uint8_t* ip)
+{
+    if (IsHostCarRequired(script, ip))
+        return false;
     CPlayerPed* player = FindPlayerPed(0);
     return CMissionSyncRules::IsEnabled() && CConfigLoader::ms_bMissionAnyPlayerInCar &&
         CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && player && player->m_fHealth > 0.0f &&
@@ -652,8 +673,45 @@ static void ProcessGuestCar()
     ClearGuestCar();
 }
 
+// T98: the 2026-11-11 test had guests driving mission cars and not one rule-any-player-in-car: when a guest sits in the
+// car IS_CHAR_IN_CAR / IS_CHAR_SITTING_IN_CAR asks about for the host and the rule does not take it, log why
+static void LogGuestCarMiss(CRunningScript* script, uint16_t opcode)
+{
+    CPlayerPed* player = FindPlayerPed(0);
+    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[1]);
+    if (!player || !vehicle || ScriptParams[0] != CPools::GetPedRef(player) || !script->m_bIsMission ||
+        COpCodeSync::bProcessingNetworkOpcode)
+        return;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = networkPlayer->m_pPed;
+        if (!ped || !ped->m_nPedFlags.bInVehicle || ped->m_pVehicle != vehicle)
+            continue;
+        const uint8_t* ip = CommandHooks::GetCurrentCommandIP();
+        if (CanUseGuestCar(script, ip) && FindGuestInMissionCar(vehicle))
+            return;
+        static DWORD nLastMiss = 0;
+        const DWORD now = GetTickCount();
+        if (now - nLastMiss < 5000)
+            return;
+        nLastMiss = now;
+        CMissionMirror::LogEventf("rule-guest-car-miss script=%.8s opcode=%04X ip=%d host-car=%d rules=%d any-car=%d "
+            "auth=%d synced=%d story=%d created=%d veh-area=%d ped-area=%d host-area=%d include=%d hp=%.0f driver=%d",
+            script->m_szName, opcode, ip && ip >= script->m_pBaseIP ? (int)(ip - script->m_pBaseIP) : -1,
+            IsHostCarRequired(script, ip) ? 1 : 0, CMissionSyncRules::IsEnabled() ? 1 : 0,
+            CConfigLoader::ms_bMissionAnyPlayerInCar ? 1 : 0, CCoopMission::IsScriptAuthority() ? 1 : 0,
+            COpCodeSync::IsScriptSynced(script) ? 1 : 0, CMissionSyncRules::IsStoryScript(script) ? 1 : 0,
+            (int)vehicle->m_nCreatedBy, (int)vehicle->m_nAreaCode, (int)ped->m_nAreaCode, (int)player->m_nAreaCode,
+            CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ? 1 : 0, ped->m_fHealth,
+            vehicle->m_pDriver == ped ? 1 : 0);
+        return;
+    }
+}
+
 static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
 {
+    if (!state && (opcode == 0x00DB || opcode == 0x0448))
+        LogGuestCarMiss(script, opcode);
     if (!CanUseGuestCar(script, CommandHooks::GetCurrentCommandIP()) || ScriptParams[0] != CPools::GetPedRef(FindPlayerPed(0)))
         return state;
 
@@ -998,8 +1056,14 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
     {
         CVehicle* vehicle = CPools::GetVehicle(bGuestDrivenCar ? ScriptParams[0] : nGuestCarRef);
+        // T98: in the 5 LS rules the host often has no seat in the guest-driven car (Drive-By: three allies), he
+        // follows in a guest vehicle: 50 m around the marker, like the guests (not 12)
+        const bool bLsRule = CConfigLoader::ms_bMissionGuestCarHostReach && CConfigLoader::ms_bVanillaScripts &&
+            (!_strnicmp(script->m_szName, "SWEET4", 8) || !_strnicmp(script->m_szName, "SWEET7", 8) ||
+             !_strnicmp(script->m_szName, "SMOKE2", 8) || !_strnicmp(script->m_szName, "SMOKE3", 8) ||
+             !_strnicmp(script->m_szName, "DRUGS1", 8));
         if (vehicle && !IsPedNearMissionLocate(localPlayer, locate.center, locate.radius, locate.height,
-                locate.b3D, vehicle->m_nAreaCode))
+                locate.b3D, vehicle->m_nAreaCode, bLsRule ? 50.0f : 12.0f))
         {
             static DWORD nLastHostMessage = 0;
             const DWORD now = GetTickCount();
@@ -1244,6 +1308,7 @@ static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
 }
 
 static void OnCarBlipAdded(CRunningScript* pScript);
+static void OnMusic1GarageOpen(CRunningScript* script);
 static void OnOgLocBikeHeadingSet(CRunningScript* pScript);
 
 static void OnJustBusinessBikeHeadingSet(CRunningScript* script)
@@ -1261,7 +1326,12 @@ static void OnJustBusinessBikeHeadingSet(CRunningScript* script)
         fabsf(bike->GetHeading() - 117.5347f * 0.01745329252f) > 0.01f) return;
     // Park before playback starts; the existing queue waits for CJ to board Smoke's bike.
     creating = true;
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bike, script, "just-business", 1, true);
+    // T98: bikes of two, parked with their blip; each guest gets on by himself
+    if (CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bike, script, "just-business", 2, true,
+            CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY);
+    else
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bike, script, "just-business", 1, true);
     creating = false;
 }
 
@@ -1418,6 +1488,8 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     }
     if (opcode == 0x0430 && IsEnabled())
         OnOgLocPassengerWarp(pScript);
+    if (opcode == 0x0360 && IsEnabled())
+        OnMusic1GarageOpen(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
         OnScriptedExit(pScript, opcode);
     if (opcode == 0x01B2 || opcode == 0x01B9 || opcode == 0x0555 || opcode == 0x017B)
@@ -1580,11 +1652,51 @@ static bool IsMissionNpcEnteringVehicle(CVehicle* vehicle)
     return false;
 }
 
+// T98: the mission's own vehicle, from the pool: the nearest mission-made one of this model around its spawn
+static CVehicle* FindMissionVehicle(int model, const CVector& at, float radius)
+{
+    CVehicle* best = nullptr;
+    float bestDistance = radius;
+    if (!CPools::ms_pVehiclePool)
+        return nullptr;
+    for (int i = 0; i < CPools::ms_pVehiclePool->m_nSize; ++i)
+    {
+        CVehicle* vehicle = CPools::ms_pVehiclePool->GetAt(i);
+        if (!vehicle || vehicle->m_nModelIndex != model || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
+            vehicle->m_fHealth <= 0.0f || vehicle->m_nAreaCode != 0 || !IsMissionCleanupVehicle(vehicle))
+            continue;
+        const float distance = DistanceBetweenPoints(vehicle->GetPosition(), at);
+        if (distance < bestDistance)
+        {
+            bestDistance = distance;
+            best = vehicle;
+        }
+    }
+    return best;
+}
+
+// T98 (mission-guest-vehicles-self-board): once the mission has made the host's vehicle, the guests' ones are parked
+// next to it with their blip (the fewest the rule allows) and each guest gets on by himself; nobody is put in them
+static bool ParkGuestVehiclesWhenCreated(CRunningScript* active, bool& parked, int model, const CVector& at, const char* rule)
+{
+    if (!CConfigLoader::ms_bMissionGuestVehiclesSelfBoard || !active || parked || CCutsceneMgr::ms_running ||
+        TheCamera.m_bWideScreenOn)
+        return false;
+    CVehicle* car = FindMissionVehicle(model, at, 80.0f);
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!car || !host || host->m_fHealth <= 0.0f)
+        return false;
+    parked = true;
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, rule, 1, false,
+        CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY);
+    return true;
+}
+
 // SWEET4 needs all three passenger seats for its scripted allies.
 static void ProcessDriveByGuestCars()
 {
     static CRunningScript* attempt = nullptr;
-    static bool distributed = false;
+    static bool distributed = false, parked = false;
     CRunningScript* active = nullptr;
     if (CConfigLoader::ms_bCoopDriveBy && CConfigLoader::ms_bVanillaScripts &&
         CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
@@ -1592,8 +1704,9 @@ static void ProcessDriveByGuestCars()
         for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
             if (script->m_bIsMission && !_strnicmp(script->m_szName, "SWEET4", 8) &&
                 COpCodeSync::IsScriptSynced(script)) active = script;
-    if (!active || active != attempt) distributed = false;
+    if (!active || active != attempt) distributed = parked = false;
     attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parked, 492, CVector(2517.0f, -1676.0f, 13.0f), "drive-by");
     auto* host = FindPlayerPed(0);
     if (!active || distributed || !host || host->m_fHealth <= 0.0f ||
         CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn ||
@@ -1617,14 +1730,16 @@ static void ProcessDriveByGuestCars()
         equipment.ammo = 1000;
         GetPacketFactory().Send(equipment);
     }
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "drive-by", 1);
+    // parked when the mission made the Greenwood (no free seat in the host's: the three allies)
+    if (!CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "drive-by", 1);
 }
 
 // Keep the native allies in their seats; guests drive their own nearby copies.
 static void ProcessLosSepulcrosGuestCars()
 {
     static CRunningScript* attempt = nullptr;
-    static bool outbound = false, returning = false;
+    static bool outbound = false, returning = false, parkedOut = false, parkedBack = false;
     CRunningScript* active = nullptr;
     if (CConfigLoader::ms_bCoopLosSepulcros && CConfigLoader::ms_bVanillaScripts &&
         CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
@@ -1632,8 +1747,10 @@ static void ProcessLosSepulcrosGuestCars()
         for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
             if (script->m_bIsMission && !_strnicmp(script->m_szName, "SWEET7", 8) &&
                 COpCodeSync::IsScriptSynced(script)) active = script;
-    if (!active || active != attempt) outbound = returning = false;
+    if (!active || active != attempt) outbound = returning = parkedOut = parkedBack = false;
     attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parkedOut, 492, CVector(2508.0f, -1671.0f, 13.0f), "los-sepulcros");
+    ParkGuestVehiclesWhenCreated(active, parkedBack, 445, CVector(925.7f, -1123.0f, 23.0f), "los-sepulcros");
     auto* host = FindPlayerPed(0);
     if (!active || !host || host->m_fHealth <= 0.0f || CCutsceneMgr::ms_running ||
         TheCamera.m_bWideScreenOn || !host->m_nPedFlags.bInVehicle || !host->m_pVehicle) return;
@@ -1649,7 +1766,9 @@ static void ProcessLosSepulcrosGuestCars()
     if (!distributed || *distributed) return;
     *distributed = true;
     bTeleportPending = false;
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "los-sepulcros", 1);
+    // no host seats here (the allies ride with him): parked when the mission made the car
+    if (!CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "los-sepulcros", 1);
 }
 
 static void ProcessRunningDogGuestCars()
@@ -1663,8 +1782,10 @@ static void ProcessRunningDogGuestCars()
         for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
             if (script->m_bIsMission && !_strnicmp(script->m_szName, "SMOKE2", 8) &&
                 COpCodeSync::IsScriptSynced(script)) active = script;
-    if (!active || active != attempt) distributed = false;
+    static bool parked = false;
+    if (!active || active != attempt) distributed = parked = false;
     attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parked, 466, CVector(2068.42f, -1694.87f, 13.3f), "running-dog");
     auto* host = FindPlayerPed(0);
     if (!active || distributed || !host || host->m_fHealth <= 0.0f ||
         CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn ||
@@ -1675,7 +1796,9 @@ static void ProcessRunningDogGuestCars()
         DistanceBetweenPoints(car->GetPosition(), CVector(2068.42f, -1694.87f, 13.3f)) > 80.0f) return;
     distributed = true;
     bTeleportPending = false;
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "running-dog", 1);
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "running-dog", 1, false,
+        CConfigLoader::ms_bMissionGuestVehiclesSelfBoard ? CCommandPutNetworkPlayersInCar::GUEST_HOST_SEATS_ONLY
+                                                         : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
 }
 
 static void ProcessWrongSideTracksGuestCars()
@@ -1689,8 +1812,11 @@ static void ProcessWrongSideTracksGuestCars()
         for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
             if (script->m_bIsMission && !_strnicmp(script->m_szName, "SMOKE3", 8) &&
                 COpCodeSync::IsScriptSynced(script)) active = script;
-    if (!active || active != attempt) outbound = pursuit = false;
+    static bool parkedOut = false, parkedBikes = false;
+    if (!active || active != attempt) outbound = pursuit = parkedOut = parkedBikes = false;
     attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parkedOut, 466, CVector(2058.86f, -1694.61f, 13.3f), "wrong-side-tracks");
+    ParkGuestVehiclesWhenCreated(active, parkedBikes, 468, CVector(1778.62f, -1939.91f, 13.6f), "wrong-side-tracks");
     auto* host = FindPlayerPed(0);
     if (!active || !host || host->m_fHealth <= 0.0f ||
         CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn ||
@@ -1719,7 +1845,12 @@ static void ProcessWrongSideTracksGuestCars()
             equipment.ammo = 1000;
             GetPacketFactory().Send(equipment);
         }
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "wrong-side-tracks", 1);
+    // the bikes were parked when the mission made Smoke's Sanchez; the 466 keeps its free seats for the guests
+    if (!CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "wrong-side-tracks", 1);
+    else if (car->m_nModelIndex == 466)
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "wrong-side-tracks", 1, false,
+            CCommandPutNetworkPlayersInCar::GUEST_HOST_SEATS_ONLY);
 }
 
 static void ProcessJustBusinessGuestCars()
@@ -1733,8 +1864,10 @@ static void ProcessJustBusinessGuestCars()
         for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
             if (script->m_bIsMission && !_strnicmp(script->m_szName, "DRUGS1", 8) &&
                 COpCodeSync::IsScriptSynced(script)) active = script;
-    if (!active || active != attempt) distributed = false;
+    static bool parked = false;
+    if (!active || active != attempt) distributed = parked = false;
     attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parked, 466, CVector(2058.86f, -1694.612f, 12.297f), "just-business");
     auto* host = FindPlayerPed(0);
     if (!active || !host || host->m_fHealth <= 0.0f ||
         CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn ||
@@ -1745,7 +1878,9 @@ static void ProcessJustBusinessGuestCars()
         DistanceBetweenPoints(car->GetPosition(), CVector(2058.86f, -1694.612f, 12.297f)) > 80.0f) return;
     distributed = true;
     bTeleportPending = false;
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "just-business", 1);
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "just-business", 1, false,
+        CConfigLoader::ms_bMissionGuestVehiclesSelfBoard ? CCommandPutNetworkPlayersInCar::GUEST_HOST_SEATS_ONLY
+                                                         : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
 }
 
 static void ProcessMissionBoarding()
@@ -1913,9 +2048,76 @@ static void ProcessGuestStoryLaunchers()
     }
 }
 
+// T98 (mission-host-driver-hint): a guest at the wheel of a vehicle the mission made, where the mission needs the host
+// himself in it (requiresHostCar or one of its excluded sections), is told so in his help box
+static void ProcessHostDriverHint()
+{
+    if (!CConfigLoader::ms_bMissionHostDriverHint || !CMissionSyncRules::IsEnabled() || !CNetwork::m_bConnected ||
+        COpCodeSync::bProcessingNetworkOpcode || !CCoopMission::IsScriptAuthority() || !FindPlayerPed(0))
+        return;
+    CRunningScript* mission = nullptr;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        if (script->m_bIsMission && CMissionSyncRules::IsStoryScript(script) && COpCodeSync::IsScriptSynced(script))
+            mission = script;
+    if (!mission || !IsHostCarRequired(mission, mission->m_pCurrentIP))
+        return;
+    static std::unordered_map<uint32_t, DWORD> lastHint;
+    const DWORD now = GetTickCount();
+    for (auto guest : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = guest->m_pPed;
+        if (!ped || guest->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(guest) ||
+            !ped->m_nPedFlags.bInVehicle || !ped->m_pVehicle || ped->m_pVehicle->m_pDriver != ped ||
+            !IsMissionCleanupVehicle(ped->m_pVehicle) || CCommandPutNetworkPlayersInCar::IsParkedCopy(ped->m_pVehicle))
+            continue;
+        DWORD& last = lastHint[guest->m_playerId.value()];
+        if (last && now - last < 6000)
+            continue;
+        last = now;
+        Packets::Scripts::MissionScriptedExit packet{};
+        packet.playerid = guest->m_playerId;
+        packet.opcode = CMissionSyncRules::HOST_DRIVER_HINT_OPCODE;
+        GetPacketFactory().Send(packet);
+        CMissionMirror::LogEventf("rule-host-driver-hint script=%.8s ip=%d player=%u model=%d", mission->m_szName,
+            (int)(mission->m_pCurrentIP - mission->m_pBaseIP), guest->m_playerId.value(), ped->m_pVehicle->m_nModelIndex);
+    }
+}
+
+// T98 (music1-garage-host-driver): MUSIC1_11889 drives the van into the garage with a sequence on $scplayer
+// (TASK_CAR_DRIVE_TO_COORD, MUSIC1_12313) and only warps him in when he is on foot (MUSIC1_12103). With the host as a
+// passenger and a guest at the wheel the task never finishes and the scene hangs until it is skipped. At OPEN_GARAGE
+// (0360, MUSIC1_11920, during the fade) the guest is taken out and the host is put at the wheel.
+static void OnMusic1GarageOpen(CRunningScript* script)
+{
+    if (!CConfigLoader::ms_bMusic1GarageHostDriver || !CConfigLoader::ms_bVanillaScripts || !script ||
+        !script->m_bIsMission || _strnicmp(script->m_szName, "MUSIC1", 8) != 0 || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
+        return;
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!host || host->m_fHealth <= 0.0f || !host->m_nPedFlags.bInVehicle || !host->m_pVehicle)
+        return;
+    CVehicle* van = host->m_pVehicle;
+    CNetworkPlayer* driver = van->m_pDriver ? CNetworkPlayerManager::GetPlayer(van->m_pDriver) : nullptr;
+    if (van->m_pDriver == host || !driver || van->m_nModelIndex != 413 || !IsMissionCleanupVehicle(van))
+        return;
+    Packets::Scripts::MissionScriptedExit packet{};
+    packet.playerid = driver->m_playerId;
+    packet.opcode = 0x0362;  // WARP_CHAR_FROM_CAR_TO_COORD on the guest (his handler flushes him out)
+    GetPacketFactory().Send(packet);
+    // the copy leaves the seat here now; its late driver updates do not take it back (IsSeatHeldLocally)
+    driver->RemoveFromVehicle(van);
+    const int hostRef = CPools::GetPedRef(host);
+    const CVector pos = host->GetPosition();
+    Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(hostRef, pos.x, pos.y, pos.z + 1.0f);
+    Command<Commands::WARP_CHAR_INTO_CAR>(hostRef, CPools::GetVehicleRef(van));
+    CMissionMirror::LogEventf("rule-music1-garage-host-driver player=%u driver-now=%d", driver->m_playerId.value(),
+        van->m_pDriver == host ? 1 : 0);
+}
+
 void CMissionSyncRules::Process()
 {
     ProcessGuestStoryLaunchers();
+    ProcessHostDriverHint();
     if (!COpCodeSync::bProcessingNetworkOpcode)
         TrackHoodInterior();
     ProcessAllyFollowArea();
