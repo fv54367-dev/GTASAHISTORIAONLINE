@@ -14,7 +14,10 @@
 #include "UI/CChat.h"
 #include "network/packets/mission_wait_notice.h"
 #include "CCutsceneMgr.h"
+#include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
+#include <algorithm>
 #include <string>
+#include <vector>
 
 // gta-reversed eScriptCommands.h: COMMAND_START_CUTSCENE = 0x02E7, COMMAND_SWITCH_WIDESCREEN = 0x02A3 (its parameter is
 // a bool). Both are run by the authority's script only; the guests get them over the opcode sync afterwards.
@@ -35,7 +38,7 @@ constexpr uint16_t OP_LOAD_CUTSCENE = 0x02E4;
 // the bars are on)
 constexpr DWORD PASS_WINDOW_MS = 15000;
 // the host walked into an interior: the script waits this long for the others
-constexpr DWORD ENTRY_GIVE_UP_MS = 120000;
+constexpr DWORD ENTRY_GIVE_UP_MS = 45000;
 // an outside player this close to the door the host went through is "coming"
 constexpr float COMING_RANGE = 60.0f;
 
@@ -48,7 +51,9 @@ DWORD s_passUntil = 0;
 const CRunningScript* s_entryScript = nullptr;
 unsigned s_entryLastArea = 0, s_entryArea = 0;
 bool s_entryHolding = false;
-DWORD s_entryStart = 0, s_entryLastLog = 0;
+DWORD s_entryStart = 0, s_entryLastLog = 0, s_entryLastTeleport = 0;
+// interiors this mission already gathered the players in: walking in again (Home Invasion's boxes) does not hold
+std::vector<unsigned> s_entryDone;
 CVector s_doorPos{};
 bool s_haveDoor = false;
 
@@ -178,10 +183,28 @@ bool EligibleScript(CRunningScript* script)
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED;
 }
 
-// The authority walked into an interior: his script stops (every command) until the players of the mission are inside the
-// same one, so no text, camera or scene starts while a guest stands outside looking at an empty world (Home Invasion,
-// 2026-11-12). Nobody is teleported here: the ones who are coming walk in; the 30 s teleport of the entry window
-// (CMissionSyncRules) waits for them as well (MissingAreComing).
+// the mission players outside the authority's interior go in next to him (a script-made entrance like Home Invasion's house
+// has no door a guest can use; the owner asked for the teleport, 2026-11-12)
+void TeleportOutsiders(unsigned area)
+{
+    CNetworkPlayer* players[8];
+    int count = 0;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = player->m_pPed;
+        if (count < 8 && ped && !player->m_bDead && ped->m_fHealth > 0.0f && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
+            !CMissionLock::IsIndependentIntro(player->m_nRunningMission) && ped->m_nAreaCode != area)
+            players[count++] = player;
+    }
+    if (count > 0)
+        CCommandTeleportPlayersToHostSafely::TeleportToHost(players, count);
+    CMissionMirror::LogEventf("rule-hold-entry-teleport area=%u players=%d", area, count);
+}
+
+// The authority walked into an interior: his script stops (every command) and the players of the mission are teleported in
+// next to him; it goes on once they are inside, so no text, camera or scene starts while a guest stands outside looking at
+// an empty world (Home Invasion, 2026-11-12). Only the first entry of each interior per mission: walking in again later
+// (carrying the boxes out and back) never holds.
 bool HoldInteriorEntry(CRunningScript* script)
 {
     CPlayerPed* host = FindPlayerPed(0);
@@ -193,6 +216,7 @@ bool HoldInteriorEntry(CRunningScript* script)
         s_entryLastArea = area;
         s_entryHolding = false;
         s_haveDoor = false;
+        s_entryDone.clear();
         return false;
     }
     if (!s_entryHolding)
@@ -202,11 +226,14 @@ bool HoldInteriorEntry(CRunningScript* script)
             s_doorPos = host->GetPosition();  // the last place outside = the door he is about to go through
             s_haveDoor = true;
         }
-        else if (area != s_entryLastArea)
+        else if (area != s_entryLastArea &&
+                 std::find(s_entryDone.begin(), s_entryDone.end(), area) == s_entryDone.end())
         {
+            s_entryDone.push_back(area);
             s_entryHolding = true;
             s_entryArea = area;
             s_entryStart = now;
+            s_entryLastTeleport = 0;
             CMissionMirror::LogEventf("rule-hold-entry-open area=%u", area);
         }
         s_entryLastArea = area;
@@ -232,6 +259,12 @@ bool HoldInteriorEntry(CRunningScript* script)
         CMissionMirror::LogEventf("rule-hold-entry-giveup area=%u missing=%s", area, missing.c_str());
         s_entryHolding = false;
         return false;
+    }
+    // after the interior streamed in around the host; again every 10 s for the ones still outside
+    if (inOtherPlace && now - s_entryStart >= 1000 && (s_entryLastTeleport == 0 || now - s_entryLastTeleport >= 10000))
+    {
+        s_entryLastTeleport = now;
+        TeleportOutsiders(area);
     }
     using Notice = Packets::Scripts::MissionWaitNotice;
     CMissionHints::AuthorityWait(Notice::ENTER_INTERIOR, missing);
