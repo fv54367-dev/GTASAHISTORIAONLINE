@@ -364,3 +364,19 @@ SIN REVISAR / SIN PROBAR / SIN INSTALAR. Usar scripts originales, `coop-wrong-si
 - Titulos de los menus (F1, F8, F9, Carrera VS, mision coop...) en Pricedown, la fuente del propio juego (celeste con borde negro, centrado en la barra). Revisar que no se corte ni quede chico en tu resolucion.
 - Avisos del mod en el cuadro de ayuda: sin acentos y sin "?" (ej. "Esperando a X en el marcador para empezar la mision").
 - Poner `menus-estilo-sa=false` en coopandreas.ini y reiniciar: vuelve el azul oscuro anterior.
+
+## Ryder: Catalyst y Home Invasion + esperas de escenas (Grupo C, 2026-11-12, SIN REVISAR / SIN PROBAR)
+Sin cambio de protocolo. Interruptores nuevos: `mission-wait-scenes`, `mission-guest-train`; cada uno apagado = comportamiento anterior.
+
+**Catalyst (RYDER3)**
+1. Primera cinemática: host e invitado en el marcador; mientras el invitado se aleja o no llegó, la cinemática NO arranca y los dos ven "Esperando a X...". Cuando está cerca (35 m) arranca para los dos. Probar con 3 jugadores (espera al que falta).
+2. Mini cinemáticas de la misión (escenas con barras negras): lo mismo, esperan al invitado que se quedó atrás o en otro interior; a los 90 s siguen solas (log `rule-wait-scene-giveup`).
+3. Los dos arriba del tren: al subir el host al vagón trasero, el invitado queda pegado al vagón (log `guest-action train-attach`), apunta/carga con Circle/L1 y los dos tiran cajas a la vez (contador nativo del host). Con 3 jugadores quedan separados a los lados. Al terminar el lanzamiento el invitado se despega y puede moverse (`guest-action train-detach`).
+
+**Home Invasion (GUNS1)**
+1. Host entra a la casa y el invitado queda afuera: la cinemática del interior no arranca; los dos ven "Esperando a que X entre...". Cuando entra el invitado, arranca.
+2. Al terminar la parte de adentro: el host sale y el invitado se queda adentro: la escena de salida no arranca ("Esperando a que X salga...") hasta que salen todos.
+3. Al terminar la misión (pasada o fallada): el invitado ya no lleva la máscara ni camina en sigilo (logs `home-invasion mask-cleanup` / `stealth-cleanup` si hizo falta limpiar). Mirar también el inventario de ropa del invitado.
+4. Final del garaje: con el invitado en la furgoneta, al llegar la cinemática el invitado baja del vehículo (log `scene-guest-exit-vehicle`), entra con el host al garaje y no queda "adentro" de la furgoneta borrada.
+
+**General (todas las misiones):** probar una cinemática cualquiera con el invitado lejos y con `mission-wait-scenes=false` (arranca como antes). Un jugador en F1 individual no cuenta para la espera.
