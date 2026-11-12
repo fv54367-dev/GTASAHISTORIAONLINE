@@ -5,6 +5,7 @@
 
 ## Probar ahora
 
+- NPC a pie sin saltos (2026-11-12 noche, SIN PROBAR, `npc-velocity-sync`): host e invitado en la misma calle con peatones caminando y corriendo (o seguir a un recluta). En la pantalla del invitado la copia del peaton camina fluido, sin tirones hacia atras cada medio segundo; al frenar el peaton del host la copia frena sin patinar ni pasarse. Para comparar, poner `npc-velocity-sync=false` en `coopandreas.ini` del invitado y reiniciar (el host puede dejarlo en true). Sin log.
 - Home Invasion, entrada (2026-11-12 noche, SIN PROBAR, `teleport-load-interior`): el host entra a la casa; el invitado aparece ADENTRO al lado del host y ve la casa normal (no el "inframundo" afuera). Log del invitado: `teleport-load-interior area=8`.
 - Catalyst, tren (2026-11-12 noche, SIN PROBAR): el tren del invitado va pegado al del host sin saltos; en los logs `train-sync: copy pos` el `dist=` y el `host=` difieren menos de 3 m.
 

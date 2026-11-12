@@ -197,6 +197,7 @@ void CNetworkPedManager::Update()
             packet.pedid = pNetworkPed->m_pedId;
             packet.pos = pPed->m_matrix->pos;
             packet.velocity = pPed->m_vecMoveSpeed;
+            packet.hasVelocity = CConfigLoader::ms_bNpcVelocitySync;
 
             packet.healthSnapshot.iHealth = static_cast<uint8_t>(std::clamp(pPed->m_fHealth, 0.0f, 255.0f));
             packet.healthSnapshot.iArmour = static_cast<uint8_t>(std::clamp(pPed->m_fArmour, 0.0f, 255.0f));

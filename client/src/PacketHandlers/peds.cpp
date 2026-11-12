@@ -284,7 +284,19 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
     }
     else if (CConfigLoader::ms_bSmoothOnFoot)
     {
-        pPed->SetPosn(NetworkSmoothing::ApplyTarget(pPed->GetPosition(), pPedOnFoot->pos, pNetworkPed->m_vecPosError,
+        // npc-velocity-sync: aim where the ped is by now, not where it was when the packet left (the walk
+        // animation moves the copy; its move speed is rewritten from the animation each frame, so only the target uses it)
+        CVector target = pPedOnFoot->pos;
+        if (CConfigLoader::ms_bNpcVelocitySync && pPedOnFoot->hasVelocity &&
+            pPedOnFoot->moveState != PEDMOVE_STILL && pPedOnFoot->moveState != PEDMOVE_NONE)
+        {
+            // one-way delay: half of our round trip plus about one send interval (50 ms), at most 150 ms;
+            // m_vecMoveSpeed is in units per 1/50 s
+            const float ageMs = std::min(CNetwork::GetRTT() * 0.5f + 50.0f, 150.0f);
+            const CVector& v = pPedOnFoot->velocity;
+            target += CVector(v.x, v.y, 0.0f) * (ageMs * 0.05f);
+        }
+        pPed->SetPosn(NetworkSmoothing::ApplyTarget(pPed->GetPosition(), target, pNetworkPed->m_vecPosError,
             pNetworkPed->m_bHasPosError, 3.0f));
     }
     else

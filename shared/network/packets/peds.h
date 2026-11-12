@@ -106,6 +106,7 @@ public:
     pedid_t pedid{};
     WorldPositionCompressed pos{};
     MoveSpeedCompressed velocity{};
+    bool hasVelocity = false;  // npc-velocity-sync: velocity travels only when set (off = old wire format + 1 bit)
     Packets::Players::SHealthSnapshot healthSnapshot{};
     Packets::Players::SWeaponSnapshot weaponSnapshot{};
     RadianAngleCompressed aimingRotation{};
@@ -123,7 +124,11 @@ private:
     {
         serialize_pedid(stream, pedid);
         serialize_object(stream, pos);
-        // serialize_object(stream, velocity); // not used for now
+        serialize_bool(stream, hasVelocity);
+        if (hasVelocity)
+        {
+            serialize_object(stream, velocity);
+        }
         serialize_object(stream, healthSnapshot);
         serialize_object(stream, weaponSnapshot);
         serialize_object(stream, aimingRotation);
