@@ -244,6 +244,9 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
         return;
     }
 
+    pNetworkPed->m_vecNetPos = pPedOnFoot->pos;
+    pNetworkPed->m_nNetPosTick = GetTickCount();
+
     if (pNetworkPed->m_bStreamedOut)
     {
         pNetworkPed->m_vecLastPos = pPedOnFoot->pos;

@@ -40,6 +40,9 @@ public:
 	std::vector<std::string> m_aCopyReasons;
 	char m_szSpecialModelName[8]{};
 	CVector m_vecLastPos{};
+	// last position the network said (PED_ONFOOT) and when, for the debug export (sa_debug_json)
+	CVector m_vecNetPos{};
+	uint32_t m_nNetPosTick = 0;
 	bool m_bStreamedOut = false;
 
 	// interior duplicates (see CStreamingSync): the game ped was destroyed because every player sees the population
