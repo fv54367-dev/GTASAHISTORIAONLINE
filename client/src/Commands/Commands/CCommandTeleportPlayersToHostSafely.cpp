@@ -38,6 +38,16 @@ static void CalculateSafePositions(CVector& targetPos, float targetHeading, int 
 	}
 }
 
+void CCommandTeleportPlayersToHostSafely::FindSafeSpots(const CVector& target, float heading, int count, CVector* out)
+{
+	if (count > MAX_TELEPORT_SLOTS)
+		count = MAX_TELEPORT_SLOTS;
+	for (int i = 0; i < count; i++)
+		out[i] = CVector(0.0f, 0.0f, 0.0f);
+	CVector pos = target;
+	CalculateSafePositions(pos, heading, count, out);
+}
+
 void CCommandTeleportPlayersToHostSafely::Process(CRunningScript* script)
 {
 	script->CollectParameters(3);

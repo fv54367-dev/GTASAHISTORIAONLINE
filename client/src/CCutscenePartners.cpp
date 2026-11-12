@@ -6,6 +6,7 @@
 #include "CMissionMode.h"
 #include "CMissionMirror.h"
 #include "CCameraMirror.h"
+#include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -363,6 +364,33 @@ void ReleaseSceneGuests() {
         if (!ped || ped != g.ped) continue;
         if (g.hidden) ped->m_bIsVisible = g.savedVisible;
         // never back into another interior/outside than the one he is in now (the area is not part of the coordinates)
+        if (CConfigLoader::ms_bSceneGuestEndNearHost) {
+            // The scene end leaves the guest next to the authority, in the safe spot around him (Home Invasion, 2026-11-12: the
+            // old position was taken after the mission's gather had put him inside the closed garage, and the end of the scene
+            // sent him back in). Not when something else moved him since (a rule's teleport) or when he is already beside him.
+            if (id == CNetworkPlayerManager::m_localPlayerId && g.placed && ped->m_fHealth > 0.0f && !ped->m_nPedFlags.bInVehicle) {
+                auto owner = CNetworkPlayerManager::GetPlayer(Owner());
+                CPed* principal = owner ? owner->m_pPed : nullptr;
+                CVector off = ped->GetPosition() - g.spot;
+                if (principal && !owner->m_bDead && principal->m_fHealth > 0.0f && principal->m_nAreaCode == ped->m_nAreaCode &&
+                    off.x * off.x + off.y * off.y < (g.walking ? 144.0f : 4.0f)) {
+                    CVector to = ped->GetPosition() - principal->GetPosition();
+                    const bool beside = to.x * to.x + to.y * to.y < 4.0f * 4.0f &&
+                        CWorld::GetIsLineOfSightClear(ped->GetPosition(), principal->GetPosition(), true, false, false, true, false, false, false);
+                    if (!beside) {
+                        const int rank = (std::min)(GuestRank(id), 2);
+                        CVector spots[3];
+                        CCommandTeleportPlayersToHostSafely::FindSafeSpots(principal->GetPosition(), principal->m_fCurrentRotation, rank + 1, spots);
+                        CVector at = spots[rank];
+                        if (at.x == 0.0f && at.y == 0.0f && at.z == 0.0f) at = principal->GetPosition();
+                        Command<Commands::CLEAR_CHAR_TASKS>(g.handle);
+                        Command<Commands::SET_CHAR_COORDINATES>(g.handle, at.x, at.y, at.z);
+                        CMissionMirror::LogEventf("scene-guest-end-near-host player=%u mission=%d at=%.1f,%.1f,%.1f", id.value(), sceneMission, at.x, at.y, at.z);
+                    }
+                }
+            }
+            continue;
+        }
         if (id == CNetworkPlayerManager::m_localPlayerId && g.placed && ped->m_fHealth > 0.0f && !ped->m_nPedFlags.bInVehicle &&
             ped->m_nAreaCode == g.savedArea) {
             CVector off = ped->GetPosition() - g.spot;

@@ -173,6 +173,9 @@ void CConfigLoader::Load()
     ms_bMissionWaitSamePlace = readBool("mission-wait-same-place");
     ms_bMissionWaitOnEntry = readBool("mission-wait-on-entry");
     ms_bMissionWaitScenes = readBool("mission-wait-scenes");
+    ms_bMissionScenePrelude = readBool("mission-scene-prelude");
+    ms_bMissionHoldOnEntry = readBool("mission-hold-on-entry");
+    ms_bSceneGuestEndNearHost = readBool("scene-guest-end-near-host");
     ms_bMissionGuestTrain = readBool("mission-guest-train");
     ms_bMissionShopOneAtATime = readBool("mission-shop-one-at-a-time");
     ms_bMissionAnyPlayerInCar = readBool("mission-any-player-in-car");
@@ -350,6 +353,12 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-on-entry", ms_bMissionWaitOnEntry ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-scenes", ms_bMissionWaitScenes ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scene-prelude", ms_bMissionScenePrelude ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-hold-on-entry", ms_bMissionHoldOnEntry ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "scene-guest-end-near-host", ms_bSceneGuestEndNearHost ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-train", ms_bMissionGuestTrain ? "true" : "false",
         ms_sDataPath.c_str());
