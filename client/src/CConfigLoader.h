@@ -36,6 +36,7 @@ private:
 		{"handover", "true"},
 		{"zone-population", "true"},
 		{"zone-ped-budget", "25"},
+		{"mission-gather-skip-near", "20"},
 		{"police-per-player", "true"},
 		{"coop-side-missions", "true"},
         {"coop-lowrider", "true"},
@@ -210,6 +211,9 @@ public:
 	static inline bool ms_bZonePopulation = true;
 	// C1: non-player peds allowed within 80 m of the local player before CPopulation::Update stops generating
 	static inline int ms_nZonePedBudget = 25;
+	// metres: when the mission script moves the authority, the players already this near (same area) are not teleported
+	// to him; 0 = everyone is (the old gather)
+	static inline int ms_nMissionGatherSkipNear = 20;
 	// C2: a player with a wanted level always generates his own pursuit cars, even where another player generates
 	// the ambient traffic (and his NumLawEnforcerCars cap counts only the police cars he syncs)
 	static inline bool ms_bPolicePerPlayer = true;

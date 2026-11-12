@@ -1179,7 +1179,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     {
         // a marker of the mission (red cylinder, also for a car or around a char): everybody of the mission in it, the
         // NOT form included (`not locate` loops until the player arrives)
-        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, 12.0f))  // 12 m for every mission (the user, 2026-11-12; Codex had 50 in 5 LS missions)
+        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, 4.0f))  // 4 m for every mission, nobody teleported in (the user, 2026-11-12: 12 m pulled the other in)
             return state;
 
         CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::MARKER, missing);
@@ -1604,8 +1604,9 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
         bTeleportPending = false;
         return;
     }
-    // T97: the ground snap of the MUSIC1 arrival scene only gathers who is still far (the scene waited for the near ones)
-    fGatherSkipNear = 0.0f;
+    // the players already next to the authority stay where they are (a marker's snap must not pull them in); T97: the
+    // ground snap of the MUSIC1 arrival scene only gathers who is still far (the scene waited for the near ones)
+    fGatherSkipNear = static_cast<float>(CConfigLoader::ms_nMissionGatherSkipNear);
     if (opcode == 0x00A1 && nBeachArrivalTick && GetTickCount() - nBeachArrivalTick < 2000 &&
         CConfigLoader::ms_bMusic1BeachArrival && _strnicmp(pScript->m_szName, "MUSIC1", 8) == 0)
     {

@@ -207,6 +207,9 @@ void CConfigLoader::Load()
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
     if (ms_nZonePedBudget < 0)
         ms_nZonePedBudget = 0;
+    ms_nMissionGatherSkipNear = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "mission-gather-skip-near", 20, ms_sDataPath.c_str());
+    if (ms_nMissionGatherSkipNear < 0)
+        ms_nMissionGatherSkipNear = 0;
 
     char szSmooth[6];
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "smooth-vehicles", "true", szSmooth, sizeof(szSmooth), ms_sDataPath.c_str());
