@@ -125,6 +125,12 @@ void CSpawnWatch::Process()
             if (distance > 1.2f)
                 continue;
 
+            // a pair synced by the same side is the game's own grouping (gang groups, two cops of one car), not a
+            // duplicate between games: only a pair whose sides differ (or two peds off the network) is logged
+            const int stateI = GetPedSyncState(peds[i]), stateJ = GetPedSyncState(peds[j]);
+            if (stateI == stateJ && stateI != -1)
+                continue;
+
             nPass++;
             nLogged++;
             CMissionMirror::LogEventf("dup-ped model=%d type=%d createdBy=%d/%d sync=%d/%d inCar=%d dist=%.2f visible=%d/%d area=%u/%u",
