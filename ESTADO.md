@@ -12,6 +12,8 @@
 
 ## Pendiente (revisión y prueba)
 
+- Launcher CoopSA (2026-11-12, Claude): botón de actualización arriba a la derecha (`launcher/src/update.rs`). Consulta los releases como ACTUALIZAR.bat (curl + `token.txt`), compara `CoopAndreas_version.txt` con la etiqueta del título del canal instalado (main/todo/prN; si no, main) y al apretar la flecha corre ACTUALIZAR.bat con `CANAL` y `COOPSA_LANZADOR=1` (espera a que se cierre CoopSA y lo reabre al terminar). Sin token no consulta nada. Sin probar con token real.
+
 - Rama codex/pendientes-coop, protocolo 0.4.45-alpha. Reclutas ambientales de Grove transfieren autoridad al reclutador para que G use el seguimiento nativo y H los despida. Pendiente de revisión cruzada y prueba en juego.
 
 - Garajes: estado de misión en coop y movimiento remoto de puertas de servicios mediante CObject::ProcessGarageDoorBehaviour (gta-reversed, 0x44A4D0). Se conserva el último estado al entrar tarde. Pendiente de prueba en juego.

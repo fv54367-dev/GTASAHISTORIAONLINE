@@ -5,7 +5,8 @@ set "GTA_DIR=%~dp0"
 set "SELF=%~f0"
 powershell.exe -NoProfile -Command "iex (((Get-Content -Raw -LiteralPath $env:SELF) -split ('#PS'+'-START'),2)[1])"
 set "RC=%errorlevel%"
-pause
+rem started from the CoopSA update button: on success reopen the launcher instead of pausing
+if "%COOPSA_LANZADOR%%RC%"=="10" (start "" "%GTA_DIR%CoopSA.exe") else pause
 rem replace this updater last, on one line: cmd keeps reading the file after it changes
 if exist "%SELF%.new" (move /Y "%SELF%.new" "%SELF%" >nul & exit /b %RC%)
 exit /b %RC%
@@ -28,6 +29,10 @@ function Bajar([string]$url, [string]$destino) {
 
 if (-not (Test-Path -LiteralPath (Join-Path $gta 'gta_sa.exe'))) { Falla 'Este .bat tiene que estar junto a gta_sa.exe.' }
 if (-not (Test-Path -LiteralPath (Join-Path $gta 'token.txt'))) { Falla 'Falta token.txt junto a este .bat.' }
+if ($env:COOPSA_LANZADOR) {
+    # the launcher closes itself after starting this .bat; CoopSA.exe can't be replaced while it runs
+    for ($i = 0; $i -lt 40 -and (Get-Process CoopSA -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 250 }
+}
 if (Get-Process gta_sa,server -ErrorAction SilentlyContinue) { Falla 'Cerra el GTA y el servidor y volve a abrir este .bat.' }
 $token = (Get-Content -LiteralPath (Join-Path $gta 'token.txt') -TotalCount 1).Trim()
 

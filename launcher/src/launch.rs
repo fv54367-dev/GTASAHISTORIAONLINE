@@ -26,16 +26,21 @@ fn error_text(err: u32, game_dir: &str) -> String {
     }
 }
 
+// the launcher lives inside the GTA folder
+pub fn game_dir() -> String {
+    let mut path = [0u16; 1024];
+    let n = unsafe { GetModuleFileNameW(0 as HMODULE, path.as_mut_ptr(), 1024) } as usize;
+    let exe = String::from_utf16_lossy(&path[..n]);
+    match exe.rfind(['\\', '/']) {
+        Some(i) => exe[..i].to_string(),
+        None => ".".to_string(),
+    }
+}
+
 pub fn launch_game() -> Result<(), String> {
     unsafe {
-        // the launcher lives inside the GTA folder; start the game from there
-        let mut path = [0u16; 1024];
-        let n = GetModuleFileNameW(0 as HMODULE, path.as_mut_ptr(), 1024) as usize;
-        let exe = String::from_utf16_lossy(&path[..n]);
-        let dir = match exe.rfind(['\\', '/']) {
-            Some(i) => exe[..i].to_string(),
-            None => ".".to_string(),
-        };
+        // start the game from the GTA folder
+        let dir = game_dir();
         let dir_w = wide(&dir);
         let mut app = dir.clone();
         app.push_str("\\gta_sa.exe");

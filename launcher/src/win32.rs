@@ -192,6 +192,17 @@ pub const ERROR_LOCK_VIOLATION: u32 = 33;
 pub const ERROR_ACCESS_DENIED: u32 = 5;
 pub const ERROR_BAD_EXE_FORMAT: u32 = 193;
 pub const ERROR_ELEVATION_REQUIRED: u32 = 740;
+pub const WM_APP: u32 = 0x8000;
+pub const NULL_BRUSH: i32 = 5;
+pub const PS_GEOMETRIC: DWORD = 0x0001_0000;
+pub const BS_SOLID: UINT = 0;
+
+#[repr(C)]
+pub struct LOGBRUSH {
+    pub lbStyle: UINT,
+    pub lbColor: COLORREF,
+    pub lbHatch: usize,
+}
 
 #[link(name = "user32")]
 extern "system" {
@@ -250,6 +261,7 @@ extern "system" {
     pub fn AdjustWindowRect(lpRect: *mut RECT, dwStyle: u32, bMenu: BOOL) -> BOOL;
     pub fn GetDC(hWnd: HWND) -> HDC;
     pub fn ReleaseDC(hWnd: HWND, hDC: HDC) -> i32;
+    pub fn PostMessageW(hWnd: HWND, Msg: UINT, wParam: WPARAM, lParam: LPARAM) -> BOOL;
 }
 
 #[link(name = "dwmapi")]
@@ -294,6 +306,10 @@ extern "system" {
     pub fn RoundRect(hdc: HDC, left: i32, top: i32, right: i32, bottom: i32, w: i32, h: i32) -> BOOL;
     pub fn GetStockObject(i: i32) -> HGDIOBJ;
     pub fn GetDeviceCaps(hdc: HDC, index: u32) -> i32;
+    pub fn ExtCreatePen(style: DWORD, width: DWORD, brush: *const LOGBRUSH, count: DWORD, dashes: *const DWORD) -> HGDIOBJ;
+    pub fn Ellipse(hdc: HDC, left: i32, top: i32, right: i32, bottom: i32) -> BOOL;
+    pub fn MoveToEx(hdc: HDC, x: i32, y: i32, previous: *mut POINT) -> BOOL;
+    pub fn LineTo(hdc: HDC, x: i32, y: i32) -> BOOL;
 }
 
 #[link(name = "kernel32")]

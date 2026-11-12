@@ -27,6 +27,8 @@
 4. Launcher nuevo de tu amigo: el exe ahora es `CoopSA.exe` (Rust, sin serial). ACTUALIZAR.bat mueve el LaunchCoopAndreas.exe viejo al respaldo.
 
 
+- Launcher CoopSA, botón de actualización (2026-11-12, SIN PROBAR): arriba a la derecha hay un cuadrado con un círculo. Con `token.txt` y una versión vieja en `CoopAndreas_version.txt` tiene que salir una flecha amarilla; al apretarla se cierra el launcher, se abre ACTUALIZAR.bat sin preguntar canal (el mismo que tenés instalado) y al terminar bien se vuelve a abrir CoopSA con el tilde verde. Sin token queda gris y al apretarlo avisa qué falta. Pasar el mouse muestra el texto (versión nueva o "Al día"). Ya no dice "Mod cooperativo no oficial".
+
 - Launcher CoopSA: revisar la barra oscura, los controles de minimizar y cerrar, el logo COOP SA centrado, el icono propio y el pie COOPSA 2026. Probar el clic en Jugar GTA San Andreas.
 - Launcher CoopSA.exe: abrir en la carpeta del GTA actualizado, pulsar Jugar GTA San Andreas y comprobar que se cierra el launcher y abre el menú coop sin pedir serial. Entrar a un server desde el menú del juego. En Propiedades > Detalles, comprobar descripción en español, versión 0.4.43.0 / 0.4.43-alpha y copyright CoopSA (C) 2026. Usar el ACTUALIZAR.bat nuevo para el paquete con CoopSA.exe.
 
