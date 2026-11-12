@@ -2071,6 +2071,12 @@ int CMissionSyncRules::OwnChainCounter(int chain, int current)
     return current;
 }
 
+void CMissionSyncRules::ForgetOwnCounters()
+{
+    for (auto& launcher : s_aGuestLaunchers)
+        launcher.ownCounter = launcher.copiedCounter = -1;
+}
+
 static void ProcessGuestStoryLaunchers()
 {
     auto& launchers = s_aGuestLaunchers;

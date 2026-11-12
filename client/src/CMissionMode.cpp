@@ -495,6 +495,7 @@ void CMissionMode::EqualizeWith(const std::string& playerName)
     }
 
     ms_equalizeTarget = playerid_t{};
+    CMissionSyncRules::ForgetOwnCounters();
     for (int i = 0; i < STORY_CHAIN_COUNT; i++)
     {
         const uint8_t theirs = pTarget->m_anChainProgress[i];

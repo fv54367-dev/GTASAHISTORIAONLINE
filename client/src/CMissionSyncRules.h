@@ -30,6 +30,8 @@ public:
     // a story chain's counter as this player's own progress: the value a guest launcher copied from the host reads as
     // what he had before (the others compare progress with it; the save keeps it too)
     static int OwnChainCounter(int chain, int current);
+    // /igualar: the counters now in memory are the player's own progress (the copied value no longer reads as the old one)
+    static void ForgetOwnCounters();
     static bool IsEnabled();
     // the rules only apply to the story missions (the table below); side missions keep their own behaviour: the
     // paramedic's hospital or a courier race must not wait for players doing their own part elsewhere
