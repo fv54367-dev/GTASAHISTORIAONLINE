@@ -350,6 +350,14 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
     return true;
 }
 
+// CESAR launches the story race with $race_selection = 0, $show_race_selection = 0 and $cs1_race_is_go = 1/2
+// (original CESAR). The street races of the race club never have that combination: this is the story race even when
+// StartRace cannot take it over (not armed, no signature), so the generic VS offer must not hold it either.
+bool CHighStakesRace::IsStoryLaunch(CRunningScript* s) {
+    return Enabled() && Named(s, "CPRACE") && Global(SELECTION) == 0 && Global(SHOW_MENU) == 0 &&
+        (Global(RACE_GO) == 1 || Global(RACE_GO) == 2);
+}
+
 bool CHighStakesRace::StartRace(CRunningScript* s) {
     if (owning && race == s) EndOwner();
     if (Enabled() && Named(s, "CPRACE") && (!armed || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
@@ -358,9 +366,16 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
             Global(SELECTION), Global(SHOW_MENU), Global(RACE_GO));
     if (!Enabled() || !armed || !Named(s, "CPRACE") || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
         (Global(RACE_GO) != 1 && Global(RACE_GO) != 2)) return false;
-    // Original CPRACE begins with SCRIPT_NAME 'CPRACE'. Never read an unknown mission's locals as a route.
+    // Original CPRACE (main.scm mission 35 = table entry 36) does NOT begin with SCRIPT_NAME: it starts with a GOSUB (0050)
+    // to the sub at +112 and the 03A4 'CPRACE' sits at +126, so the old check on the first 11 bytes never matched and the
+    // story race fell into the generic VS lobby. The hook runs right after 03A4: look at the 11 bytes just executed.
+    // Never read an unknown mission's locals as a route.
     const uint8_t signature[] = {0xA4, 0x03, 9, 'C','P','R','A','C','E',0,0};
-    if (!s->m_pBaseIP || memcmp(s->m_pBaseIP, signature, sizeof signature) != 0) return false;
+    constexpr ptrdiff_t NAME_OFFSET = 126;
+    if (!s->m_pBaseIP || s->m_pBaseIP[0] != 0x50 || memcmp(s->m_pBaseIP + NAME_OFFSET, signature, sizeof signature) != 0) {
+        CMissionMirror::LogEventf("high-stakes-race-not-story reason=signature base0=%02x", s->m_pBaseIP ? s->m_pBaseIP[0] : 0);
+        return false;
+    }
     race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
     holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
     doneOrder.clear(); doneSeq = 0; boardCount = 0; chainAtStart = Global(CESAR_CHAIN);
