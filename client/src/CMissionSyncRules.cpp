@@ -1056,10 +1056,10 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
     {
         CVehicle* vehicle = CPools::GetVehicle(bGuestDrivenCar ? ScriptParams[0] : nGuestCarRef);
-        // T98: in the 5 LS rules the host often has no seat in the guest-driven car (Drive-By: three allies), he
-        // follows in a guest vehicle: 50 m around the marker, like the guests (not 12)
+        // T98: in 4 LS rules the host often has no seat in the guest-driven car, he follows in a guest vehicle: 50 m
+        // around the marker, like the guests (not 12). Drive-By keeps 12 (the user's choice, 2026-11-12)
         const bool bLsRule = CConfigLoader::ms_bMissionGuestCarHostReach && CConfigLoader::ms_bVanillaScripts &&
-            (!_strnicmp(script->m_szName, "SWEET4", 8) || !_strnicmp(script->m_szName, "SWEET7", 8) ||
+            (!_strnicmp(script->m_szName, "SWEET7", 8) ||
              !_strnicmp(script->m_szName, "SMOKE2", 8) || !_strnicmp(script->m_szName, "SMOKE3", 8) ||
              !_strnicmp(script->m_szName, "DRUGS1", 8));
         if (vehicle && !IsPedNearMissionLocate(localPlayer, locate.center, locate.radius, locate.height,

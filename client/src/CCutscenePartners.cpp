@@ -316,7 +316,9 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
             CVector delta = spot - me->GetPosition();
             float dist = std::sqrt(delta.x * delta.x + delta.y * delta.y);
             bool walk = g.placed && dist < 12.0f && !covers;
-            if (walk) Command<Commands::TASK_GO_STRAIGHT_TO_COORD>(g.handle, spot.x, spot.y, spot.z, 4, 10000);  // PEDMOVE_WALK
+            // CJ running in the scene (SMOKE3: CJ and Smoke run, 12.11): he runs too, not walks behind them
+            const bool run = principal->m_nMoveState >= PEDMOVE_RUN || dist > 6.0f;
+            if (walk) Command<Commands::TASK_GO_STRAIGHT_TO_COORD>(g.handle, spot.x, spot.y, spot.z, run ? 6 : 4, 10000);  // PEDMOVE_RUN / PEDMOVE_WALK
             else {
                 Command<Commands::CLEAR_CHAR_TASKS>(g.handle);
                 Command<Commands::SET_CHAR_COORDINATES>(g.handle, spot.x, spot.y, spot.z);
@@ -326,7 +328,7 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
                 Command<Commands::TASK_LOOK_AT_CHAR>(g.handle, CPools::GetPedRef(principal), 8000);
             g.placed = true; g.walking = walk; g.spot = spot; g.anchor = anchor; g.heading = heading; g.why = "";
             CMissionMirror::LogEventf("scene-guest-place player=%u mission=%d rank=%d at=%.1f,%.1f,%.1f %s %.1f m",
-                id.value(), sceneMission, GuestRank(id), spot.x, spot.y, spot.z, walk ? "walk" : "warp", dist);
+                id.value(), sceneMission, GuestRank(id), spot.x, spot.y, spot.z, walk ? (run ? "run" : "walk") : "warp", dist);
             covers = false;
         } else keep(why);
     }

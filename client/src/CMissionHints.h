@@ -35,4 +35,6 @@ public:
 private:
     // the help box without the sound every frame: kept up (permanent) while the wait lasts, never over another help
     static void ShowWait(const std::string& text);
+    // the notice to the others of the mission, once a second (the server takes it from the authority, or START from anybody)
+    static void SendWait(uint8_t kind, const std::string& missing);
 };

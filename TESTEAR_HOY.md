@@ -5,6 +5,13 @@
 
 ## Probar ahora
 
+**2026-11-12 (Claude, compila, SIN PROBAR):**
+1. Avisos de espera: el INVITADO entra primero a un marcador de inicio (host lejos). El host ve arriba a la izquierda "Te esperan en el marcador para empezar la mision" (log del host: `rx-wait kind=0 mine=1`). Con 3 jugadores, el otro invitado ve "Esperando a <host> ...".
+2. Wrong Side of the Tracks: en la escena por script donde CJ y Smoke corren, el invitado corre (log `scene-guest-place ... run`). En cinematicas .cut donde CJ corre, el invitado usa la animacion de correr (log `Cutscene partner runs`).
+3. Drive-By: el host vuelve a tener que estar a 12 m del marcador cuando maneja un invitado (como antes de T98).
+4. Launcher nuevo de tu amigo: el exe ahora es `CoopSA.exe` (Rust, sin serial). ACTUALIZAR.bat mueve el LaunchCoopAndreas.exe viejo al respaldo.
+
+
 - Launcher CoopSA: revisar la barra oscura, los controles de minimizar y cerrar, el logo COOP SA centrado, el icono propio y el pie COOPSA 2026. Probar el clic en Jugar GTA San Andreas.
 - Launcher CoopSA.exe: abrir en la carpeta del GTA actualizado, pulsar Jugar GTA San Andreas y comprobar que se cierra el launcher y abre el menú coop sin pedir serial. Entrar a un server desde el menú del juego. En Propiedades > Detalles, comprobar descripción en español, versión 0.4.43.0 / 0.4.43-alpha y copyright CoopSA (C) 2026. Usar el ACTUALIZAR.bat nuevo para el paquete con CoopSA.exe.
 

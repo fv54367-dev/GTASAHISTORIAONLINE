@@ -2435,6 +2435,7 @@ struct Held {
     uint32_t clips = 0;
     const SceneAct* act = nullptr;   // the scene's own act instead of the clips (kSceneActs)
     bool walking = false;            // walking with CJ: the walk plays (else the clips)
+    bool running = false;            // ...and CJ runs: the game's run instead of the walk (kRunClip)
     int turning = 0;                 // turning on the spot: the game's small steps play (Walker::turning)
     const char* walk = nullptr;
     bool going = false;              // on foot to the spot (Spot::walk), by the cutscene's clock
@@ -2756,6 +2757,10 @@ const char* Describe(const Spot& s) {
 // One gait for him: a clip drawn at each walk changed it within a scene, and the three brisk ones crept at the way's pace
 // (05.11). This one goes at 1.06 m/s by itself, the pace of the ways.
 constexpr size_t kGait = 2;
+// CJ running in a scene (SMOKE3: CJ and Smoke run, 12.11): the walk at 1.8x still looked like walking. Over kRunFrom m/s the
+// game's own run, back to the walk under kRunTo; kRunSpeed is about the pace run_player covers by itself.
+constexpr const char* kRunClip = "run_player";
+constexpr float kRunFrom = 2.6f, kRunTo = 2.0f, kRunSpeed = 4.5f;
 
 // What he does at a moment of a scene, the players' word of 06.11: instead of the clips, while he stands (animation's time, s)
 const SceneAct kSceneActs[] = {
@@ -2799,11 +2804,12 @@ void HoldMoving(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene
         Cmd(0x04D7).I(h.handle).I(1).Run();  // FREEZE_CHAR_POSITION: moved by hand, not by physics (sets lack collision)
         if (h.prop >= 0) Cmd(0x0108).I(h.prop).Run(), h.prop = -1;  // DELETE_OBJECT
         h.seed = Mix(Mix((uint32_t)std::lround(s.ground.x * 100.0f), (uint32_t)std::lround(s.ground.y * 100.0f)), POSE_WALK * 8u + s.act);
-        h.stage = 0, h.walking = false, h.turning = 0, h.clip = nullptr, h.clips = 0, h.fidget = nullptr, h.slot = ~0u, h.loopClock = -1, h.act = nullptr;
+        h.stage = 0, h.walking = h.running = false, h.turning = 0, h.clip = nullptr, h.clips = 0, h.fidget = nullptr, h.slot = ~0u, h.loopClock = -1, h.act = nullptr;
         h.heading = w.heading, h.turnRate = 0;
     }
     h.spot = s, h.placed = true;
     bool moving = w.speed > (h.walking ? stepsTo : stepsFrom);
+    bool running = moving && w.speed > (h.running ? kRunTo : kRunFrom);
     // put somewhere else (a jump of the way, on a cut): he stands there facing as he should, he does not spin round in the shot
     if ((w.feet - ped->GetPosition()).Length2D() > 0.7f) h.heading = w.heading, h.turnRate = 0;
     EaseHeading(h, w.heading, moving ? kEaseWalk : kEaseStand);
@@ -2823,14 +2829,16 @@ void HoldMoving(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene
         // The task given in the frame he is first put here did not take in any of the 67 scenes of 05.11: the clip was gone at
         // the first check, and another started half a second in. Hold gives it a frame later and it takes (why is not known).
         h.stage = 1;
-    } else if (h.stage == 1 || moving != h.walking || turning != h.turning || act != h.act) {
+    } else if (h.stage == 1 || moving != h.walking || running != h.running || turning != h.turning || act != h.act) {
         bool stepped = h.walking || h.turning;
-        h.walking = moving, h.turning = turning, h.stage = 2, h.act = act;
+        h.walking = moving, h.running = running, h.turning = turning, h.stage = 2, h.act = act;
         if (moving) {
-            h.walk = MocapWalk(kGait), h.walkSpeed = MocapWalkSpeed(kGait), h.speedAt = 0;
-            Cmd(0x0605).I(h.handle).S(h.walk).S(kMocapBlock).F(kStepBlend).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
+            if (running) h.walk = kRunClip, h.walkSpeed = kRunSpeed;
+            else h.walk = MocapWalk(kGait), h.walkSpeed = MocapWalkSpeed(kGait);
+            h.speedAt = 0;
+            Cmd(0x0605).I(h.handle).S(h.walk).S(running ? "PED" : kMocapBlock).F(kStepBlend).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
             h.checkedAt = NowMs();
-            LOGD("Cutscene partner walks: %s (%.2f m/s)", h.walk, w.speed);
+            LOGD("Cutscene partner %s: %s (%.2f m/s)", running ? "runs" : "walks", h.walk, w.speed);
         } else if (turning) {
             Cmd(0x0605).I(h.handle).S(TurnClip(turning)).S("PED").F(kStepBlend).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
             h.checkedAt = NowMs();
@@ -2846,7 +2854,7 @@ void HoldMoving(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene
     uint64_t now = NowMs();
     if (h.walking && now - h.speedAt > 100) {  // the steps as fast as the path goes
         h.speedAt = now;
-        Cmd(0x0393).I(h.handle).S(h.walk).F(std::clamp(w.speed / h.walkSpeed, 0.2f, 1.8f)).Run();  // SET_CHAR_ANIM_SPEED
+        Cmd(0x0393).I(h.handle).S(h.walk).F(h.running ? std::clamp(w.speed / h.walkSpeed, 0.7f, 1.5f) : std::clamp(w.speed / h.walkSpeed, 0.2f, 1.8f)).Run();  // SET_CHAR_ANIM_SPEED
     }
     Live(ped, h, &kClips);
     // Anything may end the animation: it starts again. The time is read after Live: its next clip set checkedAt past an older
@@ -2944,7 +2952,7 @@ void StartGoing(scene_game::CPed* ped, Held& h, const Spot& s, float clock) {
     if (h.prop >= 0) Cmd(0x0108).I(h.prop).Run(), h.prop = -1;  // DELETE_OBJECT: no walking off with the cigarette
     h.walk = MocapWalk(kGait), h.walkSpeed = MocapWalkSpeed(kGait), h.speedAt = 0, h.checkedAt = NowMs();
     Cmd(0x0605).I(h.handle).S(h.walk).S(kMocapBlock).F(4.0f).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
-    h.going = h.walking = true;
+    h.going = h.walking = true, h.running = false;
     h.goFrom = from, h.goTo = s.ground, h.goVia = s.via, h.goViaSet = s.viaSet, h.goStart = clock;
     h.goMs = std::max(400.0f, GoingLength(h) / kGoPace * 1000.0f);
     h.spot = s, h.stage = 0;
@@ -2953,7 +2961,7 @@ void StartGoing(scene_game::CPed* ped, Held& h, const Spot& s, float clock) {
 // false once there
 bool Going(scene_game::CPed* ped, Held& h, float clock) {
     if (clock < 0.0f || clock >= h.goStart + h.goMs) {  // there (or the scene's camera gone: there at once)
-        h.going = h.walking = false;
+        h.going = h.walking = h.running = false;
         return false;
     }
     uint64_t now = NowMs();
@@ -3137,7 +3145,7 @@ void Hold(scene_game::CPed* ped, const Spot& requested) {
     }
     if (moved || newAct) {  // the variations start over, drawn from the new spot
         h.seed = Mix(Mix((uint32_t)std::lround(s.ground.x * 100.0f), (uint32_t)std::lround(s.ground.y * 100.0f)), s.pose * 8u + s.act);
-        h.slot = ~0u, h.fidgetAt = -1, h.loopClock = -1, h.fidget = nullptr, h.clip = nullptr, h.clips = 0, h.walking = false, h.turning = 0;
+        h.slot = ~0u, h.fidgetAt = -1, h.loopClock = -1, h.fidget = nullptr, h.clip = nullptr, h.clips = 0, h.walking = h.running = false, h.turning = 0;
     }
     h.spot = s;
     h.placed = true;

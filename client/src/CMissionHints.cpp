@@ -205,7 +205,11 @@ void CMissionHints::AuthorityWait(uint8_t kind, const std::string& missing)
     if (!WaitNoticesEnabled() || missing.empty())
         return;
     ShowWait(WaitingFor(kind, missing));
+    SendWait(kind, missing);
+}
 
+void CMissionHints::SendWait(uint8_t kind, const std::string& missing)
+{
     static DWORD nSent = 0;
     static uint8_t nLastKind = 0xFF;
     static std::string lastMissing;
@@ -227,14 +231,17 @@ void CMissionHints::LocalStartWait(const std::string& missing)
     if (!WaitNoticesEnabled() || missing.empty() || GetTickCount() - s_networkWait < 2000)
         return;
     ShowWait(WaitingFor(WaitNotice::START, missing));
+    // the authority is not in a marker, so its launcher never asks: he learns from this that he is awaited
+    SendWait(WaitNotice::START, missing);
 }
 
 void CMissionHints::ReceiveWaitNotice(playerid_t sender, uint8_t kind, const char* missing)
 {
     if (!WaitNoticesEnabled() || !CNetwork::m_bAuthenticated || kind >= WaitNotice::KIND_COUNT || missing == nullptr ||
-        CMissionMode::IsIndividual() || CCoopMission::IsLocalIndividualMission() || CCoopMission::HasLocalLeft() ||
-        CCoopMission::IsScriptAuthority())
+        CMissionMode::IsIndividual() || CCoopMission::IsLocalIndividualMission() || CCoopMission::HasLocalLeft())
         return;
+    // a guest's start notice reaches the authority too: he only cares when he is the one awaited
+    const bool bAuthority = CCoopMission::IsScriptAuthority();
 
     // this player among the missing ones, and the others
     bool bMine = false;
@@ -256,7 +263,7 @@ void CMissionHints::ReceiveWaitNotice(playerid_t sender, uint8_t kind, const cha
         }
         from = to + 2;
     }
-    if (!bMine && others.empty())
+    if (!bMine && (others.empty() || bAuthority))
         return;
 
     s_networkWait = GetTickCount();
