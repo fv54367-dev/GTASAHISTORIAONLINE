@@ -259,3 +259,5 @@ Cliente `UserFiles/coopandreas.ini`, todos `true` por defecto; `false` = comport
 - `dance-team-score=true` (cliente): para Life’s a Beach, contabiliza puntos al cierre con 2500 por bailarín. Apagado conserva la suma directa anterior en el HUD del dueño.
 
 - `recruit-dismiss-sync=true` (cliente): el servidor transfiere los reclutas de Grove al jugador que los reclutó para G y permite despedir las copias de población aleatoria con H.
+
+- `cheat-menu-all=true` (cliente): el menu F8 lista los 91 trucos del juego (todos los slots de CCheat salvo el 59, sin codigo) con buscador, categorias y scroll; verde = activo. `false`: la lista corta de antes. Los que estan sincronizados (CCheatSync) se propagan solos; clima solo del host.
