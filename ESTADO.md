@@ -12,6 +12,8 @@
 
 ## Pendiente (revisión y prueba)
 
+- Tanda 2026-11-12 (`tareas/TANDA_2026-11-12_claude_prompts.md`, protocolo 0.4.46-alpha): High Stakes Lowrider coop (tabla de posiciones, sin VS, espera en la meta, ícono), Just Business (interior, motos con Grove, sin espera en marcadores), cinemáticas suaves, espera general de escenas (`mission-wait-scenes`), Catalyst en el tren, Home Invasion (máscara, garaje), HUD de equipo de Life's a Beach, logs del billar y F8 con 91 trucos. Todo revisado por Claude, compila, testbot PASS, SIN PROBAR.
+
 - Launcher CoopSA (2026-11-12, Claude): botón de actualización arriba a la derecha (`launcher/src/update.rs`). Consulta los releases como ACTUALIZAR.bat (curl + `token.txt`), compara `CoopAndreas_version.txt` con la etiqueta del título del canal instalado (main/todo/prN; si no, main) y al apretar la flecha corre ACTUALIZAR.bat con `CANAL` y `COOPSA_LANZADOR=1` (espera a que se cierre CoopSA y lo reabre al terminar). Sin token no consulta nada. Sin probar con token real.
 
 - Rama codex/pendientes-coop, protocolo 0.4.45-alpha. Reclutas ambientales de Grove transfieren autoridad al reclutador para que G use el seguimiento nativo y H los despida. Pendiente de revisión cruzada y prueba en juego.
