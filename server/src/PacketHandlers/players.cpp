@@ -40,6 +40,32 @@ PACKET_HANDLER(ePacketType::PLAYER_PARACHUTE_STATE, Packets::Players::PlayerPara
     GetPacketFactory().SendToAll(*pParachuteState, pNetworkPlayer);
 }
 
+// player-anim-mirror: only to the players that can see him (same interior area, within 250 m); a player that has
+// not sent his position yet counts as near. The sender is excluded.
+PACKET_HANDLER(ePacketType::PLAYER_ANIM_MIRROR, Packets::Players::PlayerAnimMirror* pAnimMirror,
+    CNetworkPlayer* pNetworkPlayer)
+{
+    pAnimMirror->senderPlayerid = pNetworkPlayer->m_playerId;
+
+    for (CNetworkPlayer* pOther : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pOther == nullptr || pOther == pNetworkPlayer)
+            continue;
+
+        if (pOther->m_nPosTime != 0 && pNetworkPlayer->m_nPosTime != 0)
+        {
+            if (pOther->m_nAreaCode != pNetworkPlayer->m_nAreaCode)
+                continue;
+            const float dx = pOther->m_vecPos.x - pNetworkPlayer->m_vecPos.x;
+            const float dy = pOther->m_vecPos.y - pNetworkPlayer->m_vecPos.y;
+            if (dx * dx + dy * dy > 250.0f * 250.0f)
+                continue;
+        }
+
+        GetPacketFactory().Send(*pAnimMirror, pOther);
+    }
+}
+
 PACKET_HANDLER(ePacketType::SET_PLAYER_TASK,Packets::Players::SetPlayerTask* pSetPlayerTask, CNetworkPlayer* pNetworkPlayer)
 {
     pSetPlayerTask->senderPlayerid = pNetworkPlayer->m_playerId;

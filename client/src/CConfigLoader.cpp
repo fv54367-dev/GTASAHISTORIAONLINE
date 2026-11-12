@@ -200,6 +200,7 @@ void CConfigLoader::Load()
     ms_bNpcAimSync = readBool("npc-aim-sync");
     ms_bNpcVelocitySync = readBool("npc-velocity-sync");
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
+    ms_bPlayerAnimMirror = readBool("player-anim-mirror");
     ms_bEmergencyDedupe = readBool("emergency-dedupe");
     ms_bSpawnWatch = readBool("spawn-watch");
     ms_bPlayerJackNative = readBool("player-jack-native");
@@ -403,6 +404,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-velocity-sync", ms_bNpcVelocitySync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-mirror", ms_bNpcAnimMirror ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-mirror", ms_bPlayerAnimMirror ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "emergency-dedupe", ms_bEmergencyDedupe ? "true" : "false",
         ms_sDataPath.c_str());

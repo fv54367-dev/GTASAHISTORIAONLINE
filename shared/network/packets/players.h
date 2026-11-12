@@ -737,6 +737,66 @@ private:
     }
 };
 
+// player-anim-mirror: the "action" animations the CJ of a player is playing in his game (named IFP ones of scripts and
+// a whitelist of assoc groups); the copy of that player plays the same. Locomotion and weapons come from the controls.
+class PlayerAnimMirror : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerAnimMirror, ePacketType::PLAYER_ANIM_MIRROR, ePacketChannel::SYNC);
+
+public:
+    static constexpr int MAX_ANIMS = 4;
+
+    struct SAnim
+    {
+        bool named = false;          // IFP block animation (no assoc group): block + hash, else group + animId
+        char block[16] = {'\0'};  // CAnimBlock::szName (named only)
+        uint32_t hash = 0;           // CAnimBlendHierarchy::m_hashKey (named only)
+        uint16_t group = 0;
+        uint16_t animId = 0;         // global id (eAnimations.h)
+        uint8_t blend = 0;           // 0..255
+        uint8_t time = 0;            // fraction of the total time, 0..255
+        uint8_t speed = 0;           // speed * 50
+        bool playing = false;
+        bool looped = false;
+        bool partial = false;
+    };
+
+    SenderPlayerId senderPlayerid{};
+    uint8_t count = 0;
+    SAnim anims[MAX_ANIMS]{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_int(stream, count, 0, MAX_ANIMS);
+        for (int i = 0; i < count && i < MAX_ANIMS; i++)
+        {
+            SAnim& a = anims[i];
+            serialize_bool(stream, a.named);
+            if (a.named)
+            {
+                serialize_string(stream, a.block, 16);
+                a.block[15] = '\0';
+                serialize_uint32(stream, a.hash);
+            }
+            else
+            {
+                serialize_int(stream, a.group, 0, 4095);
+                serialize_int(stream, a.animId, 0, 8191);
+            }
+            serialize_int(stream, a.blend, 0, 255);
+            serialize_int(stream, a.time, 0, 255);
+            serialize_int(stream, a.speed, 0, 255);
+            serialize_bool(stream, a.playing);
+            serialize_bool(stream, a.looped);
+            serialize_bool(stream, a.partial);
+        }
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

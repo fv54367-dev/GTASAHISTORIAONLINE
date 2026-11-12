@@ -60,6 +60,7 @@
 #include <CCoopMission.h>
 #include <CCheatSync.h>
 #include <CParachuteSync.h>
+#include <CPlayerAnimMirror.h>
 #include <CSniperLaser.h>
 #include <CJackSync.h>
 #include "CMissionMirror.h"
@@ -175,6 +176,7 @@ public:
 
             // These check authentication themselves and reset their state outside a session.
             CParachuteSync::Process();
+            CPlayerAnimMirror::Process();
             CSniperLaser::Process();
             CCheatSync::Process();
 
