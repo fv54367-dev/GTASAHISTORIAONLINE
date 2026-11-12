@@ -28,6 +28,9 @@ public:
     static bool IsParkedCopy(CVehicle* vehicle);
 
     static void ProcessGuestVehicles();
+    // the authority's vehicle (already its own, with a driver of the mission): this guest is put in passenger seat `seat`
+    // (0 = first) once the vehicle has its network id; dropped when the mission ends, `*enabled` goes off, or after 8 s
+    static void QueueGuestPassenger(playerid_t player, CVehicle* vehicle, int seat, CRunningScript* script, const bool* enabled);
     static constexpr int8_t GUEST_DRIVER_SEAT = -3;
     static constexpr int8_t PARKED_COPY_SEAT = -2;
 
