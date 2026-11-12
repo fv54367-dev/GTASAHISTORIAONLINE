@@ -55,6 +55,9 @@ private:
         {"coop-mission-machines", "true"},
         {"cutscene-partners", "true"},
         {"scene-guests-visible", "true"},
+        {"cutscene-partner-smooth", "true"},
+        {"just-business-bike-escort", "true"},
+        {"just-business-no-marker-wait", "true"},
         {"high-stakes-coop", "true"},
         {"cutscene-hide-extras", "true"},
 		{"auto-reconnect", "true"},
@@ -161,6 +164,9 @@ public:
     static inline bool ms_bActivityChallenge = true;
     static inline bool ms_bCutscenePartners = true;
     static inline bool ms_bSceneGuestsVisible = true;
+    static inline bool ms_bCutscenePartnerSmooth = true;
+    static inline bool ms_bJustBusinessBikeEscort = true;
+    static inline bool ms_bJustBusinessNoMarkerWait = true;
     static inline bool ms_bCutsceneHideExtras = true;
     static inline bool ms_bMissionGuestCounts = true;
     static inline bool ms_bMissionGuestActions = true;

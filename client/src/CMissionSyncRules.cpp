@@ -1084,6 +1084,12 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         !CMissionSyncRules::IsStoryScript(script) || CMirrorBlips::IsPerPlayerMissionRunning())
         return state;
 
+    // Just Business only (the user, 2026-11-12): no marker of the mission waits for the others, it bugs the mission.
+    // The start of the mission (03EE) and the entry window teleport keep their rules.
+    if (CConfigLoader::ms_bJustBusinessNoMarkerWait && CConfigLoader::ms_bCoopJustBusiness &&
+        CConfigLoader::ms_bVanillaScripts && !_strnicmp(script->m_szName, "DRUGS1", 8))
+        return state;
+
     // on the authority's player, or on the vehicle he is in
     CPlayerPed* localPlayer = FindPlayerPed(0);
     if (!localPlayer)
