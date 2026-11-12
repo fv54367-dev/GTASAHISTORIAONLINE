@@ -96,6 +96,23 @@ void SendPrepare(playerid_t id, Progress& t) {
     p.total = uint8_t(1 + guests.size());
     GetPacketFactory().Send(p);
 }
+// Until the countdown: the racers are the entrants that drive a lowrider right now; the others get a hint to board one.
+void RefreshGuests() {
+    static uint32_t hintAt = 0;
+    const uint32_t now = GetTickCount();
+    const bool hint = now - hintAt > 2000;
+    if (hint) hintAt = now;
+    for (auto id : entrants) {
+        auto p = CNetworkPlayerManager::GetPlayer(id);
+        if (!p || !CCoopMission::ShouldIncludeNetworkPlayer(p)) { guests.erase(id); continue; }
+        if (p->m_pPed && !p->m_bDead && Lowrider(p->m_pPed)) { guests.emplace(id, Progress{}); continue; }
+        guests.erase(id);
+        if (!hint) continue;
+        P h{}; h.owner = CNetworkPlayerManager::m_localPlayerId; h.target = id;
+        h.session = session; h.sequence = ++sequence; h.phase = P::PREPARE; h.type = 8; h.total = 1;
+        GetPacketFactory().Send(h);
+    }
+}
 void EndOwner() {
     if (race && ActiveScript(race) && holding) { Local(STAGE) = 13; Local(450) = nativePlace; }
     for (auto& entry : guests) {
@@ -191,6 +208,10 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
         f[4] == 4.0f && f[5] == 4.0f && f[6] == 4.0f;
     if (!launch && !grid) return state;
     if (launch && CMissionLock::IsLaunchBlocked(s, 36)) return false;
+    if (grid && CConfigLoader::ms_bHighStakesNoGridWait) {
+        // The race itself puts every guest on the grid wherever he is: nobody waits for anybody at this marker.
+        return Lowrider(FindPlayerPed(0)) ? state : false;
+    }
     const bool coop = !CMissionMode::IsPlayingAlone();
     const bool authority = !coop || CCoopMission::IsScriptAuthority();
     // A guest without the old early return: it also has to see who the host waits for (guest-start-notice).
@@ -242,6 +263,10 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
 
 bool CHighStakesRace::StartRace(CRunningScript* s) {
     if (owning && race == s) EndOwner();
+    if (Enabled() && Named(s, "CPRACE") && (!armed || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
+        (Global(RACE_GO) != 1 && Global(RACE_GO) != 2)))
+        CMissionMirror::LogEventf("high-stakes-race-not-story armed=%d selection=%d menu=%d go=%d", armed ? 1 : 0,
+            Global(SELECTION), Global(SHOW_MENU), Global(RACE_GO));
     if (!Enabled() || !armed || !Named(s, "CPRACE") || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
         (Global(RACE_GO) != 1 && Global(RACE_GO) != 2)) return false;
     // Original CPRACE begins with SCRIPT_NAME 'CPRACE'. Never read an unknown mission's locals as a route.
@@ -250,9 +275,16 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
     race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
     holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
     if (shared) {
+        if (CConfigLoader::ms_bHighStakesNoGridWait) {
+            entrants.clear();
+            for (auto p : CNetworkPlayerManager::m_pPlayers)
+                if (CCoopMission::ShouldIncludeNetworkPlayer(p)) entrants.push_back(p->m_playerId);
+        }
         for (auto id : entrants) {
             auto p = CNetworkPlayerManager::GetPlayer(id);
-            if (p && CCoopMission::ShouldIncludeNetworkPlayer(p)) guests.emplace(id, Progress{});
+            if (p && CCoopMission::ShouldIncludeNetworkPlayer(p) &&
+                (!CConfigLoader::ms_bHighStakesNoGridWait || (p->m_pPed && Lowrider(p->m_pPed))))
+                guests.emplace(id, Progress{});
         }
         bool found = false;
         for (size_t i = 0; i < COpCodeSync::ms_iFreeSyncedScript; ++i)
@@ -294,6 +326,7 @@ void CHighStakesRace::Process() {
     if (!owning) return;
     if (!ActiveScript(race) || !FindPlayerPed(0)) { EndOwner(); return; }
     if (FindPlayerPed(0)->m_fHealth <= 0.0f) { released = true; holding = false; return; }
+    if (shared && CConfigLoader::ms_bHighStakesNoGridWait && (!ValidRoute() || Local(STAGE) < 11)) RefreshGuests();
     if (!ValidRoute() || Local(STAGE) < 7) {
         // Mark the story race before any NPC is spawned; refresh while models or the grid are loading.
         // Otherwise the generic VS detector can remove NPC copies before the first countdown snapshot.
@@ -343,6 +376,12 @@ void CHighStakesRace::OnPacket(const P& p) {
     if (!std::isfinite(p.size) || !std::isfinite(p.heading) || p.size < 1 || p.size > 15 || p.phase > P::END) return;
     auto owner = CNetworkPlayerManager::GetPlayer(p.owner);
     if (!owner || !owner->m_bIsHost || p.session == 0 || p.session == retired) return;
+    if (p.phase == P::PREPARE && p.type == 8) {
+        // Not a racer yet (no lowrider under him): a hint only, no session.
+        if (!Lowrider(FindPlayerPed(0)))
+            CMissionHints::Help("High Stakes: sube a un lowrider para correr con los demas");
+        return;
+    }
     if (guestSession != p.session) {
         if (guestSession && int32_t(p.session-guestSession) <= 0) return;
         if (p.phase == P::END) return;

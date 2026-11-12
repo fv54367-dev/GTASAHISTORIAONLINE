@@ -860,6 +860,22 @@ void DropMirrored(const char* why)
     CountForms();
 }
 
+// High Stakes: the guest has its own route (checkpoint + blip per racer), so the host's coordinate blips go; the entity
+// blips (NPC racer cars, the host's car) stay as on any mirrored mission.
+void DropMirroredCoords()
+{
+    for (int i = 0; i < ms_mirrored.Count(); i++)
+    {
+        SMirroredBlip& blip = ms_mirrored.At(i);
+        if (blip.form != eLocalForm::COORD || blip.localHandle == -1)
+            continue;
+        CRadar::ClearBlip(blip.localHandle);
+        blip.localHandle = -1;
+        blip.form = eLocalForm::NONE;
+        blip.localType = MirrorBlipsPolicy::Type::NONE;
+    }
+}
+
 // This game restarted (a new game or a load): its radar traces were cleared or replaced by the loaded ones, so the local
 // handles mean nothing any more and are forgotten without being cleared (one may now name a loaded blip). The
 // authority's state stays: the blips are made again at once.
@@ -1073,7 +1089,8 @@ void CMirrorBlips::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 
 void CMirrorBlips::Process()
 {
-    if (CHighStakesRace::OwnMarkers()) { DropMirrored("high-stakes-own-route"); return; }
+    const bool ownRoute = CHighStakesRace::OwnMarkers();
+    if (ownRoute && !CConfigLoader::ms_bHighStakesGuestBlips) { DropMirrored("high-stakes-own-route"); return; }
     if (!IsEnabled())
     {
         return;
@@ -1113,6 +1130,8 @@ void CMirrorBlips::Process()
             DropMirrored("individual-or-left");
         }
         ProcessReceiver(now);
+        if (ownRoute)
+            DropMirroredCoords();
     }
     ms_counters.owned = static_cast<unsigned int>(ms_owned.Count());
     ms_counters.mirrored = static_cast<unsigned int>(ms_mirrored.Count());
@@ -1120,7 +1139,7 @@ void CMirrorBlips::Process()
 
 void CMirrorBlips::HandlePacket(const Packets::Mirror::MirrorBlips& packet)
 {
-    if (CHighStakesRace::OwnMarkers()) return;
+    if (CHighStakesRace::OwnMarkers() && !CConfigLoader::ms_bHighStakesGuestBlips) return;
     if (!IsEnabled())
     {
         return;

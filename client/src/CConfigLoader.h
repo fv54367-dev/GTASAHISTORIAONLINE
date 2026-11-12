@@ -58,6 +58,8 @@ private:
         {"high-stakes-coop", "true"},
         {"high-stakes-guest-notice", "true"},
         {"guest-clear-area-keep-car", "true"},
+        {"high-stakes-no-grid-wait", "true"},
+        {"high-stakes-guest-blips", "true"},
         {"cutscene-hide-extras", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
@@ -171,6 +173,8 @@ public:
     static inline bool ms_bHighStakesCoop = true;
     static inline bool ms_bHighStakesGuestNotice = true;
     static inline bool ms_bGuestClearAreaKeepCar = true;
+    static inline bool ms_bHighStakesNoGridWait = true;
+    static inline bool ms_bHighStakesGuestBlips = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;
 	// D: animations of interiors with a name (dancing, bar, strip, casino, food...) plus the animation-block-by-name
