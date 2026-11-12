@@ -1228,6 +1228,8 @@ static void __declspec(naked) CRunningScript__UpdateCompareFlag_Hook()
     }
 }
 
+namespace { bool __cdecl GenericSave_OwnProgress(int arg); }  // the guest launchers, below
+
 void CMissionSyncRules::InjectHooks()
 {
     // mov al, [ecx + 0xD2]: only patched while the 1.0 US bytes are there
@@ -1237,6 +1239,10 @@ void CMissionSyncRules::InjectHooks()
         patch::RedirectJump(0x4859D0, CRunningScript__UpdateCompareFlag_Hook);
         patch::Nop(0x4859D5, 1);
     }
+    // the save of C_PcSave::SaveSlot: call GenericSave (E8 to 0x5D13E0), only with those bytes there
+    const uint8_t saveCall[] = {0xE8, 0x5A, 0x83, 0xFB, 0xFF};
+    if (memcmp(reinterpret_cast<const void*>(0x619081), saveCall, sizeof(saveCall)) == 0)
+        patch::RedirectCall(0x619081, GenericSave_OwnProgress);
 }
 
 bool CMissionSyncRules::IsEnabled()
@@ -1958,26 +1964,78 @@ static void ProcessMissionBoarding()
 }
 
 // These launchers test 03EE before writing $onmission and create no contact blips.
+namespace
+{
+struct SGuestLauncher
+{
+    const char* name;
+    int chain;
+    int counterOffset;
+    int endCounter;
+    int prerequisiteChain;
+    int prerequisiteCounter;
+    bool searched = false;
+    DWORD lastStart = 0;
+    int offset = -1;
+    // what this game took from the host and never saves (each player keeps his own progress, the user 12.11)
+    int ownCounter = -1;     // the counter before it was raised to the host's
+    int copiedCounter = -1;  // the host's value it was raised to
+    CRunningScript* started = nullptr;
+};
+SGuestLauncher s_aGuestLaunchers[] = {
+    {"SWEET", 0, 1808, 9, 0, 0},
+    {"RYDER", 1, 1812, 3, 0, 5},
+    {"SMOKE", 2, 1816, 4, 0, 4},
+    {"STRAP", 3, 1820, 5, 2, 1},
+};
+
+bool IsActiveScript(CRunningScript* script)
+{
+    for (auto active = CTheScripts::pActiveScripts; active; active = active->m_pNext)
+        if (active == script)
+            return true;
+    return false;
+}
+
+// CGenericGameStorage::GenericSave (0x5D13E0), called by C_PcSave::SaveSlot at 0x619081: the save holds this player's own
+// progress only. The launchers started from the host's and the counters raised to his are taken out while it writes.
+bool __cdecl GenericSave_OwnProgress(int arg)
+{
+    CRunningScript* removed[std::size(s_aGuestLaunchers)]{};
+    int raised[std::size(s_aGuestLaunchers)];
+    for (size_t i = 0; i < std::size(s_aGuestLaunchers); ++i)
+    {
+        auto& launcher = s_aGuestLaunchers[i];
+        int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[launcher.counterOffset]);
+        raised[i] = -1;
+        if (launcher.ownCounter >= 0 && counter == launcher.copiedCounter)
+        {
+            raised[i] = counter;
+            counter = launcher.ownCounter;
+        }
+        if (launcher.started && IsActiveScript(launcher.started) && _strnicmp(launcher.started->m_szName, launcher.name, 8) == 0)
+        {
+            launcher.started->RemoveScriptFromList(&CTheScripts::pActiveScripts);
+            removed[i] = launcher.started;
+        }
+        if (raised[i] >= 0 || removed[i])
+            CMissionMirror::LogEventf("guest-launcher save-own name=%s counter=%d thread=%d", launcher.name, counter, removed[i] ? 0 : 1);
+    }
+    const bool result = plugin::CallAndReturn<bool, 0x5D13E0, int>(arg);
+    for (size_t i = 0; i < std::size(s_aGuestLaunchers); ++i)
+    {
+        if (raised[i] >= 0)
+            *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[s_aGuestLaunchers[i].counterOffset]) = raised[i];
+        if (removed[i])
+            removed[i]->AddScriptToList(&CTheScripts::pActiveScripts);
+    }
+    return result;
+}
+}
+
 static void ProcessGuestStoryLaunchers()
 {
-    struct SGuestLauncher
-    {
-        const char* name;
-        int chain;
-        int counterOffset;
-        int endCounter;
-        int prerequisiteChain;
-        int prerequisiteCounter;
-        bool searched = false;
-        DWORD lastStart = 0;
-        int offset = -1;
-    };
-    static SGuestLauncher launchers[] = {
-        {"SWEET", 0, 1808, 9, 0, 0},
-        {"RYDER", 1, 1812, 3, 0, 5},
-        {"SMOKE", 2, 1816, 4, 0, 4},
-        {"STRAP", 3, 1820, 5, 2, 1},
-    };
+    auto& launchers = s_aGuestLaunchers;
     static unsigned int lastFrame = 0;
     const unsigned int frame = CTimer::m_FrameCounter;
     if (frame < lastFrame)
@@ -1987,6 +2045,8 @@ static void ProcessGuestStoryLaunchers()
             launcher.searched = false;
             launcher.offset = -1;
             launcher.lastStart = 0;
+            launcher.ownCounter = launcher.copiedCounter = -1;
+            launcher.started = nullptr;
         }
     }
     lastFrame = frame;
@@ -2032,7 +2092,9 @@ static void ProcessGuestStoryLaunchers()
         if (counter < hostCounter)
         {
             CMissionMirror::LogEventf("guest-launcher counter name=%s from=%d to=%d", launcher.name, counter, hostCounter);
-            counter = hostCounter;
+            if (launcher.ownCounter < 0 || counter != launcher.copiedCounter)
+                launcher.ownCounter = counter;
+            counter = launcher.copiedCounter = hostCounter;
             if (launcher.chain == 0)
                 CMissionMode::UpdateSweetProgress(counter);
         }
@@ -2079,7 +2141,7 @@ static void ProcessGuestStoryLaunchers()
         if (launcher.offset < 0 || !CTheScripts::pIdleScripts || GetTickCount() - launcher.lastStart < 5000)
             continue;
         // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
-        CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[launcher.offset]));
+        launcher.started = CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[launcher.offset]));
         launcher.lastStart = GetTickCount();
         CMissionMirror::LogEventf("guest-launcher start name=%s offset=%d counter=%d host=%d", launcher.name, launcher.offset, counter, hostCounter);
     }
