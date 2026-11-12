@@ -133,7 +133,21 @@ void LogLine(const char* format, ...)
         return;
     }
     fseek(file, 0, SEEK_END);
-    if (ftell(file) < 4 * 1024 * 1024)
+    if (ftell(file) >= 4 * 1024 * 1024)
+    {
+        // full: the previous part goes to CoopAndreas_mirror.old.log and the log goes on (it used to stop for the rest of
+        // the session, losing the evidence of the late tests)
+        fclose(file);
+        char oldPath[MAX_PATH]{};
+        strcpy_s(oldPath, path);
+        strcpy_s(oldPath + strlen(oldPath) - 4, MAX_PATH - (strlen(oldPath) - 4), ".old.log");
+        MoveFileExA(path, oldPath, MOVEFILE_REPLACE_EXISTING);
+        file = fopen(path, "a+");
+        if (!file)
+        {
+            return;
+        }
+    }
     {
         char text[512];
         va_list args;
