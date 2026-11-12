@@ -966,8 +966,43 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
     return buffer;
 }
 
+static void SkipDeathArrestTutorial(CRunningScript* script, uint16_t opcode)
+{
+    if (!script || !CConfigLoader::ms_bVanillaScripts || !CConfigLoader::ms_bSkipDeathArrestHelp ||
+        COpCodeSync::bProcessingNetworkOpcode || _strnicmp(script->m_szName, "HELP", 8) != 0)
+        return;
+
+    // Vanilla HELP uses PRINT_HELP_FOREVER (0512 + type 09 + eight-byte GXT key)
+    // directly followed by WAIT (0001 + type 05 + little-endian 8000).
+    constexpr uint8_t print[] = {0x12, 0x05, 0x09};
+    constexpr uint8_t wait[] = {0x01, 0x00, 0x05, 0x40, 0x1F};
+    constexpr size_t printSize = sizeof(print) + 8;
+    const bool isWait = opcode == COMMAND_WAIT;
+    if (!isWait && opcode != COMMAND_PRINT_HELP_FOREVER)
+        return;
+    const size_t size = printSize + (isWait ? sizeof(wait) : 0);
+    const uintptr_t base = reinterpret_cast<uintptr_t>(CTheScripts::ScriptSpace);
+    const uintptr_t ip = reinterpret_cast<uintptr_t>(script->m_pCurrentIP);
+    if (ip < base + size || ip > base + 200000)
+        return;
+    const auto* instruction = reinterpret_cast<const uint8_t*>(ip - size);
+    if (memcmp(instruction, print, sizeof(print)) != 0 ||
+        (isWait && memcmp(instruction + printSize, wait, sizeof(wait)) != 0))
+        return;
+    const auto* key = instruction + sizeof(print);
+    if (key[6] || key[7] || key[5] < '1' ||
+        !((memcmp(key, "HOSP_", 5) == 0 && key[5] <= '3') ||
+          (memcmp(key, "BUST_", 5) == 0 && key[5] <= '4')))
+        return;
+    if (isWait)
+        script->m_nWakeTime = 0;
+    else
+        CHud::SetHelpMessage(nullptr, true, false, false);
+}
+
 void BuildAndSendOpcode()
 {
+    SkipDeathArrestTutorial(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
     CActivityChallenge::AfterCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed) & 0x7FFF);
     CCoopPool::AfterCommand(lastProcessedScript, static_cast<uint16_t>(lastOpCodeProcessed));
     // the mission mirror layer's post-command call, after every command of every script

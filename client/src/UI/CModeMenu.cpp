@@ -68,6 +68,10 @@ void CModeMenu::Draw()
     }
 
     ImGui::Separator();
+    if (ImGui::Checkbox("Saltar tutorial de muerte y arresto", &CConfigLoader::ms_bSkipDeathArrestHelp))
+        CConfigLoader::Save();
+
+    ImGui::Separator();
     ImGui::TextUnformatted("Cooperativo: para iniciar hace falta que los demas jugadores en coop esten en el marcador.");
     ImGui::TextUnformatted("Individual: inicias vos solo; los demas no se enteran.");
 

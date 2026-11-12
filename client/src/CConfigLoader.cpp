@@ -127,6 +127,7 @@ void CConfigLoader::Load()
     ms_bMissionGuestCarHostReach = readBool("mission-guest-car-host-reach");
     ms_bMusic1GarageHostDriver = readBool("music1-garage-host-driver");
     ms_bFadeGuard = readBool("fade-guard");
+    ms_bSkipDeathArrestHelp = readBool("skip-death-arrest-help", "false");
     ms_bPoolTwoPlayers = readBool("pool-two-players");
     ms_bActivityChallenge = readBool("activity-challenge");
     ms_bEmotes = readBool("emotes");
@@ -278,6 +279,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "clear-messages", ms_bClearMessages ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "gps-route", ms_bGpsRoute ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "skip-death-arrest-help", ms_bSkipDeathArrestHelp ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "garage-sync", ms_bGarageSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
