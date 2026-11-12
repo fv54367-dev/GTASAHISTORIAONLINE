@@ -424,5 +424,5 @@ Cinematicas (`cutscene-partner-smooth`, todas las cinematicas con el compañero 
 
 ## Trenes: distancia de via mejorada (`train-sync-rail`, 2026-11-12, SIN PROBAR)
 Sin cambio de protocolo. Apagado (`train-sync-rail=false` en el ini de ambos) = como antes.
-1. Catalyst: mirar desde el GTA del invitado el tren de carga mientras el host acelera/frena: mismo vagon y misma posicion que en el host (sin saltos ni adelantarse y quedarse delante).
+1. Catalyst: el tren va por grabacion (velocidad 0 en el motor): desde el GTA del invitado debe verse en el mismo lugar y vagon que en el host, sin saltos. El invitado debe quedar ARRIBA del vagon trasero, junto al dueno (mirar en los dos juegos). Si falla, mandar los dos CoopAndreas_mirror.log: `train-sync: host pos` y `copy pos` (cada 5 s, comparar x,y,z), `guest-action train-attach` y `train-check away=` (mas de 4 m = se vuelve a pegar). `train-sync-rail=false` y `mission-guest-train=false` para comparar.
 2. Un tren del trafico (ej. subte/carga en una estacion): el invitado lo ve arrancar y frenar a la vez que el host, sin tirones. Revisar `train-sync:` en CoopAndreas_mirror.log.
