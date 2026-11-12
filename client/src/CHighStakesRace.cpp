@@ -428,6 +428,19 @@ void CHighStakesRace::Process() {
         if (p->m_pPed) SendState(it->first, t, rank++);
         ++it;
     }
+    if (CConfigLoader::ms_bHighStakesFinishNotice && shared && Local(STAGE) >= 11 && !released) {
+        // The mission ends when every racer reached the last marker: say who is still missing (host and guests).
+        std::string missing; bool anyDone = holding;
+        for (const auto& entry : guests) {
+            if (entry.second.done) { anyDone = true; continue; }
+            auto p = CNetworkPlayerManager::GetPlayer(entry.first);
+            if (p) { if (!missing.empty()) missing += ", "; missing += p->GetName(); }
+        }
+        if (anyDone) {
+            if (holding) { if (!missing.empty()) CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::RACE_FINISH, missing); }
+            else CMissionHints::AuthorityAwaited(Packets::Scripts::MissionWaitNotice::RACE_FINISH);
+        }
+    }
     if (holding) {
         if (all) { Local(STAGE) = 13; Local(450) = nativePlace; }
         if (all) { released = true; holding = false; CMissionMirror::LogEventf("high-stakes-all-finished"); }

@@ -61,6 +61,7 @@ private:
         {"high-stakes-no-grid-wait", "true"},
         {"high-stakes-guest-blips", "true"},
         {"high-stakes-board", "true"},
+        {"high-stakes-finish-notice", "true"},
         {"cutscene-hide-extras", "true"},
 		{"auto-reconnect", "true"},
 		{"clear-messages", "true"},
@@ -177,6 +178,7 @@ public:
     static inline bool ms_bHighStakesNoGridWait = true;
     static inline bool ms_bHighStakesGuestBlips = true;
     static inline bool ms_bHighStakesBoard = true;
+    static inline bool ms_bHighStakesFinishNotice = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;
 	// D: animations of interiors with a name (dancing, bar, strip, casino, food...) plus the animation-block-by-name

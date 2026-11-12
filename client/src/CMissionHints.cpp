@@ -147,6 +147,7 @@ std::string WaitingFor(uint8_t kind, const std::string& missing)
         case WaitNotice::START: return "Esperando a " + missing + " en el marcador para empezar la mision";
         case WaitNotice::LEAVE_INTERIOR: return "Esperando a que " + missing + " salga para seguir la mision";
         case WaitNotice::ENTER_INTERIOR: return "Esperando a que " + missing + " entre para seguir la mision";
+        case WaitNotice::RACE_FINISH: return "Esperando a " + missing + " en la meta para terminar la carrera";
         default: return "Esperando a " + missing + " para seguir la mision";
     }
 }
@@ -159,6 +160,7 @@ std::string WaitedText(uint8_t kind)
         case WaitNotice::LEAVE_INTERIOR: return "Te esperan afuera para seguir la mision";
         case WaitNotice::ENTER_INTERIOR: return "Te esperan adentro para seguir la mision";
         case WaitNotice::BEACH: return "Te esperan en la fiesta de la playa para seguir la mision";
+        case WaitNotice::RACE_FINISH: return "Te esperan en la meta para terminar la carrera";
         default: return "Te esperan en el marcador para seguir la mision";
     }
 }

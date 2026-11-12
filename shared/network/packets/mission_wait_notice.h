@@ -10,7 +10,7 @@ class MissionWaitNotice : public Packet
 {
     DEFINE_PACKET_TYPE(MissionWaitNotice, ePacketType::MISSION_WAIT_NOTICE, ePacketChannel::SYNC);
 public:
-    enum Kind : uint8_t { START, MARKER, LEAVE_INTERIOR, ENTER_INTERIOR, BEACH, KIND_COUNT };
+    enum Kind : uint8_t { START, MARKER, LEAVE_INTERIOR, ENTER_INTERIOR, BEACH, RACE_FINISH, KIND_COUNT };
     SenderPlayerId senderPlayerid{};
     uint8_t kind = START;
     char missing[128]{};  // names, ", " between them
