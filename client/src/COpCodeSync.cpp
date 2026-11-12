@@ -336,6 +336,7 @@ const SSyncedOpCode syncedOpcodes[] = {
     {COMMAND_CHANGE_CAR_COLOUR, true, {eSyncedParamType::VEHICLE}},  // [Car] {color1} {color2}
     {COMMAND_GIVE_VEHICLE_PAINTJOB, true, {eSyncedParamType::VEHICLE}},  // [Car] {paintjobId}
     {COMMAND_FREEZE_CAR_POSITION, true, {eSyncedParamType::VEHICLE}},  // [Car] {state}
+    {COMMAND_ATTACH_CAR_TO_CAR, true, {eSyncedParamType::VEHICLE, eSyncedParamType::VEHICLE}},  // [Car] [Car] {offset} {rotation}; HEIST4 only (IsOpcodeSyncable)
     {COMMAND_SET_VEHICLE_AREA_VISIBLE, true, {eSyncedParamType::VEHICLE}},  // [Car] {interiorId}
     {COMMAND_SET_HELI_BLADES_FULL_SPEED, true, {eSyncedParamType::VEHICLE}},  // [Heli]
     {COMMAND_SET_PLANE_UNDERCARRIAGE_UP, true, {eSyncedParamType::VEHICLE}},  // [Plane] {state}
@@ -439,6 +440,11 @@ static bool IsPhoneTextOpcode(int opcode)
 bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCodeSync, bool* pbMirrorOnly)
 {
     if (opcode == 0x0917 && !CConfigLoader::ms_bMissionAudioZones) return false;
+    // D: only the bike loading of Cop Wheels replays the attach, so a guest riding that bike sees it on the truck
+    if (opcode == COMMAND_ATTACH_CAR_TO_CAR &&
+        (!CConfigLoader::ms_bCoopMissionMachines || !lastProcessedScript ||
+         _strnicmp(lastProcessedScript->m_szName, "HEIST4", 8) != 0))
+        return false;
     if (CActivityChallenge::Independent(lastProcessedScript)) return false;
     if (CCoopPool::Enabled() && CCoopPool::IsPool(lastProcessedScript)) return false;
     bool bScriptSynced = false;
@@ -1725,10 +1731,11 @@ bool COpCodeSync::ProbeCondition(CRunningScript* source, uint16_t opcode, const 
     // Only read-only handlers used by T63 may enter here.
     const int expected = opcode == 0x02E0 ? 1 : opcode == 0x02D6 ? 6 :
         (opcode == 0x00FE || opcode == 0x00FF || opcode == 0x0102) ? 8 :
-        (opcode == 0x051A || opcode == 0x051C || opcode == 0x09ED) ? 2 : 0;
+        (opcode == 0x051A || opcode == 0x051C || opcode == 0x09ED || opcode == 0x00DB) ? 2 :
+        opcode == 0x05FE ? 9 : 0;  // 00DB / 05FE: IS_CHAR_IN_CAR / IS_CHAR_IN_ANGLED_AREA_IN_CAR_3D (D, Cop Wheels)
     if (!source || !params || !expected || count != expected)
         return false;
-    uint8_t code[8 * 5]{};
+    uint8_t code[9 * 5]{};
     for (int i = 0; i < count; ++i)
     {
         code[i * 5] = 1; // immediate int32, also preserves float parameter bits

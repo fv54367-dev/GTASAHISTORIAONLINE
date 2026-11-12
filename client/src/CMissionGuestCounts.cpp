@@ -45,6 +45,11 @@ constexpr Spot spots[] = {
     {"DES10", 0x1F0C91, 0x1F1A67, 4603, 0xF4F9C0B1, 0x00FE, 8, 0},
     {"MANSIO2", 0x25B5E6, 0x2614F8, 53511, 0x14481C7C, 0x09ED, 2, 1},
     {"MANSIO2", 0x25B5E6, 0x264BA2, 53511, 0x14481C7C, 0x09ED, 2, 1},
+    // D (Cop Wheels, HEIST4): the load of a bike onto the Packer asks "is CJ in this bike" and "is he in the angled
+    // area behind the truck"; a guest riding the bike answers both, so the owner's script attaches it natively
+    // (HEIST4.txt 876 / 931) and the owner's CJ never moves. Needs coop-mission-machines.
+    {"HEIST4", 0x246B1D, 0x248250, 13637, 0x68971E7B, 0x00DB, 2, 0},
+    {"HEIST4", 0x246B1D, 0x2483E1, 13637, 0x68971E7B, 0x05FE, 9, 0},
 };
 const Spot* FindSpot(CRunningScript* script, uint16_t opcode)
 {
@@ -54,6 +59,8 @@ const Spot* FindSpot(CRunningScript* script, uint16_t opcode)
     const auto base = script->m_pBaseIP;
     for (const auto& spot : spots)
     {
+        if (!_strnicmp(spot.name, "HEIST4", 8) && !CConfigLoader::ms_bCoopMissionMachines)
+            continue;
         if (spot.opcode != opcode || _strnicmp(script->m_szName, spot.name, 8) ||
             reinterpret_cast<uintptr_t>(ip) != reinterpret_cast<uintptr_t>(base) + spot.at - spot.start)
             continue;
@@ -175,7 +182,7 @@ bool CMissionGuestCounts::FilterCompare(CRunningScript* script, uint16_t opcode,
     if (!local || !local->IsAlive()) return state;
     // A true generic condition needs no extension. Spots still need an explicit handled result.
     if (state && opcode != 0x00FE && opcode != 0x0102 && opcode != 0x09ED) return state;
-    int params[8]; memcpy(params, ScriptParams, sizeof(params));
+    int params[10]; memcpy(params, ScriptParams, sizeof(params));
     int count = 0, actor = 0;
     const int own = CPools::GetPedRef(local);
     const Spot* spot = nullptr;

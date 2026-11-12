@@ -34,6 +34,7 @@ constexpr int kGun = 38;            // WEAPON_MINIGUN: the machines' guns (their
 constexpr int kTurretBase = 1485;   // #MINIGUN_BASE: what CJ is fixed to, out of sight (ZERO1's own is the mission's)
 constexpr int kForklift = 530;      // the forklift of the depot (RYDER2 "Robbing Uncle Sam", T70)
 constexpr int kCrate = 1224;        // #WOODENBOX: the crates the forklift carries to the carts
+constexpr int kCopBike = 523, kPacker = 443;  // HEIST4 "Cop Wheels" (D): the bikes and the truck they are loaded on
 // Zero's roof, where ZERO2 gives its player the RC Baron (ZERO2.txt 107-109, heading 40.09 at its line 196)
 const CVector kRoof{-2205.44f, 128.99f, 57.33f};
 constexpr float kRoofHeading = 40.09f;
@@ -592,6 +593,29 @@ void GuestForklift(CPed* me, int rank)
     ReportCrates(me, lift);
 }
 
+// D (Cop Wheels, HEIST4): a guest rides one of the owner's mission bikes up to the Packer; the owner's script counts
+// it natively (CMissionGuestCounts answers its IS_CHAR_IN_CAR / angled-area checks with the guest) and attaches the
+// bike to the truck (ATTACH_CAR_TO_CAR is replayed here for HEIST4 only). Once our bike is on the truck we step off
+// beside it: CJ is not carried away and the bike stops being driven from here.
+void GuestBikeLoaded(CPed* me)
+{
+    if (!me->m_nPedFlags.bInVehicle || !me->m_pVehicle) return;
+    CVehicle* bike = me->m_pVehicle;
+    if (!bike->IsVTableValid() || bike->m_nModelIndex != kCopBike || bike->m_nCreatedBy != MISSION_VEHICLE) return;
+    auto* truck = reinterpret_cast<CVehicle*>(bike->m_pAttachedTo);
+    if (!truck || !CPools::ms_pVehiclePool || !CPools::ms_pVehiclePool->IsObjectValid(truck) ||
+        !truck->IsVTableValid() || truck->m_nModelIndex != kPacker || !truck->m_matrix)
+        return;
+    CVector at = truck->GetPosition();
+    at.x += truck->m_matrix->right.x * 4.0f;
+    at.y += truck->m_matrix->right.y * 4.0f;
+    bool found = false;
+    const float z = scene_game::Call<0x5696C0, float>(at.x, at.y, at.z + 2.0f, &found, (CEntity**)nullptr);
+    if (found && std::fabs(z - at.z) < 3.0f) at.z = z + 1.0f;
+    Cmd(0x0362).I(CPools::GetPedRef(me)).F(at.x).F(at.y).F(at.z).Run();  // WARP_CHAR_FROM_CAR_TO_COORD
+    Message("La moto ya esta en el camion: te bajaste al lado.");
+}
+
 }  // namespace
 
 void CMissionMachines::Init() {}
@@ -643,6 +667,7 @@ void CMissionMachines::Process()
         told.clear();
         return;
     }
+    GuestBikeLoaded(me);
     if (phase.kind == P::FORKLIFT)
         GuestForklift(me, GuestRank(phase.owner));
     else
