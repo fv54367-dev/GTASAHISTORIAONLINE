@@ -8,6 +8,7 @@
 #include <CTaskSimpleCarSetPedOut.h>
 #include <CTaskComplexEnterCarAsPassenger.h>
 #include <eAnimations.h>
+#include <eModelID.h>
 #include <CAnimBlendHierarchy.h>
 #include <Hooks/PedHooks.h>
 #include "CMissionMirror.h"
@@ -842,11 +843,28 @@ static const float ANIM_MIRROR_TIME_DRIFT = 0.15f;
 // was either one whitelisted animation sent at most once a second (npc-task-sync) or nothing, so the copy slid in
 // its walk cycle. The syncer now sends the strongest associations of the clump as they are (group, id, blend, time,
 // speed) ten times a second, and the copy plays that same set.
+static bool IsMountedMotorcycleCop(const CPed* ped)
+{
+    return ped->m_nPedType == PED_TYPE_COP && ped->m_nPedFlags.bInVehicle && ped->m_pVehicle &&
+           ped->m_pVehicle->m_nModelIndex == MODEL_COPBIKE;
+}
+
+static bool IsBikeDriveByAnimation(int group, int id)
+{
+    return ((group >= ANIM_GROUP_BIKES && group <= ANIM_GROUP_BIKED) &&
+            id >= ANIM_BIKES_BIKES_DRIVEBYLHS && id <= ANIM_BIKES_BIKES_DRIVEBYFT) ||
+           (group == ANIM_GROUP_BIKE_DBZ &&
+            id >= ANIM_BIKE_DBZ_PASS_DRIVEBY_LHS && id <= ANIM_BIKE_DBZ_PASS_DRIVEBY_BWD);
+}
+
 void CNetworkPed::SendAnimSet()
 {
     CPed* ped = m_pPed;
     if (!m_bSyncing || ped == nullptr || ped->m_pRwClump == nullptr || !ped->IsAlive() ||
-        ped->m_nPedFlags.bInVehicle || !IsNearAnyNetworkPlayer(ped, ANIM_MIRROR_RADIUS))
+        !IsNearAnyNetworkPlayer(ped, ANIM_MIRROR_RADIUS))
+        return;
+    const bool motorcycleCop = IsMountedMotorcycleCop(ped);
+    if (ped->m_nPedFlags.bInVehicle && !motorcycleCop)
         return;
 
     Packets::Peds::PedAnimSet packet{};
@@ -861,7 +879,8 @@ void CNetworkPed::SendAnimSet()
             continue;
 
         const int id = NormalizeAnimId(assoc->m_nAnimGroup, assoc->m_nAnimId);
-        if (id < 0 || id > 8191 || assoc->m_nAnimGroup > 4095)
+        if (id < 0 || id > 8191 || assoc->m_nAnimGroup > 4095 ||
+            motorcycleCop != IsBikeDriveByAnimation(assoc->m_nAnimGroup, id))
             continue;
 
         // keep the strongest ones, sorted
@@ -894,7 +913,7 @@ void CNetworkPed::SendAnimSet()
             packet.count++;
     }
 
-    if (packet.count > 0)
+    if (packet.count > 0 || motorcycleCop)
         GetPacketFactory().Send(packet);
 }
 
@@ -913,8 +932,10 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
     // a dead copy keeps its death, a seated one belongs to the car, and the enter / leave car task plays its own
     CPed* ped = m_pPed;
     if (ped == nullptr || !ped->IsVTableValid() || ped->m_pRwClump == nullptr || !ped->IsAlive() ||
-        ped->m_fHealth < 1.0f || ped->m_nPedFlags.bInVehicle || IsPosSyncSkipped() ||
-        CJackSync::IsPedJackInProgress(m_pedId))
+        ped->m_fHealth < 1.0f || IsPosSyncSkipped() || CJackSync::IsPedJackInProgress(m_pedId))
+        return;
+    const bool motorcycleCop = IsMountedMotorcycleCop(ped);
+    if (ped->m_nPedFlags.bInVehicle && !motorcycleCop)
         return;
 
     CAnimBlendAssocGroup* groups = GetAnimAssocGroups();
@@ -929,7 +950,8 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
     {
         const Packets::Peds::PedAnimSet::SAnim& anim = packet.anims[i];
         const int group = anim.group;
-        if (group >= CAnimManager::ms_numAnimAssocDefinitions)
+        if (group >= CAnimManager::ms_numAnimAssocDefinitions ||
+            motorcycleCop != IsBikeDriveByAnimation(group, anim.animId))
             continue;
 
         const int blockIndex = GetAnimBlockIndex(groups[group], group);
@@ -998,14 +1020,16 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
     }
 
     // nothing of the set could be played here: leave the copy as it is
-    if (!bFullBody)
+    if (!bFullBody && !motorcycleCop)
         return;
 
     // the rest fades out the way CAnimManager::BlendAnimation retires the previous animations
     for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
          assoc = RpAnimBlendGetNextAssociation(assoc))
     {
-        if (assoc->m_nAnimGroup == NAMED_ANIM_GROUP || std::find(kept, kept + nKept, assoc) != kept + nKept)
+        if (assoc->m_nAnimGroup == NAMED_ANIM_GROUP || std::find(kept, kept + nKept, assoc) != kept + nKept ||
+            (motorcycleCop && !IsBikeDriveByAnimation(assoc->m_nAnimGroup,
+                                                      NormalizeAnimId(assoc->m_nAnimGroup, assoc->m_nAnimId))))
             continue;
 
         assoc->m_nFlags |= (unsigned short)ANIMATION_FREEZE_LAST_FRAME;

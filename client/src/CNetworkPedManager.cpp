@@ -226,10 +226,11 @@ void CNetworkPedManager::Update()
 
             GetPacketFactory().Send(packet);
 
-            // npc-anim-mirror: the animations it is playing, every second call (100 ms)
-            if (CConfigLoader::ms_bNpcAnimMirror && (updateCount + index) % 2 == 0)
-                pNetworkPed->SendAnimSet();
         }
+
+        // On-foot sets and motorcycle-cop drive-by overlays use the same packet.
+        if (CConfigLoader::ms_bNpcAnimMirror && (updateCount + index) % 2 == 0)
+            pNetworkPed->SendAnimSet();
     }
 }
 
