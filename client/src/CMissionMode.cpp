@@ -4,6 +4,8 @@
 #include "CCoopMission.h"
 #include "CMissionMirror.h"
 #include "CConfigLoader.h"
+#include "CMissionHints.h"
+#include "CMissionSyncRules.h"
 #include <network/packets/scripts.h>
 
 namespace
@@ -108,7 +110,7 @@ void CMissionMode::ReadLocalChains(uint8_t* pOut)
 {
     for (int i = 0; i < STORY_CHAIN_COUNT; i++)
     {
-        const int counter = ChainCounter(i);
+        const int counter = CMissionSyncRules::OwnChainCounter(i, ChainCounter(i));
         pOut[i] = counter >= 0 && counter < CHAIN_UNKNOWN ? (uint8_t)counter : CHAIN_UNKNOWN;
     }
 }
@@ -177,7 +179,7 @@ void CMissionMode::Init()
 
         // $flag_sweet_mission_counter of the compiled main.scm (see CCommandLocateAllPlayersOnFoot3D); main.scm is loaded
         // once the game runs, so the value is always valid here
-        const int counter = ChainCounter(0);
+        const int counter = CMissionSyncRules::OwnChainCounter(0, ChainCounter(0));
         if (counter >= 0 && counter <= 255)
             ms_nLocalSweetProgress = counter;
 
@@ -232,6 +234,51 @@ std::string CMissionMode::GetSweetMissionName(int counter)
         return sweet.apszMissions[counter];
 
     return "otra mision";
+}
+
+int CMissionMode::LauncherChain(const char* szLauncher)
+{
+    // the launchers of CMissionSyncRules' aszStoryLaunchers, by the counter they check (s_aChains)
+    static const struct { const char* szName; int nChain; } aLaunchers[] = {
+        {"SWEET", 0}, {"RYDER", 1}, {"SMOKE", 2}, {"STRAP", 3}, {"CRASH", 4}, {"LA1FIN", 6}, {"CAT", 7}, {"TRU", 8},
+        {"BCRASH", 9}, {"GARAGE", 10}, {"ZERO", 11}, {"WUZI", 12}, {"STEAL", 13}, {"SYND", 14}, {"SCRASH", 15},
+        {"DESERT", 16}, {"CASINO", 17}, {"VCRASH", 18}, {"DOC", 19}, {"HEIST", 20}, {"MANSION", 21}, {"GROVE", 22},
+        {"RIOT", 23}};
+    for (const auto& launcher : aLaunchers)
+        if (_strnicmp(szLauncher, launcher.szName, 8) == 0)
+            return launcher.nChain;
+    return -1;
+}
+
+bool CMissionMode::FindChainMismatch(int chain, std::string& outName, int& outTheirs, int& outMine)
+{
+    if (chain < 0 || chain >= STORY_CHAIN_COUNT)
+        return false;
+    outMine = CMissionSyncRules::OwnChainCounter(chain, ChainCounter(chain));
+    for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (pNetworkPlayer == nullptr || pNetworkPlayer->m_bIndividualMode || !CCoopMission::ShouldIncludeNetworkPlayer(pNetworkPlayer))
+            continue;
+        const uint8_t theirs = pNetworkPlayer->m_anChainProgress[chain];
+        if (theirs == CHAIN_UNKNOWN || theirs == outMine)
+            continue;
+        outName = pNetworkPlayer->GetName();
+        outTheirs = theirs;
+        return true;
+    }
+    return false;
+}
+
+void CMissionMode::ShowChainMismatch(int chain, const std::string& otherName, int theirs, int mine)
+{
+    const uint32_t now = GetTickCount();
+    if (now - ms_nLastMismatchTick < 5000)
+        return;
+    ms_nLastMismatchTick = now;
+    CMissionHints::Help("Progreso distinto: " + otherName + " va por " + GetChainStateName(chain, theirs) + " y vos por " +
+        GetChainStateName(chain, mine) + ". Para jugarla juntos tienen que ir por la misma mision, o uno pasa a individual (F1).");
+    CMissionMirror::LogEventf("rule-start-progress chain=%s mine=%d other=%s theirs=%d", GetChainName(chain), mine,
+        otherName.c_str(), theirs);
 }
 
 void CMissionMode::ShowProgressMismatch(const std::string& otherName, int theirCounter, int localCounter)

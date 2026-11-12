@@ -155,6 +155,19 @@ static bool FilterMissionStart(CRunningScript* script)
     // the launcher never reaches its own "come back at..." text from here on: show it to this player
     CMissionHints::OnLauncherAsked(script);
 
+    // every story chain: the players of the mission have to be at the same mission of it, each one by his own progress
+    // (a guest that passed Home Invasion alone started it again with a host that had not, 12.11)
+    {
+        std::string other;
+        int theirs = 0, mine = 0;
+        const int chain = CMissionMode::LauncherChain(script->m_szName);
+        if (CConfigLoader::ms_bVanillaScripts && CMissionMode::FindChainMismatch(chain, other, theirs, mine))
+        {
+            CMissionMode::ShowChainMismatch(chain, other, theirs, mine);
+            return false;
+        }
+    }
+
     std::string name;
     int theirCounter = 0;
     if (bSweet && !CConfigLoader::ms_bVanillaScripts && CMissionMode::FindSweetMismatch(sweetCounter, name, theirCounter))
@@ -2031,6 +2044,14 @@ bool __cdecl GenericSave_OwnProgress(int arg)
     }
     return result;
 }
+}
+
+int CMissionSyncRules::OwnChainCounter(int chain, int current)
+{
+    for (const auto& launcher : s_aGuestLaunchers)
+        if (launcher.chain == chain && launcher.ownCounter >= 0 && current == launcher.copiedCounter)
+            return launcher.ownCounter;
+    return current;
 }
 
 static void ProcessGuestStoryLaunchers()

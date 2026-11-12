@@ -55,6 +55,12 @@ public:
     static bool FindSweetMismatch(int localCounter, std::string& outName, int& outTheirCounter);
     // 5 seconds message + chat line: the coop mission can't start because the progress is not the same (every 5 s)
     static void ShowProgressMismatch(const std::string& otherName, int theirCounter, int localCounter);
+    // the story chain a launcher script starts the missions of (-1: none, like INT)
+    static int LauncherChain(const char* szLauncher);
+    // every story launcher: a coop player whose own progress in that chain is not the local player's
+    static bool FindChainMismatch(int chain, std::string& outName, int& outTheirs, int& outMine);
+    // in the help box (every 5 s while in the marker): the mission can't start, the progress differs
+    static void ShowChainMismatch(int chain, const std::string& otherName, int theirs, int mine);
     // the marker's mission is only played alone (Cesar Vialpando) and he is in coop mode: tell him to switch with F1
     static void ShowIndividualOnlyHint();
     // after connecting and when somebody joins: the others (re)learn the local mode
