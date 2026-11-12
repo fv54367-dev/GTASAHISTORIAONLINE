@@ -795,12 +795,17 @@ void Packet(const PacketT& p) {
             if (teamScore && stopping) return;
             scores.emplace(p.sender.value(), ScoreState{});
             CMissionMirror::LogEventf("dance-guest-joined session=%u", run.session);
+            if (teamScore)
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Baile en equipo: meta %d puntos entre %d bailarines (2500 cada uno).",
+                    int(scores.size() + 1) * 2500, int(scores.size() + 1));
             return;
         }
         auto it = scores.find(p.sender.value());
         if (it == scores.end() || it->second.done) return;
         auto& score = it->second;
-        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000 && p.value - score.total <= 500) {
+        // Team mode: totals are cumulative, so one lost or skipped packet must not freeze a guest's score forever.
+        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000 &&
+            (teamScore || p.value - score.total <= 500)) {
             if (!teamScore)
                 Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
             score.total = p.value;
@@ -943,6 +948,7 @@ bool CCoopLowrider::FilterDanceResult(CRunningScript* script, uint16_t opcode, b
         const int required = participants * 2500;
         Dance::resultPassed = total >= required;
         Dance::resultFinalized = true;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Baile en equipo: %d de %d puntos (%d bailarines).", total, required, participants);
         CMissionMirror::LogEventf("dance-team-result participants=%d total=%d required=%d", participants, total, required);
     }
     return Dance::resultPassed;
