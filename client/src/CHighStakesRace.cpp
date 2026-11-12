@@ -11,6 +11,7 @@
 #include "COpCodeSync.h"
 #include "CMirrorRaceCheckpoints.h"
 #include "network/packets/scripts.h"
+#include "network/packets/mission_wait_notice.h"
 #include <CTimer.h>
 #include <CPools.h>
 #include <algorithm>
@@ -191,23 +192,41 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
     if (!launch && !grid) return state;
     if (launch && CMissionLock::IsLaunchBlocked(s, 36)) return false;
     const bool coop = !CMissionMode::IsPlayingAlone();
-    if (coop && !CCoopMission::IsScriptAuthority()) return false;
+    const bool authority = !coop || CCoopMission::IsScriptAuthority();
+    // A guest without the old early return: it also has to see who the host waits for (guest-start-notice).
+    if (!authority && !CConfigLoader::ms_bHighStakesGuestNotice) return false;
     auto me = FindPlayerPed(0);
+    // Original CESAR prints CES_CK1 itself when this player is not in a lowrider.
     if (!Lowrider(me)) return false;
     std::string missing;
     if (coop) for (auto p : CNetworkPlayerManager::m_pPlayers) {
-        if (!CCoopMission::ShouldIncludeNetworkPlayer(p)) continue;
+        if (!p->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(p)) continue;
         if (p->m_bDead || (launch && p->m_nRunningMission >= 0) || !Lowrider(p->m_pPed) || p->m_pPed->m_nAreaCode != me->m_nAreaCode ||
             (p->m_pPed->GetPosition()-me->GetPosition()).Magnitude() > 12.0f) {
             if (!missing.empty()) missing += ", "; missing += p->GetName();
         }
     }
+    if (!authority) {
+        // The host runs the mission and is not in the marker: tell this guest who is missing and the host that he is awaited.
+        if (launch && !missing.empty()) {
+            CMissionHints::LocalStartWait(missing);
+            if (!CMissionHints::WaitNoticesEnabled()) CMissionHints::Help("Esperando lowrider y cercania de: " + missing);
+            static uint32_t lastGuest = 0;
+            if (GetTickCount()-lastGuest > 5000) {
+                lastGuest = GetTickCount();
+                CMissionMirror::LogEventf("high-stakes-guest-wait missing=%s", missing.c_str());
+            }
+        }
+        return false;
+    }
     if (!missing.empty()) {
+        // Everybody else sees "Esperando a X" (or "Te esperan" if they are X) through the common wait notice.
+        CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::START, missing);
         static uint32_t last = 0;
         if (GetTickCount()-last > 3000) {
             last = GetTickCount();
             CChat::AddMessage("{c7a6ff}[High Stakes]{ffffff} Esperando lowrider y cercania de: %s", missing.c_str());
-            CMissionHints::Help(std::string("Esperando lowrider y cercania de: ") + missing);
+            if (!CMissionHints::WaitNoticesEnabled()) CMissionHints::Help(std::string("Esperando lowrider y cercania de: ") + missing);
             CMissionMirror::LogEventf("high-stakes-start-wait missing=%s", missing.c_str());
         }
         return false;

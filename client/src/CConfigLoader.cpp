@@ -140,6 +140,8 @@ void CConfigLoader::Load()
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bSceneGuestsVisible = readBool("scene-guests-visible");
     ms_bHighStakesCoop = readBool("high-stakes-coop");
+    ms_bHighStakesGuestNotice = readBool("high-stakes-guest-notice");
+    ms_bGuestClearAreaKeepCar = readBool("guest-clear-area-keep-car");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
@@ -290,6 +292,12 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-coop", ms_bHighStakesCoop ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-guest-notice", ms_bHighStakesGuestNotice ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "guest-clear-area-keep-car", ms_bGuestClearAreaKeepCar ? "true" : "false",
+        ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "native-markers", ms_bNativeMarkers ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
