@@ -8,6 +8,11 @@
 #include "CMissionMode.h"
 #include "CMissionLock.h"
 #include "CMissionHints.h"
+#include "CLocalPlayer.h"
+#include <CFont.h>
+#include <CSprite2d.h>
+#include <string>
+#include <vector>
 #include "COpCodeSync.h"
 #include "CMirrorRaceCheckpoints.h"
 #include "network/packets/scripts.h"
@@ -53,6 +58,10 @@ playerid_t guestOwner{};
 int checkpoint = -1, blip = -1, frozenCar = -1, nativePlace = 1;
 bool gridPlaced = false, lockedControls = false;
 int hudPlace = 0, hudTotal = 0, hudLap = 0, hudLaps = 0;
+// Standings table: the authority builds it from the CPRACE tables and the guests' progress; guests receive it.
+using Row = P::BoardRow;
+Row board[P::BOARD_MAX]; int boardCount = 0; uint32_t boardAt = 0;
+std::map<std::string, uint32_t> doneOrder; uint32_t doneSeq = 0;
 CVector marked{};
 int markedType = -1;
 bool ActiveScript(CRunningScript* wanted) {
@@ -78,7 +87,7 @@ void Unlock() {
     }
 }
 void GuestEnd() {
-    Unmark(); Unlock(); retired = guestSession; guestSession = 0;
+    Unmark(); Unlock(); retired = guestSession; guestSession = 0; boardCount = 0;
     guestSequence = 0; heard = 0; guestOwner = {}; gridPlaced = false;
 }
 bool ValidRoute() {
@@ -120,7 +129,55 @@ void EndOwner() {
         p.session = session; p.sequence = ++sequence; p.phase = P::END;
         GetPacketFactory().Send(p);
     }
-    race = nullptr; owning = shared = holding = false; guests.clear(); session = 0;
+    race = nullptr; owning = shared = holding = false; guests.clear(); session = 0; boardCount = 0;
+}
+struct Racer { std::string name; bool human; int laps, next; bool done; float dist; uint32_t order; };
+void BuildBoard() {
+    std::vector<Racer> racers;
+    auto distanceTo = [](CPed* ped, int next) {
+        return ped ? (ped->GetPosition() - Route((std::clamp)(next, 0, Local(COUNT)-1))).Magnitude() : 1.0e9f;
+    };
+    auto finished = [&](const std::string& name, bool done) {
+        if (!done) return 0u;
+        auto it = doneOrder.find(name);
+        if (it == doneOrder.end()) it = doneOrder.emplace(name, ++doneSeq).first;
+        return it->second;
+    };
+    int npc = 0;
+    for (int i = 0; i < Local(RACERS); ++i) {
+        auto ped = CPools::GetPed(Local(395+i));
+        const bool me = i == Local(PLAYER);
+        if (!me && (!ped || ped->m_fHealth <= 0)) continue;
+        std::string name = me ? std::string(CLocalPlayer::m_Name) : "Corredor " + std::to_string(++npc);
+        const bool done = Local(273+i) >= Local(LAPS) || Float(363+i) == 99999.0f;
+        racers.push_back({name, me, Local(273+i), Local(257+i), done, distanceTo(ped, Local(257+i)), finished(name, done)});
+    }
+    for (const auto& entry : guests) {
+        auto p = CNetworkPlayerManager::GetPlayer(entry.first);
+        if (!p) continue;
+        const auto& t = entry.second;
+        racers.push_back({p->GetName(), true, t.laps, t.next, t.done, distanceTo(p->m_pPed, t.next), finished(p->GetName(), t.done)});
+    }
+    std::sort(racers.begin(), racers.end(), [](const Racer& a, const Racer& b) {
+        if (a.done != b.done) return a.done;
+        if (a.done) return a.order < b.order;
+        if (a.laps != b.laps) return a.laps > b.laps;
+        if (a.next != b.next) return a.next > b.next;
+        return a.dist < b.dist;
+    });
+    boardCount = (std::min)(int(racers.size()), int(P::BOARD_MAX));
+    for (int i = 0; i < boardCount; ++i) {
+        board[i] = Row{};
+        strncpy_s(board[i].name, racers[i].name.c_str(), _TRUNCATE);
+        board[i].kind = racers[i].human ? 1 : 0;
+        board[i].lap = uint8_t((std::clamp)(racers[i].laps + 1, 1, (std::max)(1, Local(LAPS))));
+        board[i].done = racers[i].done ? 1 : 0;
+    }
+    boardAt = GetTickCount();
+}
+int BoardPlace(const std::string& name) {
+    for (int i = 0; i < boardCount; ++i) if (name == board[i].name) return i + 1;
+    return 0;
 }
 int Place(playerid_t id, const Progress& t, CVector pos) {
     int place = 1;
@@ -184,6 +241,12 @@ void SendState(playerid_t id, Progress& t, int rank) {
     p.grid[0] = grid.x; p.grid[1] = grid.y; p.grid[2] = grid.z;
     p.place = uint8_t(t.finishPlace ? t.finishPlace : Place(id, t, CNetworkPlayerManager::GetPlayer(id)->m_pPed->GetPosition()));
     p.total = uint8_t(Local(RACERS) + guests.size());
+    if (CConfigLoader::ms_bHighStakesBoard) {
+        if (!t.finishPlace) if (int onBoard = BoardPlace(CNetworkPlayerManager::GetPlayer(id)->GetName())) p.place = uint8_t(onBoard);
+        p.rows = uint8_t(boardCount);
+        for (int i = 0; i < boardCount; ++i) p.board[i] = board[i];
+    }
+    if (p.place > p.total) p.total = p.place;
     p.lap = uint8_t((std::min)(t.laps+1, Local(LAPS))); p.laps = uint8_t(Local(LAPS));
     GetPacketFactory().Send(p);
 }
@@ -274,6 +337,7 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
     if (!s->m_pBaseIP || memcmp(s->m_pBaseIP, signature, sizeof signature) != 0) return false;
     race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
     holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
+    doneOrder.clear(); doneSeq = 0; boardCount = 0;
     if (shared) {
         if (CConfigLoader::ms_bHighStakesNoGridWait) {
             entrants.clear();
@@ -334,6 +398,7 @@ void CHighStakesRace::Process() {
         return;
     }
     const CVector finish = Route(Local(COUNT)-1);
+    if (CConfigLoader::ms_bHighStakesBoard && shared && Local(STAGE) >= 11) BuildBoard();
     bool all = true; int rank = 0;
     for (auto it = guests.begin(); it != guests.end();) {
         auto p = CNetworkPlayerManager::GetPlayer(it->first);
@@ -391,6 +456,11 @@ void CHighStakesRace::OnPacket(const P& p) {
     if (int32_t(p.sequence-guestSequence) <= 0) return;
     guestSequence = p.sequence; heard = GetTickCount();
     hudPlace = p.place; hudTotal = p.total; hudLap = p.lap; hudLaps = p.laps;
+    if (p.rows) {
+        boardCount = (std::min)(int(p.rows), int(P::BOARD_MAX));
+        for (int i = 0; i < boardCount; ++i) { board[i] = p.board[i]; board[i].name[sizeof board[i].name - 1] = 0; }
+        boardAt = GetTickCount();
+    }
     if (p.phase == P::END) { GuestEnd(); return; }
     auto me = FindPlayerPed(0); auto car = DriverCar(me);
     if (!car) return;
@@ -425,7 +495,46 @@ void CHighStakesRace::OnPacket(const P& p) {
     }
 }
 
+static void DrawBoard() {
+    const float sx = RsGlobal.maximumWidth / 640.0f, sy = RsGlobal.maximumHeight / 448.0f;
+    const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 21.0f * sy, pad = 8.0f * sx;
+    const float h = titleH + boardCount * lineH + 6.0f * sy;
+    const float x2 = RsGlobal.maximumWidth - 20.0f * sx, x1 = x2 - w;
+    const float y2 = RsGlobal.maximumHeight - 78.0f * sy, y1 = y2 - h;
+    CSprite2d::DrawRect(CRect(x1, y1, x2, y2), CRGBA(0, 0, 0, 190));
+    CFont::SetBackground(false, false);
+    CFont::SetProportional(true);
+    CFont::SetJustify(false);
+    CFont::SetOrientation(ALIGN_LEFT);
+    CFont::SetWrapx(RsGlobal.maximumWidth);
+    CFont::SetEdge(1);
+    CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+    CFont::SetFontStyle(FONT_GOTHIC);
+    CFont::SetScale(0.55f * sx, 1.0f * sy);
+    CFont::SetColor(CRGBA(225, 225, 225, 255));
+    CFont::PrintString(x1 + pad, y1 + 2.0f * sy, const_cast<char*>("POSICIONES"));
+    CFont::SetFontStyle(FONT_SUBTITLES);
+    CFont::SetScale(0.5f * sx, 0.95f * sy);
+    for (int i = 0; i < boardCount; ++i) {
+        const Row& r = board[i];
+        char left[40], right[16];
+        sprintf_s(left, "%d. %s", i + 1, CMissionHints::ToGameText(r.name).c_str());
+        if (r.done) sprintf_s(right, "META"); else sprintf_s(right, "V%d", r.lap);
+        const bool mine = r.kind == 1 && strcmp(r.name, CLocalPlayer::m_Name) == 0;
+        CFont::SetColor(mine ? CRGBA(172, 203, 241, 255) : r.kind ? CRGBA(225, 225, 225, 255) : CRGBA(160, 160, 160, 255));
+        const float y = y1 + titleH + i * lineH;
+        CFont::PrintString(x1 + pad, y, left);
+        CFont::PrintString(x2 - 38.0f * sx, y, right);
+    }
+    CFont::RenderFontBuffer();
+}
+
 void CHighStakesRace::Draw() {
+    if (CConfigLoader::ms_bHighStakesBoard && boardCount > 0 && GetTickCount() - boardAt < 2500 &&
+        ((owning && shared && Local(STAGE) >= 11 && Local(STAGE) < 13) || (OwnMarkers() && gridPlaced))) {
+        DrawBoard();
+        return;
+    }
     if (!OwnMarkers() || !gridPlaced) return;
     char text[96];
     sprintf_s(text, "High Stakes: %d/%d  Vuelta %d/%d", hudPlace, hudTotal, hudLap, hudLaps);

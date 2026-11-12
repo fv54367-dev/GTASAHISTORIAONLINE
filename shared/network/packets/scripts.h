@@ -1024,6 +1024,11 @@ public:
     uint32_t session = 0, sequence = 0;
     uint8_t phase = PREPARE, type = 0, place = 1, total = 1, lap = 1, laps = 1;
     float next[3]{}, after[3]{}, grid[3]{}, size = 6.0f, heading = 0.0f;
+    // Standings table (best first) drawn by every racer: NPC racers, the authority and the guests.
+    static constexpr int BOARD_MAX = 10;
+    struct BoardRow { char name[20]{}; uint8_t kind = 0, lap = 1, done = 0; };  // kind: 0 NPC, 1 player
+    uint8_t rows = 0;
+    BoardRow board[BOARD_MAX]{};
 private:
     template <typename Stream> bool Serialize(Stream& stream) {
         serialize_playerid(stream, owner); serialize_playerid(stream, target);
@@ -1035,6 +1040,13 @@ private:
             serialize_float(stream, next[i]); serialize_float(stream, after[i]); serialize_float(stream, grid[i]);
         }
         serialize_float(stream, size); serialize_float(stream, heading);
+        serialize_int(stream, rows, 0, BOARD_MAX);
+        for (int i = 0; i < rows; ++i) {
+            serialize_string(stream, board[i].name, sizeof(board[i].name));
+            board[i].name[sizeof(board[i].name) - 1] = '\0';
+            serialize_int(stream, board[i].kind, 0, 1); serialize_int(stream, board[i].lap, 0, 20);
+            serialize_int(stream, board[i].done, 0, 1);
+        }
         return session != 0 && sequence != 0;
     }
 };

@@ -144,6 +144,7 @@ void CConfigLoader::Load()
     ms_bGuestClearAreaKeepCar = readBool("guest-clear-area-keep-car");
     ms_bHighStakesNoGridWait = readBool("high-stakes-no-grid-wait");
     ms_bHighStakesGuestBlips = readBool("high-stakes-guest-blips");
+    ms_bHighStakesBoard = readBool("high-stakes-board");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
@@ -305,6 +306,9 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-guest-blips", ms_bHighStakesGuestBlips ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-board", ms_bHighStakesBoard ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "native-markers", ms_bNativeMarkers ? "true" : "false", ms_sDataPath.c_str());
