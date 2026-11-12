@@ -670,6 +670,9 @@ uint64_t since = 0, hold = 0, heartbeat = 0, heard = 0;
 int sent = 0;
 struct ScoreState { int total = 0; bool done = false; };
 std::map<uint64_t, ScoreState> scores;
+bool teamScore = false;
+bool resultFinalized = false;
+bool resultPassed = false;
 bool Music() {
     if (!CCoopMission::IsScriptAuthority() || CMissionMode::IsPlayingAlone()) return false;
     for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
@@ -728,6 +731,8 @@ void After(CRunningScript* script, uint16_t opcode) {
         if (run.value < 0 || run.value >= 14) return;
         memcpy(run.cameras, &Var(Cams), sizeof run.cameras);
         scores.clear(); host = true; stopping = false; hold = 0;
+        teamScore = CConfigLoader::ms_bDanceTeamScore;
+        resultFinalized = false;
         Send(PacketT::PRELOAD, run.value);
         CMissionMirror::LogEventf("dance-start session=%u", run.session);
     }
@@ -784,9 +789,10 @@ void Packet(const PacketT& p) {
     if (!Enabled()) return;
     if (p.action >= PacketT::JOIN) {
         auto remote = CNetworkPlayerManager::GetPlayer(p.sender);
-        if (!host || (stopping && !hold) || !Music() || p.owner != run.owner || p.session != run.session || !remote ||
+        if (!host || (teamScore && resultFinalized) || (stopping && !hold) || !Music() || p.owner != run.owner || p.session != run.session || !remote ||
             !CCoopMission::ShouldIncludeNetworkPlayer(remote)) return;
         if (p.action == PacketT::JOIN) {
+            if (teamScore && stopping) return;
             scores.emplace(p.sender.value(), ScoreState{});
             CMissionMirror::LogEventf("dance-guest-joined session=%u", run.session);
             return;
@@ -795,7 +801,8 @@ void Packet(const PacketT& p) {
         if (it == scores.end() || it->second.done) return;
         auto& score = it->second;
         if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000 && p.value - score.total <= 500) {
-            Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
+            if (!teamScore)
+                Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
             score.total = p.value;
         } else if (p.action == PacketT::DONE) score.done = true;
         return;
@@ -882,9 +889,9 @@ void Process() {
         return;
     }
     if (cancel) Var(Quit) = 1;
-    // Final score must precede DONE on the reliable SCRIPT channel.
-    if (Var(Score) > sent) { sent = Var(Score); Send(PacketT::POINTS, sent); }
     if (Thread()) { saw = true; return; }
+    // DANCE's last score change was reported by After before the thread ended.
+    // The global is shared with other scripts and is no longer ours to report.
     if (!saw && NowMs() - since < 5000) return;
     Send(PacketT::DONE); Cmd(0x090F).I(35).Run();
     CMissionMirror::LogEventf("dance-guest-done score=%d saw=%d", sent, saw ? 1 : 0);
@@ -907,6 +914,38 @@ void CCoopLowrider::Reset(bool gameRestarted) {
     ClearPreparation(gameRestarted);
     g_part = {}; g_clock = {}; g_took.clear();
     g_host = g_stopping = g_play = false; g_hold = 0; g_session = 0; g_owner = {};
+}
+
+bool CCoopLowrider::FilterDanceResult(CRunningScript* script, uint16_t opcode, bool state)
+{
+    if (!Dance::host || !Dance::teamScore || !Dance::Enabled() ||
+        opcode != 0x0028 || _strnicmp(script->m_szName, "MUSIC1", 8) != 0 ||
+        COpCodeSync::bProcessingNetworkOpcode)
+        return state;
+
+    // Vanilla MUSIC1's sole comparison of $iDanceScore against 2500.
+    constexpr uint8_t compare[] = {0x28, 0x00, 0x02, 0xC0, 0x52, 0x05, 0xC4, 0x09};
+    if (!script->m_pBaseIP || !script->m_pCurrentIP ||
+        reinterpret_cast<uintptr_t>(script->m_pCurrentIP) < reinterpret_cast<uintptr_t>(script->m_pBaseIP) + sizeof(compare) ||
+        memcmp(script->m_pCurrentIP - sizeof(compare), compare, sizeof(compare)) != 0)
+        return state;
+
+    if (!Dance::resultFinalized) {
+        int total = std::max(0, Var(Dance::Score));
+        int participants = 1;
+        for (const auto& entry : Dance::scores) {
+            auto* player = CNetworkPlayerManager::GetPlayer(playerid_t(entry.first));
+            if (!player || !CCoopMission::ShouldIncludeNetworkPlayer(player))
+                continue;
+            total += entry.second.total;
+            ++participants;
+        }
+        const int required = participants * 2500;
+        Dance::resultPassed = total >= required;
+        Dance::resultFinalized = true;
+        CMissionMirror::LogEventf("dance-team-result participants=%d total=%d required=%d", participants, total, required);
+    }
+    return Dance::resultPassed;
 }
 
 void CCoopLowrider::AfterCommand(CRunningScript* script, uint16_t opcode) {

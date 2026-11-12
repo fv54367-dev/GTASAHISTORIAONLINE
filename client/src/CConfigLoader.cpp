@@ -116,6 +116,7 @@ void CConfigLoader::Load()
     ms_bCoopSideMissions = readBool("coop-side-missions");
     ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bCoopDance = readBool("coop-dance");
+    ms_bDanceTeamScore = readBool("dance-team-score");
     ms_bDanceGuestStory = readBool("dance-guest-story");
     ms_bDanceSideBySide = readBool("dance-side-by-side");
     ms_bPlayerFullRebuild = readBool("player-full-rebuild");

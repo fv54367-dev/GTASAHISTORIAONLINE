@@ -3,6 +3,7 @@
 #include "CHomeInvasion.h"
 #include "CActivityChallenge.h"
 #include "CCoopPool.h"
+#include "CCoopLowrider.h"
 #include "CMissionSyncRules.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
@@ -875,6 +876,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     const bool actionState = CMissionGuestActions::FilterCompare(script, opcode, state, actionHandled);
     if (actionHandled) return actionState;
     state = CActivityChallenge::FilterCompare(script, opcode, state);
+    state = CCoopLowrider::FilterDanceResult(script, opcode, state);
     if (!CHighStakesRace::FilterStart(script, opcode, state)) return false;
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
