@@ -12,6 +12,8 @@
 
 ## Pendiente (revisión y prueba)
 
+- Tanda 2026-11-12 noche (`tareas/TANDA_2026-11-12_claude_abiertos.md`, protocolo 0.4.48-alpha, subagentes Sonnet revisados por Claude, compila, testbot TODO PASS, SIN PROBAR): NPC a pie sin saltos (`npc-velocity-sync`), animaciones del jugador remoto (`player-anim-mirror`), telemetría `perf` cada 60 s en el mirror.log (`perf-telemetry`), armas sin pin permanente de memoria (`weapon-model-release`), Cop Wheels con invitados (`coop-mission-machines`) y `dup-ped` solo entre lados distintos. Cabrestante del Leviathan y grúa de Customs Fast Track: sin hacer, falta volcar memoria con el juego abierto (diseño en la tanda).
+
 - Tanda 2026-11-12 (`tareas/TANDA_2026-11-12_claude_prompts.md`, protocolo 0.4.46-alpha): Just Business (interior, motos con Grove, sin espera en marcadores), cinemáticas suaves, espera general de escenas (`mission-wait-scenes`), Catalyst en el tren, Home Invasion (máscara, garaje), HUD de equipo de Life's a Beach, logs del billar y F8 con 91 trucos. Todo revisado por Claude, compila, testbot PASS, SIN PROBAR.
 
 - Launcher CoopSA (2026-11-12, Claude): botón de actualización arriba a la derecha (`launcher/src/update.rs`). Consulta los releases como ACTUALIZAR.bat (curl + `token.txt`), compara `CoopAndreas_version.txt` con la etiqueta del título del canal instalado (main/todo/prN; si no, main) y al apretar la flecha corre ACTUALIZAR.bat con `CANAL` y `COOPSA_LANZADOR=1` (espera a que se cierre CoopSA y lo reabre al terminar). Sin token no consulta nada. Sin probar con token real.
