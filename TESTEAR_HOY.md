@@ -5,6 +5,9 @@
 
 ## Probar ahora
 
+- Iconos propios (2026-11-12, SIN PROBAR, `own-static-blips`): el host carga una partida DISTINTA (más adelante o más atrás que la del invitado). El invitado, fuera de misión, tiene que seguir viendo SUS contactos (Sweet, Ryder, Cesar, etc.) y no los del host; al cargar otra partida el host, al invitado no le desaparece nada. Durante una misión coop el invitado sí ve los blips de esa misión, y al terminarla se van. Si falta o sobra un ícono: anotar cuál, qué partida tenía cada uno, y mirar en `CoopAndreas_mirror.log` del invitado las líneas `rx-static-blips` (own=1 y made=N: cuántos blips del host creó). Con `own-static-blips=false` vuelve a como antes.
+
+
 **Grupo D (2026-11-12, Claude, rama del worktree, compila, SIN PROBAR):**
 Life's a Beach (baile en equipo):
 1. Con 2 jugadores bailando: en pantalla (arriba a la derecha, bajo el contador nativo) host e invitados ven "EQUIPO X / 5000" (verde al llegar a la meta); con `dance-team-score=false` no sale. Al unirse el invitado sale en el chat "Baile en equipo: meta 5000 puntos entre 2 bailarines". Al terminar sale "Baile en equipo: X de 5000 puntos (2 bailarines)" y la mision se aprueba si X >= 5000 (con 3: 7500, con 4: 10000). Log del host: `dance-team-result participants= total= required=`.

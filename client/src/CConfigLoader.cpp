@@ -114,6 +114,7 @@ void CConfigLoader::Load()
     ms_bZonePopulation = readBool("zone-population");
     ms_bPolicePerPlayer = readBool("police-per-player");
     ms_bCoopSideMissions = readBool("coop-side-missions");
+    ms_bOwnStaticBlips = readBool("own-static-blips");
     ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bCoopDance = readBool("coop-dance");
     ms_bDanceTeamScore = readBool("dance-team-score");

@@ -16,6 +16,9 @@ public:
 	// but the server leaves them out for the players outside the mission (connected in the middle of it, individual)
 	static inline uint16_t ms_anSyncedMissionBlipCounter[MAX_RADAR_TRACES] = {};
 
+	// own-static-blips: the handles this game made from the host's snapshot (only those are replaced by the next one)
+	static inline std::vector<int> ms_aSnapshotHandles;
+
 	static void Create(const Packets::Blips::StaticBlipsSnapshot& packet);
 	static void Send();
 

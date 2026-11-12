@@ -39,6 +39,7 @@ private:
 		{"mission-gather-skip-near", "20"},
 		{"police-per-player", "true"},
 		{"coop-side-missions", "true"},
+		{"own-static-blips", "true"},
         {"coop-lowrider", "true"},
         {"coop-dance", "true"},
         {"dance-guest-story", "true"},
@@ -220,6 +221,9 @@ public:
 	// F: side missions can be played cooperatively. Off = today's behaviour: the blips a mission script creates
 	// are treated as static world blips (the host sends them and a snapshot clears them)
 	static inline bool ms_bCoopSideMissions = true;
+	// with the original scripts every player keeps his own map icons (contacts, coordinate blips of his own game): the
+	// host's world snapshot only brings the blips of the coop mission they play. Off = the snapshot replaces them all
+	static inline bool ms_bOwnStaticBlips = true;
 	// G: after losing the connection (timeout / server drop, not a kick nor an intentional disconnect) the client
 	// retries every 5 s for 2 minutes instead of ending the session (off = today's behaviour)
 	static inline bool ms_bAutoReconnect = true;

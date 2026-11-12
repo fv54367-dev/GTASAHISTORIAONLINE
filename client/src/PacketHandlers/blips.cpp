@@ -88,7 +88,8 @@ PACKET_HANDLER(ePacketType::CREATE_STATIC_BLIP, Packets::Blips::StaticBlipsSnaps
 		}
 		++nCoords;
 	}
-	CMissionMirror::LogEventf("rx-static-blips n=%u coords=%d %s", (unsigned)pCreateStaticBlip->countBlips, nCoords, coords);
-
 	CNetworkStaticBlip::Create(*pCreateStaticBlip);
+	// own=1: this game kept its own icons and only made the host's mission blips (made=N)
+	CMissionMirror::LogEventf("rx-static-blips n=%u coords=%d own=%d made=%d %s", (unsigned)pCreateStaticBlip->countBlips, nCoords,
+		CConfigLoader::ms_bOwnStaticBlips && CConfigLoader::ms_bVanillaScripts ? 1 : 0, (int)CNetworkStaticBlip::ms_aSnapshotHandles.size(), coords);
 }
