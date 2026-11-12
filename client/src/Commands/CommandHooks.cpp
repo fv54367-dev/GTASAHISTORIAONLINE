@@ -4,6 +4,7 @@
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
 #include "CMissionPhotos.h"
+#include "CMissionSceneWait.h"
 #include "CCustomCommandMgr.h"
 #include "Commands/CCommandAddChatMessage.h"
 
@@ -11,8 +12,12 @@ uint16_t nCommand = 0x0;
 CRunningScript* pScript = nullptr;
 static const uint8_t* commandIP = nullptr;
 
-bool ProcessCustomCommand()
+// 0 = run the original handler, 1 = a custom command that was run, 2 = hold: leave without running (see the hook)
+int ProcessCustomCommand()
 {
+    // a cutscene or scripted scene waits for the players of the mission; the script yields and asks again next frame
+    if (CMissionSceneWait::ShouldHold(pScript, nCommand & 0x7FFF))
+        return 2;
     commandIP = pScript->m_pCurrentIP;
     CHomeInvasion::OnCommandStart(pScript, nCommand & 0x7FFF);
     CMissionGuestActions::OnCommandStart(pScript, nCommand & 0x7FFF);
@@ -25,9 +30,9 @@ bool ProcessCustomCommand()
 		pScript->m_pCurrentIP += 2;
 		pScript->m_bNotFlag = (nCommand & 0x8000) != 0;
 		CCustomCommandMgr::ProcessCommand(commandNormalised, pScript); // process it
-		return true;
+		return 1;
 	}
-	return false;
+	return 0;
 }
 
 
@@ -46,6 +51,8 @@ void __declspec(naked) CRunningScript__Process_Hook()
 
 		call ProcessCustomCommand
 
+		cmp al, 2
+		je hold_command
 		test al, al
 		jz process_orig_opcode 
 
@@ -53,6 +60,15 @@ void __declspec(naked) CRunningScript__Process_Hook()
 		pop ecx
 		pop eax
 		push 0x469FB0
+		ret
+
+	hold_command:
+		// the exit of CRunningScript::Process (0x469FFB: pop esi / xor al, al / pop ebx / ret): the instruction pointer was
+		// not moved, so the same command is read again on the next frame
+		pop esi
+		pop ecx
+		pop eax
+		push 0x469FFB
 		ret
 
 	process_orig_opcode:

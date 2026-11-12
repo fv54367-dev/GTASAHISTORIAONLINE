@@ -26,3 +26,9 @@ Origen: `tareas/PROMPTS_2026-11-12.md` (pedidos del dueño tras probar). Todo qu
 
 ## Resultado
 (cada grupo agrega acá su resumen al mergear)
+
+### Grupo C (Catalyst / Home Invasion), SIN PROBAR, sin cambio de protocolo
+- Espera de escenas general (`mission-wait-scenes`): `CMissionSceneWait` retiene el script de la autoridad antes de `START_CUTSCENE`/widescreen hasta que todos los jugadores estén en el mismo lugar; aviso de quién falta. Cubre Catalyst 1 y 3 y Home Invasion 1 y 2 (y las demás misiones). Hook en `CommandHooks` (salida 0x469FFB de `CRunningScript::Process`, el IP no avanza).
+- Catalyst 2 (`mission-guest-train`): el invitado se pega al vagón junto al dueño (T66 ya aceptaba lanzamientos de invitados sobre el vagón, pero nada lo subía).
+- Home Invasion 3: `CleanGuest` quita la máscara con reintentos y devuelve el grupo de animación normal (sigilo).
+- Home Invasion 4: en escena con barras, el invitado sale del vehículo de misión que el protagonista dejó (antes se quedaba en el asiento = adentro).

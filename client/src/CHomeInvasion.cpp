@@ -27,6 +27,9 @@ DWORD announced = 0, heard = 0, sent = 0, lastFrame = 0;
 uint32_t noiseTotal = 0;
 bool ownLook = false;
 uint32_t ownModel = 0, ownTexture = 0;
+// the mask was put on this guest by the mission: it is taken off (with the stealth walk it brings) even if ownLook got lost
+bool maskGiven = false;
+DWORD maskCleanAt = 0;
 int dressedPed = -1;
 struct Input { uint32_t sequence = 0; DWORD at = 0; uint32_t noiseTotal = 0; float pendingNoise = 0; bool holding = false; DWORD enterAt = 0; };
 // One slot per crate of the script: every player carries his own crate at the same time.
@@ -352,7 +355,7 @@ void Dress(bool on)
         if (ownLook || me->m_nPedFlags.bInVehicle || !me->IsAlive()) return;
         if (clothes->m_anModelKeys[9] == MaskKey()) return;
         ownModel = clothes->m_anModelKeys[9]; ownTexture = clothes->m_anTextureKeys[17];
-        dressedPed = CPools::GetPedRef(me); ownLook = true;
+        dressedPed = CPools::GetPedRef(me); ownLook = true; maskGiven = true;
         clothes->SetTextureAndModel("BALACLAVA", "BALACLAVA", 17);
     }
     else
@@ -369,6 +372,31 @@ void Dress(bool on)
 void CleanGuest()
 {
     Dress(false);
+    // Mission over for this guest: no mask and no stealth walk left (2026-11-12). Retried twice a second until the
+    // mask is gone, because a respawn, a cutscene rebuild or the script's own clothes call can bring it back.
+    if (!maskGiven) return;
+    auto me = FindPlayerPed(0);
+    auto clothes = Clothes();
+    const DWORD now = GetTickCount();
+    if (!me || !clothes || !me->m_pRwClump || now - maskCleanAt < 500) return;
+    maskCleanAt = now;
+    if (clothes->m_anModelKeys[9] == MaskKey() || clothes->m_anTextureKeys[17] == MaskKey())
+    {
+        if (clothes->m_anModelKeys[9] == MaskKey()) clothes->m_anModelKeys[9] = ownModel;
+        if (clothes->m_anTextureKeys[17] == MaskKey()) clothes->m_anTextureKeys[17] = ownTexture;
+        CClothes::RebuildPlayer(me, false);
+        CMissionMirror::LogEventf("home-invasion mask-cleanup");
+        return;
+    }
+    // the stealth walk is the anim group of the masked CJ: back to the normal one (ProcessAnimGroups sets the
+    // weapon variants again on the next frame)
+    if (me->m_nAnimGroup != ANIM_GROUP_PLAYER && !me->m_nPedFlags.bInVehicle)
+    {
+        me->m_nAnimGroup = ANIM_GROUP_PLAYER;
+        me->SetMoveAnim();
+        CMissionMirror::LogEventf("home-invasion stealth-cleanup");
+    }
+    maskGiven = false;
 }
 void EndOwner()
 {

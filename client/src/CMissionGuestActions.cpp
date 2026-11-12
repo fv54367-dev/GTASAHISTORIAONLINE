@@ -2,6 +2,7 @@
 #include "CMissionGuestActions.h"
 #include "CMissionMirror.h"
 #include "CCoopMission.h"
+#include "CConfigLoader.h"
 #include "COpCodeSync.h"
 #include "CTestMode.h"
 #include "Commands/CommandHooks.h"
@@ -182,8 +183,47 @@ void Cancel(bool release)
         action = Action{};
     }
 }
+// Catalyst: the script attaches the owner's CJ to the caboose (ATTACH_CHAR_TO_CAR 163@, 0 / -8 / 0.9) so that he stands on
+// the moving train; a guest gets the same, a bit further along the caboose, or he is left behind on the track (2026-11-12).
+bool trainAttached = false;
+DWORD trainTry = 0;
+void DetachFromTrain()
+{
+    if (!trainAttached) return;
+    trainAttached = false;
+    auto me = FindPlayerPed(0);
+    if (me && me->m_pAttachedTo)
+    {
+        me->DettachPedFromEntity();
+        CMissionMirror::LogEventf("guest-action train-detach");
+    }
+}
+void AttachToTrain(CPlayerPed* me)
+{
+    auto owner = CNetworkPlayerManager::GetPlayer(session.owner);
+    CEntity* train = owner && owner->m_pPed ? owner->m_pPed->m_pAttachedTo : nullptr;
+    const bool want = CConfigLoader::ms_bMissionGuestTrain && !session.action && session.pressed && train &&
+        train->m_nType == ENTITY_TYPE_VEHICLE && static_cast<CVehicle*>(train)->m_nVehicleSubType == VEHICLE_TRAIN &&
+        me->m_fHealth > 0.0f && !me->m_nPedFlags.bInVehicle && me->m_nAreaCode == train->m_nAreaCode;
+    if (!want) { DetachFromTrain(); return; }
+    if (me->m_pAttachedTo == train) { trainAttached = true; return; }
+    const DWORD now = GetTickCount();
+    if (me->m_pAttachedTo || now - trainTry < 1000) return;
+    trainTry = now;
+    int rank = 0;
+    for (auto p : CNetworkPlayerManager::m_pPlayers)
+        if (p->m_pPed && p->m_playerId != session.owner && p->m_playerId < CNetworkPlayerManager::m_localPlayerId && Eligible(p)) ++rank;
+    // the owner stands at (0, -8, 0.9); each guest 1.5 m further along and on the other side
+    const float x = (rank % 2 == 0) ? 0.8f : -0.8f, y = -8.0f + 1.5f * (rank + 1);
+    NativeScope scope;
+    plugin::Command<Commands::ATTACH_CHAR_TO_CAR>(CPools::GetPedRef(me), CPools::GetVehicleRef(static_cast<CVehicle*>(train)),
+        x, y, 0.9f, 0, 360.0f, 0);
+    trainAttached = true;
+    CMissionMirror::LogEventf("guest-action train-attach rank=%d at=%.1f,%.1f", rank, x, y);
+}
 void Reset(bool release)
 {
+    DetachFromTrain();
     Cancel(release);
     while (!animations.empty()) StopAnimation(animations.begin()->first);
     active = nullptr; spec = nullptr; session = P{}; inputs.clear(); lastAnimation.clear();
@@ -311,6 +351,7 @@ void CMissionGuestActions::Process()
     {
         if (!GuestSession()) { Reset(false); return; }
         auto me = FindPlayerPed(0);
+        AttachToTrain(me);
         auto pad = CPad::GetPad(0);
         const bool focused = CTestMode::IsGameWindowFocused() && !CChat::m_bInputActive && !pad->DisablePlayerControls;
         if (now - sent >= 100)
