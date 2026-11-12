@@ -186,7 +186,7 @@ void Cancel(bool release)
 // Catalyst: the script attaches the owner's CJ to the caboose (ATTACH_CHAR_TO_CAR 163@, 0 / -8 / 0.9) so that he stands on
 // the moving train; a guest gets the same, a bit further along the caboose, or he is left behind on the track (2026-11-12).
 bool trainAttached = false;
-DWORD trainTry = 0;
+DWORD trainTry = 0, trainCheck = 0;
 void DetachFromTrain()
 {
     if (!trainAttached) return;
@@ -206,20 +206,44 @@ void AttachToTrain(CPlayerPed* me)
         train->m_nType == ENTITY_TYPE_VEHICLE && static_cast<CVehicle*>(train)->m_nVehicleSubType == VEHICLE_TRAIN &&
         me->m_fHealth > 0.0f && !me->m_nPedFlags.bInVehicle && me->m_nAreaCode == train->m_nAreaCode;
     if (!want) { DetachFromTrain(); return; }
-    if (me->m_pAttachedTo == train) { trainAttached = true; return; }
     const DWORD now = GetTickCount();
-    if (me->m_pAttachedTo || now - trainTry < 1000) return;
-    trainTry = now;
+    // the owner's own offset on his carriage (the script's 0, -8, 0.9) when his copy holds one; else that default
+    CVector base(0.0f, -8.0f, 0.9f);
+    if (owner->m_pPed->m_pAttachedTo == train)
+    {
+        const CVector& o = owner->m_pPed->m_vecTurretOffset;
+        if (std::isfinite(o.x) && std::isfinite(o.y) && std::isfinite(o.z) && std::abs(o.x) < 3.0f && std::abs(o.y) < 20.0f && o.z > 0.0f && o.z < 3.0f)
+            base = o;
+    }
     int rank = 0;
     for (auto p : CNetworkPlayerManager::m_pPlayers)
         if (p->m_pPed && p->m_playerId != session.owner && p->m_playerId < CNetworkPlayerManager::m_localPlayerId && Eligible(p)) ++rank;
-    // the owner stands at (0, -8, 0.9); each guest 1.5 m further along and on the other side
-    const float x = (rank % 2 == 0) ? 0.8f : -0.8f, y = -8.0f + 1.5f * (rank + 1);
+    // each guest 1.5 m further along the carriage than the owner and on alternating sides
+    const float x = base.x + ((rank % 2 == 0) ? 0.8f : -0.8f), y = base.y + 1.5f * (rank + 1);
+    if (me->m_pAttachedTo == train)
+    {
+        trainAttached = true;
+        // the attach must hold: a guest that ends up away from his slot on the copy (the copy was rebuilt or he was
+        // moved) is put back; the distance goes to the log as evidence (train-sync-guest)
+        if (CConfigLoader::ms_bTrainSyncRail && train->m_matrix && me->m_matrix && now - trainCheck >= 2000)
+        {
+            trainCheck = now;
+            const CVector slot = (*train->GetMatrix()) * CVector(x, y, base.z);
+            const float away = (me->GetPosition() - slot).Magnitude();
+            CMissionMirror::LogEventf("guest-action train-check away=%.1f train=%.1f,%.1f,%.1f me=%.1f,%.1f,%.1f", away,
+                train->GetPosition().x, train->GetPosition().y, train->GetPosition().z, me->GetPosition().x, me->GetPosition().y, me->GetPosition().z);
+            if (away > 4.0f) { me->DettachPedFromEntity(); trainTry = 0; }
+        }
+        if (me->m_pAttachedTo == train) return;
+    }
+    if (me->m_pAttachedTo || now - trainTry < 1000) return;
+    trainTry = now;
     NativeScope scope;
     plugin::Command<Commands::ATTACH_CHAR_TO_CAR>(CPools::GetPedRef(me), CPools::GetVehicleRef(static_cast<CVehicle*>(train)),
-        x, y, 0.9f, 0, 360.0f, 0);
+        x, y, base.z, 0, 360.0f, 0);
     trainAttached = true;
-    CMissionMirror::LogEventf("guest-action train-attach rank=%d at=%.1f,%.1f", rank, x, y);
+    CMissionMirror::LogEventf("guest-action train-attach rank=%d at=%.1f,%.1f,%.1f train=%.1f,%.1f,%.1f", rank, x, y, base.z,
+        train->GetPosition().x, train->GetPosition().y, train->GetPosition().z);
 }
 void Reset(bool release)
 {
