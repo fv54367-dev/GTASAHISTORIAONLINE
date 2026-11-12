@@ -172,6 +172,10 @@ public:
     static inline bool ms_bDanceTeamScore = true;
     // F8 menu lists every cheat of the game (92 slots); false = the short list of before
     static inline bool ms_bCheatMenuAll = true;
+    // one perf line a minute in the mirror log (memory, pools, FPS); false = nothing logged
+    static inline bool ms_bPerfTelemetry = true;
+    // weapon models asked for by GiveWeaponByPacket are released after use; false = pinned KEEP_IN_MEMORY as before
+    static inline bool ms_bWeaponModelRelease = true;
     static inline bool ms_bRecruitDismissSync = true;
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;

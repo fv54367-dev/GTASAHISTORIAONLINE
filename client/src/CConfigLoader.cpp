@@ -120,6 +120,8 @@ void CConfigLoader::Load()
     ms_bCoopDance = readBool("coop-dance");
     ms_bDanceTeamScore = readBool("dance-team-score");
     ms_bCheatMenuAll = readBool("cheat-menu-all");
+    ms_bPerfTelemetry = readBool("perf-telemetry");
+    ms_bWeaponModelRelease = readBool("weapon-model-release");
     ms_bRecruitDismissSync = readBool("recruit-dismiss-sync");
     ms_bDanceGuestStory = readBool("dance-guest-story");
     ms_bDanceSideBySide = readBool("dance-side-by-side");

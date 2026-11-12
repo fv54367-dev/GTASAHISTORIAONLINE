@@ -63,6 +63,7 @@
 #include <CSniperLaser.h>
 #include <CJackSync.h>
 #include "CMissionMirror.h"
+#include "CPerfWatch.h"
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -170,6 +171,7 @@ public:
             CMissionObjectMoves::Process();
             CMissionWarTable::Process();
             CrashfixHooks::ProcessPoolWatch();
+            CPerfWatch::Process();
 
             // These check authentication themselves and reset their state outside a session.
             CParachuteSync::Process();
