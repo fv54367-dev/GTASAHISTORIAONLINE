@@ -139,7 +139,6 @@ Wrong Side of the Tracks (SMOKE3):
 - [ ] Regresion: carreras libres siguen ofreciendo el menu VS y su comportamiento anterior; concurso de Cesar, baile y billar intactos. high-stakes-coop=false vuelve al camino anterior; mismo valor en todos los clientes.
 
 **High Stakes Low-Rider, pedidos del 2026-11-12 (0.4.46-alpha), SIN PROBAR (Claude, grupo A):**
-1. Invitado en su lowrider entra SOLO al marcador de Cesar (anfitrion lejos): ve en el cuadro de ayuda "Esperando a <anfitrion> en el marcador para empezar la mision"; el anfitrion ve "Te esperan en el marcador para empezar la mision". Con el anfitrion en el marcador y el invitado lejos: el anfitrion ve "Esperando a <invitado>" y el invitado "Te esperan". Interruptor `high-stakes-guest-notice`.
 2. Mismo caso, el invitado en su coche: al arrancar la mision el coche NO desaparece ni lo bajan (antes el clear_area replicado lo borraba). Mirar tambien un coche comun fuera de la mision: no cambia. Interruptor `guest-clear-area-keep-car`.
 3. Segundo marcador (grilla): no hay oferta VS ni espera a nadie. El anfitrion entra con su lowrider y arranca la cuenta atras; cada invitado con lowrider aparece en su lugar de la grilla estando donde este. Un invitado a pie ve "High Stakes: sube a un lowrider para correr con los demas" (si sube antes de la cuenta atras, corre). Si aparece igual la oferta VS, mandar el log: linea `high-stakes-race-not-story`. Interruptores `high-stakes-no-grid-wait` y `high-stakes-guest-blips`.
 4. En carrera el invitado ve su siguiente checkpoint y los blips de los autos NPC (no solo el suyo); su puesto cuenta a los demas invitados ("1", "2", ...).
@@ -248,7 +247,6 @@ Wrong Side of the Tracks (SMOKE3):
 **T69 + T71 — Home Invasion / GUNS1 (SIN REVISAR / SIN PROBAR)**. Cliente/server 0.4.35-alpha; `coop-home-invasion=true`, scripts originales. No depende de mission-guest-counts. Una reserva confirmada por el dueño, por identidad y época; logs `home-invasion grant/release`.
 1. **Invitado levanta y carga una caja:** pulsar entrar junto a la caja y esperar confirmación. La lleva su CJ y la copia remota del portador en el dueño. Cruzar la puerta con dueño dentro y fuera; llegar a la furgoneta y pulsar entrar: una sola entrega, sin caja pegada ni crash. Con 3–4, dos invitados piden la misma caja y luego distintas: gana uno solo; repetir compitiendo con el dueño. F1/desconexión/muerte/fallo durante aproximación o transporte: caja libre donde estaba el portador; reintento sin reserva vieja.
 2. **Dueño carga otra:** comprobar entrega nativa sin regresión y las siete flechas/blips de T64 en el invitado. Repetir apagado; no se toca el SCM ni el dinero/progreso individual.
-3. **Balaclava y sigilo en invitado:** ropa propia distinta del dueño, caminar en la casa. Terminar/fallar/abandonar, F1, muerte/arresto, desconectar y reintentar: recuperar ropa propia y limpiar barra. Repetir con dueño distinto del host y 3–4 participantes. `/guardarsv` no debe guardar la máscara temporal. Comparar apagado en todos.
 4. **Ruido compartido (T74, ajustado en T91):** dueno quieto y ambos en casa: el invitado hace ruido y sube la barra que ven todos; si se llena se despierta el coronel. Comparar valor, visibilidad y descenso en todos, tambien con 3-4 sumando. Dueno afuera: ver T91 punto 3 (la barra sigue para los de adentro). Individual/abandono/desconexion no suman; fin/reintento no reutiliza aportes. Comparar interruptor apagado.
 
 **T91 — Home Invasion, ajustes (SIN REVISAR / SIN PROBAR)**. Cliente/server 0.4.42-alpha (protocolo cambia: recompilar los tres); mismo `coop-home-invasion=true`.
@@ -398,7 +396,6 @@ Sin cambio de protocolo. Interruptores nuevos: `mission-wait-scenes`, `mission-g
 **Home Invasion (GUNS1)**
 1. Host entra a la casa y el invitado queda afuera: la cinemática del interior no arranca; los dos ven "Esperando a que X entre...". Cuando entra el invitado, arranca.
 2. Al terminar la parte de adentro: el host sale y el invitado se queda adentro: la escena de salida no arranca ("Esperando a que X salga...") hasta que salen todos.
-3. Al terminar la misión (pasada o fallada): el invitado ya no lleva la máscara ni camina en sigilo (logs `home-invasion mask-cleanup` / `stealth-cleanup` si hizo falta limpiar). Mirar también el inventario de ropa del invitado.
 4. Final del garaje: con el invitado en la furgoneta, al llegar la cinemática el invitado baja del vehículo (log `scene-guest-exit-vehicle`), entra con el host al garaje y no queda "adentro" de la furgoneta borrada.
 
 **General (todas las misiones):** probar una cinemática cualquiera con el invitado lejos y con `mission-wait-scenes=false` (arranca como antes). Un jugador en F1 individual no cuenta para la espera.
