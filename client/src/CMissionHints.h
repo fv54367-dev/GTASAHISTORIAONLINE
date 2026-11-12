@@ -28,6 +28,9 @@ public:
     static void AuthorityWait(uint8_t kind, const std::string& missing);
     // a guest standing in a start marker the authority is not at (nobody sends a notice then): his own help box
     static void LocalStartWait(const std::string& missing);
+    // the authority is the one missing in a marker of the mission a guest already stands in: "they wait for you" in his
+    // help box, and "waiting for <him>" to the others
+    static void AuthorityAwaited(uint8_t kind);
     static void ReceiveWaitNotice(playerid_t sender, uint8_t kind, const char* missing);
     // after the scripts: takes the notice away once nobody renews it
     static void Process();

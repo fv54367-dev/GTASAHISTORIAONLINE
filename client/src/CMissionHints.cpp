@@ -235,6 +235,14 @@ void CMissionHints::LocalStartWait(const std::string& missing)
     SendWait(WaitNotice::START, missing);
 }
 
+void CMissionHints::AuthorityAwaited(uint8_t kind)
+{
+    if (!WaitNoticesEnabled())
+        return;
+    ShowWait(WaitedText(kind));
+    SendWait(kind, CLocalPlayer::m_Name);
+}
+
 void CMissionHints::ReceiveWaitNotice(playerid_t sender, uint8_t kind, const char* missing)
 {
     if (!WaitNoticesEnabled() || !CNetwork::m_bAuthenticated || kind >= WaitNotice::KIND_COUNT || missing == nullptr ||

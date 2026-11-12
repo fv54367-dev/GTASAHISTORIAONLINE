@@ -708,6 +708,42 @@ static void LogGuestCarMiss(CRunningScript* script, uint16_t opcode)
     }
 }
 
+// A marker of the mission on the authority's player that he has not reached yet while a guest already stands in it: the
+// authority learns he is the one awaited (every story mission's markers, like the start markers of the launchers)
+static void NotifyAwaitedAuthority(CRunningScript* script, uint16_t opcode)
+{
+    SLocate locate;
+    if (opcode == 0x03EE || !CMissionHints::WaitNoticesEnabled() || !script->m_bIsMission || !CNetwork::m_bConnected ||
+        COpCodeSync::bProcessingNetworkOpcode || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
+        !CMissionSyncRules::IsStoryScript(script) || CMirrorBlips::IsPerPlayerMissionRunning() ||
+        !ReadLocate(opcode, locate) || !locate.bSphere || locate.bCarSelf)
+        return;
+    CPlayerPed* localPlayer = FindPlayerPed(0);
+    if (!localPlayer || ScriptParams[0] != CPools::GetPedRef(localPlayer))
+        return;
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = networkPlayer->m_pPed;
+        if (!ped || networkPlayer->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ||
+            ped->m_nAreaCode != localPlayer->m_nAreaCode)
+            continue;
+        const CVector pos = ped->m_nPedFlags.bInVehicle && ped->m_pVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
+        const float dx = pos.x - locate.center.x, dy = pos.y - locate.center.y, reach = locate.radius + 1.5f;
+        if (dx * dx + dy * dy > reach * reach ||
+            (locate.b3D && fabsf(pos.z - locate.center.z) > (std::max)(locate.height, 2.0f) + 2.0f))
+            continue;
+        CMissionHints::AuthorityAwaited(Packets::Scripts::MissionWaitNotice::MARKER);
+        static DWORD nLastLog = 0;
+        if (GetTickCount() - nLastLog > 5000)
+        {
+            nLastLog = GetTickCount();
+            CMissionMirror::LogEventf("rule-host-awaited opcode=%04X at=%.1f,%.1f guest=%s", opcode, locate.center.x,
+                locate.center.y, networkPlayer->GetName().c_str());
+        }
+        return;
+    }
+}
+
 static bool FilterGuestCar(CRunningScript* script, uint16_t opcode, bool state)
 {
     if (!state && (opcode == 0x00DB || opcode == 0x0448))
@@ -1015,7 +1051,10 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     const bool bGuestCarOverride = !state && guestCarState;
     state = guestCarState;
     if (!state)
+    {
+        NotifyAwaitedAuthority(script, opcode);
         return state;
+    }
     if (opcode == 0x03EE)
         return (CNetwork::m_bConnected && !script->m_bNotFlag && IsStoryLauncher(script)) ? FilterMissionStart(script)
                                                                                               : state;
@@ -1056,14 +1095,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED)
     {
         CVehicle* vehicle = CPools::GetVehicle(bGuestDrivenCar ? ScriptParams[0] : nGuestCarRef);
-        // T98: in 4 LS rules the host often has no seat in the guest-driven car, he follows in a guest vehicle: 50 m
-        // around the marker, like the guests (not 12). Drive-By keeps 12 (the user's choice, 2026-11-12)
-        const bool bLsRule = CConfigLoader::ms_bMissionGuestCarHostReach && CConfigLoader::ms_bVanillaScripts &&
-            (!_strnicmp(script->m_szName, "SWEET7", 8) ||
-             !_strnicmp(script->m_szName, "SMOKE2", 8) || !_strnicmp(script->m_szName, "SMOKE3", 8) ||
-             !_strnicmp(script->m_szName, "DRUGS1", 8));
+        // 12 m for every mission (the user, 2026-11-12: T98's 50 m in the LS missions is gone)
         if (vehicle && !IsPedNearMissionLocate(localPlayer, locate.center, locate.radius, locate.height,
-                locate.b3D, vehicle->m_nAreaCode, bLsRule ? 50.0f : 12.0f))
+                locate.b3D, vehicle->m_nAreaCode, 12.0f))
         {
             static DWORD nLastHostMessage = 0;
             const DWORD now = GetTickCount();
@@ -1123,7 +1157,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     {
         // a marker of the mission (red cylinder, also for a car or around a char): everybody of the mission in it, the
         // NOT form included (`not locate` loops until the player arrives)
-        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, (driveBy || sepulcros || runningDog || tracks || (business && locate.bCarSelf)) ? 50.0f : 12.0f))
+        if (AreMissionPlayersNear(locate.center, locate.radius, locate.height, locate.b3D, missing, 12.0f))  // 12 m for every mission (the user, 2026-11-12; Codex had 50 in 5 LS missions)
             return state;
 
         CMissionHints::AuthorityWait(Packets::Scripts::MissionWaitNotice::MARKER, missing);
