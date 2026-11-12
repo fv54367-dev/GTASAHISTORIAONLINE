@@ -5,6 +5,8 @@
 
 ## Probar ahora
 
+- Crash de streaming de vehículos: con el cliente nuevo, cargar la partida y jugar el tramo habitual con 2–4 jugadores cambiando de zona. Si vuelve a cerrar, conservar el nuevo log/dump y revisar VehicleStruct y la dirección del crash. Ver [tanda](tareas/TANDA_2026-11-12_codex_vehicle_struct_pool.md).
+
 **2026-11-12 (Claude, compila, SIN PROBAR):**
 1. Avisos de espera: el INVITADO entra primero a un marcador de inicio (host lejos). El host ve arriba a la izquierda "Te esperan en el marcador para empezar la mision" (log del host: `rx-wait kind=0 mine=1`). Con 3 jugadores, el otro invitado ve "Esperando a <host> ...".
 2. Wrong Side of the Tracks: en la escena por script donde CJ y Smoke corren, el invitado corre (log `scene-guest-place ... run`). En cinematicas .cut donde CJ corre, el invitado usa la animacion de correr (log `Cutscene partner runs`).

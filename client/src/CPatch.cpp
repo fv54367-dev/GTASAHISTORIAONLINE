@@ -150,6 +150,13 @@ void PatchStreaming()
     patch::RedirectJump(0x6194A0, RsMouseSetPos_Reimpl);  // dont set cursor pos to center if im not focused
 }
 
+static void* __fastcall ConstructVehicleStructurePool(void* pool, void*, int, const char* name)
+{
+    // A stock game has 212 vehicle models. The streaming target is not a hard cap.
+    constexpr int capacity = 256;
+    return plugin::CallMethodAndReturn<void*, 0x5B8340>(pool, capacity, name);
+}
+
 void PatchPools()
 {
     // WARNING
@@ -172,10 +179,8 @@ void PatchPools()
     // push 6Eh -> push FFh
     patch::SetRaw(0x551024, (void*)"\x6A\x00\x68\xFF\x00\x00\x00", 7);
     
-    // fixes the 0x4C9691 crash
-    // vehicle struct pool (127)
-    // push 32h -> push 7Fh
-    patch::SetUChar(0x5B8FE3+1, 0x7F);
+    // Keep the native pool constructor, but pass a full-width capacity.
+    patch::RedirectCall(0x5B8FE7, ConstructVehicleStructurePool);
     patch::SetUChar(0x5B8E6E + 6, 0x7F); // CStreaming::desiredNumVehiclesLoaded from 22 to 127
 
     // CCarGenerator::Process 0x6F3EF5 CRASH FIX #95
