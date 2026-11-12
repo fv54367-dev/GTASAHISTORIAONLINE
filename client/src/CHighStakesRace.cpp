@@ -9,6 +9,8 @@
 #include "CMissionLock.h"
 #include "CMissionHints.h"
 #include "CLocalPlayer.h"
+#include "CStoryProgress.h"
+#include <CRadar.h>
 #include <CFont.h>
 #include <CSprite2d.h>
 #include <string>
@@ -29,6 +31,10 @@ constexpr int STAGE = 49, LAPS = 224, COUNT = 250, RACERS = 256, PLAYER = 442;
 constexpr int RX = 454, RY = 536, RZ = 618, ROUTE_MAX = 82;
 // CESAR's original globals (verified at its 03A4 and the following launch branch).
 constexpr int RACE_GO = 9344, SELECTION = 1408, SHOW_MENU = 484;
+// $flag_cesar_mission_counter (ScriptSpace +1828, same table as CMissionMode): CPRACE adds 1 and removes
+// $cesar_contact_blip (radar sprite 13 at $cesarX/Y) when the story race is won.
+constexpr int CESAR_CHAIN = 1828;
+constexpr float CESAR_X = 1801.08f, CESAR_Y = -2117.92f;
 int& Global(int off) { return *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[off]); }
 int& Local(int n) { return reinterpret_cast<int*>(CTheScripts::LocalVariablesForCurrentMission)[n]; }
 float Float(int n) { float f; const int v = Local(n); memcpy(&f, &v, 4); return f; }
@@ -57,6 +63,7 @@ uint32_t guestSession = 0, guestSequence = 0, heard = 0, retired = 0;
 playerid_t guestOwner{};
 int checkpoint = -1, blip = -1, frozenCar = -1, nativePlace = 1;
 bool gridPlaced = false, lockedControls = false;
+int chainAtStart = 0;
 int hudPlace = 0, hudTotal = 0, hudLap = 0, hudLaps = 0;
 // Standings table: the authority builds it from the CPRACE tables and the guests' progress; guests receive it.
 using Row = P::BoardRow;
@@ -122,13 +129,32 @@ void RefreshGuests() {
         GetPacketFactory().Send(h);
     }
 }
+// The story race was won: the contact icon of Cesar must go for everybody. Only that sprite at his spot.
+void RemoveCesarContactBlip() {
+    for (int i = 0; i < MAX_RADAR_TRACES; ++i) {
+        const tRadarTrace& t = CRadar::ms_RadarTrace[i];
+        if (!t.m_bInUse || t.m_nRadarSprite != RADAR_SPRITE_CESARVIAPANDO) continue;
+        if (std::fabs(t.m_vecPos.x - CESAR_X) > 6.0f || std::fabs(t.m_vecPos.y - CESAR_Y) > 6.0f) continue;
+        CRadar::ClearActualBlip(i);
+        CMissionMirror::LogEventf("high-stakes-contact-blip-removed index=%d", i);
+    }
+}
 void EndOwner() {
+    const bool passed = CConfigLoader::ms_bHighStakesEndCleanup && shared && race && Global(CESAR_CHAIN) > chainAtStart;
     if (race && ActiveScript(race) && holding) { Local(STAGE) = 13; Local(450) = nativePlace; }
     for (auto& entry : guests) {
         P p{}; p.owner = CNetworkPlayerManager::m_localPlayerId; p.target = entry.first;
-        p.session = session; p.sequence = ++sequence; p.phase = P::END;
+        p.session = session; p.sequence = ++sequence; p.phase = P::END; p.type = passed ? 1 : 0;
         GetPacketFactory().Send(p);
     }
+    // Entrants that never raced (no lowrider) learn the result too.
+    if (shared) for (auto id : entrants) {
+        if (guests.count(id)) continue;
+        P p{}; p.owner = CNetworkPlayerManager::m_localPlayerId; p.target = id;
+        p.session = session; p.sequence = ++sequence; p.phase = P::END; p.type = passed ? 1 : 0;
+        GetPacketFactory().Send(p);
+    }
+    if (passed) { CStoryProgress::OnMissionPassed(); RemoveCesarContactBlip(); }
     race = nullptr; owning = shared = holding = false; guests.clear(); session = 0; boardCount = 0;
 }
 struct Racer { std::string name; bool human; int laps, next; bool done; float dist; uint32_t order; };
@@ -337,7 +363,7 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
     if (!s->m_pBaseIP || memcmp(s->m_pBaseIP, signature, sizeof signature) != 0) return false;
     race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
     holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
-    doneOrder.clear(); doneSeq = 0; boardCount = 0;
+    doneOrder.clear(); doneSeq = 0; boardCount = 0; chainAtStart = Global(CESAR_CHAIN);
     if (shared) {
         if (CConfigLoader::ms_bHighStakesNoGridWait) {
             entrants.clear();
@@ -365,6 +391,8 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
 void CHighStakesRace::AfterCommand(CRunningScript* s, uint16_t op) {
     if (!Enabled() || COpCodeSync::bProcessingNetworkOpcode) return;
     if (Named(s, "CESAR1")) { armed = true; armedAt = GetTickCount(); }
+    if (owning && s == race && shared && CConfigLoader::ms_bHighStakesEndCleanup && Global(CESAR_CHAIN) > chainAtStart)
+        CStoryProgress::OnMissionPassed();
     if (owning && s == race && Local(STAGE) == 13 && !released && !guests.empty() && ValidRoute()) {
         // Keep stage 12 processing the NPCs. The finished player's next Z is set to 99999 by CPRACE.
         // Only the stage-13 result is deferred; no script sleeps and no NPC loses its next driving task.
@@ -460,6 +488,11 @@ void CHighStakesRace::OnPacket(const P& p) {
             CMissionHints::Help("High Stakes: sube a un lowrider para correr con los demas");
         return;
     }
+    if (p.phase == P::END && p.type == 1 && guestSession == 0) {
+        // Won race seen by somebody who never raced it (no lowrider): the contact icon still goes.
+        if (CConfigLoader::ms_bHighStakesEndCleanup) RemoveCesarContactBlip();
+        return;
+    }
     if (guestSession != p.session) {
         if (guestSession && int32_t(p.session-guestSession) <= 0) return;
         if (p.phase == P::END) return;
@@ -474,7 +507,10 @@ void CHighStakesRace::OnPacket(const P& p) {
         for (int i = 0; i < boardCount; ++i) { board[i] = p.board[i]; board[i].name[sizeof board[i].name - 1] = 0; }
         boardAt = GetTickCount();
     }
-    if (p.phase == P::END) { GuestEnd(); return; }
+    if (p.phase == P::END) {
+        if (p.type == 1 && CConfigLoader::ms_bHighStakesEndCleanup) RemoveCesarContactBlip();
+        GuestEnd(); CMirrorRaceCheckpoints::Clear(); return;
+    }
     auto me = FindPlayerPed(0); auto car = DriverCar(me);
     if (!car) return;
     if (p.phase == P::PREPARE) return;
