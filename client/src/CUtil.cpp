@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CNetworkPed.h"
+#include "CConfigLoader.h"
 
 bool CUtil::CompareControllerStates(const CControllerState & state1, const CControllerState & state2) {
     return state1.LeftStickX == state2.LeftStickX &&
@@ -97,6 +98,35 @@ bool CUtil::IsMeleeWeapon(unsigned char id)
     return CWeaponInfo::GetWeaponInfo((eWeaponType)id, 1)->m_nWeaponFire == 0;
 }
 
+// Weapon model request: with weapon-model-release the request is a plain one and ReleaseWeaponModel lets it go once the
+// weapon is in the slot (CWeapon::Initialise AddRefs the model, so the streamer cannot evict it while a ped holds the
+// weapon; gta-reversed Weapon.cpp / Streaming.cpp RemoveLeastUsedModel checks m_nRefCount). Off: pinned KEEP_IN_MEMORY.
+static void RequestWeaponModel(int model, bool mission)
+{
+    unsigned int flags = eStreamingFlags::GAME_REQUIRED | eStreamingFlags::PRIORITY_REQUEST;
+    if (mission) flags |= eStreamingFlags::MISSION_REQUIRED;
+    if (!CConfigLoader::ms_bWeaponModelRelease) flags |= eStreamingFlags::KEEP_IN_MEMORY;
+    CStreaming::RequestModel(model, flags);
+    CStreaming::LoadAllRequestedModels(true);
+
+    int count = 0;
+    while (count++ < 10 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
+    {
+        CStreaming::LoadAllRequestedModels(count < 3);
+    }
+}
+
+// Same pattern as CNetworkVehicle::CreateVehicle: drop only the flags this request added
+static void ReleaseWeaponModel(int model, unsigned char oldFlags, bool mission)
+{
+    if (!CConfigLoader::ms_bWeaponModelRelease)
+        return;
+    if (!(oldFlags & eStreamingFlags::GAME_REQUIRED))
+        CStreaming::SetModelIsDeletable(model);
+    if (mission && !(oldFlags & eStreamingFlags::MISSION_REQUIRED))
+        CStreaming::SetMissionDoesntRequireModel(model);
+}
+
 void CUtil::GiveWeaponByPacket(CNetworkPlayer* player, unsigned char weapon, unsigned short ammo, bool select)
 {
     // update weapon, ammo
@@ -115,17 +145,10 @@ void CUtil::GiveWeaponByPacket(CNetworkPlayer* player, unsigned char weapon, uns
 
             int model = CUtil::GetWeaponModelById(weapon);
 
-            if(CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
-            {
-                CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED | eStreamingFlags::PRIORITY_REQUEST | eStreamingFlags::KEEP_IN_MEMORY);
-                CStreaming::LoadAllRequestedModels(true); 
-                
-                int count = 0;
-                while (count++ < 10 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
-                {
-                    CStreaming::LoadAllRequestedModels(count < 3);
-                }
-            }
+            const unsigned char oldFlags = CStreaming::ms_aInfoForModel[model].m_nFlags;
+            const bool requested = CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED;
+            if (requested)
+                RequestWeaponModel(model, false);
 
             // give weapon
             bool isMeleeWeapon = CUtil::IsMeleeWeapon(weapon);
@@ -136,6 +159,9 @@ void CUtil::GiveWeaponByPacket(CNetworkPlayer* player, unsigned char weapon, uns
             }
             // set ammo in clip
             activeWeapon.m_nAmmoInClip = ammo;
+
+            if (requested)
+                ReleaseWeaponModel(model, oldFlags, false);
         }
 
         if (isWeaponTypeDifferent && select)
@@ -168,17 +194,10 @@ void CUtil::GiveWeaponByPacket(CNetworkPed* ped, unsigned char weapon, unsigned 
 
             int model = CUtil::GetWeaponModelById(weapon);
 
-            if (CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
-            {
-                CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED | eStreamingFlags::MISSION_REQUIRED | eStreamingFlags::KEEP_IN_MEMORY | eStreamingFlags::PRIORITY_REQUEST);
-                CStreaming::LoadAllRequestedModels(true);
-
-                int count = 0;
-                while (count++ < 10 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
-                {
-                    CStreaming::LoadAllRequestedModels(count < 3);
-                }
-            }
+            const unsigned char oldFlags = CStreaming::ms_aInfoForModel[model].m_nFlags;
+            const bool requested = CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED;
+            if (requested)
+                RequestWeaponModel(model, true);
 
             // give weapon
             bool isMeleeWeapon = CUtil::IsMeleeWeapon(weapon);
@@ -191,6 +210,9 @@ void CUtil::GiveWeaponByPacket(CNetworkPed* ped, unsigned char weapon, unsigned 
 
             // set ammo in clip
             activeWeapon.m_nAmmoInClip = ammo;
+
+            if (requested)
+                ReleaseWeaponModel(model, oldFlags, true);
         }
 
         if (isWeaponTypeDifferent && select)
