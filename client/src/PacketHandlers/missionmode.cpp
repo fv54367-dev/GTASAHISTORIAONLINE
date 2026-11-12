@@ -16,6 +16,7 @@ PACKET_HANDLER(ePacketType::PLAYER_MISSION_MODE, Packets::Scripts::PlayerMission
     pNetworkPlayer->m_nSweetProgress = pMode->sweetProgress;
     pNetworkPlayer->m_nRunningMission = pMode->runningMission;
     memcpy(pNetworkPlayer->m_anChainProgress, pMode->chainProgress, sizeof(pNetworkPlayer->m_anChainProgress));
+    pNetworkPlayer->m_nStoryLaunchers = pMode->storyLaunchers;
 
     // the original scripts and ours run other missions: neither waits for the other nor shares one with him
     const bool bOtherScripts = pMode->vanillaScripts != CConfigLoader::ms_bVanillaScripts;

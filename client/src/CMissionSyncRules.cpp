@@ -2017,8 +2017,11 @@ static void ProcessGuestStoryLaunchers()
     {
         const int hostCounter = hostProgress(launcher.chain);
         const int prerequisite = hostProgress(launcher.prerequisiteChain);
+        // the host's own launcher alive says it all; the counters only guess (a save had Ryder with Sweet at 2, 12.11)
+        const bool hostRuns = (host->m_nStoryLaunchers & (1u << launcher.chain)) != 0;
         if (hostCounter < 0 || hostCounter == CMissionMode::CHAIN_UNKNOWN || hostCounter > launcher.endCounter ||
-            prerequisite < 0 || prerequisite == CMissionMode::CHAIN_UNKNOWN || prerequisite < launcher.prerequisiteCounter)
+            (!hostRuns && (prerequisite < 0 || prerequisite == CMissionMode::CHAIN_UNKNOWN ||
+                prerequisite < launcher.prerequisiteCounter)))
             continue;
         // Preserve SWEET's existing completed-chain behavior.
         if (launcher.chain == 0 && hostCounter >= launcher.endCounter)

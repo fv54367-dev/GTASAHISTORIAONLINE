@@ -519,6 +519,7 @@ public:
     static constexpr int STORY_CHAIN_COUNT = 24;
     static constexpr uint8_t CHAIN_UNKNOWN = 255;
     uint8_t chainProgress[STORY_CHAIN_COUNT]{};  // the counter of each story chain (CMissionMode), CHAIN_UNKNOWN: unknown
+    uint32_t storyLaunchers = 0;  // bit i: the launcher thread of story chain i runs in the sender's game (CMissionMode)
 
 private:
     template <typename Stream>
@@ -531,6 +532,7 @@ private:
         serialize_bool(stream, vanillaScripts);
         for (int i = 0; i < STORY_CHAIN_COUNT; i++)
             serialize_int(stream, chainProgress[i], 0, 255);
+        serialize_uint32(stream, storyLaunchers);
         return true;
     }
 };

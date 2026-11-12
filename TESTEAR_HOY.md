@@ -9,6 +9,7 @@
 1. Avisos de espera: el INVITADO entra primero a un marcador de inicio (host lejos). El host ve arriba a la izquierda "Te esperan en el marcador para empezar la mision" (log del host: `rx-wait kind=0 mine=1`). Con 3 jugadores, el otro invitado ve "Esperando a <host> ...".
 2. Wrong Side of the Tracks: en la escena por script donde CJ y Smoke corren, el invitado corre (log `scene-guest-place ... run`). En cinematicas .cut donde CJ corre, el invitado usa la animacion de correr (log `Cutscene partner runs`).
 3. Todas las misiones: el host y los invitados se esperan a 12 m de los marcadores (se saco el 50 m de las misiones de LS).
+6. Lanzadores de Sweet/Ryder/Smoke/Strap en el invitado: arrancan los que tiene vivos el host, aunque los contadores de la partida no coincidan (log del invitado `guest-launcher start name=RYDER`). En Home Invasion el invitado ve "Vuelve entre las 12:00 y las 20:00" fuera de hora y al host le sale "Te esperan" (probado con las dos instancias 2026-11-12).
 5. Marcadores de MITAD de mision (cualquier mision): el invitado llega primero y el host esta lejos. El host ve "Te esperan en el marcador para seguir la mision" y los invitados "Esperando a <host> para seguir la mision" (log del host `rule-host-awaited`).
 4. Launcher nuevo de tu amigo: el exe ahora es `CoopSA.exe` (Rust, sin serial). ACTUALIZAR.bat mueve el LaunchCoopAndreas.exe viejo al respaldo.
 

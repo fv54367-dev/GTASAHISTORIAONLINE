@@ -36,6 +36,10 @@ public:
     static std::string GetSweetMissionName(int counter);
     // the local counter of every story chain (CHAIN_UNKNOWN when out of 0..254)
     static void ReadLocalChains(uint8_t* pOut);
+    // the story launchers alive in this game, bit = chain (SWEET 0, RYDER 1, SMOKE 2, STRAP 3): a guest starts the ones
+    // the host has (CMissionSyncRules), whatever the counters say (a save may have Ryder with Sweet at 2, 12.11)
+    static uint32_t ReadLocalLaunchers();
+    static inline uint32_t ms_nLocalLaunchers = 0;
     // short name of a chain ("Sweet", "Ryder", ...)
     static const char* GetChainName(int chain);
     // the mission a chain starts next for a counter value, "terminada" once over, "?" when unknown

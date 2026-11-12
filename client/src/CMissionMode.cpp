@@ -113,6 +113,17 @@ void CMissionMode::ReadLocalChains(uint8_t* pOut)
     }
 }
 
+uint32_t CMissionMode::ReadLocalLaunchers()
+{
+    static const char* const aszLaunchers[] = {"SWEET", "RYDER", "SMOKE", "STRAP"};
+    uint32_t mask = 0;
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        for (int i = 0; i < static_cast<int>(std::size(aszLaunchers)); i++)
+            if (!script->m_bIsMission && _strnicmp(script->m_szName, aszLaunchers[i], 8) == 0)
+                mask |= 1u << i;
+    return mask;
+}
+
 const char* CMissionMode::GetChainName(int chain)
 {
     return chain >= 0 && chain < STORY_CHAIN_COUNT ? s_aChains[chain].szName : "?";
@@ -153,6 +164,7 @@ void CMissionMode::SendLocal()
     packet.vanillaScripts = CConfigLoader::ms_bVanillaScripts;
     ReadLocalChains(packet.chainProgress);
     memcpy(ms_anLocalChainProgress, packet.chainProgress, sizeof(ms_anLocalChainProgress));
+    packet.storyLaunchers = ms_nLocalLaunchers = ReadLocalLaunchers();
     GetPacketFactory().Send(packet);
 }
 
@@ -179,7 +191,9 @@ void CMissionMode::Init()
         const bool bMissionChanged = missionId != ms_nLocalRunningMission;
         ms_nLocalRunningMission = missionId;
 
-        if (bMissionChanged || bChainsChanged || GetTickCount() - ms_nLastSendTick > 5000)
+        const bool bLaunchersChanged = ReadLocalLaunchers() != ms_nLocalLaunchers;
+
+        if (bMissionChanged || bChainsChanged || bLaunchersChanged || GetTickCount() - ms_nLastSendTick > 5000)
             SendLocal();
     };
 }
