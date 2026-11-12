@@ -74,6 +74,8 @@ private:
 		{"mission-ally-follow-area", "true"},
 		{"mission-wait-same-place", "true"},
 		{"mission-wait-on-entry", "true"},
+		{"mission-wait-scenes", "true"},
+		{"mission-guest-train", "true"},
 		{"mission-player-equipment", "true"},
 		{"mission-nines-ammo-repair", "true"},
 		{"guest-story-launchers", "true"},
@@ -220,6 +222,11 @@ public:
 	// mission is in the same place as the authority (same interior, or outside); off = only the way out of an interior
 	static inline bool ms_bMissionWaitSamePlace = true;
 	static inline bool ms_bMissionWaitOnEntry = true;
+	// the authority holds a cutscene / scripted scene (START_CUTSCENE, widescreen on) until every player of the mission is
+	// in the same place (same interior, within range); off = scenes start as before
+	static inline bool ms_bMissionWaitScenes = true;
+	// Catalyst: guests are attached to the caboose beside the owner so that they also throw crates from the moving train
+	static inline bool ms_bMissionGuestTrain = true;
 	// original BARB: another player in the chair makes the local player wait
 	static inline bool ms_bMissionShopOneAtATime = true;
 	static inline bool ms_bMissionAnyPlayerInCar = true;
