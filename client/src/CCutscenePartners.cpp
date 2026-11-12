@@ -182,6 +182,7 @@ struct SceneGuest {
     CPed* ped = nullptr;
     CVector saved{};
     float savedHeading = 0.0f;
+    unsigned int savedArea = 0;
     bool savedVisible = true, hidden = false, placed = false, walking = false;
     CVector spot{}, anchor{};
     float heading = 0.0f;
@@ -289,7 +290,7 @@ SceneGuest& TrackGuest(playerid_t id, CPed* ped) {
     if (g.ped != ped || CPools::GetPed(g.handle) != ped) {
         g = SceneGuest{};
         g.ped = ped; g.handle = CPools::GetPedRef(ped);
-        g.saved = ped->GetPosition(); g.savedHeading = ped->m_fCurrentRotation * 57.29578f;
+        g.saved = ped->GetPosition(); g.savedHeading = ped->m_fCurrentRotation * 57.29578f; g.savedArea = ped->m_nAreaCode;
         g.savedVisible = ped->m_bIsVisible;
     }
     return g;
@@ -313,6 +314,12 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
         g.lastTry = now;
         CVector spot; float heading = 0.0f; const char* why = "";
         if (FindSceneSpot(me, principal, GuestRank(id), spot, heading, why)) {
+            // Where he stands when the scene first moves him is what comes back at the end, not where he was when the
+            // scene began (Just Business, 12.11: the guest was outside when the bars came on, a rule then brought him
+            // into interior 18, and the end of the scene sent him back outside). Same area as the principal here.
+            if (!g.placed) {
+                g.saved = me->GetPosition(); g.savedHeading = me->m_fCurrentRotation * 57.29578f; g.savedArea = me->m_nAreaCode;
+            }
             CVector delta = spot - me->GetPosition();
             float dist = std::sqrt(delta.x * delta.x + delta.y * delta.y);
             bool walk = g.placed && dist < 12.0f && !covers;
@@ -343,7 +350,9 @@ void ReleaseSceneGuests() {
         CPed* ped = CPools::GetPed(g.handle);
         if (!ped || ped != g.ped) continue;
         if (g.hidden) ped->m_bIsVisible = g.savedVisible;
-        if (id == CNetworkPlayerManager::m_localPlayerId && g.placed && ped->m_fHealth > 0.0f && !ped->m_nPedFlags.bInVehicle) {
+        // never back into another interior/outside than the one he is in now (the area is not part of the coordinates)
+        if (id == CNetworkPlayerManager::m_localPlayerId && g.placed && ped->m_fHealth > 0.0f && !ped->m_nPedFlags.bInVehicle &&
+            ped->m_nAreaCode == g.savedArea) {
             CVector off = ped->GetPosition() - g.spot;
             // moved by somebody else meanwhile (a rule's teleport, the end of the scene): that stays
             if (off.x * off.x + off.y * off.y < (g.walking ? 144.0f : 4.0f)) {
