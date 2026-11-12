@@ -367,7 +367,8 @@ void ReleaseSceneGuests() {
         if (CConfigLoader::ms_bSceneGuestEndNearHost) {
             // The scene end leaves the guest next to the authority, in the safe spot around him (Home Invasion, 2026-11-12: the
             // old position was taken after the mission's gather had put him inside the closed garage, and the end of the scene
-            // sent him back in). Not when something else moved him since (a rule's teleport) or when he is already beside him.
+            // sent him back in). Not when something else moved him since (a rule's teleport) or when he is already near him and can
+            // see him (Catalyst, 2026-11-12: 4 m teleported a guest standing a few metres away after every short scene).
             if (id == CNetworkPlayerManager::m_localPlayerId && g.placed && ped->m_fHealth > 0.0f && !ped->m_nPedFlags.bInVehicle) {
                 auto owner = CNetworkPlayerManager::GetPlayer(Owner());
                 CPed* principal = owner ? owner->m_pPed : nullptr;
@@ -375,7 +376,7 @@ void ReleaseSceneGuests() {
                 if (principal && !owner->m_bDead && principal->m_fHealth > 0.0f && principal->m_nAreaCode == ped->m_nAreaCode &&
                     off.x * off.x + off.y * off.y < (g.walking ? 144.0f : 4.0f)) {
                     CVector to = ped->GetPosition() - principal->GetPosition();
-                    const bool beside = to.x * to.x + to.y * to.y < 4.0f * 4.0f &&
+                    const bool beside = to.x * to.x + to.y * to.y < 25.0f * 25.0f &&
                         CWorld::GetIsLineOfSightClear(ped->GetPosition(), principal->GetPosition(), true, false, false, true, false, false, false);
                     if (!beside) {
                         const int rank = (std::min)(GuestRank(id), 2);
