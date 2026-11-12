@@ -336,7 +336,7 @@ public:
                     lastFireSyncTickRate = tickCount;
                 }
 
-                if (tickCount > lastTrainSyncTickRate + 200)
+                if (tickCount > lastTrainSyncTickRate + (CConfigLoader::ms_bTrainSyncRail ? 100 : 200))
                 {
                     CTrainSync::Process();
                     lastTrainSyncTickRate = tickCount;

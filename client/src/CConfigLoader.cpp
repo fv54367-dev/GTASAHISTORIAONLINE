@@ -159,6 +159,7 @@ void CConfigLoader::Load()
     ms_bMirrorBlips = readBool("mirror-blips");
     ms_bVoiceChat = readBool("voice-chat");
     ms_bTrainSync = readBool("train-sync");
+    ms_bTrainSyncRail = readBool("train-sync-rail");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bIntroIndependent = readBool("intro-independent");
     ms_bNativeHints = readBool("native-hints");
