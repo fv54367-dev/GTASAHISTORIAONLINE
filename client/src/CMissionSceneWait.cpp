@@ -64,14 +64,15 @@ bool ReadLiteral(const uint8_t* ip, int& value, int& size)
     return false;
 }
 
-// DO_FADE with two literals, one of them the direction (0 out / 1 in) and the other the time (more than 1): a fade to black
+// DO_FADE(time, direction): gta-reversed CameraCommands.cpp DoCamFade, direction 0 (eFadeFlag::FADE_IN in its naming) is the
+// one that sets bScriptHasFadedOut: a fade to black
 bool IsFadeOut(const CRunningScript* script)
 {
     const uint8_t* ip = script->m_pCurrentIP;
-    int a = 0, b = 0, sa = 0, sb = 0;
-    if (!ip || !ReadLiteral(ip + 2, a, sa) || !ReadLiteral(ip + 2 + sa, b, sb))
+    int time = 0, direction = 0, st = 0, sd = 0;
+    if (!ip || !ReadLiteral(ip + 2, time, st) || !ReadLiteral(ip + 2 + st, direction, sd))
         return false;
-    return (a == 0 && b > 1) || (b == 0 && a > 1);
+    return direction == 0;
 }
 
 // SELECT_INTERIOR with a literal other than 0 (outside)
