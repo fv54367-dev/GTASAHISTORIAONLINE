@@ -418,15 +418,13 @@ void SendState(int id, STrainMirror* pTrain)
     if (CConfigLoader::ms_bTrainSyncRail && pTrain->nLastSentAt != 0)
     {
         steps = std::clamp((nowTick - pTrain->nLastSentAt) / 20.0f, 1.0f, 50.0f);
-        // A script-driven train (Catalyst: Train.SetSpeed 0 + Car.StartPlayback of a recorded path) keeps
-        // m_fTrainSpeed at 0 while the recording moves it, so the copies would only hop every state and trail the
-        // real train: the speed the rail distance actually moved at stands in for it (2026-11-12)
-        if (fabsf(speed) < 0.002f)
-        {
-            float moved = WrapError(distance, pTrain->fLastSentDistance, length) / steps;
-            if (fabsf(moved) >= 0.01f && fabsf(moved) <= 1.0f)
-                speed = moved;
-        }
+        // The copies extrapolate the rail distance, so they need the speed the rail distance really moves at, not the
+        // engine's: a script-driven train (Catalyst: Car.StartPlayback of a recorded path) keeps m_fTrainSpeed at 0, or
+        // with the opposite sign of its distance change (log 2026-11-12: speed -0.4 with the distance going up), and the
+        // copy, never corrected against the sent direction, trailed 12-25 m and snapped forward every 25 m
+        float moved = WrapError(distance, pTrain->fLastSentDistance, length) / steps;
+        if (fabsf(moved) <= 1.0f)
+            speed = moved;
     }
     float expected = WrapDistance(pTrain->fLastSentDistance + pTrain->fLastSentSpeed * steps, length);
     float err = WrapError(distance, expected, length);
