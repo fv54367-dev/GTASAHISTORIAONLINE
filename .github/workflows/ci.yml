@@ -32,6 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install Rust (launcher CoopSA)
+        run: rustup default stable
+
       - name: Install Xmake
         uses: xmake-io/github-action-setup-xmake@v1
         with:
@@ -52,6 +55,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Install Rust (launcher CoopSA)
+        run: rustup default stable
 
       - name: Merge main with the open PRs
         id: mezcla

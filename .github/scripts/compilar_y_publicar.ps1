@@ -42,7 +42,7 @@ foreach ($target in 'client', 'server', 'testbot', 'proxy', 'launcher') {
 $bld = 'build/windows/x86/release'
 $stage = Join-Path $env:RUNNER_TEMP 'paquete'
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
-foreach ($f in "$bld/CoopAndreasSA.dll", "$bld/LaunchCoopAndreas.exe", "$bld/LaunchCoopAndreas.exe.manifest",
+foreach ($f in "$bld/CoopAndreasSA.dll", "$bld/CoopSA.exe", "$bld/CoopSA.exe.manifest",
                "$bld/server.exe", 'scm/main.scm', 'scm/script.img',
                'dist/MODO_SCRIPTS_ORIGINALES.bat', 'dist/ACTUALIZAR.bat') {
     Copy-Item -LiteralPath $f -Destination $stage

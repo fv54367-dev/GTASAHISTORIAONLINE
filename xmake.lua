@@ -286,34 +286,18 @@ target("discordrpc", function ()
     add_headerfiles("third_party/DiscordRPC/SDK/src/*.h")
 end)
 
-target("launcher", function ()
-    set_kind("binary")
-    add_ldflags("/SUBSYSTEM:WINDOWS", {force = true})
-    add_rules("win.sdk.application")
+-- Launcher CoopSA (Rust + Win32 puro, sin serial): xmake invoca cargo y copia el resultado
+-- a build\windows\x86\release\CoopSA.exe (+ .manifest). El exe es x64 con CRT estatico;
+-- el resto del repo sigue x86. Requiere cargo en PATH (rust) y rc.exe (Windows SDK).
+target("launcher")
+    set_kind("phony")
 
-    set_languages("c++17")
-    set_arch("x86")
-    set_plat("windows")
-    set_basename("LaunchCoopAndreas") 
-
-    set_toolchains("msvc")
-
-    add_files("launcher/src/*.cpp")
-    add_headerfiles("launcher/src/*.h")
-    add_files("launcher/version.rc")
-    
-    add_defines(
-        "_WINDOWS"
-    )
-
-    add_syslinks("kernel32", "user32", "comctl32", "shell32")
-
-    if is_mode("debug") then
-        add_defines("_DEBUG")
-        set_symbols("debug")
-    else
-        add_defines("NDEBUG")
-        set_optimize("fastest")
-        set_strip("all")
-    end
-end)
+    on_build(function (target)
+        local outdir = path.join(os.projectdir(), "build", "windows", "x86", "release")
+        os.execv("cargo", { "build", "--release", "--manifest-path", "Cargo.toml" }, { curdir = path.join(os.projectdir(), "launcher"), envs = { RUSTFLAGS = "-C target-feature=+crt-static" } })
+        if not os.isdir(outdir) then
+            os.mkdir(outdir)
+        end
+        os.cp("launcher/target/release/CoopSA.exe", outdir)
+        os.cp("launcher/CoopSA.exe.manifest", outdir)
+    end)

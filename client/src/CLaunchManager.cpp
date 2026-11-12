@@ -3,58 +3,6 @@
 #include <CMenuManager.h>
 #include <CGenericGameStorage.h>
 
-char* Encrypt(const char* id) {
-    int length = std::strlen(id);
-
-    char* stringBuilder = new char[11];
-    std::memset(stringBuilder, 0, 11);
-    int builderIndex = 0;
-
-    for (int i = 0; i < length - 1; i += 2) 
-    {
-        int temp = id[i] + id[i + 1] + id[length - 1 - i];
-        temp %= 256;
-
-        if (temp % 3 == 0) 
-        {
-            stringBuilder[builderIndex++] = (char)((temp % 10) + '0');
-        }
-        else if (temp % 3 == 1) 
-        {
-            stringBuilder[builderIndex++] = (char)((temp % 26) + 'a');
-        }
-        else 
-        {
-            stringBuilder[builderIndex++] = (char)((temp % 26) + 'A');
-        }
-    }
-
-    int halfLength = builderIndex / 2;
-
-    for (int i = 1; i < length - 1 && builderIndex < 10; i++) 
-    {
-        int temp = id[i] + id[i + 1] + id[length - 1 - i];
-        temp += stringBuilder[i / 2] + stringBuilder[halfLength] + stringBuilder[temp % builderIndex];
-
-        if (temp % 3 == 0) 
-        {
-            stringBuilder[builderIndex++] = (char)((temp % 10) + '0');
-        }
-        else if (temp % 3 == 1) 
-        {
-            stringBuilder[builderIndex++] = (char)((temp % 26) + 'a');
-        }
-        else 
-        {
-            stringBuilder[builderIndex++] = (char)((temp % 26) + 'A');
-        }
-    }
-
-    stringBuilder[builderIndex] = '\0';
-
-    return stringBuilder;
-}
-
 static char ms_szConnectIp[129] = "";
 static unsigned short ms_nConnectPort = 0;
 static char ms_szNick[Config::MAX_NICKNAME_LENGTH + 1] = "";
@@ -76,18 +24,7 @@ void CLaunchManager::CollectCommandLineArgs()
     {
     }
 
-    char serial[11] = "";
-    char id[9] = "";
-
     for (int i = 0; i < argc; ++i) {
-        if (strcmp(args[i], "-serial") == 0 && (i + 1) < argc) {
-            strncpy(serial, args[i + 1], 10);
-            serial[10] = '\0';
-        }
-        if (strcmp(args[i], "-id") == 0 && (i + 1) < argc) {
-            strncpy(id, args[i + 1], 8);
-            id[8] = '\0';
-        }
         // -connect <ip>[:port]  -nick <name>  -autoload new|slot<1-8> (used by PROBAR_SOLO.bat)
         if (strcmp(args[i], "-connect") == 0 && (i + 1) < argc) {
             std::string ip = args[i + 1];
@@ -122,17 +59,8 @@ void CLaunchManager::CollectCommandLineArgs()
     if (!ms_szConnectIp[0])
         ms_eAutoStart = eAutoStart::NONE;
 
-    char* encrypted = Encrypt(id);
-
-    if (!serial[0] || !id[0] || strcmp(encrypted, serial) != 0)
-    {
-        MessageBoxA(0, "You have entered an incorrect serial key, please check that you have entered it correctly.\n\nFollow the instructions in the launcher.", "Failed to verify CoopAndreas serial key", MB_OK | MB_ICONERROR);
-        ExitProcess(0);
-        // crash the game
-        *(ushort*)0xDEAD = 0xDEAD;
-    }
-
-    delete[] encrypted;
+    // no serial key since 2026-11-11: the launcher just starts the game with --coop
+    // (the server never checked it); unknown arguments like the old -id/-serial are ignored
 }
 
 void CLaunchManager::ApplyOverrides()
