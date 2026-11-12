@@ -5,6 +5,10 @@
 
 ## Probar ahora
 
+- Home Invasion, entrada (2026-11-12 noche, SIN PROBAR, `teleport-load-interior`): el host entra a la casa; el invitado aparece ADENTRO al lado del host y ve la casa normal (no el "inframundo" afuera). Log del invitado: `teleport-load-interior area=8`.
+- Catalyst, tren (2026-11-12 noche, SIN PROBAR): el tren del invitado va pegado al del host sin saltos; en los logs `train-sync: copy pos` el `dist=` y el `host=` difieren menos de 3 m.
+
+
 - Iconos propios (2026-11-12, SIN PROBAR, `own-static-blips`): el host carga una partida DISTINTA (más adelante o más atrás que la del invitado). El invitado, fuera de misión, tiene que seguir viendo SUS contactos (Sweet, Ryder, Cesar, etc.) y no los del host; al cargar otra partida el host, al invitado no le desaparece nada. Durante una misión coop el invitado sí ve los blips de esa misión, y al terminarla se van. Si falta o sobra un ícono: anotar cuál, qué partida tenía cada uno, y mirar en `CoopAndreas_mirror.log` del invitado las líneas `rx-static-blips` (own=1 y made=N: cuántos blips del host creó). Con `own-static-blips=false` vuelve a como antes.
 
 
