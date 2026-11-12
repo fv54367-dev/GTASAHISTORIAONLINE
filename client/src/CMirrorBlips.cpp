@@ -766,7 +766,11 @@ int CreateLocal(const SMirroredBlip& blip, eLocalForm form, uint8_t type, int en
 void Reconcile(SMirroredBlip& blip, bool bApply)
 {
     const SResolved resolved = ResolveEntity(blip.host);
-    const eLocalForm form = MirrorBlipsPolicy::DecideLocalForm(blip.host, resolved.bResolved, resolved.bLocalPlayer);
+    eLocalForm form = MirrorBlipsPolicy::DecideLocalForm(blip.host, resolved.bResolved, resolved.bLocalPlayer);
+    // High Stakes: the guest has its own route (checkpoint + blip per racer), so the host's coordinate blips are not
+    // made; the entity blips (NPC racer cars, the host's car) stay as on any mirrored mission
+    if (form == eLocalForm::COORD && CHighStakesRace::OwnMarkers())
+        form = eLocalForm::NONE;
     const bool bHave = HasLocalTrace(blip);
 
     if (form == eLocalForm::NONE)
@@ -858,22 +862,6 @@ void DropMirrored(const char* why)
     }
     ms_mirrored.Clear();
     CountForms();
-}
-
-// High Stakes: the guest has its own route (checkpoint + blip per racer), so the host's coordinate blips go; the entity
-// blips (NPC racer cars, the host's car) stay as on any mirrored mission.
-void DropMirroredCoords()
-{
-    for (int i = 0; i < ms_mirrored.Count(); i++)
-    {
-        SMirroredBlip& blip = ms_mirrored.At(i);
-        if (blip.form != eLocalForm::COORD || blip.localHandle == -1)
-            continue;
-        CRadar::ClearBlip(blip.localHandle);
-        blip.localHandle = -1;
-        blip.form = eLocalForm::NONE;
-        blip.localType = MirrorBlipsPolicy::Type::NONE;
-    }
 }
 
 // This game restarted (a new game or a load): its radar traces were cleared or replaced by the loaded ones, so the local
@@ -1130,8 +1118,6 @@ void CMirrorBlips::Process()
             DropMirrored("individual-or-left");
         }
         ProcessReceiver(now);
-        if (ownRoute)
-            DropMirroredCoords();
     }
     ms_counters.owned = static_cast<unsigned int>(ms_owned.Count());
     ms_counters.mirrored = static_cast<unsigned int>(ms_mirrored.Count());
