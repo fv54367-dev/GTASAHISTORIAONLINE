@@ -387,14 +387,12 @@ Sin cambio de protocolo. Interruptores nuevos: `mission-wait-scenes`, `mission-g
 **Home Invasion (GUNS1)**
 1. Host entra a la casa y el invitado queda afuera: la cinemática del interior no arranca; los dos ven "Esperando a que X entre...". Cuando entra el invitado, arranca.
 2. Al terminar la parte de adentro: el host sale y el invitado se queda adentro: la escena de salida no arranca ("Esperando a que X salga...") hasta que salen todos.
-4. Final del garaje: con el invitado en la furgoneta, al llegar la cinemática el invitado baja del vehículo (log `scene-guest-exit-vehicle`), entra con el host al garaje y no queda "adentro" de la furgoneta borrada.
 
 **Ajuste 2 de Catalyst / Home Invasion (2026-11-12, SIN PROBAR, sin cambio de protocolo; `mission-scene-prelude`, `mission-hold-on-entry`, `scene-guest-end-near-host`):**
 Catalyst 1: arrancar la mision con el invitado a unos metros: el host NO se funde a negro ni arranca la cinemática hasta que el invitado llega al marcador; el invitado ve el mundo y se mueve libre mientras tanto ("Esperando a X"). Si no llega, a los 90 s sigue sola (`rule-wait-scene-giveup`).
 Home Invasion 1 (cambiado 2026-11-12 tarde): el host entra a la casa y el invitado está afuera: en ~1 s el invitado aparece ADENTRO al lado del host (log del host `rule-hold-entry-teleport`), y recién ahí sale "Debes guardar silencio" y la cámara. Si no apareció, se reintenta cada 10 s y a los 45 s sigue igual (`rule-hold-entry-giveup`).
 Home Invasion 4: salir con una caja y volver a entrar (host o invitado): NO aparece ningún "Esperando..." ni se frena la misión (solo la primera entrada a la casa espera).
 Catalyst 1b: después de la mini cinemática de los Ballas llegando, el invitado que estaba cerca y a la vista del host NO se teletransporta (solo si está a más de 25 m o tapado, como en el garaje).
-Home Invasion 2: en la cinemática del garaje el invitado baja de la furgoneta; al terminar queda afuera, junto al host (log `scene-guest-end-near-host`), no dentro del garaje cerrado. Si queda raro, mandar el log del invitado (`scene-guest-place`, `scene-guest-end-near-host`).
 **General (todas las misiones):** probar una cinemática cualquiera con el invitado lejos y con `mission-wait-scenes=false` (arranca como antes). Un jugador en F1 individual no cuenta para la espera.
 **Grupo B de la tanda 2026-11-12 (Claude Sonnet, compila, SIN PROBAR):**
 Just Business (DRUGS1) con 2 jugadores, y repetir con 3 y 4:
