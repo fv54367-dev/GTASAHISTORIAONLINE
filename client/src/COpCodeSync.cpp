@@ -1161,6 +1161,29 @@ bool IsOpcodeRequiresStrictCheck(uint16_t opcode)
     return true;
 }
 
+// The cars this client drove lately (newest first), for the replayed clear_area protection in HandlePacket.
+static constexpr int RECENT_CARS = 3;
+static int recentCarRefs[RECENT_CARS] = {-1, -1, -1};
+static void TrackRecentCars()
+{
+    CPlayerPed* player = FindPlayerPed(0);
+    if (!player || !player->m_nPedFlags.bInVehicle)
+        return;
+    CVehicle* car = player->m_pVehicle;
+    if (!car || !CPools::ms_pVehiclePool->IsObjectValid(car) || !car->IsVTableValid())
+        return;
+    const int ref = CPools::GetVehicleRef(car);
+    if (recentCarRefs[0] == ref)
+        return;
+    int from = RECENT_CARS - 1;
+    for (int i = 0; i < RECENT_CARS; ++i)
+        if (recentCarRefs[i] == ref)
+            from = i;
+    for (int i = from; i > 0; --i)
+        recentCarRefs[i] = recentCarRefs[i - 1];
+    recentCarRefs[0] = ref;
+}
+
 void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 {
     if (CMissionLock::IsLocalIntroRunning())
@@ -1599,17 +1622,30 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     // clear_area (0395) replayed from the authority: CWorld::ClearExcitingStuffFromArea (gta-reversed World.cpp 0x56A0D0)
     // removes every vehicle that is not a mission/permanent one and has no follower of the player's group inside, and
     // the car this guest drives is neither (the authority's own car is a mission one): it would vanish with him in it.
-    // Mark it as a mission vehicle only while the command runs.
-    CVehicle* keepCar = nullptr;
-    uint8_t keepCreator = 0;
+    // The first clear_area of a mission often arrives while the guest still sits in the car, but the next one (High Stakes
+    // CESAR1: after the CESAR1A cutscene, which warps everybody out of the car) finds it empty beside Cesar's marker.
+    // So every car this client drove recently is protected, not only the one he is in now. Mark them as mission vehicles
+    // only while the command runs.
+    CVehicle* keepCars[RECENT_CARS + 1] = {};
+    uint8_t keepCreators[RECENT_CARS + 1] = {};
     if ((header.opcode & 0x7FFF) == 0x0395 && CConfigLoader::ms_bGuestClearAreaKeepCar)
     {
         CPlayerPed* localPlayer = FindPlayerPed(0);
-        CVehicle* car = localPlayer && localPlayer->m_nPedFlags.bInVehicle ? localPlayer->m_pVehicle : nullptr;
-        if (car && CPools::ms_pVehiclePool->IsObjectValid(car) && car->IsVTableValid() && car->m_nCreatedBy != MISSION_VEHICLE)
+        CVehicle* candidates[RECENT_CARS + 1] = {localPlayer && localPlayer->m_nPedFlags.bInVehicle ? localPlayer->m_pVehicle : nullptr};
+        for (int i = 0; i < RECENT_CARS; ++i)
+            candidates[i + 1] = recentCarRefs[i] >= 0 ? CPools::GetVehicle(recentCarRefs[i]) : nullptr;
+        int kept = 0;
+        for (CVehicle* car : candidates)
         {
-            keepCar = car;
-            keepCreator = car->m_nCreatedBy;
+            if (!car || !CPools::ms_pVehiclePool->IsObjectValid(car) || !car->IsVTableValid() || car->m_nCreatedBy == MISSION_VEHICLE)
+                continue;
+            bool dup = false;
+            for (int i = 0; i < kept; ++i)
+                dup |= keepCars[i] == car;
+            if (dup)
+                continue;
+            keepCars[kept] = car;
+            keepCreators[kept++] = car->m_nCreatedBy;
             car->m_nCreatedBy = MISSION_VEHICLE;
         }
     }
@@ -1633,8 +1669,11 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     patch::SetRaw(0x463D50, (void*)"\x8B\x41\x14\x83\xEC\x08", 6, false);
     bProcessingNetworkOpcode = false;
 
-    if (keepCar && CPools::ms_pVehiclePool->IsObjectValid(keepCar))
-        keepCar->m_nCreatedBy = keepCreator;
+    for (int i = 0; i < RECENT_CARS + 1; ++i)
+    {
+        if (keepCars[i] && CPools::ms_pVehiclePool->IsObjectValid(keepCars[i]))
+            keepCars[i]->m_nCreatedBy = keepCreators[i];
+    }
 }
 
 static void PoolBeforeCommand()
@@ -1853,6 +1892,7 @@ void COpCodeSync::Init()
     // trace the scene state changes of this client (see CutLog)
     Events::gameProcessEvent += []
     {
+        TrackRecentCars();
         static int lastRunning = -1;
         static int lastStatus = -1;
         if ((int)CCutsceneMgr::ms_running != lastRunning || CCutsceneMgr::ms_cutsceneLoadStatus != lastStatus)

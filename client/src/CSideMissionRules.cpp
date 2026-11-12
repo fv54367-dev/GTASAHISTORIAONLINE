@@ -94,7 +94,7 @@ void CSideMissionRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     if (CHighStakesRace::Enabled() && pScript && pScript->m_bIsMission && (opcode & 0x7FFF) == 0x03A4 &&
         !COpCodeSync::bProcessingNetworkOpcode && _strnicmp(pScript->m_szName, "CPRACE", 8) == 0) {
         RemoveSyncedName("CPRACE");
-        if (CHighStakesRace::StartRace(pScript)) return;
+        if (CHighStakesRace::StartRace(pScript) || CHighStakesRace::IsStoryLaunch(pScript)) return;
     }
     if (!IsEnabled() || !pScript || !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode)
         return;

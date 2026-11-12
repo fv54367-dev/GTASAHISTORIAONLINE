@@ -53,6 +53,16 @@ bool Lowrider(CPed* ped) {
     // Reading it directly also leaves the current script's ScriptParams untouched in UpdateCompareFlag.
     return v && v->m_pHandlingData && (v->m_pHandlingData->m_nHandlingFlags & VEHICLE_HANDLING_LOW_RIDER) != 0;
 }
+// Passenger of somebody's lowrider (host's or another guest's): he starts the mission riding along and does not race his
+// own car; the driver's result is the one that counts (high-stakes-passenger).
+bool InLowrider(CPed* ped) {
+    if (!CConfigLoader::ms_bHighStakesPassenger) return Lowrider(ped);
+    if (Lowrider(ped)) return true;
+    if (!ped || !ped->IsVTableValid() || !ped->m_nPedFlags.bInVehicle) return false;
+    CVehicle* v = ped->m_pVehicle;
+    return v && CPools::ms_pVehiclePool->IsObjectValid(v) && v->IsVTableValid() && v->m_fHealth > 0.0f &&
+        v->m_pHandlingData && (v->m_pHandlingData->m_nHandlingFlags & VEHICLE_HANDLING_LOW_RIDER) != 0;
+}
 struct Progress { int next = 0, laps = 0, finishPlace = 0; bool done = false; uint32_t sent = 0; };
 std::map<playerid_t, Progress> guests;
 std::vector<playerid_t> entrants;
@@ -64,6 +74,7 @@ playerid_t guestOwner{};
 int checkpoint = -1, blip = -1, frozenCar = -1, nativePlace = 1;
 bool gridPlaced = false, lockedControls = false;
 int chainAtStart = 0;
+uint32_t lastBlipSweep = 0;
 int hudPlace = 0, hudTotal = 0, hudLap = 0, hudLaps = 0;
 // Standings table: the authority builds it from the CPRACE tables and the guests' progress; guests receive it.
 using Row = P::BoardRow;
@@ -131,10 +142,14 @@ void RefreshGuests() {
 }
 // The story race was won: the contact icon of Cesar must go for everybody. Only that sprite at his spot.
 void RemoveCesarContactBlip() {
+    // His spot is $cesarX/$cesarY (ScriptSpace +1920/+1924, original INITIAL 02A7); the constants are the fallback.
+    float cx = CESAR_X, cy = CESAR_Y;
+    float gx, gy; memcpy(&gx, &CTheScripts::ScriptSpace[1920], 4); memcpy(&gy, &CTheScripts::ScriptSpace[1924], 4);
+    if (std::isfinite(gx) && std::isfinite(gy) && std::fabs(gx) > 1.0f && std::fabs(gy) > 1.0f) { cx = gx; cy = gy; }
     for (int i = 0; i < MAX_RADAR_TRACES; ++i) {
         const tRadarTrace& t = CRadar::ms_RadarTrace[i];
         if (!t.m_bInUse || t.m_nRadarSprite != RADAR_SPRITE_CESARVIAPANDO) continue;
-        if (std::fabs(t.m_vecPos.x - CESAR_X) > 6.0f || std::fabs(t.m_vecPos.y - CESAR_Y) > 6.0f) continue;
+        if (std::fabs(t.m_vecPos.x - cx) > 6.0f || std::fabs(t.m_vecPos.y - cy) > 6.0f) continue;
         CRadar::ClearActualBlip(i);
         CMissionMirror::LogEventf("high-stakes-contact-blip-removed index=%d", i);
     }
@@ -306,12 +321,13 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
     // A guest without the old early return: it also has to see who the host waits for (guest-start-notice).
     if (!authority && !CConfigLoader::ms_bHighStakesGuestNotice) return false;
     auto me = FindPlayerPed(0);
-    // Original CESAR prints CES_CK1 itself when this player is not in a lowrider.
-    if (!Lowrider(me)) return false;
+    // Original CESAR prints CES_CK1 itself when this player is not in a lowrider. The authority runs the race, so he drives;
+    // a guest may also ride along in anybody's lowrider.
+    if (authority ? !Lowrider(me) : !InLowrider(me)) return false;
     std::string missing;
     if (coop) for (auto p : CNetworkPlayerManager::m_pPlayers) {
         if (!p->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(p)) continue;
-        if (p->m_bDead || (launch && p->m_nRunningMission >= 0) || !Lowrider(p->m_pPed) || p->m_pPed->m_nAreaCode != me->m_nAreaCode ||
+        if (p->m_bDead || (launch && p->m_nRunningMission >= 0) || !InLowrider(p->m_pPed) || p->m_pPed->m_nAreaCode != me->m_nAreaCode ||
             (p->m_pPed->GetPosition()-me->GetPosition()).Magnitude() > 12.0f) {
             if (!missing.empty()) missing += ", "; missing += p->GetName();
         }
@@ -350,6 +366,14 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
     return true;
 }
 
+// CESAR launches the story race with $race_selection = 0, $show_race_selection = 0 and $cs1_race_is_go = 1/2
+// (original CESAR). The street races of the race club never have that combination: this is the story race even when
+// StartRace cannot take it over (not armed, no signature), so the generic VS offer must not hold it either.
+bool CHighStakesRace::IsStoryLaunch(CRunningScript* s) {
+    return Enabled() && Named(s, "CPRACE") && Global(SELECTION) == 0 && Global(SHOW_MENU) == 0 &&
+        (Global(RACE_GO) == 1 || Global(RACE_GO) == 2);
+}
+
 bool CHighStakesRace::StartRace(CRunningScript* s) {
     if (owning && race == s) EndOwner();
     if (Enabled() && Named(s, "CPRACE") && (!armed || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
@@ -358,9 +382,16 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
             Global(SELECTION), Global(SHOW_MENU), Global(RACE_GO));
     if (!Enabled() || !armed || !Named(s, "CPRACE") || Global(SELECTION) != 0 || Global(SHOW_MENU) != 0 ||
         (Global(RACE_GO) != 1 && Global(RACE_GO) != 2)) return false;
-    // Original CPRACE begins with SCRIPT_NAME 'CPRACE'. Never read an unknown mission's locals as a route.
+    // Original CPRACE (main.scm mission 35 = table entry 36) does NOT begin with SCRIPT_NAME: it starts with a GOSUB (0050)
+    // to the sub at +112 and the 03A4 'CPRACE' sits at +126, so the old check on the first 11 bytes never matched and the
+    // story race fell into the generic VS lobby. The hook runs right after 03A4: look at the 11 bytes just executed.
+    // Never read an unknown mission's locals as a route.
     const uint8_t signature[] = {0xA4, 0x03, 9, 'C','P','R','A','C','E',0,0};
-    if (!s->m_pBaseIP || memcmp(s->m_pBaseIP, signature, sizeof signature) != 0) return false;
+    constexpr ptrdiff_t NAME_OFFSET = 126;
+    if (!s->m_pBaseIP || s->m_pBaseIP[0] != 0x50 || memcmp(s->m_pBaseIP + NAME_OFFSET, signature, sizeof signature) != 0) {
+        CMissionMirror::LogEventf("high-stakes-race-not-story reason=signature base0=%02x", s->m_pBaseIP ? s->m_pBaseIP[0] : 0);
+        return false;
+    }
     race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
     holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
     doneOrder.clear(); doneSeq = 0; boardCount = 0; chainAtStart = Global(CESAR_CHAIN);
@@ -411,6 +442,14 @@ void CHighStakesRace::Process() {
         retired = guestSession; guestSession = guestSequence = heard = 0; guestOwner = {};
     }
     frame = currentFrame;
+    // The story race (counter $flag_cesar_mission_counter >= 1, original CPRACE removes $cesar_contact_blip and adds 1) is done:
+    // Cesar's icon must not stay on the radar, whoever won it and however it was run (alone, VS menu, coop). The original
+    // INITIAL also re-creates the blip (02A7 at $cesarX/Y) in a refresh routine, so look again every second.
+    if (CConfigLoader::ms_bHighStakesCoop && CConfigLoader::ms_bHighStakesEndCleanup && CConfigLoader::ms_bVanillaScripts &&
+        Global(CESAR_CHAIN) >= 1 && now - lastBlipSweep > 1000) {
+        lastBlipSweep = now;
+        RemoveCesarContactBlip();
+    }
     if (!Enabled()) { EndOwner(); GuestEnd(); armed = false; return; }
     if (guestSession && (now-heard > 4000 || CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft() ||
         !CNetworkPlayerManager::GetPlayer(guestOwner) || !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0)) GuestEnd();
@@ -484,8 +523,8 @@ void CHighStakesRace::OnPacket(const P& p) {
     if (!owner || !owner->m_bIsHost || p.session == 0 || p.session == retired) return;
     if (p.phase == P::PREPARE && p.type == 8) {
         // Not a racer yet (no lowrider under him): a hint only, no session.
-        if (!Lowrider(FindPlayerPed(0)))
-            CMissionHints::Help("High Stakes: sube a un lowrider para correr con los demas");
+        if (!InLowrider(FindPlayerPed(0)))
+            CMissionHints::Help("High Stakes: sube a un lowrider (de conductor o de acompanante) para ir con los demas");
         return;
     }
     if (p.phase == P::END && p.type == 1 && guestSession == 0) {
