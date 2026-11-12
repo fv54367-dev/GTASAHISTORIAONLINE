@@ -33,4 +33,5 @@ public:
     std::vector<CNetworkPlayer*> m_vTried;    // players that already refused/let go of this ped
     // paramedic coop: the player whose mission script owns the patient while another player simulates it
     CNetworkPlayer* m_pMissionOwner = nullptr;
+    CNetworkPlayer* m_pRecruiter = nullptr;
 };

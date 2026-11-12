@@ -151,6 +151,7 @@ public:
     static inline bool ms_bFadeGuard = true;
     static inline bool ms_bSkipDeathArrestHelp = false;
     static inline bool ms_bDanceTeamScore = true;
+    static inline bool ms_bRecruitDismissSync = true;
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;
     static inline bool ms_bGpsRoute = true;

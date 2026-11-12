@@ -696,4 +696,22 @@ private:
     }
 };
 
+class PedRecruit : public Packet
+{
+    DEFINE_PACKET_TYPE(PedRecruit, ePacketType::PED_RECRUIT, ePacketChannel::EVENT);
+
+public:
+    pedid_t pedid{};
+    bool recruited{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_pedid(stream, pedid);
+        serialize_bool(stream, recruited);
+        return true;
+    }
+};
+
 }  // namespace Packets::Peds

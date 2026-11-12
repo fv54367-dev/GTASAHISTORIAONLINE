@@ -13,6 +13,7 @@ PACKET_HANDLER(ePacketType::INTERIOR_POPULATION, Packets::Peds::InteriorPopulati
     CInteriorOwnership::HandlePopulation(*packet);
 }
 #include <CCarEnterExit.h>
+#include <CPedGroups.h>
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CBulletTraces.h>
 
@@ -133,7 +134,13 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
 #endif
 
         // B2 handover: the previous owner let the ped go, create it where it left it
-        bool takeover = pAssignPedSyncer->takeover && (CConfigLoader::ms_bHandover ||
+        auto* player = FindPlayerPed(0);
+        auto* group = player && CConfigLoader::ms_bRecruitDismissSync ? CPedGroups::GetPedsGroup(player) : nullptr;
+        const bool recruited = group && group->m_groupMembership.IsLeader(player) &&
+            pNetworkPed->m_pPed && pNetworkPed->m_nCreatedBy == RANDOM_CHAR &&
+            pNetworkPed->m_pPed->m_nPedType == PED_TYPE_GANG2 &&
+            group->m_groupMembership.IsFollower(pNetworkPed->m_pPed);
+        bool takeover = pAssignPedSyncer->takeover && (recruited || CConfigLoader::ms_bHandover ||
             (CConfigLoader::ms_bInteriorPopulationSync && pNetworkPed->m_bInteriorPopulation));
         if (takeover)
         {
@@ -189,7 +196,12 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
                 bool interior = CConfigLoader::ms_bInteriorHandover && pNetworkPed->m_nAreaCode != 0 &&
                                 pNetworkPed->m_nAreaCode == CInteriorOwnership::GetLocalArea();
 
-                if (interior)
+                if (recruited)
+                {
+                    if (group->m_bMembersEnterLeadersVehicle)
+                        player->TellGroupToStartFollowingPlayer(true, false, true);
+                }
+                else if (interior)
                 {
                     CInteriorOwnership::OnPedTakeover(pNetworkPed->m_nAreaCode);
 

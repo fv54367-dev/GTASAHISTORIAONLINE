@@ -91,18 +91,17 @@ PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync, C
 	GetPacketFactory().SendToAll(*pCheatSync, pNetworkPlayer);
 }
 
-// T90: last known door state of the script-driven garages, relayed to everybody (sender included: when two players
-// flip the same door at once, all of them end with the order the server saw) and replayed to late joiners
+// Last state of each garage, replayed to late joiners. Individual clients show mission doors without applying their script state.
 static std::map<uint8_t, Packets::World::GarageDoor> s_garageDoors;
 
 PACKET_HANDLER(ePacketType::GARAGE_DOOR, Packets::World::GarageDoor* pGarageDoor, CNetworkPlayer* pNetworkPlayer)
 {
-	if (pNetworkPlayer->m_bIndividualMode)
+	if (pNetworkPlayer->m_bIndividualMode && !pGarageDoor->visualOnly)
 		return;
 	s_garageDoors[pGarageDoor->index] = *pGarageDoor;
 	for (CNetworkPlayer* pPlayer : CNetworkPlayerManager::m_pPlayers)
 	{
-		if (!pPlayer->m_bIndividualMode)
+		if (!pGarageDoor->visualOnly || pPlayer != pNetworkPlayer)
 			GetPacketFactory().Send(*pGarageDoor, pPlayer);
 	}
 }

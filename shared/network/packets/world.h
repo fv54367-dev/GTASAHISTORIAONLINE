@@ -400,7 +400,7 @@ private:
     }
 };
 
-// T90: a script-driven garage door opened or closed by a player; the name hash guards against a different garage list
+// The name hash guards against a different garage list. Service doors are visual only.
 class GarageDoor : public Packet
 {
     DEFINE_PACKET_TYPE(GarageDoor, ePacketType::GARAGE_DOOR, ePacketChannel::EVENT);
@@ -409,6 +409,7 @@ public:
     uint8_t index{};
     uint32_t nameHash{};
     bool open{};
+    bool visualOnly{};
 
 private:
     template <typename Stream>
@@ -417,6 +418,7 @@ private:
         serialize_int(stream, index, 0, 63);
         serialize_bits(stream, nameHash, 32);
         serialize_bool(stream, open);
+        serialize_bool(stream, visualOnly);
         return true;
     }
 };

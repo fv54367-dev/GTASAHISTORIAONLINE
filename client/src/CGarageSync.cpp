@@ -1,5 +1,4 @@
-// T90: script-driven garage doors follow the other players. Only the types a script drives are shared; Pay 'n' Spray,
-// bomb shops, mod shops, safe houses and impounds react to the local player and stay local.
+// Script-driven doors replicate native state. Service doors mirror the native door object's motion.
 // Adapted from Karimov-Akbar/sa-coop (MIT), features/garages/Garages.cpp (ScriptDoor types, door state handling).
 // Layout and state values checked against gta-reversed Garage.h/Garage.cpp (OpenThisGarage / CloseThisGarage):
 // CGarages::aGarages 0x96C048 (0xD8 each), NumGarages 0x96C024, m_szName +0x44, m_nType +0x4C, m_nDoorState +0x4D.
@@ -8,6 +7,9 @@
 #include "CConfigLoader.h"
 #include "CMissionMode.h"
 #include <cstring>
+#include <CObject.h>
+#include <Patch.h>
+#include <algorithm>
 
 namespace
 {
@@ -19,6 +21,21 @@ enum : uint8_t { DOOR_CLOSED = 0, DOOR_OPEN = 1, DOOR_CLOSING = 2, DOOR_OPENING 
 int8_t s_known[MAX_GARAGES];    // last state seen or applied: -1 unknown, 0 shut, 1 open
 int8_t s_pending[MAX_GARAGES];  // remote state waiting to be applied: -1 none
 uint32_t s_pendingHash[MAX_GARAGES];
+struct VisualDoor
+{
+    bool active = false;
+    bool open = false;
+    uint32_t hash = 0;
+    uint32_t changedAt = 0;
+    float from = 0.0f;
+
+    float Position(uint32_t now) const
+    {
+        const float progress = std::min((now - changedAt) / 850.0f, 1.0f);
+        return from + ((open ? 1.0f : 0.0f) - from) * progress;
+    }
+};
+VisualDoor s_visual[MAX_GARAGES];
 bool s_init = false;
 
 uint8_t* GarageAt(int i)
@@ -40,35 +57,82 @@ int8_t IsOpen(const uint8_t* g)
     const uint8_t s = g[0x4D];
     return s == DOOR_OPEN || s == DOOR_OPENING || s == DOOR_WAITING_EXIT;
 }
+// gta-reversed CObject::ProcessGarageDoorBehaviour (0x44A4D0).
+// Only the door object consumes the temporary position; CGarage::Update keeps local authority.
+void __fastcall ProcessDoorObject(CObject* door, void*)
+{
+    const int index = door->m_nGarageDoorGarageIndex;
+    auto* garage = s_init && CConfigLoader::ms_bGarageSync ? GarageAt(index) : nullptr;
+    if (!garage || !s_visual[index].active || s_visual[index].hash != NameHash(garage) ||
+        (garage[0x4D] != DOOR_CLOSED && garage[0x4D] != DOOR_CLOSED_DROPPED))
+    {
+        door->ProcessGarageDoorBehaviour();
+        return;
+    }
+
+    auto& position = *reinterpret_cast<float*>(garage + 0x3C);
+    const float localPosition = position;
+    position = s_visual[index].Position(GetTickCount());
+    door->ProcessGarageDoorBehaviour();
+    position = localPosition;
+}
+
 void Reset()
 {
     std::memset(s_known, -1, sizeof(s_known));
     std::memset(s_pending, -1, sizeof(s_pending));
+    for (auto& door : s_visual)
+        door = {};
     s_init = true;
 }
 }  // namespace
 
 void CGarageSync::HandlePacket(const Packets::World::GarageDoor& packet)
 {
-    if (!CConfigLoader::ms_bGarageSync || CMissionMode::IsIndividual() || packet.index >= MAX_GARAGES) return;
+    if (!CConfigLoader::ms_bGarageSync || packet.index >= MAX_GARAGES) return;
     if (!s_init) Reset();
+    if (packet.visualOnly || CMissionMode::IsIndividual())
+    {
+        auto* garage = GarageAt(packet.index);
+        if (garage && (Synced(garage[0x4C]) == packet.visualOnly || NameHash(garage) != packet.nameHash))
+            return;
+        auto& visual = s_visual[packet.index];
+        if (visual.active && visual.open == packet.open && visual.hash == packet.nameHash)
+            return;
+        const uint32_t now = GetTickCount();
+        const float from = visual.active && visual.hash == packet.nameHash ? visual.Position(now) : 0.0f;
+        visual = {true, packet.open, packet.nameHash, now, from};
+        return;
+    }
     s_pending[packet.index] = packet.open ? 1 : 0;
     s_pendingHash[packet.index] = packet.nameHash;
 }
 
 void CGarageSync::Process()
 {
-    if (!CConfigLoader::ms_bGarageSync || !CNetwork::m_bConnected || !CNetwork::m_bAuthenticated ||
-        CMissionMode::IsIndividual() || !FindPlayerPed(0))
+    static const bool hooked = [] {
+        plugin::patch::RedirectCall(0x5A2B7A, ProcessDoorObject);
+        return true;
+    }();
+    (void)hooked;
+    if (!CConfigLoader::ms_bGarageSync || !CNetwork::m_bConnected || !CNetwork::m_bAuthenticated)
     {
-        s_init = false;  // off, offline or individual: the doors are the game's own, relearned afterwards
+        s_init = false;  // relearn the local world when sync becomes available
         return;
     }
+    if (!FindPlayerPed(0)) return;
     if (!s_init) Reset();
     for (int i = 0; i < MAX_GARAGES; ++i)
     {
         uint8_t* g = GarageAt(i);
-        if (!g || !Synced(g[0x4C])) continue;
+        if (!g || !g[0x4C]) continue;
+        const bool visualOnly = !Synced(g[0x4C]);
+        if (!visualOnly && CMissionMode::IsIndividual())
+        {
+            s_known[i] = -1;
+            s_pending[i] = -1;
+            continue;
+        }
         const int8_t now = IsOpen(g);
         if (s_pending[i] >= 0)
         {
@@ -97,6 +161,9 @@ void CGarageSync::Process()
             packet.index = static_cast<uint8_t>(i);
             packet.nameHash = NameHash(g);
             packet.open = now != 0;
+            packet.visualOnly = visualOnly;
+            if (visualOnly)
+                s_visual[i] = {};
             GetPacketFactory().Send(packet);
         }
     }

@@ -12,6 +12,16 @@
 
 ## Pendiente (revisión y prueba)
 
+- Rama codex/pendientes-coop, protocolo 0.4.45-alpha. Reclutas ambientales de Grove transfieren autoridad al reclutador para que G use el seguimiento nativo y H los despida. Pendiente de revisión cruzada y prueba en juego.
+
+- Garajes: estado de misión en coop y movimiento remoto de puertas de servicios mediante CObject::ProcessGarageDoorBehaviour (gta-reversed, 0x44A4D0). Se conserva el último estado al entrar tarde. Pendiente de prueba en juego.
+
+- Animación de disparo de policías en COPBIKE: se replican las asociaciones de drive-by bajo npc-anim-mirror. Pendiente de prueba con observador.
+
+- Life’s a Beach: puntajes invitados separados del global DANCE; MUSIC1 compara el total al cerrar, con 2500 por bailarín activo. Pendiente de validar el HUD y el resultado en juego.
+
+- F1: `skip-death-arrest-help` omite HOSP/BUST del hilo HELP y sus esperas. Respawn, recuperación de control y fallo de misión conservan su flujo. Pendiente de probar en juego.
+
 - Identidad del launcher: logo COOP SA adjunto como recurso del EXE, barra oscura nativa, fondo negro, pie COOPSA 2026. Compila y abre el ejecutable de prueba con --coop. Falta comprobar el aspecto en el GTA instalado.
 - **Launcher CoopSA en Rust, compila, SIN PROBAR en GTA:** una ventana Win32 en español; Jugar inicia gta_sa.exe --coop desde su carpeta y cierra el launcher. El cliente ya no exige serial. Binario y manifiesto verificados. En esta PC: mediana hasta WaitForInputIdle 65 ms frente a 78 ms; RAM privada 2,00 MiB frente a 4,63 MiB (tres arranques con caché caliente, ventanas ocultas). Falta probar en GTA con cliente actualizado y revisar el empaquetado publicado. Para instalar un paquete con el nombre nuevo, usar el ACTUALIZAR.bat nuevo.
 

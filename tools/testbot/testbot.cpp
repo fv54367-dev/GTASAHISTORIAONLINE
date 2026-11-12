@@ -6,7 +6,7 @@
 // server/src/PacketHandlers/peds.cpp + CHandover, y la desconexion del dueno en server/src/CNetwork.cpp).
 //
 // Uso: testbot.exe [host] [puerto] [escenario]
-//   escenario: all (a, b, c, e, f, g, h, i, j, k, l, m) | a | b | c | d | e | f | g | h | i | j | k | l | m
+//   escenario: all (a, b, c, e, f, g, h, i, j, k, l, m, n, o) | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o
 //   (a), (b) y (c) necesitan un server con handover = 1; (d) uno con handover = 0.
 // Imprime [PASS]/[FAIL] por chequeo y ">>> escenario (x): PASS/FAIL". Sale con 0 si todo pasa.
 
@@ -1142,12 +1142,19 @@ bool ScenarioN(const char* host, uint16_t port)
         "(n) la puerta abierta llega al otro jugador");
     ok &= Expect(a.garageEvents.size() == 1, "(n) el emisor recibe el orden del servidor");
     mode(b,true); pump(); g.open = false; a.Send(g); pump();
-    ok &= Expect(b.garageEvents.size() == 1, "(n) F1 individual no recibe puertas");
+    ok &= Expect(b.garageEvents.size() == 2 && !b.garageEvents.back().open,
+        "(n) F1 individual recibe el movimiento de la puerta de mision");
+    Packets::World::GarageDoor service{};
+    service.index = 4; service.nameHash = 123u; service.open = true; service.visualOnly = true;
+    b.Send(service); pump();
+    ok &= Expect(a.garageEvents.size() == 3 && a.garageEvents.back().visualOnly && a.garageEvents.back().index == 4,
+        "(n) F1 individual puede compartir movimiento de una puerta de servicio");
     mode(b,false); pump();
     Bot c;
     if (!c.Connect(host,port,"GAR_C") || !c.Handshake()) return false;
     c.Pump(300); a.Pump(100);
-    ok &= Expect(c.garageEvents.size() == 1 && !c.garageEvents.back().open && c.garageEvents.back().nameHash == 0xABCD1234u,
+    ok &= Expect(c.garageEvents.size() == 2 && !c.garageEvents.front().open && c.garageEvents.front().nameHash == 0xABCD1234u &&
+        c.garageEvents.back().open && c.garageEvents.back().visualOnly,
         "(n) quien entra tarde recibe el estado actual");
     a.Disconnect(false); b.Disconnect(false); c.Disconnect(false); return ok;
 }
@@ -1240,10 +1247,62 @@ bool ScenarioM(const char* host, uint16_t port)
     return ok;
 }
 
+bool ScenarioO(const char* host, uint16_t port)
+{
+    printf("\n=== (o) Reclutas Grove y autoridad ===\n");
+    Bot a, b;
+    if (!OpenPair(a, b, host, port, "GROVE_A", "GROVE_B")) return false;
+    auto pump = [&] { a.Pump(100); b.Pump(100); a.Pump(100); };
+
+    a.SendOnFoot(0.0f, 0.0f, GROUND_Z);
+    b.SendOnFoot(100.0f, 0.0f, GROUND_Z);
+    pump();
+
+    Packets::Peds::PedSpawn spawn{};
+    spawn.pedid = pedid_t(a.Id(), 87);
+    spawn.pos = CVector(0.0f, 0.0f, GROUND_Z);
+    spawn.modelId = MODEL_FAM1;
+    spawn.pedType = PED_TYPE_GANG2;
+    spawn.createdBy = RANDOM_CHAR;
+    a.Send(spawn);
+    pump();
+
+    Packets::Peds::PedRecruit recruit{};
+    recruit.pedid = spawn.pedid;
+    recruit.recruited = true;
+    b.Send(recruit);
+    pump();
+    bool ok = Expect(!b.Received(ePacketType::ASSIGN_PED, spawn.pedid), "(o) reclamo lejano rechazado");
+
+    b.SendOnFoot(2.0f, 0.0f, GROUND_Z);
+    pump();
+    b.Send(recruit);
+    pump();
+    const auto* assignment = b.First(ePacketType::ASSIGN_PED, spawn.pedid);
+    ok &= Expect(assignment && assignment->syncing && assignment->takeover, "(o) invitado cercano recibe autoridad");
+
+    a.ClearEvents();
+    a.Send(recruit);
+    pump();
+    ok &= Expect(!a.Received(ePacketType::ASSIGN_PED, spawn.pedid), "(o) no se le roba el recluta a otro jugador");
+
+    recruit.recruited = false;
+    b.Send(recruit);
+    pump();
+    recruit.recruited = true;
+    a.Send(recruit);
+    pump();
+    assignment = a.First(ePacketType::ASSIGN_PED, spawn.pedid);
+    ok &= Expect(assignment && assignment->syncing && assignment->takeover, "(o) despedir permite un nuevo reclutador");
+    a.Disconnect(false);
+    b.Disconnect(false);
+    return ok;
+}
+
 void PrintUsage()
 {
     printf("Uso: testbot.exe [host] [puerto] [escenario]\n");
-    printf("  escenario: all (a, b, c, e, f, g, h, i, j, k, l, m) | a | b | c | d | e | f | g | h | i | j | k | l | m   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
+    printf("  escenario: all (a, b, c, e, f, g, h, i, j, k, l, m, n, o) | a | b | c | d | e | f | g | h | i | j | k | l | m | n | o   (a/b/c/e piden handover = 1 y mission-lock = 1, d pide handover = 0)\n");
 }
 }  // namespace
 
@@ -1312,6 +1371,13 @@ int main(int argc, char* argv[])
     }
     if (scenario == "all" || scenario == "n") { bool pass=ScenarioN(host,port); printf(">>> escenario (n): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
     if (scenario == "all" || scenario == "m") { bool pass=ScenarioM(host,port); printf(">>> escenario (m): %s\n",pass?"PASS":"FAIL"); ok &= pass; ++nRun; }
+    if (scenario == "all" || scenario == "o")
+    {
+        const bool pass = ScenarioO(host, port);
+        printf(">>> escenario (o): %s\n", pass ? "PASS" : "FAIL");
+        ok &= pass;
+        ++nRun;
+    }
     if (scenario == "d")
     {
         bool pass = ScenarioD(host, port);

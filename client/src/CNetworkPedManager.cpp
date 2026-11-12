@@ -1,3 +1,4 @@
+#include <CPedGroups.h>
 #include "stdafx.h"
 #include "CPedDamageSync.h"
 #include "CInteriorOwnership.h"
@@ -246,8 +247,60 @@ static bool IsEnterLeaveCarTaskRunning(CPed* ped)
            taskManager.FindActiveTaskByType(TASK_COMPLEX_LEAVE_CAR);
 }
 
+namespace
+{
+void SyncLocalRecruits()
+{
+    static std::vector<pedid_t> previous;
+    static uint32_t lastReport = 0;
+    if (!CNetwork::m_bConnected || !CNetwork::m_bAuthenticated)
+    {
+        previous.clear();
+        lastReport = 0;
+        return;
+    }
+    const uint32_t now = GetTickCount();
+    if (now - lastReport < 750)
+        return;
+    lastReport = now;
+
+    std::vector<pedid_t> current;
+    auto* player = FindPlayerPed(0);
+    auto* group = player && CConfigLoader::ms_bRecruitDismissSync ? CPedGroups::GetPedsGroup(player) : nullptr;
+    if (group && group->m_groupMembership.IsLeader(player) && player->m_fHealth > 0.0f)
+    {
+        for (int slot = 0; slot < 7; ++slot)
+        {
+            auto* ped = group->m_groupMembership.GetMember(slot);
+            if (!ped || ped->m_fHealth <= 0.0f)
+                continue;
+            auto* networkPed = CNetworkPedManager::GetPed(ped);
+            if (!networkPed || networkPed->m_nCreatedBy != RANDOM_CHAR || ped->m_nPedType != PED_TYPE_GANG2)
+                continue;
+            current.push_back(networkPed->m_pedId);
+        }
+    }
+    for (const auto id : previous)
+        if (std::find(current.begin(), current.end(), id) == current.end())
+        {
+            Packets::Peds::PedRecruit packet{};
+            packet.pedid = id;
+            GetPacketFactory().Send(packet);
+        }
+    for (const auto id : current)
+    {
+        Packets::Peds::PedRecruit packet{};
+        packet.pedid = id;
+        packet.recruited = true;
+        GetPacketFactory().Send(packet);
+    }
+    previous.swap(current);
+}
+}
+
 void CNetworkPedManager::Process()
 {
+    SyncLocalRecruits();
     CInteriorOwnership::MaintainHiddenPeds();
     for (auto networkPed : m_pPeds)
     {

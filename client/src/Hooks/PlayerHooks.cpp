@@ -12,6 +12,8 @@
 #include <CCoopMission.h>
 #include <COpCodeSync.h>
 #include <CMissionMirror.h>
+#include <CPedGroups.h>
+#include <CNetworkPed.h>
 
 // C5: CReferences::RemoveReferencesToPlayer is called before the game (main.scm) moves the ped to the hospital or
 // the police station, so the respawn packet is sent a few frames later from the local player's ProcessControl with
@@ -573,8 +575,30 @@ void CamShakeNoPos_Hook(CCamera* pCamera, float a2)
     }
 }
 
+static void __fastcall DisbandPlayerGroup_Hook(CPlayerPed* player, void*)
+{
+    player->DisbandPlayerGroup();
+    if (!CConfigLoader::ms_bRecruitDismissSync || !CNetwork::m_bAuthenticated || player != FindPlayerPed(0))
+        return;
+    auto* group = CPedGroups::GetPedsGroup(player);
+    if (!group || !group->m_groupMembership.IsLeader(player))
+        return;
+
+    // The vanilla disband ignores MISSION_CHAR, which is also used to keep remote copies streamed in.
+    for (int slot = 0; slot < 7; ++slot)
+    {
+        auto* ped = group->m_groupMembership.GetMember(slot);
+        auto* remote = ped ? CNetworkPedManager::GetPed(ped) : nullptr;
+        if (remote && !remote->m_bSyncing && remote->m_nCreatedBy == RANDOM_CHAR &&
+            ped->m_nPedType == PED_TYPE_GANG2)
+            group->m_groupMembership.RemoveMember(slot);
+    }
+}
+
 void PlayerHooks::InjectHooks()
 {
+    patch::RedirectCall(0x60D3D1, DisbandPlayerGroup_Hook);
+    patch::RedirectCall(0x60D49B, DisbandPlayerGroup_Hook);
     patch::SetPointer(0x86D190, CPlayerPed__ProcessControl_Hook);
     patch::RedirectJump(0x56F9B0, CPlayerInfo__Process_VehicleStunts_Hook);
 

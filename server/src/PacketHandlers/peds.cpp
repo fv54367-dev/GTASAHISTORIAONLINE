@@ -568,3 +568,32 @@ PACKET_HANDLER(ePacketType::PED_ANIM_SET, Packets::Peds::PedAnimSet* pPedAnimSet
 
     GetPacketFactory().SendToAll(*pPedAnimSet, pNetworkPlayer);
 }
+
+PACKET_HANDLER(ePacketType::PED_RECRUIT, Packets::Peds::PedRecruit* packet, CNetworkPlayer* player)
+{
+    auto* ped = CNetworkPedManager::GetPed(packet->pedid);
+    if (!ped)
+        return;
+    if (!packet->recruited)
+    {
+        if (ped->m_pRecruiter == player)
+            ped->m_pRecruiter = nullptr;
+        return;
+    }
+    if (ped->m_pRecruiter || !ped->m_pSyncer || ped->m_pMissionOwner ||
+        ped->m_nCreatedBy != RANDOM_CHAR || ped->m_nPedType != PED_TYPE_GANG2 ||
+        ped->m_nAreaCode != player->m_nAreaCode || !CHandover::IsPositionFresh(player) ||
+        !(PopulationDistanceSqr(player->m_vecPos, ped->m_vecPos) <= 144.0f))
+        return;
+
+    int recruits = 0;
+    for (const auto* other : CNetworkPedManager::m_pPeds)
+        if (other->m_pRecruiter == player)
+            ++recruits;
+    if (recruits >= 7)
+        return;
+
+    ped->m_pRecruiter = player;
+    if (ped->m_pSyncer != player)
+        CHandover::AssignPed(ped, player);
+}

@@ -61,6 +61,8 @@ void AssignPedTo(CNetworkPed* pPed, CNetworkPlayer* pNewSyncer, const CVector& v
         GetPacketFactory().Send(unassign, pOldSyncer);
     }
 
+    if (pPed->m_pRecruiter != pNewSyncer)
+        pPed->m_pRecruiter = nullptr;
     pPed->m_pSyncer = pNewSyncer;
     pPed->m_nLastHandoverTime = g_serverTime;
     pPed->m_nSyncerChangedAt = g_serverTime;
@@ -384,6 +386,8 @@ void CHandover::ForgetPlayer(CNetworkPlayer* pPlayer)
     for (CNetworkPed* pPed : CNetworkPedManager::m_pPeds)
     {
         ErasePointer(pPed->m_vTried, pPlayer);
+        if (pPed->m_pRecruiter == pPlayer)
+            pPed->m_pRecruiter = nullptr;
         if (pPed->m_pMissionOwner == pPlayer)
             pPed->m_pMissionOwner = nullptr;
     }

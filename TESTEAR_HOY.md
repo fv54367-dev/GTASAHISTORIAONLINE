@@ -5,6 +5,16 @@
 
 ## Probar ahora
 
+- Reclutas: host e invitado reclutan por turnos un Grove que simula otro jugador. Apretar G, alejarse y comprobar que sigue. Mantener H y confirmar que desaparece el blip, también al morir o desconectar. Con 3–4 jugadores, probar reclamos simultáneos y un acompañante de misión.
+
+- Garajes: abrir y cerrar un Pay n Spray, una cochera y el garaje de Life’s a Beach. Observar a distancia con otro GTA y repetir entrando tarde. En F1 individual se ve el movimiento remoto; dinero, guardado y avance de misión siguen locales. Probar con garage-sync=false.
+
+- Policías en moto: provocar una persecución y comparar disparos desde el GTA perseguido y otro cercano. Comprobar pose al terminar y al bajarse, y que el observador no cambia el daño.
+
+- Life’s a Beach: probar solos y con 2–4 bailarines; `dance-team-result` debe mostrar 2500 por bailarín y un solo resultado. Probar invitado en F1 individual y desconexión a mitad. El contador nativo de cada bailarín debe mostrar solo su puntuación.
+
+- F1: activar Saltar tutorial de muerte y arresto, probar la primera muerte y arresto, recuperar cámara/control y repetir dentro de una misión coop para verificar el fallo. Repetir con opción apagada desde una partida sin el tutorial visto.
+
 **2026-11-12 (Claude, compila, SIN PROBAR):**
 1. Avisos de espera: el INVITADO entra primero a un marcador de inicio (host lejos). El host ve arriba a la izquierda "Te esperan en el marcador para empezar la mision" (log del host: `rx-wait kind=0 mine=1`). Con 3 jugadores, el otro invitado ve "Esperando a <host> ...".
 2. Wrong Side of the Tracks: en la escena por script donde CJ y Smoke corren, el invitado corre (log `scene-guest-place ... run`). En cinematicas .cut donde CJ corre, el invitado usa la animacion de correr (log `Cutscene partner runs`).
