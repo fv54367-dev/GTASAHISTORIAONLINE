@@ -411,3 +411,8 @@ Just Business (DRUGS1) con 2 jugadores, y repetir con 3 y 4:
 5. Interruptores (cliente, `UserFiles\coopandreas.ini`): `just-business-bike-escort=false` vuelve a la moto propia estacionada; `just-business-no-marker-wait=false` vuelve a esperar en los marcadores.
 Cinematicas (`cutscene-partner-smooth`, todas las cinematicas con el compañero caminando o corriendo junto a CJ):
 6. Wrong Side of the Tracks (SMOKE3A) con 2: el otro jugador camina/corre junto a CJ sin tirones ni cambios bruscos de paso, y el primer paso al empezar la cinematica no sale rigido. Probar tambien otra cinematica con caminata (p. ej. Tagging Up Turf, OG Loc). `cutscene-partner-smooth=false` vuelve a lo anterior para comparar.
+
+## Trenes: distancia de via mejorada (`train-sync-rail`, 2026-11-12, SIN PROBAR)
+Sin cambio de protocolo. Apagado (`train-sync-rail=false` en el ini de ambos) = como antes.
+1. Catalyst: mirar desde el GTA del invitado el tren de carga mientras el host acelera/frena: mismo vagon y misma posicion que en el host (sin saltos ni adelantarse y quedarse delante).
+2. Un tren del trafico (ej. subte/carga en una estacion): el invitado lo ve arrancar y frenar a la vez que el host, sin tirones. Revisar `train-sync:` en CoopAndreas_mirror.log.

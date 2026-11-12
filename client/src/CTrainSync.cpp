@@ -1095,12 +1095,30 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
     bool bFreshState = now - pTrain->nStateTime <= STATE_HOLD_MS;
     if (bFreshState)
     {
+        float stepsSinceState = (now - pTrain->nStateTime) / 20.0f;  // ms -> 1/50 s steps
+        float predicted = WrapDistance(pTrain->fHostDistance + pTrain->fHostSpeed * stepsSinceState, length);
+        if (CConfigLoader::ms_bTrainSyncRail)
+        {
+            // dead reckon + correct in one move: a copy that ran ahead (host braked) is slowed down, down to a
+            // stop, never pushed back, so the lead decays instead of staying forever; one that lags speeds up
+            float advanced = WrapDistance(pTrain->fDisplayDistance + pTrain->fHostSpeed * dt, length);
+            float railErr = WrapError(predicted, advanced, length);
+            if (fabsf(railErr) > SNAP_DISTANCE)
+                pTrain->fDisplayDistance = predicted;
+            else
+            {
+                float move = pTrain->fHostSpeed * dt + railErr * std::clamp(dt * 0.02f / 0.5f, 0.0f, 1.0f);
+                if (pTrain->fHostSpeed != 0.0f && (move > 0.0f) != (pTrain->fHostSpeed > 0.0f))
+                    move = 0.0f;
+                pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + move, length);
+            }
+        }
+        else
+        {
         // dead reckon from the last state
         pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + pTrain->fHostSpeed * dt, length);
 
         // correct toward the state's prediction, spread over ~0.5 s and never against the direction of motion
-        float stepsSinceState = (now - pTrain->nStateTime) / 20.0f;  // ms -> 1/50 s steps
-        float predicted = WrapDistance(pTrain->fHostDistance + pTrain->fHostSpeed * stepsSinceState, length);
         float err = WrapError(predicted, pTrain->fDisplayDistance, length);
         if (fabsf(err) > SNAP_DISTANCE)
         {
@@ -1111,6 +1129,7 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
             float fraction = std::clamp(CTimer::ms_fTimeStep * 0.02f / 0.5f, 0.0f, 1.0f);
             if (pTrain->fHostSpeed == 0.0f || (err > 0.0f) == (pTrain->fHostSpeed > 0.0f))
                 pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + err * fraction, length);
+        }
         }
     }
 
