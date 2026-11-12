@@ -27,10 +27,60 @@ constexpr float RANGE_OUTSIDE = 35.0f;
 constexpr float RANGE_INSIDE = 80.0f;
 // a scene never waits longer than this (a player stuck behind a wall must not hold the mission for ever)
 constexpr DWORD GIVE_UP_MS = 90000;
+// prelude commands of a scene (gta-reversed eScriptCommands.h): DO_FADE 016A, SELECT_INTERIOR 04BB, LOAD_CUTSCENE 02E4
+constexpr uint16_t OP_DO_FADE = 0x016A;
+constexpr uint16_t OP_SELECT_INTERIOR = 0x04BB;
+constexpr uint16_t OP_LOAD_CUTSCENE = 0x02E4;
+// after a scene was released (everybody there, or given up) the rest of its commands pass for this long (renewed while
+// the bars are on)
+constexpr DWORD PASS_WINDOW_MS = 15000;
+// the host walked into an interior: the script waits this long for the others
+constexpr DWORD ENTRY_GIVE_UP_MS = 120000;
+// an outside player this close to the door the host went through is "coming"
+constexpr float COMING_RANGE = 60.0f;
 
 const uint8_t* s_holdIp = nullptr;
 DWORD s_holdStart = 0;
 DWORD s_lastLog = 0;
+const CRunningScript* s_scene = nullptr;
+DWORD s_passUntil = 0;
+// interior entry hold
+const CRunningScript* s_entryScript = nullptr;
+unsigned s_entryLastArea = 0, s_entryArea = 0;
+bool s_entryHolding = false;
+DWORD s_entryStart = 0, s_entryLastLog = 0;
+CVector s_doorPos{};
+bool s_haveDoor = false;
+
+// a literal parameter at ip (int8/int16/int32); false = a variable or another type
+bool ReadLiteral(const uint8_t* ip, int& value, int& size)
+{
+    switch (ip[0])
+    {
+        case 0x04: value = static_cast<int8_t>(ip[1]); size = 2; return true;
+        case 0x05: value = *reinterpret_cast<const int16_t*>(ip + 1); size = 3; return true;
+        case 0x01: value = *reinterpret_cast<const int32_t*>(ip + 1); size = 5; return true;
+    }
+    return false;
+}
+
+// DO_FADE with two literals, one of them the direction (0 out / 1 in) and the other the time (more than 1): a fade to black
+bool IsFadeOut(const CRunningScript* script)
+{
+    const uint8_t* ip = script->m_pCurrentIP;
+    int a = 0, b = 0, sa = 0, sb = 0;
+    if (!ip || !ReadLiteral(ip + 2, a, sa) || !ReadLiteral(ip + 2 + sa, b, sb))
+        return false;
+    return (a == 0 && b > 1) || (b == 0 && a > 1);
+}
+
+// SELECT_INTERIOR with a literal other than 0 (outside)
+bool IsInteriorSelect(const CRunningScript* script)
+{
+    const uint8_t* ip = script->m_pCurrentIP;
+    int a = 0, sa = 0;
+    return ip && ReadLiteral(ip + 2, a, sa) && a != 0;
+}
 
 // SWITCH_WIDESCREEN(true) with a literal parameter (a variable is not a scene start we can read here)
 bool IsWidescreenOn(const CRunningScript* script)
@@ -88,31 +138,154 @@ void CMissionSceneWait::Reset()
     s_holdStart = 0;
 }
 
-bool CMissionSceneWait::ShouldHold(CRunningScript* script, unsigned short opcode)
+bool CMissionSceneWait::MissingAreComing()
 {
-    if (opcode != OP_START_CUTSCENE && opcode != OP_SWITCH_WIDESCREEN)
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!s_haveDoor || !host)
         return false;
-    if (!CConfigLoader::ms_bMissionWaitScenes || !script || !script->m_bIsMission || !CNetwork::m_bConnected ||
-        COpCodeSync::bProcessingNetworkOpcode || !CCoopMission::IsScriptAuthority())
-        return false;
-    if (opcode == OP_SWITCH_WIDESCREEN && (!IsWidescreenOn(script) || TheCamera.m_bWideScreenOn))
+    bool any = false;
+    for (auto player : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = player->m_pPed;
+        if (!ped || player->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(player) ||
+            CMissionLock::IsIndependentIntro(player->m_nRunningMission) || ped->m_nAreaCode == host->m_nAreaCode)
+            continue;
+        any = true;
+        if (ped->m_nAreaCode != 0)
+            return false;  // inside another interior: not coming
+        const CVector pos = ped->m_nPedFlags.bInVehicle && ped->m_pVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
+        const float dx = pos.x - s_doorPos.x, dy = pos.y - s_doorPos.y;
+        if (dx * dx + dy * dy > COMING_RANGE * COMING_RANGE)
+            return false;
+    }
+    return any;
+}
+
+namespace
+{
+// The common conditions: the authority of a synced story mission runs this script, nobody is in a cutscene, he is alive
+bool EligibleScript(CRunningScript* script)
+{
+    if (!script || !script->m_bIsMission || !CNetwork::m_bConnected || COpCodeSync::bProcessingNetworkOpcode ||
+        !CCoopMission::IsScriptAuthority())
         return false;
     if (CCutsceneMgr::ms_running || !COpCodeSync::IsScriptSynced(script) || !CMissionSyncRules::IsStoryScript(script) ||
         CMirrorBlips::IsPerPlayerMissionRunning())
         return false;
     CPlayerPed* host = FindPlayerPed(0);
-    if (!host || host->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
-        CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
+    return host && host->m_fHealth > 0.0f && CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
+        CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED;
+}
+
+// The authority walked into an interior: his script stops (every command) until the players of the mission are inside the
+// same one, so no text, camera or scene starts while a guest stands outside looking at an empty world (Home Invasion,
+// 2026-11-12). Nobody is teleported here: the ones who are coming walk in; the 30 s teleport of the entry window
+// (CMissionSyncRules) waits for them as well (MissingAreComing).
+bool HoldInteriorEntry(CRunningScript* script)
+{
+    CPlayerPed* host = FindPlayerPed(0);
+    const unsigned area = host->m_nAreaCode;
+    const DWORD now = GetTickCount();
+    if (s_entryScript != script)
+    {
+        s_entryScript = script;
+        s_entryLastArea = area;
+        s_entryHolding = false;
+        s_haveDoor = false;
         return false;
+    }
+    if (!s_entryHolding)
+    {
+        if (area == 0)
+        {
+            s_doorPos = host->GetPosition();  // the last place outside = the door he is about to go through
+            s_haveDoor = true;
+        }
+        else if (area != s_entryLastArea)
+        {
+            s_entryHolding = true;
+            s_entryArea = area;
+            s_entryStart = now;
+            CMissionMirror::LogEventf("rule-hold-entry-open area=%u", area);
+        }
+        s_entryLastArea = area;
+        if (!s_entryHolding)
+            return false;
+    }
+    if (area != s_entryArea)
+    {
+        s_entryHolding = false;  // he left or went on to another interior
+        s_entryLastArea = area;
+        return false;
+    }
+    std::string missing;
+    bool inOtherPlace = false, hostInside = false;
+    if (FindMissing(host, missing, inOtherPlace, hostInside))
+    {
+        CMissionMirror::LogEventf("rule-hold-entry-go area=%u waited=%u ms", area, now - s_entryStart);
+        s_entryHolding = false;
+        return false;
+    }
+    if (now - s_entryStart >= ENTRY_GIVE_UP_MS)
+    {
+        CMissionMirror::LogEventf("rule-hold-entry-giveup area=%u missing=%s", area, missing.c_str());
+        s_entryHolding = false;
+        return false;
+    }
+    using Notice = Packets::Scripts::MissionWaitNotice;
+    CMissionHints::AuthorityWait(Notice::ENTER_INTERIOR, missing);
+    if (now - s_entryLastLog > 5000)
+    {
+        s_entryLastLog = now;
+        if (!CMissionHints::WaitNoticesEnabled())
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Esperando a que %s entre para seguir la mision.", missing.c_str());
+        CMissionMirror::LogEventf("rule-hold-entry area=%u missing=%s", area, missing.c_str());
+    }
+    return true;
+}
+}
+
+bool CMissionSceneWait::ShouldHold(CRunningScript* script, unsigned short opcode)
+{
+    if (CConfigLoader::ms_bMissionHoldOnEntry && script && script->m_bIsMission && EligibleScript(script) &&
+        HoldInteriorEntry(script))
+        return true;
+
+    // the first commands of a scene reach the guests before the scene itself (fade to black, the interior, the cutscene
+    // load): the hold starts there, so the guest keeps his control and sees the world until everybody is together
+    const bool prelude = CConfigLoader::ms_bMissionScenePrelude && script &&
+        ((opcode == OP_DO_FADE && IsFadeOut(script)) || (opcode == OP_SELECT_INTERIOR && IsInteriorSelect(script)) ||
+         opcode == OP_LOAD_CUTSCENE);
+    if (opcode != OP_START_CUTSCENE && opcode != OP_SWITCH_WIDESCREEN && !prelude)
+        return false;
+    if (!CConfigLoader::ms_bMissionWaitScenes || !EligibleScript(script))
+        return false;
+    if (opcode == OP_SWITCH_WIDESCREEN && (!IsWidescreenOn(script) || TheCamera.m_bWideScreenOn))
+        return false;
+    const DWORD now = GetTickCount();
+    if (s_scene != script)
+    {
+        s_scene = script;
+        s_passUntil = 0;
+        Reset();
+    }
+    // the scene was released a moment ago: its own commands go through (the fade, the load, the start, the bars)
+    if (now < s_passUntil)
+    {
+        if (TheCamera.m_bWideScreenOn)
+            s_passUntil = now + PASS_WINDOW_MS;
+        return false;
+    }
+    CPlayerPed* host = FindPlayerPed(0);
 
     std::string missing;
     bool inOtherPlace = false, hostInside = false;
-    const DWORD now = GetTickCount();
     if (FindMissing(host, missing, inOtherPlace, hostInside))
     {
         if (s_holdIp)
             CMissionMirror::LogEventf("rule-wait-scene-go opcode=%04X waited=%u ms", opcode, now - s_holdStart);
         Reset();
+        s_passUntil = now + PASS_WINDOW_MS;
         return false;
     }
     if (s_holdIp != script->m_pCurrentIP)
@@ -124,6 +297,7 @@ bool CMissionSceneWait::ShouldHold(CRunningScript* script, unsigned short opcode
     {
         CMissionMirror::LogEventf("rule-wait-scene-giveup opcode=%04X missing=%s", opcode, missing.c_str());
         Reset();
+        s_passUntil = now + PASS_WINDOW_MS;
         return false;
     }
 

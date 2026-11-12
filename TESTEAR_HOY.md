@@ -401,6 +401,11 @@ Sin cambio de protocolo. Interruptores nuevos: `mission-wait-scenes`, `mission-g
 3. Al terminar la misión (pasada o fallada): el invitado ya no lleva la máscara ni camina en sigilo (logs `home-invasion mask-cleanup` / `stealth-cleanup` si hizo falta limpiar). Mirar también el inventario de ropa del invitado.
 4. Final del garaje: con el invitado en la furgoneta, al llegar la cinemática el invitado baja del vehículo (log `scene-guest-exit-vehicle`), entra con el host al garaje y no queda "adentro" de la furgoneta borrada.
 
+**Ajuste 2 de Catalyst / Home Invasion (2026-11-12, SIN PROBAR, sin cambio de protocolo; `mission-scene-prelude`, `mission-hold-on-entry`, `scene-guest-end-near-host`):**
+Catalyst 1: arrancar la mision con el invitado a unos metros: el host NO se funde a negro ni arranca la cinemática hasta que el invitado llega al marcador; el invitado ve el mundo y se mueve libre mientras tanto ("Esperando a X"). Si no llega, a los 90 s sigue sola (`rule-wait-scene-giveup`).
+Home Invasion 1: el host entra a la casa y el invitado se queda afuera: no aparece "Debes guardar silencio" ni cambia la cámara; los dos ven "Esperando a que X entre". Cuando el invitado entra, sigue todo (logs `rule-hold-entry-open` / `-go`). Sin teletransportar. Probar también entrar a un interior en otra misión (p. ej. peluquería de Ryder): el script espera a que entren todos.
+Home Invasion 2: en la cinemática del garaje el invitado baja de la furgoneta; al terminar queda afuera, junto al host (log `scene-guest-end-near-host`), no dentro del garaje cerrado. Si queda raro, mandar el log del invitado (`scene-guest-place`, `scene-guest-end-near-host`).
+Home Invasion 3 (máscara/sigilo): no cambió, solo confirmar que sigue bien.
 **General (todas las misiones):** probar una cinemática cualquiera con el invitado lejos y con `mission-wait-scenes=false` (arranca como antes). Un jugador en F1 individual no cuenta para la espera.
 **Grupo B de la tanda 2026-11-12 (Claude Sonnet, compila, SIN PROBAR):**
 Just Business (DRUGS1) con 2 jugadores, y repetir con 3 y 4:

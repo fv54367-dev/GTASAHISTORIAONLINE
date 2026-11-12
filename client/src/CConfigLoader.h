@@ -86,6 +86,9 @@ private:
 		{"mission-wait-same-place", "true"},
 		{"mission-wait-on-entry", "true"},
 		{"mission-wait-scenes", "true"},
+		{"mission-scene-prelude", "true"},
+		{"mission-hold-on-entry", "true"},
+		{"scene-guest-end-near-host", "true"},
 		{"mission-guest-train", "true"},
 		{"mission-player-equipment", "true"},
 		{"mission-nines-ammo-repair", "true"},
@@ -251,6 +254,13 @@ public:
 	// the authority holds a cutscene / scripted scene (START_CUTSCENE, widescreen on) until every player of the mission is
 	// in the same place (same interior, within range); off = scenes start as before
 	static inline bool ms_bMissionWaitScenes = true;
+	// the hold starts at the first command that prepares a scene (fade to black, interior select, load cutscene, controls
+	// off), not at START_CUTSCENE; off = only START_CUTSCENE / widescreen
+	static inline bool ms_bMissionScenePrelude = true;
+	// the authority's script stops while he is in an interior that the other players of the mission have not entered yet
+	static inline bool ms_bMissionHoldOnEntry = true;
+	// at the end of a scripted scene the local guest stays next to the authority (safe spot), not at his old position
+	static inline bool ms_bSceneGuestEndNearHost = true;
 	// Catalyst: guests are attached to the caboose beside the owner so that they also throw crates from the moving train
 	static inline bool ms_bMissionGuestTrain = true;
 	// original BARB: another player in the chair makes the local player wait

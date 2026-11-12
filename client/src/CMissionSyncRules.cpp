@@ -21,6 +21,7 @@
 #include "CMissionMode.h"
 #include "CMissionLock.h"
 #include "CMissionHints.h"
+#include "CMissionSceneWait.h"
 #include "network/packets/mission_wait_notice.h"
 #include "network/packets/scripts.h"
 #include "CPedGroups.h"
@@ -483,6 +484,9 @@ static void ProcessEntryWindow()
         return;
     }
     if (now - enteredAt < 30000)
+        return;
+    // the ones who are missing are walking in from just outside the door: wait for them (up to 2 minutes)
+    if (now - enteredAt < 120000 && CMissionSceneWait::MissingAreComing())
         return;
 
     // Consume before sending: no retries while the remote area update is in flight.
