@@ -673,6 +673,17 @@ std::map<uint64_t, ScoreState> scores;
 bool teamScore = false;
 bool resultFinalized = false;
 bool resultPassed = false;
+int teamShown = 0, teamGoal = 0;  // guest: last team total/goal heard from the host
+uint64_t teamAt = 0;
+// Host: own score plus every included guest that joined; goal is 2500 per dancer.
+void Tally(int& total, int& participants) {
+    total = std::max(0, Var(Score)); participants = 1;
+    for (const auto& entry : scores) {
+        auto* player = CNetworkPlayerManager::GetPlayer(playerid_t(entry.first));
+        if (!player || !CCoopMission::ShouldIncludeNetworkPlayer(player)) continue;
+        total += entry.second.total; ++participants;
+    }
+}
 bool Music() {
     if (!CCoopMission::IsScriptAuthority() || CMissionMode::IsPlayingAlone()) return false;
     for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
@@ -795,12 +806,17 @@ void Packet(const PacketT& p) {
             if (teamScore && stopping) return;
             scores.emplace(p.sender.value(), ScoreState{});
             CMissionMirror::LogEventf("dance-guest-joined session=%u", run.session);
+            if (teamScore)
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Baile en equipo: meta %d puntos entre %d bailarines (2500 cada uno).",
+                    int(scores.size() + 1) * 2500, int(scores.size() + 1));
             return;
         }
         auto it = scores.find(p.sender.value());
         if (it == scores.end() || it->second.done) return;
         auto& score = it->second;
-        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000 && p.value - score.total <= 500) {
+        // Team mode: totals are cumulative, so one lost or skipped packet must not freeze a guest's score forever.
+        if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000 &&
+            (teamScore || p.value - score.total <= 500)) {
             if (!teamScore)
                 Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
             score.total = p.value;
@@ -814,6 +830,9 @@ void Packet(const PacketT& p) {
     if (guest && p.owner == run.owner && p.session == run.session) {
         heard = NowMs();
         if (p.action == PacketT::STOP) Var(Quit) = 1;
+        else if (p.action == PacketT::TIME && CConfigLoader::ms_bDanceTeamScore && p.beat > 0) {
+            teamShown = p.value; teamGoal = p.beat; teamAt = NowMs();
+        }
         return;
     }
     if (p.action != PacketT::PRELOAD || guest) return;
@@ -871,7 +890,13 @@ void Process() {
                 if (!p || !CCoopMission::ShouldIncludeNetworkPlayer(p)) it = scores.erase(it); else ++it;
             }
             if (hold && (NowMs() >= hold || std::all_of(scores.begin(), scores.end(), [](auto& v) { return v.second.done; }))) Release();
-            if (NowMs() - heartbeat >= 500) { heartbeat = NowMs(); Send(PacketT::TIME); }
+            if (NowMs() - heartbeat >= 500) {
+                heartbeat = NowMs();
+                auto p = run; p.action = PacketT::TIME; p.value = 0; p.beat = 0;
+                int total = 0, participants = 1;
+                if (teamScore) { Tally(total, participants); p.value = std::min(total, 3600000); p.beat = participants * 2500; }
+                GetPacketFactory().Send(p);
+            }
         }
     }
     if (!guest) return;
@@ -916,6 +941,32 @@ void CCoopLowrider::Reset(bool gameRestarted) {
     g_host = g_stopping = g_play = false; g_hold = 0; g_session = 0; g_owner = {};
 }
 
+void CCoopLowrider::DrawDanceTeam() {
+    using namespace Dance;
+    if (!CConfigLoader::ms_bDanceTeamScore || !Enabled()) return;
+    int total = 0, goal = 0;
+    if (host && teamScore && !resultFinalized && Thread()) {
+        int participants = 1; Tally(total, participants);
+        if (participants < 2) return;
+        goal = participants * 2500;
+    } else if (guest && started && Thread() && NowMs() - teamAt < 3000) {
+        total = teamShown; goal = teamGoal;
+    } else return;
+    char text[48];
+    sprintf_s(text, "EQUIPO %d / %d", total, goal);
+    CFont::SetBackground(false, false);
+    CFont::SetProportional(true);
+    CFont::SetJustify(false);
+    CFont::SetRightJustifyWrap(0.0f);
+    CFont::SetOrientation(ALIGN_RIGHT);
+    CFont::SetFontStyle(FONT_PRICEDOWN);
+    CFont::SetEdge(1);
+    CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+    CFont::SetColor(total >= goal ? CRGBA(80, 220, 110, 255) : CRGBA(225, 225, 225, 255));
+    CFont::SetScale(RsGlobal.maximumWidth * 0.00055f, RsGlobal.maximumHeight * 0.0017f);
+    CFont::PrintString(RsGlobal.maximumWidth - RsGlobal.maximumWidth * 0.04f, RsGlobal.maximumHeight * 0.20f, text);
+}
+
 bool CCoopLowrider::FilterDanceResult(CRunningScript* script, uint16_t opcode, bool state)
 {
     if (!Dance::host || !Dance::teamScore || !Dance::Enabled() ||
@@ -931,18 +982,12 @@ bool CCoopLowrider::FilterDanceResult(CRunningScript* script, uint16_t opcode, b
         return state;
 
     if (!Dance::resultFinalized) {
-        int total = std::max(0, Var(Dance::Score));
-        int participants = 1;
-        for (const auto& entry : Dance::scores) {
-            auto* player = CNetworkPlayerManager::GetPlayer(playerid_t(entry.first));
-            if (!player || !CCoopMission::ShouldIncludeNetworkPlayer(player))
-                continue;
-            total += entry.second.total;
-            ++participants;
-        }
+        int total = 0, participants = 1;
+        Dance::Tally(total, participants);
         const int required = participants * 2500;
         Dance::resultPassed = total >= required;
         Dance::resultFinalized = true;
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Baile en equipo: %d de %d puntos (%d bailarines).", total, required, participants);
         CMissionMirror::LogEventf("dance-team-result participants=%d total=%d required=%d", participants, total, required);
     }
     return Dance::resultPassed;

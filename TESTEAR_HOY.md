@@ -5,6 +5,17 @@
 
 ## Probar ahora
 
+**Grupo D (2026-11-12, Claude, rama del worktree, compila, SIN PROBAR):**
+Life's a Beach (baile en equipo):
+1. Con 2 jugadores bailando: en pantalla (arriba a la derecha, bajo el contador nativo) host e invitados ven "EQUIPO X / 5000" (verde al llegar a la meta); con `dance-team-score=false` no sale. Al unirse el invitado sale en el chat "Baile en equipo: meta 5000 puntos entre 2 bailarines". Al terminar sale "Baile en equipo: X de 5000 puntos (2 bailarines)" y la mision se aprueba si X >= 5000 (con 3: 7500, con 4: 10000). Log del host: `dance-team-result participants= total= required=`.
+2. Que un solo bailarin haga mas de 2500 y el otro casi nada: pasa si la suma llega a la meta. Con `dance-team-score=false`: suma directa de antes (meta 2500).
+Billar (F7):
+1. El que abre el billar ve "Billar listo: el OTRO jugador (a menos de 8 m) aprieta F7"; el host NO aprieta F7 (solo sirve para salir una vez en juego). El otro aprieta F7 a menos de 8 m en la pantalla de apuesta.
+2. Si no arranca, pasar los dos `CoopAndreas_mirror.log` y buscar `pool-offer-open`, `pool-f7`, `pool-join-tx`, `pool-join-rx ok=`, `pool-start-rx`, `pool-start-skip`: dicen en que paso se corta (tecla, JOIN, local 35/178 del script, START).
+Trucos F8:
+1. Abrir F8: categorias plegables, buscador arriba, scroll; estan los 91 trucos (Personaje, Armas, Busqueda, Vehiculos, Trafico, Peatones, Clima y hora, Juego). Los activos se ven en verde y los (on/off) se apagan al volver a apretar.
+2. Probar uno de cada categoria; Suicidio y Explotar autos piden confirmacion; clima solo habilitado al host. Los de mundo (trafico rosa, medianoche, etc.) se ven en la otra pantalla. Con `cheat-menu-all=false`: lista corta de antes.
+
 - Reclutas: host e invitado reclutan por turnos un Grove que simula otro jugador. Apretar G, alejarse y comprobar que sigue. Mantener H y confirmar que desaparece el blip, también al morir o desconectar. Con 3–4 jugadores, probar reclamos simultáneos y un acompañante de misión.
 
 - Garajes: abrir y cerrar un Pay n Spray, una cochera y el garaje de Life’s a Beach. Observar a distancia con otro GTA y repetir entrando tarde. En F1 individual se ve el movimiento remoto; dinero, guardado y avance de misión siguen locales. Probar con garage-sync=false.
