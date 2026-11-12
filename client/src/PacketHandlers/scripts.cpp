@@ -353,6 +353,19 @@ static void ApplyAuthorityArea(CPlayerPed* player, unsigned char area, const cha
     CTimeCycle::StopExtraColour(false);
 }
 
+// Moved into the authority's interior: this game shows and streams it first, as CEntryExit's transition does (gta-reversed
+// Streaming.cpp LoadScene 0x40ED10). Without it the interior had no collision here, the ped fell out of it and the game put
+// him back on the street with the interior's empty view (Home Invasion, 2026-11-12)
+static void LoadAuthorityInterior(unsigned char area, const CVector& pos)
+{
+    if (!CConfigLoader::ms_bTeleportLoadInterior || area == 0)
+        return;
+    if (CGame::currArea != area)
+        CMissionMirror::LogEventf("teleport-load-interior area=%d at=%.1f,%.1f,%.1f", (int)area, pos.x, pos.y, pos.z);
+    CGame::currArea = area;
+    CStreaming::LoadScene(&pos);
+}
+
 void CCommandTeleportPlayersToHostSafely::ClearPendingTeleport()
 {
     bTeleportAreaPending = false;
@@ -387,6 +400,7 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
     if (player->m_nAreaCode == area)
         return;
     ApplyAuthorityArea(player, area, "recheck");
+    LoadAuthorityInterior(area, teleportAreaPosition);
     player->Teleport(teleportAreaPosition, false);
     player->UpdateRwMatrix();
 }
@@ -404,6 +418,7 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
         CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
         return;
     ApplyAuthorityArea(pPlayerPed, pTeleportPlayerScripted->area, "packet");
+    LoadAuthorityInterior(pTeleportPlayerScripted->area, pTeleportPlayerScripted->pos);
     pPlayerPed->Teleport(pTeleportPlayerScripted->pos, false);
     pPlayerPed->m_fCurrentRotation = pTeleportPlayerScripted->heading.m_angle;
     pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;

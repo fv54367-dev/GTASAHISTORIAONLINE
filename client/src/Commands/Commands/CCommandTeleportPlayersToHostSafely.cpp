@@ -96,7 +96,8 @@ void CCommandTeleportPlayersToHostSafely::TeleportToHost(CNetworkPlayer** networ
 		packet.playerid = networkPlayers[i]->m_playerId;
 		packet.pos = positions[i];
 		packet.heading = FindPlayerPed(0)->m_fCurrentRotation;
-		packet.area = static_cast<unsigned char>(CGame::currArea);
+		// the ped's interior when he has one: a held script may not have made it visible yet (entry hold, 2026-11-12)
+		packet.area = static_cast<unsigned char>(FindPlayerPed(0)->m_nAreaCode ? FindPlayerPed(0)->m_nAreaCode : CGame::currArea);
 		GetPacketFactory().Send(packet);
 	}
 }
