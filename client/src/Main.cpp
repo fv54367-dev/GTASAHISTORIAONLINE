@@ -430,6 +430,7 @@ public:
         Events::drawingEvent += []
         {
             CHighStakesRace::Draw();
+            CCoopLowrider::DrawDanceTeam();
             if (CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame && CLocalPlayer::m_bIsHost &&
                 CEntryExitMarkerSync::ms_nLastUpdate + 5000 < GetTickCount())
             {

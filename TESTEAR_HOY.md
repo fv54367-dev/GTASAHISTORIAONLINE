@@ -7,7 +7,7 @@
 
 **Grupo D (2026-11-12, Claude, rama del worktree, compila, SIN PROBAR):**
 Life's a Beach (baile en equipo):
-1. Con 2 jugadores bailando: al unirse el invitado sale en el chat "Baile en equipo: meta 5000 puntos entre 2 bailarines". Al terminar sale "Baile en equipo: X de 5000 puntos (2 bailarines)" y la mision se aprueba si X >= 5000 (con 3: 7500, con 4: 10000). Log del host: `dance-team-result participants= total= required=`.
+1. Con 2 jugadores bailando: en pantalla (arriba a la derecha, bajo el contador nativo) host e invitados ven "EQUIPO X / 5000" (verde al llegar a la meta); con `dance-team-score=false` no sale. Al unirse el invitado sale en el chat "Baile en equipo: meta 5000 puntos entre 2 bailarines". Al terminar sale "Baile en equipo: X de 5000 puntos (2 bailarines)" y la mision se aprueba si X >= 5000 (con 3: 7500, con 4: 10000). Log del host: `dance-team-result participants= total= required=`.
 2. Que un solo bailarin haga mas de 2500 y el otro casi nada: pasa si la suma llega a la meta. Con `dance-team-score=false`: suma directa de antes (meta 2500).
 Billar (F7):
 1. El que abre el billar ve "Billar listo: el OTRO jugador (a menos de 8 m) aprieta F7"; el host NO aprieta F7 (solo sirve para salir una vez en juego). El otro aprieta F7 a menos de 8 m en la pantalla de apuesta.
