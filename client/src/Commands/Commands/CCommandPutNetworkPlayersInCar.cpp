@@ -446,6 +446,14 @@ void CCommandPutNetworkPlayersInCar::ProcessGuestVehicles()
     }
 }
 
+void CCommandPutNetworkPlayersInCar::QueueGuestPassenger(playerid_t player, CVehicle* vehicle, int seat, CRunningScript* script,
+    const bool* enabled)
+{
+    if (!vehicle || !script || !enabled || seat < 0) return;
+    const int ref = CPools::GetVehicleRef(vehicle);
+    guestBoarding.push_back({player, ref, ref, seat, GetTickCount(), 0, false, script, enabled});
+}
+
 int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script,
     const char* rule, int perVehicle, bool waitForHost, int phase)
 {

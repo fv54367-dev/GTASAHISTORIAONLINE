@@ -140,6 +140,9 @@ void CConfigLoader::Load()
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
     ms_bSceneGuestsVisible = readBool("scene-guests-visible");
+    ms_bCutscenePartnerSmooth = readBool("cutscene-partner-smooth");
+    ms_bJustBusinessBikeEscort = readBool("just-business-bike-escort");
+    ms_bJustBusinessNoMarkerWait = readBool("just-business-no-marker-wait");
     ms_bHighStakesCoop = readBool("high-stakes-coop");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");

@@ -2445,6 +2445,9 @@ struct Held {
     float goStart = 0, goMs = 0;
     float walkSpeed = 1, heading = 0, turnRate = 0;  // turnRate: rad/s his heading goes round at now
     uint64_t speedAt = 0;
+    float pace = 0;                  // the way's speed, eased (cutscene-partner-smooth)
+    uint64_t gaitAt = 0;             // when the walk / run last changed
+    bool fresh = false;              // just put here: the first clip comes in fast
     uint64_t fidgetSince = 0, lookedAt = 0, talkSeenAt = 0;
     int weapon = -1;                 // what it held as the scene took it (-1: not looked yet)
     scene_game::CEntity* looking = nullptr;
@@ -2791,6 +2794,13 @@ void EaseHeading(Held& h, float want, float ease) {
 
 // In and out of the walk and the turn: a quarter of a second was a jerk at every start and stop (06.11)
 constexpr float kStepBlend = 2.5f;  // 1 / s
+// cutscene-partner-smooth (12.11, "movimientos roboticos" in Wrong Side of the Tracks): the walker's speed is a difference of
+// the path over 0.15 s and the way's keys change it in steps, and the cadence followed it every 100 ms, so the steps jerked
+// and the walk / run clips swapped at the edge of their thresholds. Now the speed is eased (kPaceEase s), the walk and the
+// run keep at least kGaitHold ms each, the cadence is set every frame, and a clip given as he is first put there comes in
+// in kFreshBlend (the blend of 2.5 /s from an empty skeleton is a stiff pose for 0.4 s).
+constexpr float kPaceEase = 0.25f, kFreshBlend = 8.0f;
+constexpr uint64_t kGaitHold = 700;
 const char* TurnClip(int side) { return side > 0 ? "Turn_L" : "Turn_R"; }
 
 // Walking along with CJ (both games: the path comes from their own CJ): put on it every frame, stepping on the spot
@@ -2806,10 +2816,20 @@ void HoldMoving(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene
         h.seed = Mix(Mix((uint32_t)std::lround(s.ground.x * 100.0f), (uint32_t)std::lround(s.ground.y * 100.0f)), POSE_WALK * 8u + s.act);
         h.stage = 0, h.walking = h.running = false, h.turning = 0, h.clip = nullptr, h.clips = 0, h.fidget = nullptr, h.slot = ~0u, h.loopClock = -1, h.act = nullptr;
         h.heading = w.heading, h.turnRate = 0;
+        h.pace = w.speed, h.gaitAt = 0, h.fresh = true;
     }
     h.spot = s, h.placed = true;
+    const bool smooth = CConfigLoader::ms_bCutscenePartnerSmooth;
+    float speed = w.speed;
+    if (smooth) {
+        float dt = TimeStep() / 50.0f;
+        if ((w.feet - ped->GetPosition()).Length2D() > 0.7f || dt > 0.5f) h.pace = w.speed;  // a cut: no easing across it
+        else h.pace += (w.speed - h.pace) * (1.0f - std::exp(-dt / kPaceEase));
+        speed = h.pace;
+    }
     bool moving = w.speed > (h.walking ? stepsTo : stepsFrom);
-    bool running = moving && w.speed > (h.running ? kRunTo : kRunFrom);
+    bool running = moving && speed > (h.running ? kRunTo : kRunFrom);
+    if (smooth && moving && h.walking && running != h.running && NowMs() - h.gaitAt < kGaitHold) running = h.running;
     // put somewhere else (a jump of the way, on a cut): he stands there facing as he should, he does not spin round in the shot
     if ((w.feet - ped->GetPosition()).Length2D() > 0.7f) h.heading = w.heading, h.turnRate = 0;
     EaseHeading(h, w.heading, moving ? kEaseWalk : kEaseStand);
@@ -2832,11 +2852,12 @@ void HoldMoving(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene
     } else if (h.stage == 1 || moving != h.walking || running != h.running || turning != h.turning || act != h.act) {
         bool stepped = h.walking || h.turning;
         h.walking = moving, h.running = running, h.turning = turning, h.stage = 2, h.act = act;
+        h.gaitAt = NowMs();
         if (moving) {
             if (running) h.walk = kRunClip, h.walkSpeed = kRunSpeed;
             else h.walk = MocapWalk(kGait), h.walkSpeed = MocapWalkSpeed(kGait);
             h.speedAt = 0;
-            Cmd(0x0605).I(h.handle).S(h.walk).S(running ? "PED" : kMocapBlock).F(kStepBlend).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
+            Cmd(0x0605).I(h.handle).S(h.walk).S(running ? "PED" : kMocapBlock).F(smooth && h.fresh ? kFreshBlend : kStepBlend).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
             h.checkedAt = NowMs();
             LOGD("Cutscene partner %s: %s (%.2f m/s)", running ? "runs" : "walks", h.walk, w.speed);
         } else if (turning) {
@@ -2848,14 +2869,15 @@ void HoldMoving(scene_game::CPed* ped, Held& h, const Spot& s, bool start, scene
             h.clip = act->anim, h.checkedAt = NowMs();
             LOGD("Cutscene partner: %s/%s by the scene", act->block, act->anim);
         } else {
-            NextClip(h, stepped ? kStepBlend : 1.0f / kClipBlend);  // out of a walk soon, or he treads on the spot
+            NextClip(h, smooth && h.fresh ? kFreshBlend : stepped ? kStepBlend : 1.0f / kClipBlend);  // out of a walk soon, or he treads on the spot
         }
     }
     uint64_t now = NowMs();
-    if (h.walking && now - h.speedAt > 100) {  // the steps as fast as the path goes
+    if (h.walking && (smooth || now - h.speedAt > 100)) {  // the steps as fast as the path goes
         h.speedAt = now;
-        Cmd(0x0393).I(h.handle).S(h.walk).F(h.running ? std::clamp(w.speed / h.walkSpeed, 0.7f, 1.5f) : std::clamp(w.speed / h.walkSpeed, 0.2f, 1.8f)).Run();  // SET_CHAR_ANIM_SPEED
+        Cmd(0x0393).I(h.handle).S(h.walk).F(h.running ? std::clamp(speed / h.walkSpeed, 0.7f, 1.5f) : std::clamp(speed / h.walkSpeed, 0.2f, 1.8f)).Run();  // SET_CHAR_ANIM_SPEED
     }
+    if (h.stage == 2) h.fresh = false;
     Live(ped, h, &kClips);
     // Anything may end the animation: it starts again. The time is read after Live: its next clip set checkedAt past an older
     // `now`, the difference came out huge, and the clip just given was found not playing and swapped a frame later (05.11).

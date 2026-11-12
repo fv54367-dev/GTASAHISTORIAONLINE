@@ -1,6 +1,7 @@
 #include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CHomeInvasion.h"
+#include "CJustBusinessEscort.h"
 #include "CActivityChallenge.h"
 #include "CCoopPool.h"
 #include "CCoopLowrider.h"
@@ -1084,6 +1085,12 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         !CMissionSyncRules::IsStoryScript(script) || CMirrorBlips::IsPerPlayerMissionRunning())
         return state;
 
+    // Just Business only (the user, 2026-11-12): no marker of the mission waits for the others, it bugs the mission.
+    // The start of the mission (03EE) and the entry window teleport keep their rules.
+    if (CConfigLoader::ms_bJustBusinessNoMarkerWait && CConfigLoader::ms_bCoopJustBusiness &&
+        CConfigLoader::ms_bVanillaScripts && !_strnicmp(script->m_szName, "DRUGS1", 8))
+        return state;
+
     // on the authority's player, or on the vehicle he is in
     CPlayerPed* localPlayer = FindPlayerPed(0);
     if (!localPlayer)
@@ -1379,6 +1386,13 @@ static void OnJustBusinessBikeHeadingSet(CRunningScript* script)
         bike->m_fHealth <= 0.0f ||
         DistanceBetweenPoints(bike->GetPosition(), CVector(1671.791f, -1695.106f, 19.48f)) > 3.0f ||
         fabsf(bike->GetHeading() - 117.5347f * 0.01745329252f) > 0.01f) return;
+    // Escort (just-business-bike-escort): the guests ride behind Grove Street riders that follow Smoke's recordings a few
+    // seconds later (CJustBusinessEscort), instead of a bike each to drive
+    if (CConfigLoader::ms_bJustBusinessBikeEscort)
+    {
+        CJustBusinessEscort::OnSmokeBike(script, bike);
+        return;
+    }
     // Park before playback starts; the existing queue waits for CJ to board Smoke's bike.
     creating = true;
     // T98: bikes of two, parked with their blip; each guest gets on by himself
@@ -1517,6 +1531,7 @@ void CMissionSyncRules::SendHoodDoorCorrection()
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    CJustBusinessEscort::OnCommandExecuted(pScript, opcode);
     if (!COpCodeSync::bProcessingNetworkOpcode && pScript && pScript->m_bIsMission &&
         _strnicmp(pScript->m_szName, "SWEET1B", 8) == 0)
     {
@@ -2253,6 +2268,7 @@ void CMissionSyncRules::Process()
     ProcessWrongSideTracksGuestCars();
     ProcessBeachArrival();
     ProcessJustBusinessGuestCars();
+    CJustBusinessEscort::Process();
     ProcessMissionBoarding();
     ProcessOgLocGuestCar();
     CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();
