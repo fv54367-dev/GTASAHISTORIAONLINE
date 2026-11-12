@@ -26,3 +26,9 @@ Origen: `tareas/PROMPTS_2026-11-12.md` (pedidos del dueño tras probar). Todo qu
 
 ## Resultado
 (cada grupo agrega acá su resumen al mergear)
+
+**Grupo B (Claude Sonnet, rama worktree-agent-ab843fd1d4a5fbe96, compila client/server/testbot, SIN PROBAR, sin cambio de protocolo):**
+- JB1 spawn: `ReleaseSceneGuests` mandaba al invitado a la posicion anterior a la escena (afuera) con el area del interior; rompio cb987f3. Ahora guarda la posicion del primer ubicado y solo restaura en la misma area.
+- JB2 motos: `CJustBusinessEscort` (interruptor `just-business-bike-escort`): moto + rider FAM1-3 por invitado, repite start/stop/speed/skip de la grabacion de la moto de Smoke con 1/2/3 s de retraso.
+- JB3: DRUGS1 sin espera en marcadores (`just-business-no-marker-wait`).
+- Cinematicas: `cutscene-partner-smooth` (HoldMoving): velocidad suavizada, sin flapping caminar/correr, cadencia por cuadro, primer clip con blend rapido. La causa exacta del "robotico" no se pudo verificar sin jugar: es una hipotesis por lectura de codigo.

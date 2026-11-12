@@ -259,3 +259,10 @@ Cliente `UserFiles/coopandreas.ini`, todos `true` por defecto; `false` = comport
 - `dance-team-score=true` (cliente): para Life’s a Beach, contabiliza puntos al cierre con 2500 por bailarín. Apagado conserva la suma directa anterior en el HUD del dueño.
 
 - `recruit-dismiss-sync=true` (cliente): el servidor transfiere los reclutas de Grove al jugador que los reclutó para G y permite despedir las copias de población aleatoria con H.
+
+## Grupo B 2026-11-12 - Just Business y cinematicas (Claude Sonnet, SIN PROBAR)
+Cliente `[config]` de `UserFiles\coopandreas.ini` (cada cliente), todos `true` por defecto; apagado = comportamiento anterior:
+- `just-business-bike-escort`: cada invitado va de acompanante en una moto con un Grove Street que repite las grabaciones de la moto de Smoke con 1 s / 2 s / 3 s de retraso (`CJustBusinessEscort`). Apagado: una moto propia estacionada por invitado (T96/T98).
+- `just-business-no-marker-wait`: en DRUGS1 los marcadores de la mision no esperan a los demas jugadores. Apagado: espera a 12 m como en el resto de las misiones.
+- `cutscene-partner-smooth`: el compañero que camina/corre junto a CJ en una cinematica o escena usa velocidad suavizada, sin cambio brusco caminar/correr y con entrada rapida del primer clip. Apagado: el calculo anterior.
+- Sin interruptor: el arreglo de `ReleaseSceneGuests` (el invitado no vuelve a la posicion de antes de la escena si cambio de interior; es un error corregido, no un sistema nuevo).

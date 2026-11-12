@@ -364,3 +364,13 @@ SIN REVISAR / SIN PROBAR / SIN INSTALAR. Usar scripts originales, `coop-wrong-si
 - Titulos de los menus (F1, F8, F9, Carrera VS, mision coop...) en Pricedown, la fuente del propio juego (celeste con borde negro, centrado en la barra). Revisar que no se corte ni quede chico en tu resolucion.
 - Avisos del mod en el cuadro de ayuda: sin acentos y sin "?" (ej. "Esperando a X en el marcador para empezar la mision").
 - Poner `menus-estilo-sa=false` en coopandreas.ini y reiniciar: vuelve el azul oscuro anterior.
+
+**Grupo B de la tanda 2026-11-12 (Claude Sonnet, compila, SIN PROBAR):**
+Just Business (DRUGS1) con 2 jugadores, y repetir con 3 y 4:
+1. Entrar al interior 18 con el host cuando empieza la charla: el invitado queda DENTRO (antes, al terminar la escena, aparecia afuera). Log del invitado: `scene-guest-restore` solo si seguia en la misma area; no debe haber un restore hacia afuera.
+2. Al salir a la azotea: cada invitado aparece de acompanante en una moto con un Grove Street manejando (log del host: `just-business-escort create player=... slot=...`). El primer invitado sale 1 s despues de la moto de Smoke, el segundo 2 s, el tercero 3 s, todos por el mismo recorrido (log `just-business-escort start slot=N path=250`, despues 251, 252...). El invitado dispara desde atras como CJ.
+3. Cruzar los marcadores de la mision (rojos) con el host solo, sin esperar a los invitados: la mision avanza sin cartel de espera. En otra mision (p. ej. Wrong Side of the Tracks) la espera a 12 m sigue igual.
+4. Si el recorrido de las motos queda raro o no aparecen: mandar `CoopAndreas_mirror.log` del host (`just-business-escort start-skipped` = archivo de grabacion no cargado o sin slot libre).
+5. Interruptores (cliente, `UserFiles\coopandreas.ini`): `just-business-bike-escort=false` vuelve a la moto propia estacionada; `just-business-no-marker-wait=false` vuelve a esperar en los marcadores.
+Cinematicas (`cutscene-partner-smooth`, todas las cinematicas con el compañero caminando o corriendo junto a CJ):
+6. Wrong Side of the Tracks (SMOKE3A) con 2: el otro jugador camina/corre junto a CJ sin tirones ni cambios bruscos de paso, y el primer paso al empezar la cinematica no sale rigido. Probar tambien otra cinematica con caminata (p. ej. Tagging Up Turf, OG Loc). `cutscene-partner-smooth=false` vuelve a lo anterior para comparar.
