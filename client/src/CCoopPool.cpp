@@ -490,15 +490,23 @@ void CCoopPool::OnPacket(const P& p) {
         offers[p.owner.value()] = {p, Now()}; return;
     }
     if (p.action == P::JOIN) {
-        if (g.owning && !g.active && Pool() && Local(35) == 3 && !g.partner.value() &&
-            p.owner == g.owner && p.session == g.id && Near(p.sender)) {
-            g.partner = p.sender; g.heard = Now();
-        }
+        const bool ok = g.owning && !g.active && Pool() && Local(35) == 3 && !g.partner.value() &&
+            p.owner == g.owner && p.session == g.id && Near(p.sender);
+        if (ok) { g.partner = p.sender; g.heard = Now(); }
+        CMissionMirror::LogEventf("pool-join-rx ok=%d owning=%d active=%d pool=%d l35=%d partner=%u sessionOk=%d near=%d", ok,
+            g.owning, g.active, Pool() != nullptr, Local(35), g.partner.value(), p.session == g.id, Near(p.sender));
         return;
+    }
+    if (p.action == P::START) {
+        CMissionMirror::LogEventf("pool-start-rx near=%d free=%d active=%d pending=%d", Near(p.owner), FreeGuest(), g.active,
+            pendingUntil >= Now());
     }
     if (p.action == P::START && p.sender == p.owner && Near(p.owner) && FreeGuest() && !g.active) {
         bool joined = p.partner == CNetworkPlayerManager::m_localPlayerId;
-        if (joined && (pendingUntil < Now() || pendingOwner != p.owner || pendingSession != p.session)) return;
+        if (joined && (pendingUntil < Now() || pendingOwner != p.owner || pendingSession != p.session)) {
+            CMissionMirror::LogEvent("pool-start-skip reason=pending-expired-or-mismatch");
+            return;
+        }
         g.owner = p.owner; g.partner = p.partner; g.id = p.session; g.active = true;
         g.observer = !joined; g.owning = false; g.heard = Now();
         pendingUntil = 0;
@@ -537,6 +545,9 @@ void CCoopPool::Reset() { Stop(true); offers.clear(); pendingUntil = 0; }
 void CCoopPool::Process() {
     bool key = CTestMode::IsGameWindowFocused() && (GetAsyncKeyState(VK_F7) & 0x8000);
     bool pressed = key && !keyWasDown; keyWasDown = key;
+    if (pressed && Enabled())
+        CMissionMirror::LogEventf("pool-f7 ready=%d owning=%d active=%d offers=%d pool=%d free=%d l35=%d", Ready(), g.owning, g.active,
+            int(offers.size()), Pool() != nullptr, FreeGuest(), Local(35));
     if (!Ready()) {
         if (g.active && !g.owning && !g.observer && CNetwork::m_bAuthenticated) Send(P::END);
         if (g.active && g.owning && Pool()) CancelOwner(); else Stop(!FindPlayerPed(0));
@@ -573,7 +584,8 @@ void CCoopPool::Process() {
     if (pool && Local(35) == 3 && Local(178) == 0) {
         g.owning = true; g.owner = CNetworkPlayerManager::m_localPlayerId;
         g.id = uint32_t(Now()) | 1u; g.heard = Now();
-        Help("Otro jugador cerca puede unirse con F7. De a dos se juega sin apuesta."); return;
+        CMissionMirror::LogEventf("pool-offer-open session=%u", g.id);
+        Help("Billar listo: el OTRO jugador (a menos de 8 m) aprieta F7 para unirse; vos segui en la pantalla de apuesta sin elegir nada."); return;
     }
     for (auto it = offers.begin(); it != offers.end();) {
         if (Now() - it->second.heard > 2000 || !Near(it->second.p.owner)) it = offers.erase(it); else ++it;
@@ -583,6 +595,7 @@ void CCoopPool::Process() {
         if (pressed && pendingUntil < Now()) {
             auto p = offers.begin()->second.p; p.action = P::JOIN;
             p.pos = FindPlayerPed(0)->GetPosition(); GetPacketFactory().Send(p);
+            CMissionMirror::LogEventf("pool-join-tx owner=%u session=%u", p.owner.value(), p.session);
             pendingOwner = p.owner; pendingSession = p.session; pendingUntil = Now() + 5000;
         }
     }
