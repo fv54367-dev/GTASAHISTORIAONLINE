@@ -45,6 +45,7 @@ struct STrainMirror
     int hostHeadRef = -1;
     float fLastSentDistance = 0.0f;
     float fLastSentSpeed = 0.0f;
+    uint32_t nLastSentAt = 0;     // tick of the last state (train-sync-rail: the jump test uses the real elapsed time)
     // follower: applied host state
     float fHostDistance = 0.0f;
     float fHostSpeed = 0.0f;      // m per 1/50 s step, signed along the track
@@ -410,7 +411,12 @@ void SendState(int id, STrainMirror* pTrain)
     float distance = pHead->m_fCurrentRailDistance;
     float speed = std::clamp(pHead->m_fTrainSpeed, -1.0f, 1.0f);
     float length = TrackLength(pTrain->desc.track);
-    float expected = WrapDistance(pTrain->fLastSentDistance + pTrain->fLastSentSpeed * 10.0f, length);  // 200 ms = 10 steps
+    // 200 ms = 10 steps; with train-sync-rail the real elapsed time (a late tick no longer reads as a teleport)
+    uint32_t nowTick = GetTickCount();
+    float steps = 10.0f;
+    if (CConfigLoader::ms_bTrainSyncRail && pTrain->nLastSentAt != 0)
+        steps = std::clamp((nowTick - pTrain->nLastSentAt) / 20.0f, 1.0f, 50.0f);
+    float expected = WrapDistance(pTrain->fLastSentDistance + pTrain->fLastSentSpeed * steps, length);
     float err = WrapError(distance, expected, length);
 
     bool bJump = fabsf(err) > JUMP_DISTANCE;
@@ -436,6 +442,7 @@ void SendState(int id, STrainMirror* pTrain)
 
     pTrain->fLastSentDistance = distance;
     pTrain->fLastSentSpeed = speed;
+    pTrain->nLastSentAt = nowTick;
 }
 
 // host: register a chain head the scan found. Returns the new train id or -1
@@ -1088,12 +1095,30 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
     bool bFreshState = now - pTrain->nStateTime <= STATE_HOLD_MS;
     if (bFreshState)
     {
+        float stepsSinceState = (now - pTrain->nStateTime) / 20.0f;  // ms -> 1/50 s steps
+        float predicted = WrapDistance(pTrain->fHostDistance + pTrain->fHostSpeed * stepsSinceState, length);
+        if (CConfigLoader::ms_bTrainSyncRail)
+        {
+            // dead reckon + correct in one move: a copy that ran ahead (host braked) is slowed down, down to a
+            // stop, never pushed back, so the lead decays instead of staying forever; one that lags speeds up
+            float advanced = WrapDistance(pTrain->fDisplayDistance + pTrain->fHostSpeed * dt, length);
+            float railErr = WrapError(predicted, advanced, length);
+            if (fabsf(railErr) > SNAP_DISTANCE)
+                pTrain->fDisplayDistance = predicted;
+            else
+            {
+                float move = pTrain->fHostSpeed * dt + railErr * std::clamp(dt * 0.02f / 0.5f, 0.0f, 1.0f);
+                if (pTrain->fHostSpeed != 0.0f && (move > 0.0f) != (pTrain->fHostSpeed > 0.0f))
+                    move = 0.0f;
+                pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + move, length);
+            }
+        }
+        else
+        {
         // dead reckon from the last state
         pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + pTrain->fHostSpeed * dt, length);
 
         // correct toward the state's prediction, spread over ~0.5 s and never against the direction of motion
-        float stepsSinceState = (now - pTrain->nStateTime) / 20.0f;  // ms -> 1/50 s steps
-        float predicted = WrapDistance(pTrain->fHostDistance + pTrain->fHostSpeed * stepsSinceState, length);
         float err = WrapError(predicted, pTrain->fDisplayDistance, length);
         if (fabsf(err) > SNAP_DISTANCE)
         {
@@ -1104,6 +1129,7 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
             float fraction = std::clamp(CTimer::ms_fTimeStep * 0.02f / 0.5f, 0.0f, 1.0f);
             if (pTrain->fHostSpeed == 0.0f || (err > 0.0f) == (pTrain->fHostSpeed > 0.0f))
                 pTrain->fDisplayDistance = WrapDistance(pTrain->fDisplayDistance + err * fraction, length);
+        }
         }
     }
 

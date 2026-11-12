@@ -177,6 +177,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## Trenes (T62)
 - Cliente `train-sync=true` (predeterminado): host de conexión simula; invitados reciben copias reales y blips por vagón. `false`: sin TRAIN_*, sin borrado de randoms al conectar, trenes locales y blips por posición como antes. No habilita conducción del invitado. Requiere protocolo 0.4.23-alpha en todos.
+- Cliente `train-sync-rail=true` (predeterminado, 2026-11-12, SIN PROBAR; requiere `train-sync`): refina el espejo por distancia de via, sin cambio de protocolo. Estado del tren a 10 Hz (antes 5), la prueba de salto del host usa el tiempo real transcurrido (antes 10 pasos fijos) y la copia que se adelanta se frena sin retroceder (antes el adelanto quedaba para siempre). `false`: exactamente como antes.
 
 - **`coop-lowrider = true`** (cliente, sección `[config]` de `coopandreas.ini`, requiere `vanilla-scripts=true`): César Vialpando en equipo, autos/chicas de los invitados, flechas en el reloj musical del dueño y suma de puntos. `false`: César vuelve a individual como antes. Usar la misma configuración entre participantes. No activa VS.
   - T88 cuelga del mismo interruptor (entrega temprana del auto/chica, subtítulos y panel de apuesta espejados, un solo jugador en el garaje). `false`: sin nada de esto. Protocolo 0.4.42-alpha.

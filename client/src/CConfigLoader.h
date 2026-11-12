@@ -234,6 +234,8 @@ public:
 	// the Coop.*Blip* commands then send nothing
 	// track-mirror train sync (CTrainSync): the host simulates every train, the others hold copies
 	static inline bool ms_bTrainSync = true;
+	// rail-distance sync refinements (CTrainSync): 10 Hz state, elapsed-time jump test, copy never pushed backwards
+	static inline bool ms_bTrainSyncRail = true;
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
