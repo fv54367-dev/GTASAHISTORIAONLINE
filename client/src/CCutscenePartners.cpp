@@ -301,7 +301,19 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
         if (strcmp(g.why, why)) { g.why = why; CMissionMirror::LogEventf("scene-guest-keep player=%u mission=%d reason=%s", id.value(), sceneMission, why); }
     };
     if (me->m_fHealth <= 0.0f) return keep("dead");
-    if (me->m_nPedFlags.bInVehicle) return keep("in-vehicle");  // seen in his own seat, as everywhere
+    if (me->m_nPedFlags.bInVehicle) {
+        // The principal got out of the mission vehicle for the scene (Home Invasion: CJ and Ryder walk into the garage
+        // and the van is deleted): the guest stays in his seat, i.e. "inside", and never takes part. He gets out of a
+        // mission vehicle the principal is no longer in, and then follows the normal placement (2026-11-12).
+        CVehicle* car = me->m_pVehicle;
+        if (!principal->m_nPedFlags.bInVehicle && car && car->m_nCreatedBy == MISSION_VEHICLE && now - sceneStart >= 400 &&
+            car->m_vecMoveSpeed.Magnitude() * 50.0f < 2.0f) {
+            Command<Commands::REMOVE_CHAR_FROM_CAR_MAINTAIN_POSITION>(CPools::GetPedRef(me), CPools::GetVehicleRef(car));
+            CMissionMirror::LogEventf("scene-guest-exit-vehicle player=%u mission=%d", id.value(), sceneMission);
+            g.lastTry = 0;
+        }
+        return keep("in-vehicle");  // seen in his own seat, as everywhere
+    }
     if (me->m_nAreaCode != principal->m_nAreaCode) return keep("other-area");
     if (!g.placed && DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) > 150.0f) return keep("far");
     if (now - sceneStart < 400) return;  // the scene's own move of CJ comes over the sync first
