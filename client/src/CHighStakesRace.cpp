@@ -55,13 +55,33 @@ bool Lowrider(CPed* ped) {
 }
 // Passenger of somebody's lowrider (host's or another guest's): he starts the mission riding along and does not race his
 // own car; the driver's result is the one that counts (high-stakes-passenger).
+// Car where the ped sits in any seat. Remote copies can have bInVehicle/m_pVehicle out of sync with the seat arrays
+// (see CNetworkPlayer::DestroyPed), so with high-stakes-seat-presence the seats of the nearby cars are looked up as well.
+CVehicle* SeatedCar(CPed* ped) {
+    if (!ped || !ped->IsVTableValid()) return nullptr;
+    if (ped->m_nPedFlags.bInVehicle) {
+        CVehicle* v = ped->m_pVehicle;
+        if (v && CPools::ms_pVehiclePool->IsObjectValid(v) && v->IsVTableValid()) return v;
+    }
+    if (!CConfigLoader::ms_bHighStakesSeatPresence) return nullptr;
+    const CVector pos = ped->GetPosition();
+    for (int i = 0; i < CPools::ms_pVehiclePool->m_nSize; ++i) {
+        CVehicle* v = CPools::ms_pVehiclePool->GetAt(i);
+        if (!v || !v->IsVTableValid() || (v->GetPosition() - pos).Magnitude() > 30.0f) continue;
+        bool seated = v->m_pDriver == ped;
+        for (int k = 0; k < 8 && !seated; ++k) seated = v->m_apPassengers[k] == ped;
+        if (seated) return v;
+    }
+    return nullptr;
+}
+bool IsLowriderCar(CVehicle* v) {
+    return v && v->m_fHealth > 0.0f && v->m_pHandlingData &&
+        (v->m_pHandlingData->m_nHandlingFlags & VEHICLE_HANDLING_LOW_RIDER) != 0;
+}
 bool InLowrider(CPed* ped) {
     if (!CConfigLoader::ms_bHighStakesPassenger) return Lowrider(ped);
     if (Lowrider(ped)) return true;
-    if (!ped || !ped->IsVTableValid() || !ped->m_nPedFlags.bInVehicle) return false;
-    CVehicle* v = ped->m_pVehicle;
-    return v && CPools::ms_pVehiclePool->IsObjectValid(v) && v->IsVTableValid() && v->m_fHealth > 0.0f &&
-        v->m_pHandlingData && (v->m_pHandlingData->m_nHandlingFlags & VEHICLE_HANDLING_LOW_RIDER) != 0;
+    return IsLowriderCar(SeatedCar(ped));
 }
 struct Progress { int next = 0, laps = 0, finishPlace = 0; bool done = false; uint32_t sent = 0; };
 std::map<playerid_t, Progress> guests;
@@ -154,9 +174,20 @@ void RemoveCesarContactBlip() {
         CMissionMirror::LogEventf("high-stakes-contact-blip-removed index=%d", i);
     }
 }
+// Result of the whole coop team (high-stakes-team-result): CPRACE decides win/loss with the host's own place ($450@ == 1),
+// so the best place among the host and the guests that finished is the one handed to the script.
+int TeamPlace() {
+    int best = nativePlace;
+    if (!CConfigLoader::ms_bHighStakesTeamResult) return best;
+    for (const auto& entry : guests)
+        if (entry.second.done && entry.second.finishPlace > 0) best = (std::min)(best, entry.second.finishPlace);
+    if (best != nativePlace)
+        CMissionMirror::LogEventf("high-stakes-team-place host=%d team=%d", nativePlace, best);
+    return best;
+}
 void EndOwner() {
     const bool passed = CConfigLoader::ms_bHighStakesEndCleanup && shared && race && Global(CESAR_CHAIN) > chainAtStart;
-    if (race && ActiveScript(race) && holding) { Local(STAGE) = 13; Local(450) = nativePlace; }
+    if (race && ActiveScript(race) && holding) { Local(STAGE) = 13; Local(450) = TeamPlace(); }
     for (auto& entry : guests) {
         P p{}; p.owner = CNetworkPlayerManager::m_localPlayerId; p.target = entry.first;
         p.session = session; p.sequence = ++sequence; p.phase = P::END; p.type = passed ? 1 : 0;
@@ -293,6 +324,55 @@ void SendState(playerid_t id, Progress& t, int rank) {
 }
 }
 
+// high-stakes-restore-seat: Cesar's cutscene takes the guest out of his car. The car and the seat he had before the mission
+// are remembered; when the scene ends he is warped back into the same seat (same natives as the scripted boarding:
+// WARP_CHAR_INTO_CAR / WARP_CHAR_INTO_CAR_AS_PASSENGER, 05CA seat = index of m_apPassengers).
+static struct {
+    CVehicle* car = nullptr; int ref = -1; int seat = -2;   // -1 driver, 0..7 passenger index, -2 none
+    bool frozen = false, sawScene = false, done = false;
+    uint32_t startedAt = 0, sceneEndAt = 0;
+} mySeat;
+static void ProcessSeatRestore() {
+    auto me = FindPlayerPed(0);
+    if (!CConfigLoader::ms_bHighStakesRestoreSeat || !CHighStakesRace::Enabled() || CCoopMission::IsScriptAuthority() || CMissionMode::IsPlayingAlone() ||
+        !me || me->m_fHealth <= 0.0f) { mySeat = {}; return; }
+    const uint32_t now = GetTickCount();
+    if (CMissionMirror::GetRunningMissionId() != 36) {
+        if (mySeat.frozen) mySeat = {};
+        // before the mission: car and seat as they are right now (only inside a lowrider)
+        CVehicle* v = me->m_nPedFlags.bInVehicle ? SeatedCar(me) : nullptr;
+        if (!v || !IsLowriderCar(v)) { mySeat = {}; return; }
+        int seat = v->m_pDriver == me ? -1 : -2;
+        for (int k = 0; k < 8 && seat == -2; ++k) if (v->m_apPassengers[k] == me) seat = k;
+        mySeat.car = v; mySeat.ref = CPools::GetVehicleRef(v); mySeat.seat = seat;
+        return;
+    }
+    if (mySeat.seat == -2 || mySeat.done) return;
+    if (!mySeat.frozen) { mySeat.frozen = true; mySeat.startedAt = now; }
+    if (CCutsceneMgr::ms_running) { mySeat.sawScene = true; mySeat.sceneEndAt = 0; return; }
+    // the scene of the guest may not go through the game's cutscene manager: out of the car 4 s into the mission counts too
+    if (!mySeat.sawScene && !me->m_nPedFlags.bInVehicle && now - mySeat.startedAt > 4000) mySeat.sawScene = true;
+    if (!mySeat.sawScene) {
+        if (now - mySeat.startedAt > 60000) mySeat.done = true;   // no scene came
+        return;
+    }
+    if (!mySeat.sceneEndAt) mySeat.sceneEndAt = now;
+    if (now - mySeat.sceneEndAt < 700) return;
+    CVehicle* v = CPools::GetVehicle(mySeat.ref);
+    if (me->m_nPedFlags.bInVehicle || guestSession != 0 || now - mySeat.startedAt > 180000 || !v || v != mySeat.car || v->m_fHealth <= 0.0f ||
+        v->m_nAreaCode != me->m_nAreaCode) {
+        CMissionMirror::LogEventf("high-stakes-restore-seat skipped inCar=%d car=%d", me->m_nPedFlags.bInVehicle ? 1 : 0, v ? 1 : 0);
+        mySeat.done = true; return;
+    }
+    const int ped = CPools::GetPedRef(me), car = mySeat.ref;
+    if (mySeat.seat == -1 && !v->m_pDriver) Command<Commands::WARP_CHAR_INTO_CAR>(ped, car);
+    else if (mySeat.seat >= 0 && mySeat.seat < v->m_nMaxPassengers && !v->m_apPassengers[mySeat.seat])
+        Command<Commands::WARP_CHAR_INTO_CAR_AS_PASSENGER>(ped, car, mySeat.seat);
+    else { CMissionMirror::LogEventf("high-stakes-restore-seat seat-taken seat=%d", mySeat.seat); mySeat.done = true; return; }
+    CMissionMirror::LogEventf("high-stakes-restore-seat warped seat=%d", mySeat.seat);
+    mySeat.done = true;
+}
+
 bool CHighStakesRace::Enabled() {
     return CConfigLoader::ms_bHighStakesCoop && CConfigLoader::ms_bVanillaScripts && CNetwork::m_bAuthenticated;
 }
@@ -314,7 +394,7 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
     if (launch && CMissionLock::IsLaunchBlocked(s, 36)) return false;
     if (grid && CConfigLoader::ms_bHighStakesNoGridWait) {
         // The race itself puts every guest on the grid wherever he is: nobody waits for anybody at this marker.
-        return Lowrider(FindPlayerPed(0)) ? state : false;
+        return (CConfigLoader::ms_bHighStakesSeatPresence ? InLowrider(FindPlayerPed(0)) : Lowrider(FindPlayerPed(0))) ? state : false;
     }
     const bool coop = !CMissionMode::IsPlayingAlone();
     const bool authority = !coop || CCoopMission::IsScriptAuthority();
@@ -323,13 +403,20 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
     auto me = FindPlayerPed(0);
     // Original CESAR prints CES_CK1 itself when this player is not in a lowrider. The authority runs the race, so he drives;
     // a guest may also ride along in anybody's lowrider.
-    if (authority ? !Lowrider(me) : !InLowrider(me)) return false;
-    std::string missing;
+    // high-stakes-seat-presence: the host may also ride along (the native launcher accepts any seat: LocateAnyMeans3D +
+    // StoreCarIsInNoSave + IsLowRider of the car), e.g. a guest drives and the host is the passenger.
+    if ((authority && !CConfigLoader::ms_bHighStakesSeatPresence) ? !Lowrider(me) : !InLowrider(me)) return false;
+    std::string missing, detail;
     if (coop) for (auto p : CNetworkPlayerManager::m_pPlayers) {
         if (!p->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(p)) continue;
         if (p->m_bDead || (launch && p->m_nRunningMission >= 0) || !InLowrider(p->m_pPed) || p->m_pPed->m_nAreaCode != me->m_nAreaCode ||
             (p->m_pPed->GetPosition()-me->GetPosition()).Magnitude() > 12.0f) {
             if (!missing.empty()) missing += ", "; missing += p->GetName();
+            char why[96];
+            sprintf_s(why, " [%s seated=%d lowrider=%d area=%d dist=%.1f]", p->GetName().c_str(), SeatedCar(p->m_pPed) ? 1 : 0,
+                InLowrider(p->m_pPed) ? 1 : 0, p->m_pPed->m_nAreaCode == me->m_nAreaCode ? 1 : 0,
+                (p->m_pPed->GetPosition()-me->GetPosition()).Magnitude());
+            detail += why;
         }
     }
     if (!authority) {
@@ -340,7 +427,7 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
             static uint32_t lastGuest = 0;
             if (GetTickCount()-lastGuest > 5000) {
                 lastGuest = GetTickCount();
-                CMissionMirror::LogEventf("high-stakes-guest-wait missing=%s", missing.c_str());
+                CMissionMirror::LogEventf("high-stakes-guest-wait missing=%s%s", missing.c_str(), detail.c_str());
             }
         }
         return false;
@@ -353,7 +440,7 @@ bool CHighStakesRace::FilterStart(CRunningScript* s, uint16_t op, bool state) {
             last = GetTickCount();
             CChat::AddMessage("{c7a6ff}[High Stakes]{ffffff} Esperando lowrider y cercania de: %s", missing.c_str());
             if (!CMissionHints::WaitNoticesEnabled()) CMissionHints::Help(std::string("Esperando lowrider y cercania de: ") + missing);
-            CMissionMirror::LogEventf("high-stakes-start-wait missing=%s", missing.c_str());
+            CMissionMirror::LogEventf("high-stakes-start-wait missing=%s%s", missing.c_str(), detail.c_str());
         }
         return false;
     }
@@ -450,7 +537,8 @@ void CHighStakesRace::Process() {
         lastBlipSweep = now;
         RemoveCesarContactBlip();
     }
-    if (!Enabled()) { EndOwner(); GuestEnd(); armed = false; return; }
+    if (!Enabled()) { EndOwner(); GuestEnd(); armed = false; mySeat = {}; return; }
+    ProcessSeatRestore();
     if (guestSession && (now-heard > 4000 || CMissionMode::IsIndividual() || CCoopMission::HasLocalLeft() ||
         !CNetworkPlayerManager::GetPlayer(guestOwner) || !FindPlayerPed(0) || FindPlayerPed(0)->m_fHealth <= 0)) GuestEnd();
     if (armed && now-armedAt > 120000 && CMissionMirror::GetRunningMissionId() != 36) armed = false;
@@ -509,7 +597,7 @@ void CHighStakesRace::Process() {
         }
     }
     if (holding) {
-        if (all) { Local(STAGE) = 13; Local(450) = nativePlace; }
+        if (all) { Local(STAGE) = 13; Local(450) = TeamPlace(); }
         if (all) { released = true; holding = false; CMissionMirror::LogEventf("high-stakes-all-finished"); }
     }
 }

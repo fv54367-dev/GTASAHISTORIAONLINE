@@ -153,6 +153,9 @@ void CConfigLoader::Load()
     ms_bHighStakesFinishNotice = readBool("high-stakes-finish-notice");
     ms_bHighStakesEndCleanup = readBool("high-stakes-end-cleanup");
     ms_bHighStakesPassenger = readBool("high-stakes-passenger");
+    ms_bHighStakesSeatPresence = readBool("high-stakes-seat-presence");
+    ms_bHighStakesRestoreSeat = readBool("high-stakes-restore-seat");
+    ms_bHighStakesTeamResult = readBool("high-stakes-team-result");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
@@ -335,6 +338,15 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-passenger", ms_bHighStakesPassenger ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-seat-presence", ms_bHighStakesSeatPresence ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-restore-seat", ms_bHighStakesRestoreSeat ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-team-result", ms_bHighStakesTeamResult ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "native-markers", ms_bNativeMarkers ? "true" : "false", ms_sDataPath.c_str());
