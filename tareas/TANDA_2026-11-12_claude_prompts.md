@@ -26,3 +26,13 @@ Origen: `tareas/PROMPTS_2026-11-12.md` (pedidos del dueño tras probar). Todo qu
 
 ## Resultado
 (cada grupo agrega acá su resumen al mergear)
+
+
+### Grupo A - High Stakes Lowrider (rama del worktree agent-ae10bee59edd36d16, compila client/server/testbot, SIN PROBAR; protocolo 0.4.46-alpha)
+- A1 invitado en su coche no veia la espera: `CHighStakesRace::FilterStart` ya no corta antes de calcular a quien se espera; el invitado usa `LocalStartWait`, el anfitrion `AuthorityWait` (todos ven "Esperando a X" / "Te esperan"). Interruptor `high-stakes-guest-notice`.
+- A2 coche del invitado desaparecia: causa mas probable, el `clear_area` (0395) replicado borra vehiculos que no son de mision; el coche del jugador se marca de mision mientras corre el comando (general, todas las misiones). `guest-clear-area-keep-car`. Causa por lectura de gta-reversed, sin log que la confirme.
+- A3 aviso "te esperan": mismo cambio que A1 (y aviso de lowrider para los de a pie en la grilla).
+- A4 grilla sin espera ni oferta, blips de autos NPC para el invitado, puesto de invitados: `high-stakes-no-grid-wait`, `high-stakes-guest-blips`. No hay repro de la oferta VS: se agrego el log `high-stakes-race-not-story` con el motivo.
+- A5 tabla de posiciones estilo SA abajo a la derecha: `high-stakes-board` (protocolo: filas en `STORY_RACE`).
+- A6 aviso de quien falta en la meta: `high-stakes-finish-notice` (`MissionWaitNotice::RACE_FINISH`).
+- A7 icono que no desaparece: CPRACE no llama a `register_mission_passed` ni sincroniza el blip; `high-stakes-end-cleanup`. No pude confirmar por que tampoco desaparece en el anfitrion (puede ser que no gano la carrera).
