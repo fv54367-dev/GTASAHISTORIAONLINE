@@ -45,7 +45,8 @@ struct STrainMirror
     int hostHeadRef = -1;
     float fLastSentDistance = 0.0f;
     float fLastSentSpeed = 0.0f;
-    uint32_t nLastSentAt = 0;     // tick of the last state (train-sync-rail: the jump test uses the real elapsed time)
+    uint32_t nLastPosLog = 0;     // tick of the last position line in the log (evidence for the Catalyst check)
+    uint32_t nLastSentAt = 0;    // tick of the last state (train-sync-rail: the jump test uses the real elapsed time)
     // follower: applied host state
     float fHostDistance = 0.0f;
     float fHostSpeed = 0.0f;      // m per 1/50 s step, signed along the track
@@ -415,7 +416,18 @@ void SendState(int id, STrainMirror* pTrain)
     uint32_t nowTick = GetTickCount();
     float steps = 10.0f;
     if (CConfigLoader::ms_bTrainSyncRail && pTrain->nLastSentAt != 0)
+    {
         steps = std::clamp((nowTick - pTrain->nLastSentAt) / 20.0f, 1.0f, 50.0f);
+        // A script-driven train (Catalyst: Train.SetSpeed 0 + Car.StartPlayback of a recorded path) keeps
+        // m_fTrainSpeed at 0 while the recording moves it, so the copies would only hop every state and trail the
+        // real train: the speed the rail distance actually moved at stands in for it (2026-11-12)
+        if (fabsf(speed) < 0.002f)
+        {
+            float moved = WrapError(distance, pTrain->fLastSentDistance, length) / steps;
+            if (fabsf(moved) >= 0.01f && fabsf(moved) <= 1.0f)
+                speed = moved;
+        }
+    }
     float expected = WrapDistance(pTrain->fLastSentDistance + pTrain->fLastSentSpeed * steps, length);
     float err = WrapError(distance, expected, length);
 
@@ -443,6 +455,14 @@ void SendState(int id, STrainMirror* pTrain)
     pTrain->fLastSentDistance = distance;
     pTrain->fLastSentSpeed = speed;
     pTrain->nLastSentAt = nowTick;
+
+    if (CConfigLoader::ms_bTrainSyncRail && nowTick - pTrain->nLastPosLog >= 5000 && pHead->m_matrix)
+    {
+        pTrain->nLastPosLog = nowTick;
+        CVector pos = pHead->GetPosition();
+        TrainLog("train-sync: host pos id=%d dist=%.1f speed=%.3f (engine %.3f) at=%.1f,%.1f,%.1f", id, distance, speed,
+            pHead->m_fTrainSpeed, pos.x, pos.y, pos.z);
+    }
 }
 
 // host: register a chain head the scan found. Returns the new train id or -1
@@ -1150,6 +1170,14 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
     pTrainEngine->m_fTrainSpeed = pTrain->fHostSpeed;  // the carriages behind and scripts follow this
     pTrainEngine->m_fTrainGas = (float)pTrain->fGas;
     pTrainEngine->m_fTrainBrake = (float)pTrain->fBrake;
+
+    if (CConfigLoader::ms_bTrainSyncRail && now - pTrain->nLastPosLog >= 5000 && pTrainEngine->m_matrix)
+    {
+        pTrain->nLastPosLog = now;
+        CVector pos = pTrainEngine->GetPosition();
+        TrainLog("train-sync: copy pos id=%d dist=%.1f host=%.1f speed=%.3f at=%.1f,%.1f,%.1f", pTrain->desc.trainid,
+            pTrain->fDisplayDistance, pTrain->fHostDistance, pTrain->fHostSpeed, pos.x, pos.y, pos.z);
+    }
     return true;
 }
 
