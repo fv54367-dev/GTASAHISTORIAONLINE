@@ -1596,6 +1596,24 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     if ((header.opcode & 0x7FFF) == 0x016A)
         CCameraMirror::OnMirroredFade();
 
+    // clear_area (0395) replayed from the authority: CWorld::ClearExcitingStuffFromArea (gta-reversed World.cpp 0x56A0D0)
+    // removes every vehicle that is not a mission/permanent one and has no follower of the player's group inside, and
+    // the car this guest drives is neither (the authority's own car is a mission one): it would vanish with him in it.
+    // Mark it as a mission vehicle only while the command runs.
+    CVehicle* keepCar = nullptr;
+    uint8_t keepCreator = 0;
+    if ((header.opcode & 0x7FFF) == 0x0395 && CConfigLoader::ms_bGuestClearAreaKeepCar)
+    {
+        CPlayerPed* localPlayer = FindPlayerPed(0);
+        CVehicle* car = localPlayer && localPlayer->m_nPedFlags.bInVehicle ? localPlayer->m_pVehicle : nullptr;
+        if (car && CPools::ms_pVehiclePool->IsObjectValid(car) && car->IsVTableValid() && car->m_nCreatedBy != MISSION_VEHICLE)
+        {
+            keepCar = car;
+            keepCreator = car->m_nCreatedBy;
+            car->m_nCreatedBy = MISSION_VEHICLE;
+        }
+    }
+
     bProcessingNetworkOpcode = true;
     patch::RedirectJump(0x464080, CRunningScript__CollectParameters_Hook_SwitchParametersContext, false);
     patch::RedirectJump(0x463D50, CRunningScript__ReadTextLabelFromScript_Hook_SwitchParametersContext, false);
@@ -1614,6 +1632,9 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     patch::SetRaw(0x464080, (void*)"\x66\x8B\x44\x24\x04", 5, false);
     patch::SetRaw(0x463D50, (void*)"\x8B\x41\x14\x83\xEC\x08", 6, false);
     bProcessingNetworkOpcode = false;
+
+    if (keepCar && CPools::ms_pVehiclePool->IsObjectValid(keepCar))
+        keepCar->m_nCreatedBy = keepCreator;
 }
 
 static void PoolBeforeCommand()

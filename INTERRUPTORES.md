@@ -211,6 +211,16 @@ T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no 
 - T79: `gps-route` tambien controla compartir el punto del conductor y dibujar su ruta como pasajero coop. Apagado no envia ni dibuja; caduca en otros clientes en 2,5 s. Sin punto del conductor no hay ruta para pasajeros; su punto propio se conserva.
 - Cliente `[config]`: `high-stakes-coop = true`. Solo scripts originales y sesion autenticada: adapta High Stakes (CESAR1 -> CPRACE), espera lowriders, evita oferta VS, conserva NPC y usa checkpoint por invitado con espera final. `false` deja el comportamiento anterior. Mismo valor en todos los clientes; protocolo 0.4.40-alpha. Logs `high-stakes-start-wait`, `high-stakes-race-start`, `high-stakes-finish`, `high-stakes-all-finished`. SIN REVISAR / SIN PROBAR.
 
+## High Stakes, pedidos del 2026-11-12 (cliente `[config]` de `coopandreas.ini`, todos default `true`, mismo valor en todos los clientes; apagado = comportamiento anterior)
+- `high-stakes-guest-notice`: el invitado que entra al marcador de Cesar sin el anfitrion ve a quien espera, y el anfitrion/los demas ven "Esperando a X" / "Te esperan" (reusa `mission-wait-notices`; sin ese, cuadro de ayuda simple). Apagado: el invitado no ve nada, como antes.
+- `guest-clear-area-keep-car` (general, todas las misiones): durante un `clear_area` (0395) replicado del anfitrion, el coche que maneja este jugador se trata como vehiculo de mision para que `CWorld::ClearExcitingStuffFromArea` no lo borre. Apagado: el coche del invitado puede desaparecer.
+- `high-stakes-no-grid-wait`: el marcador de la grilla (CESAR1) no espera a nadie; corren los invitados con lowrider al arrancar y los que suben antes de la cuenta atras; los de a pie reciben un aviso. Apagado: espera de 12 m y de lowrider como antes.
+- `high-stakes-guest-blips`: el invitado conserva los blips de entidad espejados (autos NPC) durante la carrera; solo reemplaza los de coordenadas por los suyos. Apagado: se borran todos los blips espejados.
+- `high-stakes-board`: tabla de posiciones (hasta 10 filas) dibujada con el estilo del menu de SA para anfitrion e invitados; el puesto de cada invitado sale de la misma tabla. Apagado: solo el texto "High Stakes: puesto/total".
+- `high-stakes-finish-notice`: aviso de quien falta en la meta (nuevo tipo `RACE_FINISH` de `MISSION_WAIT_NOTICE`).
+- `high-stakes-end-cleanup`: al ganar, marca el pase para `CStoryProgress`, y el anfitrion y los invitados quitan el icono de contacto de Cesar. Apagado: el icono se queda en los invitados.
+- Protocolo 0.4.46-alpha: `STORY_RACE` lleva las filas de la tabla y `END` lleva `type=1` si se gano; `PREPARE` con `type=8` es solo un aviso "sube a un lowrider".
+
 ## T81: intro independiente
 - Cliente, `UserFiles\coopandreas.ini`, sección habitual: `intro-independent=true` (default). Usar el mismo valor en todos.
 - INTRO (id 2) corre local sin lock ni autoridad: no espeja y rechaza paquetes de misión entrantes durante su ejecución. No cambia F1, progreso, dinero ni estrellas.
