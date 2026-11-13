@@ -1039,6 +1039,42 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
             }
         }
     }
+    // DRUGS3 boss chase (coop-gray-imports): LOCATE_CHAR_ANY_MEANS_CHAR_2D between the host and the boss, either order.
+    // 200 m = lost him (fail), 60 m = caught up, 40 m = his recording's pace: any mission player near counts.
+    // The 3-5 m guard triggers stay host-only.
+    if (!state && opcode == 0x00F2 && CConfigLoader::ms_bCoopGrayImports && CConfigLoader::ms_bVanillaScripts &&
+        script->m_bIsMission && !_strnicmp(script->m_szName, "DRUGS3", 8) && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script))
+    {
+        const float* f = reinterpret_cast<const float*>(ScriptParams);
+        auto* host = FindPlayerPed(0);
+        const int hostRef = host ? CPools::GetPedRef(host) : -1;
+        const bool chaseSize = f[2] == f[3] && (f[2] == 200.0f || f[2] == 60.0f || f[2] == 40.0f);
+        CPed* target = nullptr;
+        if (host && chaseSize && ScriptParams[4] == 0)
+        {
+            if (ScriptParams[0] == hostRef) target = CPools::GetPed(ScriptParams[1]);
+            else if (ScriptParams[1] == hostRef) target = CPools::GetPed(ScriptParams[0]);
+        }
+        if (target && !target->IsPlayer())
+        {
+            const auto center = target->m_nPedFlags.bInVehicle && target->m_pVehicle ? target->m_pVehicle->GetPosition()
+                                                                                       : target->GetPosition();
+            for (auto guest : CNetworkPlayerManager::m_pPlayers)
+            {
+                auto* ped = guest->m_pPed;
+                if (!ped || guest->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(guest) ||
+                    ped->m_nAreaCode != target->m_nAreaCode || (ped->m_nPedFlags.bInVehicle && !ped->m_pVehicle)) continue;
+                const auto pos = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
+                if (fabsf(pos.x - center.x) <= f[2] && fabsf(pos.y - center.y) <= f[3])
+                {
+                    if (f[2] == 200.0f)
+                        CMissionMirror::LogEventf("rule-gray-imports-chase player=%s", guest->GetName().c_str());
+                    return true;
+                }
+            }
+        }
+    }
     // gta-reversed LocateCharEntity2D/LocateChar2D: inclusive rectangle, before NOT.
     // Preserve the train speed/traffic tests (20-50 m); only extend escape checks.
     if (!state && CConfigLoader::ms_bCoopWrongSideTracks && CConfigLoader::ms_bVanillaScripts &&

@@ -335,6 +335,8 @@ public:
 	static inline bool ms_bCoopJustBusiness = true;
 	// MUSIC2: a bike for each guest for the escape from Madd Dogg's mansion
 	static inline bool ms_bCoopMaddDogg = true;
+	// DRUGS3: the boss chase (escape at 200 m, his pace at 40/60 m) counts the nearest mission player, not only the host
+	static inline bool ms_bCoopGrayImports = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
