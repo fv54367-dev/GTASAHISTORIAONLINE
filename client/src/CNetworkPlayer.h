@@ -36,6 +36,9 @@ public:
 
 	char m_Name[Config::MAX_NICKNAME_LENGTH + 1] = { 0 };
 	uint16_t m_nRTT = 0;
+	// PLAYER_MONEY: shown in the TAB list only
+	int32_t m_nMoney = 0;
+	bool m_bHasMoney = false;
 
 	CControllerState m_oldControllerState{};
 	CControllerState m_newControllerState{};

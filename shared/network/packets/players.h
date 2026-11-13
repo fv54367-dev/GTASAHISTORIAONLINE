@@ -797,6 +797,25 @@ private:
     }
 };
 
+// player-list-coopsa: the money of a player, shown in the others' TAB list (each one keeps his own money)
+class PlayerMoney : public Packet
+{
+    DEFINE_PACKET_TYPE(PlayerMoney, ePacketType::PLAYER_MONEY, ePacketChannel::EVENT);
+
+public:
+    SenderPlayerId senderPlayerid{};
+    int32_t money = 0;
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_uint32(stream, money);
+        return true;
+    }
+};
+
 }  // namespace Packets::Players
 
 // NOLINTEND(readability-isolate-declaration)

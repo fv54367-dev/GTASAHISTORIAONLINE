@@ -40,7 +40,19 @@ public:
 	static constexpr float MAX_NAME_SCALE_X = 0.4f;
 	static constexpr float MAX_NAME_SCALE_Y = 0.8f;
 
+	// player-list-coopsa: the CoopSA list (top left, base 640x448 units)
+	static constexpr float CS_X = 16.0f;
+	static constexpr float CS_Y = 26.0f;
+	static constexpr float CS_WIDTH = 222.0f;
+	static constexpr float CS_HEADER = 40.0f;
+	static constexpr float CS_ROW = 30.0f;
+	static constexpr float CS_LOGO_RADIUS = 27.0f;
+	static constexpr int CS_SHOWN_MAX_PLAYERS = 4;
+
 	static void Draw();
+	static void DrawClassic();
+	static void DrawCoopSa();
+	static void Shutdown();
 	static void DrawBox(float fX, float fY);
 	static void DrawPing(CNetworkPlayer* pNetworkPlayer, float fX, float fY);
 	static void DrawName(CNetworkPlayer* pNetworkPlayer, float fX, float fY);

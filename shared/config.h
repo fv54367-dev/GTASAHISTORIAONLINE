@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-#define COOPANDREAS_VERSION "0.4.48-alpha"
+#define COOPANDREAS_VERSION "0.4.49-alpha"
 // Build label: the CI stamps the commit here for each package (AGENTS.md rule 4); local builds keep this value
 #define COOPANDREAS_BUILD "2026-11-09.7"
 struct Config
