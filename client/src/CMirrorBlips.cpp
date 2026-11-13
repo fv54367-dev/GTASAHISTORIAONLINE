@@ -761,6 +761,14 @@ int CreateLocal(const SMirroredBlip& blip, eLocalForm form, uint8_t type, int en
         static_cast<eBlipType>(type), CVector(blip.host.x, blip.host.y, blip.host.z), 0, display, nullptr);
 }
 
+// guest-car-blip-hide: the local player is inside this vehicle (its blip and marker would sit on top of him)
+bool IsLocalPlayerInVehicle(int vehicleRef)
+{
+    CPlayerPed* pPlayer = FindPlayerPed(0);
+    return CConfigLoader::ms_bGuestCarBlipHide && pPlayer != nullptr && pPlayer->m_nPedFlags.bInVehicle &&
+           pPlayer->m_pVehicle != nullptr && CPools::GetVehicleRef(pPlayer->m_pVehicle) == vehicleRef;
+}
+
 // Brings this game's blip in line with the authority's: made again when the form, type or entity changed or its trace
 // is gone, the fields written after a rebuild or when the authority's state changed (bApply).
 void Reconcile(SMirroredBlip& blip, bool bApply)
@@ -770,6 +778,9 @@ void Reconcile(SMirroredBlip& blip, bool bApply)
     // High Stakes: the guest has its own route (checkpoint + blip per racer), so the host's coordinate blips are not
     // made; the entity blips (NPC racer cars, the host's car) stay as on any mirrored mission
     if (form == eLocalForm::COORD && CHighStakesRace::OwnMarkers())
+        form = eLocalForm::NONE;
+    if (form == eLocalForm::ENTITY && blip.host.entityKind == eEntityKind::VEHICLE &&
+        IsLocalPlayerInVehicle(resolved.entityRef))
         form = eLocalForm::NONE;
     const bool bHave = HasLocalTrace(blip);
 

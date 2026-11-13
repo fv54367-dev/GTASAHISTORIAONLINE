@@ -598,6 +598,19 @@ void CCommandPutNetworkPlayersInCar::AddParkedCopy(int vehicleHandle, CRunningSc
 	aParkedCopies.push_back({vehicleHandle, blip});
 }
 
+// guest-car-blip-hide: another player sits in the vehicle
+static bool HasNetworkPlayerInside(CVehicle* pVehicle)
+{
+	if (CNetworkPlayerManager::GetPlayer(pVehicle->m_pDriver))
+		return true;
+	for (CPed* pPassenger : pVehicle->m_apPassengers)
+	{
+		if (CNetworkPlayerManager::GetPlayer(pPassenger))
+			return true;
+	}
+	return false;
+}
+
 void CCommandPutNetworkPlayersInCar::ProcessParkedCopies()
 {
 	if (aParkedCopies.empty())
@@ -613,6 +626,14 @@ void CCommandPutNetworkPlayersInCar::ProcessParkedCopies()
 		const bool bOnIt = pVehicle && pPlayerPed && pPlayerPed->m_nPedFlags.bInVehicle && pPlayerPed->m_pVehicle == pVehicle;
 		if (pVehicle && !bOnIt && !bMissionOver && pVehicle->m_fHealth > 0.0f)
 		{
+			// the blip of a copy a guest got on goes while he is in it (the mirror layer carries the change)
+			const int traceIndex = copy.blipHandle != -1 ? CRadar::GetActualBlipArrayIndex(copy.blipHandle) : -1;
+			if (CConfigLoader::ms_bGuestCarBlipHide && traceIndex >= 0)
+			{
+				const eBlipDisplay display = HasNetworkPlayerInside(pVehicle) ? BLIP_DISPLAY_NEITHER : BLIP_DISPLAY_BOTH;
+				if (CRadar::ms_RadarTrace[traceIndex].m_nBlipDisplay != display)
+					CRadar::ChangeBlipDisplay(copy.blipHandle, display);
+			}
 			i++;
 			continue;
 		}

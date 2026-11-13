@@ -12,6 +12,12 @@ Pruebas automáticas: Claude corre `tools/prueba_auto.py` antes de pedirte que p
 5. Just Business: las motos con Grove de los invitados salen 0,5 s / 1 s / 1,5 s detrás de Smoke.
 6. Home Invasion entrada, Catalyst tren y Robbing Uncle Sam: ver sus secciones abajo.
 
+## Pedidos de Lyrax (2026-11-13, protocolo 0.4.49)
+1. TAB: mantenerlo apretado con 2-4 jugadores. Arriba a la izquierda: logo, "Jugadores 2/4", tu fila primero con barra amarilla y "Tú" (con tilde), dinero verde de cada uno (el del otro aparece en <= 5 s y cambia al gastar), vida y blindaje que bajan al recibir daño, arma en mano y ping "NN ms" verde/amarillo/rojo. Nombre largo: se achica sin pisar las barras. Otro jugador en F1 o recién entrando: fila con barras vacías. Interruptor: `player-list-coopsa`.
+2. Marcador del auto del invitado: en una misión con autos para invitados (Drive-By, Los Sepulcros, Just Business...) el invitado se sube al suyo: el ícono y la flecha encima del auto desaparecen (para él y para el host); al bajarse vuelven. Interruptor: `guest-car-blip-hide`.
+3. `/tpm`: poner un marcador en el mapa y escribir `/tpm` a pie, manejando y desde un interior: aparecés en el marcador sobre el piso (con el auto si manejás). Sin marcador avisa. Interruptor: `chat-tpm-fijar`.
+4. `/fijar`: subirse al techo de un auto que maneja el otro, escribir `/fijar` y que arranque, doble y frene: no te caés, girás con el auto y podés apuntar/disparar. `/fijar` otra vez o saltar te suelta; si el auto explota o desaparece, también. Sin auto debajo avisa.
+
 ## Sigue sin probar (tandas del 2026-11-12)
 **Jugar libre, dos jugadores cerca**
 1. Animaciones del otro jugador. Lo que falta ver: máquina expendedora, comer, sentarse, teléfono, gimnasio. Al terminar vuelve a quieto/caminar sin T-pose. Logs `player-anim-send` / `player-anim-play`. Interruptor: `player-anim-mirror`.

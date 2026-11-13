@@ -61,6 +61,8 @@
 #include <CCheatSync.h>
 #include <CParachuteSync.h>
 #include <CPlayerAnimMirror.h>
+#include <CPlayerMoney.h>
+#include <CVehicleSurf.h>
 #include <CSniperLaser.h>
 #include <CJackSync.h>
 #include "CMissionMirror.h"
@@ -102,6 +104,7 @@ public:
         Events::shutdownRwEvent += []
         {
             CVoice::Shutdown();
+            CNetworkPlayerList::Shutdown();
         };
         Events::gameProcessEvent.before += []
         {
@@ -177,6 +180,8 @@ public:
             // These check authentication themselves and reset their state outside a session.
             CParachuteSync::Process();
             CPlayerAnimMirror::Process();
+            CPlayerMoney::Process();
+            CVehicleSurf::Process();
             CSniperLaser::Process();
             CCheatSync::Process();
 

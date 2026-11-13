@@ -155,6 +155,12 @@ PACKET_HANDLER(ePacketType::PLAYER_STATS, Packets::Players::PlayerStats* pPlayer
     GetPacketFactory().SendToAll(*pPlayerStats, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::PLAYER_MONEY, Packets::Players::PlayerMoney* pPlayerMoney, CNetworkPlayer* pNetworkPlayer)
+{
+    pPlayerMoney->senderPlayerid = pNetworkPlayer->m_playerId;
+    GetPacketFactory().SendToAll(*pPlayerMoney, pNetworkPlayer);
+}
+
 PACKET_HANDLER(ePacketType::GIVE_AMMO, Packets::Players::GiveAmmo* pGiveAmmo, CNetworkPlayer* pNetworkPlayer)
 {
     if (pGiveAmmo->targetPlayerid == pNetworkPlayer->m_playerId)

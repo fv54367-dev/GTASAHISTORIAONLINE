@@ -4,6 +4,7 @@
 #include "CTestMode.h"
 #include "CMissionMode.h"
 #include "CSaveMenu.h"
+#include "CVehicleSurf.h"
 #include <mutex>
 
 static std::mutex ms_queueMutex;
@@ -106,6 +107,61 @@ static void CommandGiveAmmo(const std::wstring& args)
     CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Le diste %u balas a %s.", amount, target->GetName().c_str());
 }
 
+// the player's own map waypoint (the pause menu's target blip), while it is still in use (as CGpsRoute reads it)
+static bool GetMapWaypoint(CVector2D& out)
+{
+    const int handle = FrontEndMenuManager.m_nTargetBlipIndex;
+    if (!handle)
+        return false;
+    const uint32_t index = static_cast<uint32_t>(handle) & 0xFFFF;
+    if (index >= MAX_RADAR_TRACES)
+        return false;
+    const tRadarTrace& trace = CRadar::ms_RadarTrace[index];
+    if (!trace.m_bInUse || trace.m_nCounter != static_cast<uint16_t>(static_cast<uint32_t>(handle) >> 16))
+        return false;
+    out = CVector2D(trace.m_vecPos.x, trace.m_vecPos.y);
+    return true;
+}
+
+// /tpm: to the map waypoint, on foot or with the vehicle the player drives; the ground is found as the scripts do
+// (a z of -100 makes SET_CHAR_COORDINATES / SET_CAR_COORDINATES look for it)
+static void CommandTeleportToMarker()
+{
+    CPlayerPed* ped = FindPlayerPed(0);
+    if (!ped || ped->m_fHealth <= 0.0f || CCutsceneMgr::ms_running)
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Ahora no podes teletransportarte.");
+        return;
+    }
+
+    CVector2D target;
+    if (!GetMapWaypoint(target))
+    {
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Pone un marcador en el mapa (menu de pausa) y usa /tpm.");
+        return;
+    }
+
+    const int pedRef = CPools::GetPedRef(ped);
+    if (CGame::currArea != 0)
+        plugin::Command<Commands::SET_AREA_VISIBLE>(0);
+    plugin::Command<Commands::SET_CHAR_AREA_VISIBLE>(pedRef, 0);
+    plugin::Command<Commands::LOAD_SCENE>(target.x, target.y, 20.0f);
+
+    CVehicle* vehicle = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle : nullptr;
+    if (vehicle && vehicle->m_pDriver == ped)
+    {
+        const int vehicleRef = CPools::GetVehicleRef(vehicle);
+        plugin::Command<Commands::SET_CAR_COORDINATES>(vehicleRef, target.x, target.y, -100.0f);
+        vehicle->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+        vehicle->m_vecTurnSpeed = CVector(0.0f, 0.0f, 0.0f);
+    }
+    else
+    {
+        plugin::Command<Commands::SET_CHAR_COORDINATES>(pedRef, target.x, target.y, -100.0f);
+    }
+    CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Teletransportado al marcador.");
+}
+
 static void ExecuteCommand(const std::wstring& text)
 {
     size_t space = text.find(L' ');
@@ -165,6 +221,14 @@ static void ExecuteCommand(const std::wstring& text)
     {
         CMissionMode::ShowNextMissions();
     }
+    else if (CConfigLoader::ms_bChatTpmFijar && name == L"tpm")
+    {
+        CommandTeleportToMarker();
+    }
+    else if (CConfigLoader::ms_bChatTpmFijar && name == L"fijar")
+    {
+        CVehicleSurf::Toggle();
+    }
     else if (name == L"ayuda" || name == L"help")
     {
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Comandos: /municion [cantidad] - da municion del arma en mano al jugador mas cercano.");
@@ -174,6 +238,8 @@ static void ExecuteCommand(const std::wstring& text)
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /actualizar (o /refrescar) - arregla a los jugadores que ves muertos o caidos estando vivos.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /mision - tus siguientes misiones de cada cadena y en cuales difieren los demas.");
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /tp <jugador>, /ir <jugador>, /traer <jugador>: pedido Y/N (15 s); en modo prueba, sin preguntar. F9 o /anims: animaciones.");
+        if (CConfigLoader::ms_bChatTpmFijar)
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} /tpm - te lleva al marcador del mapa. /fijar - parado arriba de un vehiculo, quedas pegado (otra vez o saltar: te soltas).");
         if (CTestMode::ms_bEnabled)
             CChat::AddMessage(CTestMode::GetHelpText());
     }
