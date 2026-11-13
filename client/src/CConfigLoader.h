@@ -343,6 +343,8 @@ public:
 	static inline bool ms_bCoopOgLocEscape = true;
 	// a guest rides as a gunner on the car the coop mission's owner is attached to (CMissionCarGunners)
 	static inline bool ms_bCoopCarGunners = true;
+	// mission boarding: the guests the host's car has no seat for share one 4-door car next to it
+	static inline bool ms_bMissionBoardingSharedCar = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;

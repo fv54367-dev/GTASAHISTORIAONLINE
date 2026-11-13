@@ -2098,7 +2098,8 @@ static void ProcessMissionBoarding()
         (CConfigLoader::ms_bCoopLosSepulcros && CMissionMirror::GetRunningMissionId() == 20) ||
         (CConfigLoader::ms_bCoopRunningDog && CMissionMirror::GetRunningMissionId() == 28) ||
         (CConfigLoader::ms_bCoopWrongSideTracks && CMissionMirror::GetRunningMissionId() == 29) ||
-        (CConfigLoader::ms_bCoopJustBusiness && CMissionMirror::GetRunningMissionId() == 30)) return;
+        (CConfigLoader::ms_bCoopJustBusiness && CMissionMirror::GetRunningMissionId() == 30) ||
+        (CConfigLoader::ms_bCoopManagementIssues && CMissionMirror::GetRunningMissionId() == 33)) return;
     CVehicle* vehicle = player->m_pVehicle;
     const int currentRef = CPools::GetVehicleRef(vehicle);
     if (vehicleRef != currentRef)
