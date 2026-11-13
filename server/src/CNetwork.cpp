@@ -512,7 +512,7 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     if (CConfigManager::GetConfigClearMessages())
     {
         Packets::System::ServerChat chat{};
-        const std::string text = std::string(pNewNetworkPlayer->m_Name) + " se conectó";
+        const std::string text = std::string(pNewNetworkPlayer->m_Name) + " se conecto";
         ServerTextToWide(text.c_str(), chat.message, ARRAY_SIZE(chat.message));
         GetPacketFactory().SendToAll(chat);
     }

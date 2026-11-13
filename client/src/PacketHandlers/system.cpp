@@ -36,7 +36,7 @@ PACKET_HANDLER(ePacketType::PLAYER_CONNECTED, Packets::System::PlayerConnected* 
 
     if (!pNetworkPlayer->m_bHasBeenConnectedBeforeMe && !CConfigLoader::ms_bClearMessages)
     {
-        CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + pNetworkPlayer->GetName() + " se conectó");
+        CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + pNetworkPlayer->GetName() + " se conecto");
     }
     // the newcomer learns how the local player plays the missions
     CMissionMode::SendLocal();
@@ -81,23 +81,23 @@ PACKET_HANDLER(ePacketType::PLAYER_DISCONNECTED, Packets::System::PlayerDisconne
             semver_unpack(pPlayerDisconnected->payload.version, &expected);
             semver_to_string(&expected, buffer, sizeof buffer);
             buffer[22] = '\0';
-            CChat::AddMessage("{63c7e8}[Network] {e8b86d}Versión distinta, servidor: %s cliente: %s", buffer,
+            CChat::AddMessage("{63c7e8}[Network] {e8b86d}Version distinta, servidor: %s cliente: %s", buffer,
                 COOPANDREAS_VERSION);
         }
         else if (pPlayerDisconnected->payload.reason ==
                  Packets::System::PlayerDisconnected::DISCONNECTION_REASON_NAME_TAKEN)
         {
-            CChat::AddMessage("{63c7e8}[Network] {e8b86d}El nick '%s' ya está en uso.", CLocalPlayer::m_Name);
+            CChat::AddMessage("{63c7e8}[Network] {e8b86d}El nick '%s' ya esta en uso.", CLocalPlayer::m_Name);
         }
         else if (pPlayerDisconnected->payload.reason ==
                  Packets::System::PlayerDisconnected::DISCONNECTION_REASON_INVALID_PACKETS)
         {
-            CChat::AddMessage("{63c7e8}[Network] {e8b86d}El servidor te echó por mandar paquetes inválidos.");
+            CChat::AddMessage("{63c7e8}[Network] {e8b86d}El servidor te echo por mandar paquetes invalidos.");
         }
         else if (pPlayerDisconnected->payload.reason ==
                  Packets::System::PlayerDisconnected::DISCONNECTION_REASON_KICKED)
         {
-            CChat::AddMessage("{63c7e8}[Network] {e8b86d}El servidor te echó.");
+            CChat::AddMessage("{63c7e8}[Network] {e8b86d}El servidor te echo.");
         }
         CNetwork::Disconnect();
         return;
@@ -114,7 +114,7 @@ PACKET_HANDLER(ePacketType::PLAYER_DISCONNECTED, Packets::System::PlayerDisconne
         switch (pPlayerDisconnected->payload.reason)
         {
             case Packets::System::PlayerDisconnected::DISCONNECTION_REASON_INVALID_PACKETS:
-                reason = " (paquetes inválidos)";
+                reason = " (paquetes invalidos)";
                 break;
             case Packets::System::PlayerDisconnected::DISCONNECTION_REASON_KICKED:
                 reason = " (expulsado)";
@@ -123,7 +123,7 @@ PACKET_HANDLER(ePacketType::PLAYER_DISCONNECTED, Packets::System::PlayerDisconne
                 break;
         }
 
-        CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + playerName + " se desconectó" + reason);
+        CChat::AddMessage("{c7a6ff}[Player] {d6dce8}" + playerName + " se desconecto" + reason);
     }
 }
 

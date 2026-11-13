@@ -44,7 +44,7 @@ DWORD WINAPI CNetwork::InitAsync(LPVOID)
         {
             m_bAutoReconnecting = true;
             CChat::AddMessage(
-                "{63c7e8}[Network] {e8b86d}Conexión perdida, reintentando (%d)...", nReconnectAttempt);
+                "{63c7e8}[Network] {e8b86d}Conexion perdida, reintentando (%d)...", nReconnectAttempt);
 
             // wait between attempts, but keep answering a stop request (game closing, intentional disconnect)
             for (int nWaited = 0; nWaited < nReconnectDelayMs && !m_networkThread.IsStopRequested(); nWaited += 100)

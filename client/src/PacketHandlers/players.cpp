@@ -209,8 +209,8 @@ PACKET_HANDLER(ePacketType::PLAYER_DEATH, Packets::Players::PlayerDeath* pPlayer
     {
         const bool bBusted = pPlayerDeath->deathState == Packets::Players::PlayerDeath::BUSTED;
         CMissionMirror::LogEventf("guest-fell player=%d busted=%d", (int)pNetworkPlayer->m_playerId.value(), bBusted ? 1 : 0);
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + (bBusted ? " fue arrestado" : " murió") +
-                          ": la misión falló para todos.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + pNetworkPlayer->GetName() + (bBusted ? " fue arrestado" : " murio") +
+                          ": la mision fallo para todos.");
         CCoopMission::RequestMissionFail();
     }
 }

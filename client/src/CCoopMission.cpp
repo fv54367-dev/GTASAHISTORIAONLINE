@@ -196,7 +196,7 @@ bool CCoopMission::CanOfferCoop()
 
     if (IsActive())
     {
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Ya hay una misi\xC3\xB3n cooperativa en curso: %s de %s.", GetTitle(),
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Ya hay una mision cooperativa en curso: %s de %s.", GetTitle(),
             PlayerName(ms_ownerId).c_str());
         CMissionHints::Help("Ya hay una mision cooperativa en curso: " + std::string(GetTitle()) + " de " + PlayerName(ms_ownerId) + ".");
         return false;
@@ -680,9 +680,9 @@ void CCoopMission::Draw()
         ImGui::SetWindowFontScale(scale);
 
         ImGui::TextColored(ImVec4(0.79f, 0.65f, 1.0f, 1.0f),
-            "\xC2\xBFQuer\xC3\xA9s unirte a la misi\xC3\xB3n cooperativa %s de %s?", ms_szInviteTitle,
+            "Queres unirte a la mision cooperativa %s de %s?", ms_szInviteTitle,
             PlayerName(ms_inviteOwnerId).c_str());
-        ImGui::TextUnformatted("Y (S\xC3\xAD) / N (No)");
+        ImGui::TextUnformatted("Y (Si) / N (No)");
 
         ImGui::End();
         return;
@@ -718,7 +718,7 @@ void CCoopMission::Draw()
     ImGui::Begin("Mision cooperativa", nullptr, flags);
     ImGui::SetWindowFontScale(scale);
 
-    ImGui::TextUnformatted("Manten\xC3\xA9 2 para abandonar la misi\xC3\xB3n");
+    ImGui::TextUnformatted("Mantene 2 para abandonar la mision");
 
     if (ms_nAbandonHoldStart != 0)
     {
