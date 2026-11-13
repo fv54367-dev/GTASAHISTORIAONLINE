@@ -337,6 +337,8 @@ public:
 	static inline bool ms_bCoopMaddDogg = true;
 	// DRUGS3: the boss chase (escape at 200 m, his pace at 40/60 m) counts the nearest mission player, not only the host
 	static inline bool ms_bCoopGrayImports = true;
+	// LA1FIN2: the Bravura's free seat and one shared car for the guests on the drive to Sweet
+	static inline bool ms_bCoopGreenSabre = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;

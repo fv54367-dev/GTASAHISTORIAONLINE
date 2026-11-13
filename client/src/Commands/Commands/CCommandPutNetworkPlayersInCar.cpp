@@ -466,9 +466,10 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     const bool uncleSam = strcmp(rule, "robbing-uncle-sam") == 0;
     const bool maddDogg = strcmp(rule, "madd-dogg") == 0;
     const bool management = strcmp(rule, "management-issues") == 0;
+    const bool greenSabre = strcmp(rule, "green-sabre") == 0;
     const bool bike = perVehicle == 2 || (tracks && vehicle->m_nModelIndex == 468) ||
         (business && vehicle->m_nModelIndex == 581) || (maddDogg && vehicle->m_nModelIndex == 510);
-    const bool* enabled = maddDogg ? &CConfigLoader::ms_bCoopMaddDogg : management ? &CConfigLoader::ms_bCoopManagementIssues : uncleSam ? &CConfigLoader::ms_bCoopRobbingUncleSam : business ? &CConfigLoader::ms_bCoopJustBusiness : tracks ? &CConfigLoader::ms_bCoopWrongSideTracks :
+    const bool* enabled = greenSabre ? &CConfigLoader::ms_bCoopGreenSabre : maddDogg ? &CConfigLoader::ms_bCoopMaddDogg : management ? &CConfigLoader::ms_bCoopManagementIssues : uncleSam ? &CConfigLoader::ms_bCoopRobbingUncleSam : business ? &CConfigLoader::ms_bCoopJustBusiness : tracks ? &CConfigLoader::ms_bCoopWrongSideTracks :
         runningDog ? &CConfigLoader::ms_bCoopRunningDog : sepulcros ? &CConfigLoader::ms_bCoopLosSepulcros :
         driveBy ? &CConfigLoader::ms_bCoopDriveBy : waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
         (strcmp(rule, "drive-thru") == 0 ? &CConfigLoader::ms_bMissionDriveThruGuestCar : &CConfigLoader::ms_bMissionOgLocGuestCar);
@@ -476,8 +477,8 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     // script creates its NPCs already seated (Smoke in the 466/Sanchez); then one shared 4-door car,
     // or bikes of two.
     const bool fewest = !waitForHost && perVehicle == 1 &&
-        (driveBy || sepulcros || runningDog || tracks || business || uncleSam || management);
-    const bool hostSeats = fewest && !bike && (runningDog || tracks || business || management) &&
+        (driveBy || sepulcros || runningDog || tracks || business || uncleSam || management || greenSabre);
+    const bool hostSeats = fewest && !bike && (runningDog || tracks || business || management || greenSabre) &&
         CNetworkVehicleManager::GetVehicle(vehicle);
     int model = vehicle->m_nModelIndex;
     if (fewest)
@@ -492,7 +493,7 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     for (auto player : CNetworkPlayerManager::m_pPlayers)
         if (player->m_pPed && player->m_pPed->m_fHealth > 0.0f &&
             player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
-            (!(driveBy || sepulcros || runningDog || tracks || business || uncleSam || maddDogg || management) || (parkOnly
+            (!(driveBy || sepulcros || runningDog || tracks || business || uncleSam || maddDogg || management || greenSabre) || (parkOnly
                 ? DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 300.0f
                 : (!player->m_pPed->m_nPedFlags.bInVehicle &&
                    DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f))))

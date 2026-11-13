@@ -1687,6 +1687,19 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
         return;
     }
 
+    // LA1FIN2 (coop-green-sabre): the host is warped into the Bravura (2 doors) to drive to Sweet while her health runs
+    // down; the guests take its free seat and one shared 4-door car next to it instead of being left on foot.
+    if (opcode == 0x036A && CConfigLoader::ms_bCoopGreenSabre && CConfigLoader::ms_bVanillaScripts &&
+        !_strnicmp(pScript->m_szName, "LA1FIN2", 8))
+    {
+        CVehicle* bravura = CPools::GetVehicle(ScriptParams[1]);
+        if (bravura && bravura->m_nModelIndex == 401 && bravura->m_nCreatedBy == MISSION_VEHICLE &&
+            CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bravura, pScript, "green-sabre", 1) >= 0)
+        {
+            bTeleportPending = false;
+            return;
+        }
+    }
     // Boarding owns the passenger distribution for this warp; never also gather on foot.
     if (opcode == 0x036A && CConfigLoader::ms_bMissionScriptedBoarding && pScript->m_bIsMission &&
         localPlayer->m_nPedFlags.bInVehicle &&
