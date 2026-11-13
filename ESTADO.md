@@ -13,6 +13,7 @@
 - Pedidos de Lyrax: TAB nuevo `player-list-coopsa` (+ paquete `PLAYER_MONEY`), marcador del auto del invitado `guest-car-blip-hide`, comandos `/tpm` y `/fijar` `chat-tpm-fijar` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
 
 **Misiones de historia**
+- **Badlands (13-11):** `coop-badlands` (testigo visto/perseguido por cualquiera) y `vehicle-damage-any-player` (genérico: daño del invitado a autos "solo daño del jugador"); `TANDA_2026-11-13_claude_badlands.md`; rev falta. Sin probar.
 - **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores; billar con snapshot robusto y logs `pool-view-*` (si sigue sin sincronizar, pasar esos logs de los dos). Sin probar.
 - **Los Santos (13-11 noche):** armas de pickups compartidas, Madd Dogg bicis, Management Issues autos, Gray Imports y OG Loc persecución, Green Sabre autos y paso a Badlands, Reuniting artilleros, auto compartido al llenarse el del host, lanzadores CRASH/CESAR/LA1FIN/BCRASH (`TANDA_2026-11-13_claude_los_santos.md`, ahí está lo que falta); rev falta. Registro por misión: `docs/MISIONES_HECHAS.md`.
 - Drive-By SWEET4 `coop-drive-by` (T92), Los Sepulcros SWEET7 `coop-los-sepulcros` (T93), Running Dog SMOKE2 `coop-running-dog` (T94): `tareas/TANDA_2026-11-10_codex_T92.md` .. `T94.md`; rev falta. Wrong Side y Just Business probadas el 13-11 (falta solo: escena del tren que se escapa sin espera, `rule-wait-scene-skip`; escolta a 0,5 s).

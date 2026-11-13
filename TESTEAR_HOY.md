@@ -17,7 +17,14 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 ---
 
-## 1. Lo más nuevo (arreglos del 13-11, después de probar con tu amigo)
+## 0. Badlands (13-11, lo más nuevo) — interruptores `coop-badlands` y `vehicle-damage-any-player`
+- [ ] Los dos tienen cámara al empezar la misión.
+- [ ] Cuando el testigo escapa en el auto, el invitado le dispara o lo choca y el auto se rompe (antes no le hacía nada).
+- [ ] Si el invitado sigue al testigo y el host queda lejos o sin verlo, la misión NO falla ("se escapó").
+- [ ] Muerto el testigo, el invitado le saca la foto y la misión sigue (marcador para devolver la cámara).
+- [ ] Si el host se aleja del cadáver mientras el invitado está al lado sacando la foto, la misión NO falla.
+
+## 1. Arreglos del 13-11, después de probar con tu amigo
 
 **Garajes** — interruptor `garage-sync`
 - [ ] Pay n Spray: el otro entra con un auto y la puerta se cierra y se abre también en tu pantalla.
