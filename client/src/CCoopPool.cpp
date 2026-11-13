@@ -195,6 +195,11 @@ void CueBack() {
     if (avatarNpc >= 0) if (auto npc = CPools::GetPed(avatarNpc)) npc->m_bIsVisible = avatarVisible;
     avatarNpc = avatarCue = -1; avatarPartner = {};
 }
+uint32_t viewInterval = 50;
+P lastGoodCam{};
+bool haveGoodCam = false;
+uint64_t viewTxLogAt = 0, viewRxLogAt = 0, lastFullSend = 0;
+uint32_t viewTxCount = 0, viewRxCount = 0, viewDropped = 0, lastStateHash = 0;
 struct Mirror { int handle = -1; uint16_t model = 0; CVector from{}, to{}; uint64_t tick = 0; P::Object state{}; };
 std::map<int, Mirror> mirrors;
 std::map<int, bool> hidden;
@@ -246,6 +251,7 @@ void Stop(bool worldGone = false) {
     avatarNpc = avatarCue = -1; avatarPartner = {}; resultSent = false; pendingResult = -1;
     tableHandle = -1;
     mirrors.clear(); hidden.clear(); g = {}; haveView = false; mx = my = 0;
+    viewTxCount = viewRxCount = viewDropped = 0; lastStateHash = 0; haveGoodCam = false; viewInterval = 50;
     memset(remoteKeys, 0, sizeof(remoteKeys)); lastTurn = -1; inputAt = 0;
 }
 void CancelOwner() {
@@ -331,6 +337,19 @@ void OwnAvatar() {
     }
     avatarCue = cue;
 }
+// Cheap hash of everything that moves, so a quiet table is sent at a low rate and a change goes out at once.
+uint32_t StateHash(const P& p) {
+    uint32_t h = 2166136261u;
+    auto mix = [&](float f) { uint32_t u; memcpy(&u, &f, 4); h = (h ^ u) * 16777619u; };
+    for (float f : {p.pos.x, p.pos.y, p.pos.z, p.heading, p.camera.x, p.camera.y, p.camera.z, p.front.x, p.front.y, p.front.z, p.anim.time}) mix(f);
+    h = (h ^ p.turn) * 16777619u;
+    for (int i = 0; i < p.count; ++i) {
+        const auto& o = p.objects[i];
+        h = (h ^ o.slot) * 16777619u; h = (h ^ o.visible) * 16777619u;
+        for (float f : {o.pos.x, o.pos.y, o.pos.z, o.right.x, o.right.y, o.up.x, o.up.y, o.at.z, o.anim.time}) mix(f);
+    }
+    return h;
+}
 void Snapshot() {
     P p{}; p.action = P::VIEW; p.owner = g.owner; p.partner = g.partner; p.session = g.id; p.sequence = ++g.seq;
     auto npc = CPools::GetPed(Local(214));
@@ -339,6 +358,11 @@ void Snapshot() {
     auto& cam = TheCamera.m_aCams[TheCamera.m_nActiveCam];
     p.camera = TheCamera.m_bTransitionState ? TheCamera.m_vecGameCamPos : cam.m_vecSource;
     p.front = TheCamera.m_mCameraMatrix.at; p.fov = cam.m_fFOV;
+    // A bad camera frame must not drop the whole snapshot (balls included): reuse the last good camera.
+    if (!Finite(p.camera) || !Finite(p.front) || !(p.fov > 5 && p.fov < 170) ||
+        CVector(p.front).Magnitude() < 0.5f || CVector(p.front).Magnitude() > 1.5f) {
+        if (haveGoodCam) { p.camera = lastGoodCam.camera; p.front = lastGoodCam.front; p.fov = lastGoodCam.fov; }
+    } else { lastGoodCam.camera = p.camera; lastGoodCam.front = p.front; lastGoodCam.fov = p.fov; haveGoodCam = true; }
     CaptureAnim(npc->m_pRwClump, p.anim);
     auto table = CPools::GetObject(Local(163));
     if (!table || !table->m_matrix) return;
@@ -358,10 +382,28 @@ void Snapshot() {
         else { v.right = {1,0,0}; v.up = {0,1,0}; v.at = {0,0,1}; }
         CaptureAnim(o->m_pRwClump, v.anim);
     }
-    if (ValidView(p)) GetPacketFactory().Send(p);
+    const uint32_t hash = StateHash(p);
+    if (hash == lastStateHash && Now() - lastFullSend < 500) return; // table at rest: keep-alive only
+    if (!ValidView(p)) {
+        ++viewDropped;
+        CMissionMirror::LogEventf("pool-view-invalid cam=%d front=%d fov=%.1f table=%u anim=%d dist=%.1f count=%d", Finite(p.camera),
+            Finite(p.front), p.fov, p.tableModel, ValidAnim(p.anim), (p.tablePos - p.pos).Magnitude(), p.count);
+        return;
+    }
+    lastStateHash = hash; lastFullSend = Now(); ++viewTxCount;
+    GetPacketFactory().Send(p);
+    if (Now() - viewTxLogAt >= 2000) {
+        viewTxLogAt = Now();
+        CMissionMirror::LogEventf("pool-view-tx n=%u dropped=%u balls=%d turn=%d", viewTxCount, viewDropped, p.count, p.turn);
+    }
 }
 void MirrorView() {
     if (!haveView) return;
+    if (Now() - viewRxLogAt >= 2000) {
+        viewRxLogAt = Now();
+        int made = 0; for (auto& [slot, m] : mirrors) made += m.handle >= 0;
+        CMissionMirror::LogEventf("pool-view-rx n=%u balls=%d mirrors=%d table=%d", viewRxCount, view.count, made, tableHandle >= 0);
+    }
     if (tableHandle < 0 && CPools::ms_pObjectPool) {
         auto pool = CPools::ms_pObjectPool;
         for (int i = 0; i < pool->m_nSize; ++i) {
@@ -381,7 +423,8 @@ void MirrorView() {
         if (m.handle >= 0 && !CPools::GetObject(m.handle)) m.handle = -1;
         if (m.handle < 0) {
             if (CStreaming::ms_aInfoForModel[v.model].m_nLoadState != LOADSTATE_LOADED) {
-                CStreaming::RequestModel(v.model, PRIORITY_REQUEST); continue;
+                CStreaming::RequestModel(v.model, GAME_REQUIRED | PRIORITY_REQUEST);
+                CMissionMirror::LogEventf("pool-mirror-wait model=%u", v.model); continue;
             }
             Cmd(0x0107).I(v.model).F(v.pos.x).F(v.pos.y).F(v.pos.z).Out(&m.handle).Run();
             auto o = m.handle >= 0 ? CPools::GetObject(m.handle) : nullptr;
@@ -396,7 +439,7 @@ void MirrorView() {
             if ((m.to - m.from).Magnitude() > 1) m.from = m.to;
             m.tick = g.heard; m.state = v;
         }
-        float t = std::clamp(float(Now() - m.tick) / 50.0f, 0.0f, 1.0f);
+        float t = std::clamp(float(Now() - m.tick) / float(viewInterval), 0.0f, 1.0f);
         CWorld::Remove(o); o->SetPosn(m.from + (m.to - m.from) * t);
         if (o->m_matrix) { o->m_matrix->right = v.right; o->m_matrix->up = v.up; o->m_matrix->at = v.at; }
         o->m_fScale = v.scale; o->m_bIsVisible = v.visible;
@@ -538,7 +581,9 @@ void CCoopPool::OnPacket(const P& p) {
         return;
     }
     if (p.action == P::VIEW && !g.owning && p.sender == g.owner && p.sequence > g.lastSeq && ValidView(p)) {
-        g.lastSeq = p.sequence; g.heard = Now(); view = p; haveView = true;
+        const uint64_t t = Now();
+        if (g.heard && viewRxCount > 0) viewInterval = (uint32_t)std::clamp<uint64_t>(t - g.heard, 30, 100);
+        g.lastSeq = p.sequence; g.heard = t; view = p; haveView = true; ++viewRxCount;
     }
 }
 void CCoopPool::Reset() { Stop(true); offers.clear(); pendingUntil = 0; }

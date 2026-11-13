@@ -230,9 +230,12 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Misiones de más adelante (casino, Madd Dogg's...): arrancan solo con todos en el marcador. Anotar cuáles andan.
 - [ ] Secundarias en coop (Paramédico, Vigilante, Bombero, Mensajero BMX): el invitado juega; en el Mensajero ve los checkpoints.
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
+- [ ] Billar de a dos (`pool-two-players`), 1: el invitado (F7) ve las 16 bolas, la mesa y el taco del dueño en su lugar; al romper el triángulo ven lo mismo.
+- [ ] Billar, 2: las bolas del invitado siguen la tirada del dueño sin saltos grandes y quedan en la misma posición final.
+- [ ] Billar, 3: en el turno del invitado, sus controles apuntan y tiran; en el turno del dueño no mueve nada.
+- [ ] Billar, 4: si una bola no aparece, anotar las líneas `pool-view-tx`, `pool-view-rx`, `pool-view-invalid` y `pool-mirror-wait` del `CoopAndreas_mirror.log` de ambos.
 - [ ] Pickups de misión: el invitado los ve; si los agarra él, avanza la misión y desaparecen para todos.
 
 ---
 
-**No probar todavía:** billar de a dos (las bolas no se sincronizan, falta hacerlo).
 **Si crashea:** guardar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela 15 s queda un `hang_*.log`.

@@ -913,7 +913,11 @@ private:
                 serialize_vector(stream, o.pos); serialize_vector(stream, o.right);
                 serialize_vector(stream, o.up); serialize_vector(stream, o.at);
                 serialize_float(stream, o.scale); serialize_bool(stream, o.visible);
-                if (!SerializeAnim(stream, o.anim)) return false;
+                // Most balls have no animation: skip its ~30 bytes unless there is one.
+                bool hasAnim = o.anim.hash != 0;
+                serialize_bool(stream, hasAnim);
+                if (hasAnim) { if (!SerializeAnim(stream, o.anim)) return false; }
+                else o.anim = Anim{};
             }
         }
         return session != 0;
