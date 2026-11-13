@@ -424,7 +424,9 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
         // not loaded here yet: ask for it (a plain request; our reference holds it once it plays) and wait
         if (blockIndex != 0 && !CAnimManager::ms_aAnimBlocks[blockIndex].bLoaded)
         {
-            CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, 0);
+            // same as the game's own tasks (gta-reversed AnimManager.cpp:566, TaskComplexSitDownThenIdleThenStandUp):
+            // KEEP_IN_MEMORY to load it, then our block reference keeps it while it plays
+            CStreaming::RequestModel(ANIM_BLOCK_MODEL_BASE + blockIndex, eStreamingFlags::KEEP_IN_MEMORY);
             continue;
         }
 
