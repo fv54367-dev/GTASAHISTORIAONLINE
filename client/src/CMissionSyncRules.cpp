@@ -1416,6 +1416,45 @@ static void OnJustBusinessBikeHeadingSet(CRunningScript* script)
     creating = false;
 }
 
+// MUSIC2 (coop-madd-dogg): the escape bike (510) is created after the book; each guest gets one parked next to it
+static void OnMaddDoggBikeHeadingSet(CRunningScript* script)
+{
+    if (!CConfigLoader::ms_bCoopMaddDogg || !CConfigLoader::ms_bVanillaScripts || !script || !script->m_bIsMission ||
+        _strnicmp(script->m_szName, "MUSIC2", 8) || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script)) return;
+    auto* bike = CPools::GetVehicle(ScriptParams[0]);
+    if (!bike || bike->m_nModelIndex != 510 || bike->m_nCreatedBy != MISSION_VEHICLE ||
+        DistanceBetweenPoints(bike->GetPosition(), CVector(1306.718f, -797.24f, 83.66f)) > 3.0f) return;
+    // once per vehicle (a retry makes a new one)
+    static int lastRef = -1;
+    if (lastRef == ScriptParams[0])
+        return;
+    lastRef = ScriptParams[0];
+    // a bicycle has one seat: one parked bike per guest, with its blip; each one gets on by himself
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bike, script, "madd-dogg", 1, false,
+        CConfigLoader::ms_bMissionGuestVehiclesSelfBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY
+                                                          : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
+}
+
+// MUSIC3 (coop-management-issues): during the cutscene at the band the script seats the two managers in the back of
+// the Elegant (73@) and then locks it. The guests take its free front seat, the rest one shared 4-door car next to it.
+static void OnManagementPassengerWarp(CRunningScript* script)
+{
+    if (!CConfigLoader::ms_bCoopManagementIssues || !CConfigLoader::ms_bVanillaScripts || !script ||
+        !script->m_bIsMission || _strnicmp(script->m_szName, "MUSIC3", 8) || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script) ||
+        ScriptParams[2] != 2) return;
+    auto* car = CPools::GetVehicle(ScriptParams[1]);
+    if (!car || car->m_nModelIndex != 507 || car->m_nCreatedBy != MISSION_VEHICLE || car->m_fHealth <= 0.0f ||
+        DistanceBetweenPoints(car->GetPosition(), CVector(1021.0f, -1122.0f, 23.0f)) > 150.0f) return;
+    // once per vehicle (a retry makes a new one)
+    static int lastRef = -1;
+    if (lastRef == ScriptParams[1])
+        return;
+    lastRef = ScriptParams[1];
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, script, "management-issues", 1);
+}
+
 static bool bDriveThruGuestCarTriggered = false;
 static bool bOgLocGuestCarTriggered = false;
 static bool bOgLocBikesTriggered = false;
@@ -1566,10 +1605,14 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
         OnDriveThruCarHeadingSet(pScript);
         OnOgLocBikeHeadingSet(pScript);
         OnJustBusinessBikeHeadingSet(pScript);
+        OnMaddDoggBikeHeadingSet(pScript);
         return;
     }
     if (opcode == 0x0430 && IsEnabled())
+    {
         OnOgLocPassengerWarp(pScript);
+        OnManagementPassengerWarp(pScript);
+    }
     if (opcode == 0x0360 && IsEnabled())
         OnMusic1GarageOpen(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)

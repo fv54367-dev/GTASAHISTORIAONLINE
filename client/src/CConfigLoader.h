@@ -333,6 +333,10 @@ public:
 	static inline bool ms_bCoopWrongSideTracks = true;
 	static inline bool ms_bCoopRobbingUncleSam = true;
 	static inline bool ms_bCoopJustBusiness = true;
+	// MUSIC2: a bike for each guest for the escape from Madd Dogg's mansion
+	static inline bool ms_bCoopMaddDogg = true;
+	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
+	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;
 	// phase 6: the game's original main.scm is used (no Coop.* lines) and the C++ rules do what our scripts did. Read by
