@@ -1,7 +1,7 @@
 # AGENTS.md — reglas canónicas del proyecto (todas las IAs y personas)
 
 > Codex lo lee automáticamente al arrancar en este repo. Claude Code entra por `CLAUDE.md` (que apunta acá) y cualquier otra IA debe empezar por este archivo.
-> **Sesión nueva:** leé este archivo, `ESTADO.md`, `docs/REQUISITOS.md`, `docs/PLAN_CPP.md` y la tanda más nueva (`tareas/TANDA_*.md`). El resto, solo cuando la tarea lo pida (tabla al final).
+> **Sesión nueva:** leé este archivo, `ESTADO.md`, `docs/REQUISITOS.md`, `docs/INDICE.md` y la tanda más nueva (`docs/PLAN_CPP.md` solo si la tarea es de rumbo) (`tareas/TANDA_*.md`). El resto, solo cuando la tarea lo pida (tabla al final).
 
 ## Proyecto
 GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US, `gta_sa.exe` 14.383.616 bytes). Fork propio de CoopAndreas (GPL-3.0, autor original Tornamic; ENet + plugin-sdk). Server con autoridad: dueños de entidades, traspaso, guardado central, modo prueba de 2 instancias en la misma PC.
@@ -103,9 +103,10 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 | Archivo | Cuándo |
 |---|---|
 | `ESTADO.md` | siempre al empezar (qué está hecho, bugs abiertos, lecciones, qué sigue) |
+| `docs/INDICE.md` | **al empezar una tarea**: mapa pregunta -> sistema -> .cpp -> interruptor -> tanda (para no leer los .md grandes) |
 | `docs/SISTEMAS.md` | cómo funciona cada sistema ya implementado (movido de ESTADO.md) |
 | `docs/REQUISITOS.md` | siempre al empezar (lo que el usuario quiere; manda sobre el código) |
-| `docs/PLAN_CPP.md` | hacia dónde va el proyecto (fases 0–6, scripts originales) |
+| `docs/PLAN_CPP.md` | solo si la tarea es de rumbo: hacia dónde va el proyecto (fases 0–6, scripts originales) |
 | `tareas/TANDA_*.md` más nueva | lo que hay que hacer ahora |
 | `WORKFLOW.md` | correr tareas con Codex, compilar SCM, testbot, flujo de sesión |
 | `TESTEAR_HOY.md` | qué prueba el usuario / al agregar pruebas |
@@ -114,7 +115,7 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 | `docs/FASE4_ANALISIS.md` | análisis de las reglas de misión en C++ |
 | `docs/REFERENCIAS_OPENSOURCE.md` | cómo lo resuelven otros proyectos (licencias) |
 | `docs/DISENO_BCD_POBLACION.md` / `docs/DISENO_F_SECUNDARIAS.md` | traspaso/zonas/policía/interiores · secundarias coop |
-| `tareas/AUDIT_*_informe.md` | hallazgos de auditorías (robo de vehículos, misiones) |
+| `tareas/AUDIT_*_informe.md`, `tareas/archivo/` | hallazgos de auditorías (robo de vehículos, misiones) y tandas viejas (antes del 2026-11-08) |
 
 ## Referencias (en `_refs\`, solo lectura; verificar offsets contra el binario)
 | Repo | Licencia | Para qué |

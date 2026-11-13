@@ -1,7 +1,7 @@
 # CLAUDE.md — coopandreas-server (específico de Claude Code)
 
 > **Las reglas canónicas del proyecto están en `AGENTS.md` (este mismo directorio): leelo primero.**
-> Después: `ESTADO.md` (estado y bugs), `docs/REQUISITOS.md` (lo que quiere el usuario), `docs/PLAN_CPP.md` (hacia dónde va) y la tanda más nueva (`tareas/TANDA_*.md`). El prompt de arranque que trae el usuario es `PROMPT_NUEVA_SESION.md` (este directorio).
+> Después: `ESTADO.md` (estado y bugs), `docs/REQUISITOS.md` (lo que quiere el usuario), `docs/INDICE.md` (mapa sistema -> .cpp -> interruptor -> tanda; `docs/PLAN_CPP.md` solo si la tarea es de rumbo) y la tanda más nueva (`tareas/TANDA_*.md`). El prompt de arranque que trae el usuario es `PROMPT_NUEVA_SESION.md` (este directorio).
 
 Específico de Claude Code en esta PC:
 - **Hook de lectura** (`.claude/settings.json` en la raíz del proyecto, fuera del repo): un `Read` entero de un archivo de más de 350 líneas del proyecto devuelve un resumen hecho por opencode gratis (cacheado). Para código exacto: `Read` con `offset`/`limit`. **Este hook no existe para Codex**: él debe aplicar a mano las reglas de contexto de `AGENTS.md`.
