@@ -126,6 +126,25 @@ class Result:
         self.name, self.status, self.summary, self.data = name, status, summary, data or {}
 
 
+# open spot in the middle of the Grove Street cul-de-sac: room to run in circles and NPCs both games share
+GROVE_SPOTS = [(2486.0, -1666.0, 13.6), (2489.0, -1666.0, 13.6), (2486.0, -1669.0, 13.6), (2489.0, -1669.0, 13.6)]
+
+
+def preparar(ctx):
+    """Puts every CJ on foot next to each other once, so a test never walks into a wall or compares far players."""
+    if ctx.get("preparado"):
+        return
+    ctx["preparado"] = True
+    for i, b in enumerate(ctx["bridges"][:len(GROVE_SPOTS)]):
+        x, y, z = GROVE_SPOTS[i]
+        try:
+            b.query({"cmd": "input_clear"})
+            b.query({"cmd": "teleport", "x": x, "y": y, "z": z})
+        except BridgeError as e:
+            print("preparar:", e)
+    time.sleep(5)  # streaming + the first position packets
+
+
 # ----------------------------------------------------------------------------------------------------------------
 # scenarios
 # ----------------------------------------------------------------------------------------------------------------
@@ -176,23 +195,23 @@ def esc_jugadores(ctx):
     br = ctx["bridges"]
     if len(br) < 2:
         return Result("jugadores", "FAIL", "hacen falta 2 instancias")
+    preparar(ctx)
     a, b = br[0], br[1]
     id_a = a.debug()["net_id"]
     secs = a_args.segundos
-    # forward (+sprint) in legs, turning a bit so it is not a straight line
-    legs = max(1, int(secs // 2.5))
-    steps = []
-    for i in range(legs):
-        x = 0 if i % 2 == 0 else 100
-        steps.append({"ms": int(secs * 1000 / legs),
-                      "fields": [[PAD_STICK_Y, -128], [PAD_STICK_X, x], [PAD_CROSS, 255]]})
+    start = a.position()
+    # run forward while steering: a circle of a few metres, so it stays in the open spot
+    steps = [{"ms": int(secs * 1000), "fields": [[PAD_STICK_Y, -128], [PAD_STICK_X, 70], [PAD_CROSS, 255]]}]
     a.query({"cmd": "input", "steps": steps, "append": False})
+    travelled, last_real = 0.0, start
     errs, jumps, samples = [], 0, []
     prev = None
     t_end = time.time() + secs
     nxt = time.time()
     while time.time() < t_end:
         pa = a.position()
+        travelled += dist(last_real, pa)
+        last_real = pa
         r = find_remote(b.debug(), id_a)
         if r and r.get("has_ped", True):
             pc = r["position"]
@@ -207,10 +226,13 @@ def esc_jugadores(ctx):
     a.query({"cmd": "input_clear"})
     st = stats(errs)
     st["saltos_mayor_2m"] = jumps
+    st["recorrido_m"] = round(travelled, 1)
     data = {"stats": st, "muestras": samples[::5]}
     if not errs:
         return Result("jugadores", "FAIL", "la copia del jugador 0 no aparece en la instancia 1", data)
-    summary = f"error real-vs-copia media {st['media']} p95 {st['p95']} max {st['max']} m, saltos>2m {jumps} (n={st['n']})"
+    if travelled < 5.0:
+        return Result("jugadores", "FAIL", f"prueba no valida: el CJ 0 solo recorrio {travelled:.1f} m (control bloqueado?)", data)
+    summary = f"recorrio {st['recorrido_m']} m, error real-vs-copia media {st['media']} p95 {st['p95']} max {st['max']} m, saltos>2m {jumps} (n={st['n']})"
     return Result("jugadores", "PASS" if st["p95"] <= a_args.umbral_jugadores else "FAIL",
                   summary + f", umbral p95 {a_args.umbral_jugadores}", data)
 
@@ -220,14 +242,22 @@ def esc_npc(ctx):
     br = ctx["bridges"]
     if len(br) < 2:
         return Result("npc", "FAIL", "hacen falta 2 instancias")
-    errs, missing, total, mine_seen = [], 0, 0, set()
+    preparar(ctx)
+    errs, missing, total, mine_seen, bad = [], 0, 0, set(), set()
     t_end = time.time() + a_args.segundos
     while time.time() < t_end:
         dbgs = [b.debug() for b in br[:2]]
+        locals_ = [d.get("local_position") for d in dbgs]
+        for i, d in enumerate(dbgs):
+            for bp in d.get("bad_positions", []):
+                bad.add((i, bp.get("ped_id"), bp.get("model"), bp.get("mine")))
         for owner, other in ((0, 1), (1, 0)):
             copies = {p["ped_id"]: p for p in dbgs[other].get("ped_list", []) if not p.get("mine")}
             for p in dbgs[owner].get("ped_list", []):
-                if not p.get("mine"):
+                if not p.get("mine") or not p.get("has_ped", True):
+                    continue
+                # a ped far from the other CJ is legitimately not streamed there
+                if any(lp and dist(p["position"], lp) > 50.0 for lp in locals_):
                     continue
                 mine_seen.add(p["ped_id"])
                 c = copies.get(p["ped_id"])
@@ -241,9 +271,13 @@ def esc_npc(ctx):
     st["copias_faltantes"] = missing
     st["muestras_cruzadas"] = total
     st["peds_propios_distintos"] = len(mine_seen)
-    data = {"stats": st}
+    st["posiciones_rotas"] = len(bad)
+    data = {"stats": st, "posiciones_rotas": [{"instancia": i, "ped_id": pid, "modelo": m, "propio": mine}
+                                             for i, pid, m, mine in sorted(bad, key=str)]}
+    if bad:
+        return Result("npc", "FAIL", f"{len(bad)} NPC con posicion NaN/inf (ver datos.json)", data)
     if total == 0:
-        return Result("npc", "SKIP", "ninguna instancia tiene NPCs propios en ped_list (mundo vacio?)", data)
+        return Result("npc", "SKIP", "no hay NPCs propios a menos de 50 m de los dos CJ", data)
     frac = missing / total
     ok = (st["p95"] is not None and st["p95"] <= a_args.umbral_npc) and frac <= a_args.max_faltantes
     summary = (f"error medio {st['media']} p95 {st['p95']} max {st['max']} m, copias faltantes {missing}/{total} "
@@ -260,6 +294,7 @@ def esc_animaciones(ctx):
     br = ctx["bridges"]
     if len(br) < 2:
         return Result("animaciones", "FAIL", "hacen falta 2 instancias")
+    preparar(ctx)
     a, b = br[0], br[1]
     block, name = "DANCING", "DNCE_M_A"
     id_a = a.debug()["net_id"]
@@ -324,7 +359,15 @@ def write_png(path, width, height, bgra):
 def esc_capturas(ctx):
     files = []
     for b in ctx["bridges"]:
-        d = b.query({"cmd": "screenshot", "max_width": 960}, timeout=30)
+        d = None
+        for _ in range(3):
+            try:
+                d = b.query({"cmd": "screenshot", "max_width": 960}, timeout=30)
+                break
+            except BridgeError:
+                time.sleep(1)
+        if d is None:
+            return Result("capturas", "SKIP", f"la instancia {b.slot} no dibuja (ventana sin foco); usar la captura del MCP", {"archivos": files})
         w, h = d["width"], d["height"]
         bgra = base64.b64decode(d["bgra_b64"])
         if len(bgra) < w * h * 4:
@@ -370,6 +413,7 @@ def parse_args(argv=None):
 
 
 def main(argv=None):
+    sys.stdout.reconfigure(line_buffering=True)
     args = parse_args(argv)
     names = [n.strip() for n in args.escenarios.split(",") if n.strip()]
     for n in names:
@@ -380,6 +424,13 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     crashes0 = crash_logs(args.gta_root)
     bridges = launch(args) if args.lanzar else discover(args.puerto_base)
+    # the second GTA of PROBAR_SOLO starts a few seconds after the first one
+    deadline = time.time() + args.timeout_conexion
+    while len(bridges) < 2 and time.time() < deadline:
+        time.sleep(3)
+        for b in bridges:
+            b.close()
+        bridges = discover(args.puerto_base)
     print(f"instancias encontradas: {len(bridges)}")
     ctx = {"args": args, "bridges": bridges, "out": out, "crashes0": crashes0}
     results = []
