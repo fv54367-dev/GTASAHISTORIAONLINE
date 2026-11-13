@@ -48,6 +48,10 @@ Lo que el invitado **no** tiene en ninguna: los enemigos persiguen al host (pidi
 Secundarias de Los Santos: Paramédico ✅, Vigilante ✅, Taxi ✅ (individual), Bombero y Mensajero BMX ⬜, carreras VS ✅ (con 2).
 
 ## Badlands en adelante (resumen)
-Badlands (BCRASH1, 🔧 sin probar, 13-11): lanzador para invitados, cámara para todos, foto del invitado, tiros/choques del invitado al auto del testigo (`vehicle-damage-any-player`) y el testigo visto/perseguido por cualquiera (`coop-badlands`). Falta: si el host se queda sin rollo el script pide otra cámara aunque el invitado tenga. Desde Catalina/San Fierro en adelante todavía no: hoy solo el host puede empezar esas misiones.
+| # | Misión | Script | Estado | Qué tiene para coop / qué falta |
+|---|---|---|---|---|
+| 29 | Badlands | BCRASH1 | 🔧 | Lanzador para invitados, cámara para todos, la foto del invitado cuenta, sus tiros/choques rompen el auto del testigo (`vehicle-damage-any-player`) y el testigo lo puede ver/perseguir cualquiera (`coop-badlands`) (nuevo 13-11). Falta: si el host se queda sin rollo el script pide otra cámara aunque el invitado tenga. Sin probar. |
+
+Desde Catalina/San Fierro en adelante todavía no hay lanzador para invitados: hoy solo el host puede empezar esas misiones.
 Ya tienen algo propio (🔧, sin probar): Badlands y Photo Opportunity (fotos del invitado), Air Raid, Supply Lines, New Model Army (máquinas), Architectural Espionage (fotos), Dam and Blast, Amphibious Assault (acciones), Up Up and Away y Cop Wheels (máquinas), Black Project, Green Goo y Vertical Bird (lo que hace el invitado cuenta).
 Customs Fast Track: la grúa no se comparte todavía.
