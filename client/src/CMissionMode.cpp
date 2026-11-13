@@ -61,7 +61,8 @@ const SStoryChain s_aChains[] = {
     STORY_CHAIN("Tenpenny LS", 1824, s_aszCrash, true),
     STORY_CHAIN("Cesar", 1828, s_aszCesar, true),
     STORY_CHAIN("Final LS", 1832, s_aszFinalLs, false),
-    {"Catalina", 1956, nullptr, 4, false},
+    // $cat_counter (global 64): CAT1-4 each add 1 (original main.scm); 1956 was a debug-skip variable of CATALIN
+    {"Catalina", 256, nullptr, 4, false},
     STORY_CHAIN("The Truth", 1964, s_aszTruth, false),
     STORY_CHAIN("Tenpenny campo", 1972, s_aszBCrash, false),
     STORY_CHAIN("Garaje SF", 2164, s_aszGarage, false),
