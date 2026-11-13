@@ -28,7 +28,7 @@ En una misión coop **todos los participantes ven lo que ve el que la inició**:
 Referencia: el "mission mirror layer" de `_refs\project_gta_sa_coop\docs\design\mirror-layer.md` (GPL-3.0, reutilizable con atribución).
 
 ## 3. Robo de vehículos a NPCs
-Al robarle el auto a un NPC: el NPC hace la animación de ser sacado, se da cuenta (huye o pelea como en el juego normal) y se ve igual en los dos clientes. Hoy se ve bugeado.
+Al robarle el auto a un NPC: el NPC hace la animación de ser sacado, se da cuenta (huye o pelea como en el juego normal) y se ve igual en los dos clientes. Hecho (T72/T77, 2026-11-10) y confirmado por el dueño.
 
 ## 4. Mundo y jugabilidad (decisiones tomadas)
 - **El mundo nunca se pausa** (menú de pausa, alt-tab).
