@@ -9,6 +9,7 @@
 #include "CNetworkPlayerManager.h"
 #include "CPacketFactory.h"
 #include "network/packets/mission_wait_notice.h"
+#include <CUserDisplay.h>
 
 namespace
 {
@@ -139,6 +140,8 @@ std::string s_waitShown;    // game text of the wait notice this game put in the
 DWORD s_waitRenewed = 0;    // last time somebody asked for it
 DWORD s_waitDrawn = 0;      // last SetHelpMessage of it
 DWORD s_networkWait = 0;    // last notice from the authority
+DWORD s_authorityWait = 0;  // last time this game (the authority) waited for players inside the mission
+bool s_timerPausedByUs = false;
 
 std::string WaitingFor(uint8_t kind, const std::string& missing)
 {
@@ -204,6 +207,8 @@ void CMissionHints::ShowWait(const std::string& text)
 
 void CMissionHints::AuthorityWait(uint8_t kind, const std::string& missing)
 {
+    if (!missing.empty() && kind != WaitNotice::START)
+        s_authorityWait = GetTickCount();
     if (!WaitNoticesEnabled() || missing.empty())
         return;
     ShowWait(WaitingFor(kind, missing));
@@ -289,6 +294,25 @@ void CMissionHints::ReceiveWaitNotice(playerid_t sender, uint8_t kind, const cha
 
 void CMissionHints::Process()
 {
+    // mission-wait-pause-timer: the mission's countdown (Los Sepulcros' 240 s) stands still while the players wait for
+    // each other; a freeze of the script's own (FREEZE_ONSCREEN_TIMER) is left alone
+    const DWORD now = GetTickCount();
+    const bool waiting = CConfigLoader::ms_bMissionWaitPauseTimer && CTheScripts::OnAMissionFlag &&
+        CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] &&
+        (now - s_authorityWait < 1500 || (s_networkWait && now - s_networkWait < 2000));
+    COnscreenTimer& timer = CUserDisplay::OnscnTimer;
+    if (waiting && !timer.m_bPaused)
+    {
+        timer.m_bPaused = true;
+        s_timerPausedByUs = true;
+        CMissionMirror::LogEventf("wait-timer pause");
+    }
+    else if (!waiting && s_timerPausedByUs)
+    {
+        timer.m_bPaused = false;
+        s_timerPausedByUs = false;
+        CMissionMirror::LogEventf("wait-timer resume");
+    }
     if (s_waitShown.empty() || GetTickCount() - s_waitRenewed < 2500)
         return;
     // nobody renews it: the wait is over (a mission title or another help box may have taken it away already)
