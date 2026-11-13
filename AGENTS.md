@@ -112,6 +112,7 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 | `TESTEAR_HOY.md` | qué prueba el usuario / al agregar pruebas |
 | `INTERRUPTORES.md` | qué interruptor apagar para volver al comportamiento anterior |
 | `docs/MISIONES_MODO.md` | tabla misión → modos y estado por misión en coop |
+| `docs/MISIONES_HECHAS.md` | registro de qué misiones están adaptadas/probadas (actualizarlo al adaptar o confirmar una) |
 | `docs/FASE4_ANALISIS.md` | análisis de las reglas de misión en C++ |
 | `docs/REFERENCIAS_OPENSOURCE.md` | cómo lo resuelven otros proyectos (licencias) |
 | `docs/DISENO_BCD_POBLACION.md` / `docs/DISENO_F_SECUNDARIAS.md` | traspaso/zonas/policía/interiores · secundarias coop |
