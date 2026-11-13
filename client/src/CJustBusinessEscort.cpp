@@ -15,7 +15,7 @@
 static constexpr uintptr_t PLAYBACK_GOING_ON = 0x97D6F0;
 static constexpr int PLAYBACK_SLOTS = 16;
 
-static constexpr DWORD ESCORT_STEP_MS = 1000;  // delay of the nth guest's bike: n steps behind Smoke's
+static constexpr DWORD ESCORT_STEP_MS = 500;   // delay of the nth guest's bike: n steps behind Smoke's (owner, 2026-11-13)
 static constexpr int MAX_ESCORTS = 3;
 static constexpr int BIKE_MODEL = 581;                           // BF-400, Smoke's bike
 static constexpr int RIDER_MODELS[MAX_ESCORTS] = {105, 106, 107};  // FAM1..FAM3, Grove Street
@@ -146,7 +146,7 @@ static void BuildEscorts(CRunningScript* script)
         SEscort escort;
         escort.player = player->m_playerId;
         escort.slot = (int)g_escorts.size();
-        escort.delay = ESCORT_STEP_MS * (DWORD)(escort.slot + 1);  // 1 s, 2 s, 3 s behind Smoke
+        escort.delay = ESCORT_STEP_MS * (DWORD)(escort.slot + 1);  // 0.5 s, 1 s, 1.5 s behind Smoke
         escort.failed = !CreateEscort(escort, script);
         if (escort.failed)
             CMissionMirror::LogEventf("just-business-escort create-failed player=%u slot=%d", escort.player.value(), escort.slot);

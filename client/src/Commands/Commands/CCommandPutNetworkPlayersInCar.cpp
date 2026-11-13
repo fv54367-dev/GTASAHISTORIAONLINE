@@ -463,16 +463,17 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     const bool runningDog = strcmp(rule, "running-dog") == 0;
     const bool tracks = strcmp(rule, "wrong-side-tracks") == 0;
     const bool business = strcmp(rule, "just-business") == 0;
+    const bool uncleSam = strcmp(rule, "robbing-uncle-sam") == 0;
     const bool bike = perVehicle == 2 || (tracks && vehicle->m_nModelIndex == 468) ||
         (business && vehicle->m_nModelIndex == 581);
-    const bool* enabled = business ? &CConfigLoader::ms_bCoopJustBusiness : tracks ? &CConfigLoader::ms_bCoopWrongSideTracks :
+    const bool* enabled = uncleSam ? &CConfigLoader::ms_bCoopRobbingUncleSam : business ? &CConfigLoader::ms_bCoopJustBusiness : tracks ? &CConfigLoader::ms_bCoopWrongSideTracks :
         runningDog ? &CConfigLoader::ms_bCoopRunningDog : sepulcros ? &CConfigLoader::ms_bCoopLosSepulcros :
         driveBy ? &CConfigLoader::ms_bCoopDriveBy : waitForHost ? &CConfigLoader::ms_bMissionOgLocBikes :
         (strcmp(rule, "drive-thru") == 0 ? &CConfigLoader::ms_bMissionDriveThruGuestCar : &CConfigLoader::ms_bMissionOgLocGuestCar);
     // Story rules: as few vehicles as possible (max 3 guests). Free host seats first, only where the
     // script creates its NPCs already seated (Smoke in the 466/Sanchez); then one shared 4-door car,
     // or bikes of two.
-    const bool fewest = !waitForHost && perVehicle == 1 && (driveBy || sepulcros || runningDog || tracks || business);
+    const bool fewest = !waitForHost && perVehicle == 1 && (driveBy || sepulcros || runningDog || tracks || business || uncleSam);
     const bool hostSeats = fewest && !bike && (runningDog || tracks || business) && CNetworkVehicleManager::GetVehicle(vehicle);
     int model = vehicle->m_nModelIndex;
     if (fewest)
@@ -487,7 +488,7 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     for (auto player : CNetworkPlayerManager::m_pPlayers)
         if (player->m_pPed && player->m_pPed->m_fHealth > 0.0f &&
             player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
-            (!(driveBy || sepulcros || runningDog || tracks || business) || (parkOnly
+            (!(driveBy || sepulcros || runningDog || tracks || business || uncleSam) || (parkOnly
                 ? DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 300.0f
                 : (!player->m_pPed->m_nPedFlags.bInVehicle &&
                    DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f))))

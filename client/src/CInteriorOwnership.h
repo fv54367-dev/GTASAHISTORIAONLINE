@@ -22,6 +22,8 @@ public:
     static bool IsServicePed(CPed* ped);
     static void MaintainHiddenPeds();
     static bool AdoptServicePed(CNetworkPed* networkPed);
+    // a remote record (the owner's) of the same model stands where this local ped is
+    static bool IsRepresentedRemotely(CPed* ped);
 
     // disconnection / session end: show the peds hidden as a guest again
     static void Reset();
@@ -55,6 +57,7 @@ private:
     static void BecomeOwner(bool unconfirmed);
     static void BecomeGuest(playerid_t ownerId);
     static void LeaveInterior();
+    static void RefreshServicePeds();
 
     static Role s_role;
     static playerid_t s_ownerId;

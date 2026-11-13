@@ -356,14 +356,59 @@ static void ApplyAuthorityArea(CPlayerPed* player, unsigned char area, const cha
 // Moved into the authority's interior: this game shows and streams it first, as CEntryExit's transition does (gta-reversed
 // Streaming.cpp LoadScene 0x40ED10). Without it the interior had no collision here, the ped fell out of it and the game put
 // him back on the street with the interior's empty view (Home Invasion, 2026-11-12)
-static void LoadAuthorityInterior(unsigned char area, const CVector& pos)
+// Same order as CEntryExit::TransitionFinished (EntryExit.cpp:408-446): the ped is already there, the camera jumps to him
+// and only then the scene loads, so the next streaming update does not drop the interior for the old camera spot.
+// Still the guest fell through the house with only its door drawn (Home Invasion, 2026-11-13): the fall guard below puts
+// him back and loads it again.
+static CVector s_interiorGuardPos;
+static DWORD s_interiorGuardUntil = 0;
+static int s_interiorGuardTries = 0;
+static unsigned char s_interiorGuardArea = 0;
+
+static void LoadAuthorityInterior(CPlayerPed* player, unsigned char area, const CVector& pos)
 {
     if (!CConfigLoader::ms_bTeleportLoadInterior || area == 0)
         return;
     if (CGame::currArea != area)
         CMissionMirror::LogEventf("teleport-load-interior area=%d at=%.1f,%.1f,%.1f", (int)area, pos.x, pos.y, pos.z);
     CGame::currArea = area;
+    TheCamera.RestoreWithJumpCut();
     CStreaming::LoadScene(&pos);
+    CStreaming::LoadAllRequestedModels(false);
+    player->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+    s_interiorGuardPos = pos;
+    s_interiorGuardArea = area;
+    s_interiorGuardUntil = GetTickCount() + 6000;
+    s_interiorGuardTries = 0;
+}
+
+static void GuardInteriorFall()
+{
+    if (!s_interiorGuardUntil)
+        return;
+    CPlayerPed* player = FindPlayerPed(0);
+    if (GetTickCount() > s_interiorGuardUntil || !player || player->m_nAreaCode != s_interiorGuardArea ||
+        player->m_fHealth <= 0.0f || player->m_nPedFlags.bInVehicle)
+    {
+        s_interiorGuardUntil = 0;
+        return;
+    }
+    if (player->GetPosition().z > s_interiorGuardPos.z - 4.0f)
+        return;
+    CMissionMirror::LogEventf("teleport-interior-fall area=%d z=%.1f want=%.1f try=%d currArea=%d", (int)s_interiorGuardArea,
+        player->GetPosition().z, s_interiorGuardPos.z, s_interiorGuardTries, (int)CGame::currArea);
+    if (++s_interiorGuardTries > 3)
+    {
+        s_interiorGuardUntil = 0;
+        return;
+    }
+    CGame::currArea = s_interiorGuardArea;
+    player->Teleport(s_interiorGuardPos, false);
+    TheCamera.RestoreWithJumpCut();
+    CStreaming::LoadScene(&s_interiorGuardPos);
+    CStreaming::LoadAllRequestedModels(false);
+    player->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+    s_interiorGuardUntil = GetTickCount() + 6000;
 }
 
 void CCommandTeleportPlayersToHostSafely::ClearPendingTeleport()
@@ -373,6 +418,7 @@ void CCommandTeleportPlayersToHostSafely::ClearPendingTeleport()
 
 void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
 {
+    GuardInteriorFall();
     if (!bTeleportAreaPending)
         return;
     CPlayerPed* player = FindPlayerPed(0);
@@ -400,8 +446,8 @@ void CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport()
     if (player->m_nAreaCode == area)
         return;
     ApplyAuthorityArea(player, area, "recheck");
-    LoadAuthorityInterior(area, teleportAreaPosition);
     player->Teleport(teleportAreaPosition, false);
+    LoadAuthorityInterior(player, area, teleportAreaPosition);
     player->UpdateRwMatrix();
 }
 
@@ -418,12 +464,12 @@ PACKET_HANDLER(ePacketType::TELEPORT_PLAYER_SCRIPTED, Packets::Scripts::Teleport
         CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASBEENARRESTED)
         return;
     ApplyAuthorityArea(pPlayerPed, pTeleportPlayerScripted->area, "packet");
-    LoadAuthorityInterior(pTeleportPlayerScripted->area, pTeleportPlayerScripted->pos);
     pPlayerPed->Teleport(pTeleportPlayerScripted->pos, false);
     pPlayerPed->m_fCurrentRotation = pTeleportPlayerScripted->heading.m_angle;
     pPlayerPed->m_fAimingRotation = pTeleportPlayerScripted->heading.m_angle;
     pPlayerPed->SetHeading(pTeleportPlayerScripted->heading.m_angle);
     pPlayerPed->UpdateRwMatrix();
+    LoadAuthorityInterior(pPlayerPed, pTeleportPlayerScripted->area, pTeleportPlayerScripted->pos);
 
     // A later area opcode can arrive after the move; check the synced ped once.
     CNetworkPlayer* authority = GetTeleportAuthority();

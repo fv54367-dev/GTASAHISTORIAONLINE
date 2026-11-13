@@ -348,14 +348,28 @@ void AddBlockRef(SRemote& remote, int blockIndex)
     remote.blocks.push_back(blockIndex);
 }
 
-void SyncPlaying(CAnimBlendAssociation* assoc, const Packets::Players::PlayerAnimMirror::SAnim& anim)
+// The owner's time is the one of his last packet: it is moved on by the time since it arrived, because this runs every
+// CHECK_INTERVAL against the same packet. Without that the copy was pulled back to the old time every ~300 ms and the
+// idle animations played in little jumps (test with a friend, 2026-11-13).
+float ExpectedTime(CAnimBlendAssociation* assoc, const Packets::Players::PlayerAnimMirror::SAnim& anim, uint32_t sinceMs)
+{
+    const float total = assoc->m_pHierarchy->m_fTotalTime;
+    float time = anim.time / 255.0f * total;
+    if (anim.playing)
+        time += sinceMs / 1000.0f * (anim.speed > 0 ? anim.speed / 50.0f : assoc->m_fSpeed);
+    if (anim.looped)
+        return std::fmod(time, total);
+    return std::min(time, total);
+}
+
+void SyncPlaying(CAnimBlendAssociation* assoc, const Packets::Players::PlayerAnimMirror::SAnim& anim, uint32_t sinceMs)
 {
     assoc->m_fSpeed = anim.speed > 0 ? anim.speed / 50.0f : assoc->m_fSpeed;
     assoc->m_bPlaying = anim.playing ? 1 : 0;
     if (assoc->m_pHierarchy != nullptr && assoc->m_pHierarchy->m_fTotalTime > 0.001f)
     {
         const float total = assoc->m_pHierarchy->m_fTotalTime;
-        const float time = anim.time / 255.0f * total;
+        const float time = ExpectedTime(assoc, anim, sinceMs);
         float drift = std::fabs(assoc->m_fCurrentTime - time);
         if (assoc->m_bLooped)
             drift = std::min(drift, total - drift);
@@ -463,7 +477,7 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
                 ours = ours || o.assoc == found;
             if (ours)
             {
-                SyncPlaying(found, anim);
+                SyncPlaying(found, anim, now - remote.heard);
                 SOwned o;
                 o.assoc = found;
                 o.hierarchy = hierarchy;
@@ -493,9 +507,9 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
             continue;
 
         assoc->m_nFlags &= ~(unsigned short)(ANIMATION_TRANLSATE_X | ANIMATION_TRANLSATE_Y);
-        SyncPlaying(assoc, anim);
+        SyncPlaying(assoc, anim, now - remote.heard);
         if (assoc->m_pHierarchy != nullptr && assoc->m_pHierarchy->m_fTotalTime > 0.001f)
-            assoc->SetCurrentTime(anim.time / 255.0f * assoc->m_pHierarchy->m_fTotalTime);
+            assoc->SetCurrentTime(ExpectedTime(assoc, anim, now - remote.heard));
 
         SOwned o;
         o.assoc = assoc;

@@ -1113,7 +1113,10 @@ bool CTrainSync::OverrideCopyProcessControl(CVehicle* pVehicle)
     bool bFreshState = now - pTrain->nStateTime <= STATE_HOLD_MS;
     if (bFreshState)
     {
-        float stepsSinceState = (now - pTrain->nStateTime) / 20.0f;  // ms -> 1/50 s steps
+        // + the state's trip here (half the ping, as the NPC copies): with 100 ms of ping the copy ran behind the host and
+        // was pushed forward at every state, which a guest standing on a wagon felt as jolts (Catalyst, 2026-11-13)
+        const float tripMs = std::min(CNetwork::GetRTT() * 0.5f, 150.0f);
+        float stepsSinceState = (now - pTrain->nStateTime + tripMs) / 20.0f;  // ms -> 1/50 s steps
         float predicted = WrapDistance(pTrain->fHostDistance + pTrain->fHostSpeed * stepsSinceState, length);
         if (CConfigLoader::ms_bTrainSyncRail)
         {

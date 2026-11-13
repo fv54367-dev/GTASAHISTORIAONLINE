@@ -312,6 +312,18 @@ bool CMissionSceneWait::ShouldHold(CRunningScript* script, unsigned short opcode
     }
     CPlayerPed* host = FindPlayerPed(0);
 
+    // bars that come on during a chase (the train got away in Wrong Side, a target escaping): the scene is the
+    // outcome of the chase, nobody walks to a marker for it. Story scenes start with the host stopped at the marker.
+    if (opcode == OP_SWITCH_WIDESCREEN && host && host->m_nPedFlags.bInVehicle && host->m_pVehicle &&
+        host->m_pVehicle->m_vecMoveSpeed.Magnitude() > 0.15f)
+    {
+        CMissionMirror::LogEventf("rule-wait-scene-skip opcode=%04X reason=host-moving speed=%.2f", opcode,
+            host->m_pVehicle->m_vecMoveSpeed.Magnitude());
+        Reset();
+        s_passUntil = now + PASS_WINDOW_MS;
+        return false;
+    }
+
     std::string missing;
     bool inOtherPlace = false, hostInside = false;
     if (FindMissing(host, missing, inOtherPlace, hostInside))

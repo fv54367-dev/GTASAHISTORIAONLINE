@@ -116,6 +116,7 @@ private:
 		{"coop-los-sepulcros", "true"},
 		{"coop-running-dog", "true"},
 		{"coop-wrong-side-tracks", "true"},
+		{"coop-robbing-uncle-sam", "true"},
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
 		{"mirror-pickups", "true"},
@@ -324,6 +325,7 @@ public:
 	static inline bool ms_bCoopLosSepulcros = true;
 	static inline bool ms_bCoopRunningDog = true;
 	static inline bool ms_bCoopWrongSideTracks = true;
+	static inline bool ms_bCoopRobbingUncleSam = true;
 	static inline bool ms_bCoopJustBusiness = true;
 	static inline bool ms_bMissionGuestCarCopies = false;
 	static inline bool ms_bMissionScriptedExit = true;

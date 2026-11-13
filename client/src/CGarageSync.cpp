@@ -1,7 +1,8 @@
 // Script-driven doors replicate native state. Service doors mirror the native door object's motion.
 // Adapted from Karimov-Akbar/sa-coop (MIT), features/garages/Garages.cpp (ScriptDoor types, door state handling).
 // Layout and state values checked against gta-reversed Garage.h/Garage.cpp (OpenThisGarage / CloseThisGarage):
-// CGarages::aGarages 0x96C048 (0xD8 each), NumGarages 0x96C024, m_szName +0x44, m_nType +0x4C, m_nDoorState +0x4D.
+// CGarages::aGarages 0x96C048 (0xD8 each), NumGarages 0x96C024, m_fDoorPosition +0x38, m_szName +0x44,
+// m_nType +0x4C, m_nDoorState +0x4D, flags +0x4E (bit 6 m_bDoorClosed: the door object's collision).
 #include "stdafx.h"
 #include "CGarageSync.h"
 #include "CConfigLoader.h"
@@ -63,18 +64,23 @@ void __fastcall ProcessDoorObject(CObject* door, void*)
 {
     const int index = door->m_nGarageDoorGarageIndex;
     auto* garage = s_init && CConfigLoader::ms_bGarageSync ? GarageAt(index) : nullptr;
+    // only while the local door rests (a Pay 'n' Spray rests open, a hideout rests closed): local use wins
     if (!garage || !s_visual[index].active || s_visual[index].hash != NameHash(garage) ||
-        (garage[0x4D] != DOOR_CLOSED && garage[0x4D] != DOOR_CLOSED_DROPPED))
+        (garage[0x4D] != DOOR_CLOSED && garage[0x4D] != DOOR_CLOSED_DROPPED && garage[0x4D] != DOOR_OPEN))
     {
         door->ProcessGarageDoorBehaviour();
         return;
     }
 
-    auto& position = *reinterpret_cast<float*>(garage + 0x3C);
+    auto& position = *reinterpret_cast<float*>(garage + 0x38);
+    auto& flags = garage[0x4E];
     const float localPosition = position;
+    const uint8_t localFlags = flags;
     position = s_visual[index].Position(GetTickCount());
+    flags = position < 0.5f ? (flags | 0x40) : (flags & ~0x40);
     door->ProcessGarageDoorBehaviour();
     position = localPosition;
+    flags = localFlags;
 }
 
 void Reset()

@@ -506,7 +506,16 @@ static void ProcessEntryWindow()
 
 // gta-reversed CharacterCommands.cpp:0102; native LocateCharCommand (0x486D80)
 // collects 8 parameters and preserves them through UpdateCompareFlag (0x486FC2).
-static bool FilterBarberChair(CRunningScript* script, bool state)
+// Every shop counter uses this same 1x1x4 stopped-on-foot blob: barber chair, food, Ammu-Nation, clothes, tattoo, wardrobe.
+static bool IsShopCounterScript(const CRunningScript* script)
+{
+    for (const char* name : {"BARB", "JFUD", "AMUNAT", "CLOTH", "TATTO", "WARROBE"})
+        if (_strnicmp(script->m_szName, name, 8) == 0)
+            return true;
+    return false;
+}
+
+static bool FilterShopCounter(CRunningScript* script, bool state)
 {
     static bool bWaitMessageShown = false;
     CPlayerPed* localPlayer = FindPlayerPed(0);
@@ -530,7 +539,7 @@ static bool FilterBarberChair(CRunningScript* script, bool state)
     if (!bWaitMessageShown)
     {
         bWaitMessageShown = true;
-        CChat::AddMessage("{c7a6ff}[Peluqueria]{ffffff} Silla ocupada: uno a la vez, espera tu turno");
+        CChat::AddMessage("{c7a6ff}[Negocio]{ffffff} Ocupado: atienden de a uno, espera tu turno");
         CMissionMirror::LogEventf("rule-shop-wait at=%.1f,%.1f,%.1f area=%d", center.x, center.y, center.z,
             localPlayer->m_nAreaCode);
     }
@@ -890,10 +899,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     const bool guestState = CMissionGuestCounts::FilterCompare(script, opcode, state, guestHandled);
     if (guestHandled || guestState != state)
         return guestState;
-    // BARB runs locally, outside mission authority and synchronization rules.
-    if (opcode == 0x0102 && _strnicmp(script->m_szName, "BARB", 8) == 0 &&
-        !COpCodeSync::bProcessingNetworkOpcode)
-        return FilterBarberChair(script, state);
+    // shop scripts run locally, outside mission authority and synchronization rules.
+    if (opcode == 0x0102 && IsShopCounterScript(script) && !COpCodeSync::bProcessingNetworkOpcode)
+        return FilterShopCounter(script, state);
 
     if (!CMissionSyncRules::IsEnabled())
         return state;
@@ -1846,6 +1854,23 @@ static void ProcessLosSepulcrosGuestCars()
         CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "los-sepulcros", 1);
 }
 
+// RYDER2 "Robbing Uncle Sam": the Mule has Ryder's seat only, the guests get one Greenwood parked by it (asked 2026-11-13)
+static void ProcessRobbingUncleSamGuestCars()
+{
+    static CRunningScript* attempt = nullptr;
+    static bool parked = false;
+    CRunningScript* active = nullptr;
+    if (CConfigLoader::ms_bCoopRobbingUncleSam && CConfigLoader::ms_bVanillaScripts &&
+        CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority())
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && !_strnicmp(script->m_szName, "RYDER2", 8) &&
+                COpCodeSync::IsScriptSynced(script)) active = script;
+    if (!active || active != attempt) parked = false;
+    attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parked, 414, CVector(2475.9f, -1679.6f, 12.3f), "robbing-uncle-sam");
+}
+
 static void ProcessRunningDogGuestCars()
 {
     static CRunningScript* attempt = nullptr;
@@ -2275,6 +2300,7 @@ void CMissionSyncRules::Process()
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
     ProcessDriveByGuestCars();
     ProcessLosSepulcrosGuestCars();
+    ProcessRobbingUncleSamGuestCars();
     ProcessRunningDogGuestCars();
     ProcessWrongSideTracksGuestCars();
     ProcessBeachArrival();

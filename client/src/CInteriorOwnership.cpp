@@ -83,6 +83,7 @@ bool CInteriorOwnership::AdoptServicePed(CNetworkPed* networkPed)
 void CInteriorOwnership::MaintainHiddenPeds()
 {
     if (!CConfigLoader::ms_bInteriorPopulationSync) return;
+    RefreshServicePeds();
     for (auto ped : s_hiddenPeds)
         if (ped && ped->IsVTableValid())
         {
@@ -498,7 +499,61 @@ bool CInteriorOwnership::ShouldHideLocalPed(CPed* ped)
     if (IsMissionPed(ped))
         return false;
 
+    // a shopkeeper only hides behind the owner's copy: without it the shop has nobody serving (pizzeria, 2026-11-13)
+    if (IsServicePed(ped) && !IsRepresentedRemotely(ped))
+        return false;
+
     return IsInLocalInterior(ped, FindPlayerPed(0));
+}
+
+bool CInteriorOwnership::IsRepresentedRemotely(CPed* ped)
+{
+    if (!IsValidPed(ped))
+        return false;
+    for (auto record : CNetworkPedManager::m_pPeds)
+    {
+        if (record->m_bSyncing || record->m_pPed == ped || record->m_nModelId != ped->m_nModelIndex ||
+            (record->m_nAreaCode && record->m_nAreaCode != s_nAreaCode))
+            continue;
+        const CVector pos = IsValidPed(record->m_pPed) ? record->m_pPed->GetPosition() : record->m_vecLastPos;
+        if (DistanceBetweenPoints(pos, ped->GetPosition()) < 4.0f)
+            return true;
+    }
+    return false;
+}
+
+// Shopkeepers follow their stand-in: hidden while the owner's copy is there, shown again when it is gone.
+void CInteriorOwnership::RefreshServicePeds()
+{
+    static uint32_t lastCheck = 0;
+    const uint32_t now = CTimer::m_snTimeInMilliseconds;
+    if (now - lastCheck < 500)
+        return;
+    lastCheck = now;
+    servicePeds.remove(nullptr);
+    for (CPed* ped : servicePeds)
+    {
+        if (!IsValidPed(ped) || CNetworkPedManager::GetPed(ped))
+            continue;
+        const bool hidden = std::find(s_hiddenPeds.begin(), s_hiddenPeds.end(), ped) !=
+                            s_hiddenPeds.end();
+        if (!hidden && ShouldHideLocalPed(ped))
+            HideLocalPed(ped);
+        else if (hidden && !IsRepresentedRemotely(ped))
+        {
+            auto& list = s_hiddenPeds;
+            for (auto it = list.begin(); it != list.end(); ++it)
+                if (*it == ped)
+                {
+                    ped->m_bIsVisible = true;
+                    ped->m_bUsesCollision = true;
+                    ped->CleanUpOldReference((CEntity**)&*it);
+                    list.erase(it);
+                    CMissionMirror::LogEventf("interior-service-show model=%d area=%u", ped->m_nModelIndex, ped->m_nAreaCode);
+                    break;
+                }
+        }
+    }
 }
 
 void CInteriorOwnership::HideLocalPed(CPed* ped)

@@ -478,7 +478,7 @@ void ReportDamage()
 // a free spot on the yard beside the authority's forklift, spread by rank
 bool ForkliftSpot(CVector& out, int rank)
 {
-    for (float r : {4.0f, 5.5f, 3.0f})
+    for (float r : {4.0f, 5.5f, 3.0f, 7.0f, 9.0f})
         for (int k = 0; k < 12; ++k)
         {
             float a = phase.heading * 0.0174533f + float(k + rank * 4) * 0.5235988f;
@@ -529,9 +529,12 @@ void ReportCrates(CPed* me, CVehicle* lift)
             else if (itMoved)
                 CMissionObjectMoves::Report(id);
         }
-        else if (driving && d < 4.5f && itMoved)
+        // claimed when our forks get to it, not once it moved: the unclaimed copy is static with infinite mass
+        // (CObjectSync), so it never moved and the forklift hit it like a wall (Robbing Uncle Sam, 2026-11-13)
+        else if (driving && d < 4.0f)
         {
-            CMissionObjectMoves::Claim(id);
+            if (CMissionObjectMoves::Claim(id))
+                CMissionMirror::LogEventf("forklift-crate-claim id=%u d=%.1f", id, d);
         }
     }
 }
@@ -576,7 +579,16 @@ void GuestForklift(CPed* me, int rank)
             return;
         }
         CVector at;
-        if (!ForkliftSpot(at, rank)) return;
+        if (!ForkliftSpot(at, rank))
+        {
+            static uint32_t lastLog = 0;
+            if (now - lastLog > 5000)
+            {
+                lastLog = now;
+                CMissionMirror::LogEventf("forklift-guest-nospot at=%.1f,%.1f,%.1f", phase.pos.x, phase.pos.y, phase.pos.z);
+            }
+            return;
+        }
         int h = -1;
         Cmd(0x00A5).I(kForklift).F(at.x).F(at.y).F(at.z).Out(&h).Run();  // CREATE_VEHICLE
         if (h < 0)
@@ -585,6 +597,7 @@ void GuestForklift(CPed* me, int rank)
             return;
         }
         own.forklift = h;
+        CMissionMirror::LogEventf("forklift-guest-create at=%.1f,%.1f,%.1f rank=%d", at.x, at.y, at.z, rank);
         Cmd(0x0175).I(h).F(phase.heading).Run();  // SET_CAR_HEADING, facing like the authority's
         return;
     }

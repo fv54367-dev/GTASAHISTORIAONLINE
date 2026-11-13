@@ -319,6 +319,12 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
     if (me->m_nAreaCode != principal->m_nAreaCode) return keep("other-area");
     if (!g.placed && DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) > 150.0f) return keep("far");
     if (now - sceneStart < 400) return;  // the scene's own move of CJ comes over the sync first
+    // The principal drives through a short scene (Robbing Uncle Sam: each crate the forklift drops in the truck, 13.11):
+    // a guest already nearby is in the picture and keeps doing his part; moving him there was a teleport every crate.
+    if (!g.placed && principal->m_nPedFlags.bInVehicle &&
+        DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) < 30.0f &&
+        !CoversCamera(Chest(me), Chest(principal)))
+        return keep("principal-in-vehicle-near");
     CVector anchor = principal->m_nPedFlags.bInVehicle && principal->m_pVehicle ? principal->m_pVehicle->GetPosition() : principal->GetPosition();
     bool covers = CoversCamera(Chest(me), Chest(principal));
     CVector d = anchor - g.anchor;
