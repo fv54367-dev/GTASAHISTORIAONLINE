@@ -144,10 +144,6 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] En el garaje Loco Low Co. entra uno a la vez ("Garaje ocupado").
 - [ ] En los saltos cada uno con su auto y chica; los dos suman contra el rival.
 
-**High Stakes Lowrider** — interruptor `high-stakes-coop`
-- [ ] Invitado que se desconecta o pasa a F1 deja de contar; si muere, falla para todos.
-- [ ] Las carreras libres siguen con el menú VS de siempre.
-
 **Reclutas de Grove**
 - [ ] Reclutar, G para que te siga y alejarse: sigue. H lo despide (se va el ícono).
 - [ ] Con 3-4, dos reclutando a la vez no se pisan.
@@ -171,7 +167,6 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Drive-Thru: entrando en auto, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final.
 - [ ] Escena de la puerta de casa ("El respeto hay que ganárselo..."): se ve una sola puerta.
 - [ ] Nines and AKs, despedida de Emmet: los invitados caminan normal, sin deslizarse.
-- [ ] Big Smoke y Ryder: la cabeza del otro no hace tics.
 - [ ] Tagging Up Turf: Sweet se ve en la cinemática final.
 - [ ] En todas: terminar, saltar, morir o desconectarse no deja copias ni autos congelados.
 
@@ -180,9 +175,6 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Desafíos de a dos (U para ofrecer, Y aceptar, N rechazar): básquet, blackjack, ruleta, Kickstart, Blood Ring, triatlón.
 - [ ] Voz (mantener F4): se escucha más bajo cuanto más lejos, y a 50 m nada. Sin micrófono: un aviso, sin crash.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
-- [ ] Menús estilo SA (F1, F8, F9): fondo negro translúcido, letra de SA, se leen bien en tu resolución.
-- [ ] F1 → saltar el tutorial de muerte y arresto: la primera muerte/arresto no muestra el tutorial.
-- [ ] Launcher CoopSA: con la flecha amarilla arriba a la derecha, apretarla: se cierra, actualiza y vuelve a abrir con tilde verde.
 - [ ] Jugar un rato largo con 2-4 cambiando de zona: no se cierra (si se cierra, guardar el `.log` y `.dmp`).
 
 ## 7. Pendientes de antes

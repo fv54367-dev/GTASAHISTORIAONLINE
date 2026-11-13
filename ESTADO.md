@@ -16,7 +16,7 @@
 - Drive-By SWEET4 `coop-drive-by` (T92), Los Sepulcros SWEET7 `coop-los-sepulcros` (T93), Running Dog SMOKE2 `coop-running-dog` (T94): `tareas/TANDA_2026-11-10_codex_T92.md` .. `T94.md`; rev falta. Wrong Side y Just Business probadas el 13-11 (falta solo: escena del tren que se escapa sin espera, `rule-wait-scene-skip`; escolta a 0,5 s).
 - Autos de invitados (T98 `veh` + T97 por tramo + "al mínimo"): `mission-guest-vehicles-self-board`, `mission-host-driver-hint`, `mission-guest-car-host-reach`, `music1-garage-host-driver`, `mission-guest-car-sections`; `ParkSharedGuestCar` en las reglas T92-T96. Sin tanda propia (`INTERRUPTORES.md`, `TANDA_2026-11-11_claude_beach.md`); rev falta. **Abierto:** por qué el invitado al volante no cuenta (log `rule-guest-car-miss`).
 - Life's a Beach MUSIC1: baile coop `coop-dance` (T54, `TANDA_2026-11-10_codex_t54.md`), `fade-guard` (T89), `dance-guest-story`, `music1-beach-arrival`, `mission-audio-zones` (`TANDA_2026-11-11_claude_beach.md`), `dance-side-by-side`, puntaje de equipo `dance-team-score` (`TANDA_2026-11-12_codex_dance_team_score.md`); rev falta salvo lo de 11-12.
-- César SWEET6 `coop-lowrider` (T53 `TANDA_2026-11-10_codex_t53.md`, T88 `TANDA_2026-11-10_sonnet_T88.md`); rev falta. High Stakes `high-stakes-coop` (`TANDA_2026-11-10_codex_high_stakes.md`): falta solo desconexión/F1/muerte y regresión de carreras.
+- César SWEET6 `coop-lowrider` (T53 `TANDA_2026-11-10_codex_t53.md`, T88 `TANDA_2026-11-10_sonnet_T88.md`); rev falta.
 - Home Invasion GUNS1 `coop-home-invasion` (T64/T69/T71/T74/T91: cajas por portador, ruido único, entrega; `TANDA_2026-11-10_sonnet_T91.md`) + `teleport-load-interior`, `mission-hold-on-entry` (11-12). Rev falta en T64-T91. T64 es parcial hasta probar T71. Garaje confirmado.
 - Máquinas `coop-mission-machines` (T67 Air Raid / Supply Lines, T70 Robbing Uncle Sam, T75 New Model Army / Up Up and Away, Cop Wheels HEIST4 en `TANDA_2026-11-12_claude_abiertos.md`); rev falta salvo Cop Wheels. **Sin hacer:** cabrestante del Leviathan, grúa de Customs Fast Track (falta volcar memoria con el juego abierto), cajas de botín que se abren a tiros.
 - Esperas y escenas: `mission-wait-scenes`, `mission-scene-prelude`, `scene-guest-end-near-host`, `mission-guest-train` (Catalyst arriba del tren), `train-sync-rail`; acciones con botón `mission-guest-actions` (T66: HEIST2, WUZI2, Catalyst); rev ok (11-12) / falta (T66).
@@ -26,7 +26,7 @@
 - Reclutas ambientales de Grove (G/H, `TANDA_2026-11-12_codex_pendientes_coop.md`, `..._recruit_dismiss.md`, `..._recruit_garage.md`, protocolo 0.4.45); rev falta.
 
 **Cinemáticas**
-- Compañeros `cutscene-partners` (T58) + `cutscene-partner-smooth` (11-12) + reglas por escena T86 + cabeza T85 + `scene-guests-visible` (T98 escenas) + puerta del mapa `cutscene-hide-extras` (T87): `TANDA_2026-11-10_codex_t58.md`, `..._T85.md`, `..._T86.md`, `..._T87.md`; rev falta.
+- Compañeros `cutscene-partners` (T58) + `cutscene-partner-smooth` (11-12) + reglas por escena T86 + `scene-guests-visible` (T98 escenas) + puerta del mapa `cutscene-hide-extras` (T87): `TANDA_2026-11-10_codex_t58.md`, `..._T86.md`, `..._T87.md`; rev falta.
 - CJ propio con su ropa: T48 (`TANDA_2026-11-10_cinematicas.md`), T84, `player-full-rebuild`. Intro independiente `intro-independent` (T81). NPC de misión visibles (T82). Rev falta.
 
 **NPC / sync**
@@ -35,10 +35,10 @@
 - Crash VehicleStruct 127/127 (0x4C8F24): `TANDA_2026-11-12_codex_vehicle_struct_pool.md`; crashes del 2026-11-08 (GET_CHAR_AREA_VISIBLE 0x47B15F, pool de eventos): ver `docs/SISTEMAS.md`.
 
 **Mundo y extras**
-- Trenes `train-sync` (T62/T76/T80; el invitado aún no conduce), garajes `garage-sync` (T90; el 13-11 no andaba: offset de la puerta 0x3C -> 0x38, corregido), billar F7 `pool-two-players` (T55; no anda: falta sincronizar bolas), desafíos U/Y `activity-challenge` (T56), voz F4 `voice-chat` (T59), UPnP/código `upnp` (T61), F1 `skip-death-arrest-help`, `menus-estilo-sa`. Tandas `TANDA_2026-11-10_codex_t55.md`..`t62.md`; rev falta salvo T76-T79 y 11-12.
+- Trenes `train-sync` (T62/T76/T80; el invitado aún no conduce), garajes `garage-sync` (T90; el 13-11 no andaba: offset de la puerta 0x3C -> 0x38, corregido), billar F7 `pool-two-players` (T55; no anda: falta sincronizar bolas), desafíos U/Y `activity-challenge` (T56), voz F4 `voice-chat` (T59), UPnP/código `upnp` (T61). Tandas `TANDA_2026-11-10_codex_t55.md`..`t62.md`; rev falta salvo T76-T79 y 11-12.
 
 **Herramientas / launcher**
-- Launcher CoopSA en Rust (`launcher/`: Jugar, identidad COOP SA, botón de actualización `update.rs` que corre ACTUALIZAR.bat con `CANAL`/`COOPSA_LANZADOR=1`): `TANDA_2026-11-11_glm_launcher_rust.md`, `..._codex_launcher_identidad.md`. Jugar, tilde y ventana CoopSA probados 13-11; falta apretar la flecha con token real.
+- Launcher CoopSA en Rust (`launcher/`: Jugar, identidad COOP SA, botón de actualización `update.rs` que corre ACTUALIZAR.bat con `CANAL`/`COOPSA_LANZADOR=1`): `TANDA_2026-11-11_glm_launcher_rust.md`, `..._codex_launcher_identidad.md`. Probado completo (13-11), incluida la flecha de actualización.
 
 > Revisión pendiente de propuestas sin aprobar: `tareas/AUDIT_2026-11-10_sync_glm_informe.md`, `tareas/REVISION_GLM_2026-11-10.md` (hallazgos 14/19/22-24).
 
