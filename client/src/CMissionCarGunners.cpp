@@ -7,19 +7,42 @@
 
 namespace
 {
+// gta-reversed eWeaponType WEAPON_UNIDENTIFIED: m_nSavedWeapon holds nothing
+constexpr auto NO_SAVED_WEAPON = static_cast<eWeaponType>(55);
 bool attached = false;
 DWORD lastTry = 0;
+// the guest's own rounds of the gunner weapon when he already had it (AttachPedToEntity gives 30000, the detach empties it)
+eWeaponType ownWeapon = WEAPON_UNARMED;
+int ownAmmo = -1;
 
 void Detach(CPlayerPed* me)
 {
     if (!attached)
         return;
     attached = false;
-    if (me && me->m_pAttachedTo)
+    if (!me)
+        return;
+    if (me->m_pAttachedTo)
     {
+        // gta-reversed Ped.cpp: neither attach nor detach clears the reference; a car deleted later would still null it
+        me->m_pAttachedTo->CleanUpOldReference(reinterpret_cast<CEntity**>(&me->m_pAttachedTo));
         me->DettachPedFromEntity();
-        CMissionMirror::LogEventf("car-gunner detach");
     }
+    else if (me->m_nSavedWeapon != NO_SAVED_WEAPON)
+    {
+        // the car was deleted under him (end of mission, explosion): what DettachPedFromEntity would restore
+        me->SetCurrentWeapon(me->m_nSavedWeapon);
+        me->m_aWeapons[me->m_nActiveWeaponSlot].m_nTotalAmmo = static_cast<unsigned int>(me->m_nTurretAmmo);
+        me->m_nSavedWeapon = NO_SAVED_WEAPON;
+        me->m_nPedFlags.bIsStanding = true;
+    }
+    me->m_bUsesCollision = true;
+    const CWeaponInfo* info = CWeaponInfo::GetWeaponInfo(ownWeapon, 1);
+    if (info && ownAmmo >= 0 && me->m_aWeapons[info->m_nSlot].m_eWeaponType == ownWeapon)
+        me->m_aWeapons[info->m_nSlot].m_nTotalAmmo = static_cast<unsigned int>(ownAmmo);
+    ownWeapon = WEAPON_UNARMED;
+    ownAmmo = -1;
+    CMissionMirror::LogEventf("car-gunner detach");
 }
 
 bool IsGunWeapon(int type)
@@ -47,10 +70,10 @@ void CMissionCarGunners::Process()
         return;
     }
     if (me->m_pAttachedTo == target)
-    {
-        attached = true;
         return;
-    }
+    // the reference was nulled (the car was replaced): restore before attaching again
+    if (attached && !me->m_pAttachedTo)
+        Detach(me);
     const DWORD now = GetTickCount();
     if (me->m_pAttachedTo || now - lastTry < 1000)
         return;
@@ -81,9 +104,12 @@ void CMissionCarGunners::Process()
             CStreaming::LoadAllRequestedModels(false);
         }
     }
+    ownWeapon = static_cast<eWeaponType>(weapon);
+    ownAmmo = info && me->m_aWeapons[info->m_nSlot].m_eWeaponType == ownWeapon
+        ? static_cast<int>(me->m_aWeapons[info->m_nSlot].m_nTotalAmmo) : -1;
     // gta-reversed Ped.cpp AttachPedToEntity: a player gets the weapon (30000 rounds) and keeps aiming freely
     me->AttachPedToEntity(target, CVector(x, y, base.z), static_cast<unsigned short>(owner->m_pPed->m_fTurretAngleA), 6.2831853f, static_cast<eWeaponType>(weapon));
-    attached = me->m_pAttachedTo == target;
+    attached = true;
     CMissionMirror::LogEventf("car-gunner attach rank=%d at=%.1f,%.1f,%.1f weapon=%d model=%d ok=%d", rank, x, y, base.z,
-        weapon, target->m_nModelIndex, attached ? 1 : 0);
+        weapon, target->m_nModelIndex, me->m_pAttachedTo == target ? 1 : 0);
 }

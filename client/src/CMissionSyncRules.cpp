@@ -1696,11 +1696,16 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     if (opcode == 0x036A && CConfigLoader::ms_bCoopGreenSabre && CConfigLoader::ms_bVanillaScripts &&
         !_strnicmp(pScript->m_szName, "LA1FIN2", 8))
     {
+        static int lastBravura = -1;
         CVehicle* bravura = CPools::GetVehicle(ScriptParams[1]);
         if (bravura && bravura->m_nModelIndex == 401 && bravura->m_nCreatedBy == MISSION_VEHICLE &&
-            CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bravura, pScript, "green-sabre", 1) >= 0)
+            lastBravura != ScriptParams[1])
         {
-            bTeleportPending = false;
+            lastBravura = ScriptParams[1];
+            CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(bravura, pScript, "green-sabre", 1);
+            // the ones within its reach (120 m) got a seat; the far ones are still gathered next to the host
+            fGatherSkipNear = 120.0f;
+            bTeleportPending = true;
             return;
         }
     }

@@ -253,7 +253,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 	// the host's car is full of the mission's people: the rest share one 4-door car (the user's rule of 11.11)
 	CRunningScript* mission = nullptr;
 	for (auto script = CTheScripts::pActiveScripts; script && !mission; script = script->m_pNext)
-		if (script->m_bIsMission)
+		if (script->m_bIsMission && COpCodeSync::IsScriptSynced(script))
 			mission = script;
 	if (!leftover.empty() && CConfigLoader::ms_bMissionBoardingSharedCar && mission && !HasParkedCopies())
 	{
@@ -506,7 +506,7 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
     if (fewest)
     {
         perVehicle = bike ? 2 : 3;
-        if (!bike && vehicle->m_nMaxPassengers < 3)
+        if (!bike && (vehicle->m_nMaxPassengers < 3 || (boarding && vehicle->m_nVehicleSubType != VEHICLE_AUTOMOBILE)))
             model = FOUR_DOOR_GUEST_MODEL;
     }
     // T98: parking (when the mission makes the vehicle) counts every guest of the mission around; nobody is in a seat yet

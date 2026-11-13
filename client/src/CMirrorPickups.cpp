@@ -15,6 +15,7 @@ namespace
 {
 constexpr uint16_t OP_CREATE_PICKUP = 0x0213;
 constexpr uint16_t OP_CREATE_PICKUP_WITH_AMMO = 0x032B;
+constexpr uint16_t OP_REMOVE_PICKUP = 0x0215;
 
 constexpr size_t MAX_PICKUPS = 64;
 
@@ -36,6 +37,7 @@ struct SOwnedWeapon
     eWeaponType type = WEAPON_UNARMED;
     int ammo = 0;
     bool guestCollected = false;
+    bool removedByScript = false;  // REMOVE_PICKUP: nobody collected it
 };
 std::vector<SOwnedWeapon> ms_ownedWeapons;
 
@@ -81,11 +83,11 @@ void GiveLocalWeapon(eWeaponType type, int ammo)
 }
 
 // the authority collected it: the mission players get the same weapon (MISSION_PLAYER_EQUIPMENT, as a script GIVE_WEAPON)
-void ShareWeaponWithGuests(const SOwnedWeapon& weapon)
+void ShareWeaponWithGuests(const SOwnedWeapon& weapon, playerid_t except = playerid_t{})
 {
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
-        if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) || networkPlayer->m_playerId == except)
             continue;
         Packets::Scripts::MissionPlayerEquipment packet{};
         packet.playerid = networkPlayer->m_playerId;
@@ -164,7 +166,10 @@ void MarkOwnedCollected(uint32_t hostHandle, playerid_t collectorId)
     {
         weapon->guestCollected = true;
         if (CConfigLoader::ms_bMissionPickupWeaponShare)
+        {
             GiveLocalWeapon(weapon->type, weapon->ammo);
+            ShareWeaponWithGuests(*weapon, collectorId);
+        }
     }
 
     CMissionMirror::LogEventf("pickups collected-by-guest handle=%08X type=%d player=%d", hostHandle, type,
@@ -180,6 +185,13 @@ bool CMirrorPickups::IsEnabled()
 void CMirrorPickups::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    if (opcode == OP_REMOVE_PICKUP)
+    {
+        auto weapon = FindOwnedWeapon(static_cast<uint32_t>(ScriptParams[0]));
+        if (weapon != ms_ownedWeapons.end())
+            weapon->removedByScript = true;
+        return;
+    }
     if (opcode != OP_CREATE_PICKUP && opcode != OP_CREATE_PICKUP_WITH_AMMO)
         return;
 
@@ -263,7 +275,13 @@ void CMirrorPickups::Process()
             if (weapon != ms_ownedWeapons.end())
             {
                 // collected here by the authority himself (not by a guest, not removed by the script)
-                if (CConfigLoader::ms_bMissionPickupWeaponShare && !weapon->guestCollected && IsInCollectedRing(*it))
+                // the script may already have consumed its ring entry (HAS_PICKUP_BEEN_COLLECTED): the host owning the
+                // weapon of a pickup the script did not remove says the same
+                CPlayerPed* host = FindPlayerPed(0);
+                const auto info = CWeaponInfo::GetWeaponInfo(weapon->type, 1);
+                const bool hostHasIt = host && info && host->m_aWeapons[info->m_nSlot].m_eWeaponType == weapon->type;
+                if (CConfigLoader::ms_bMissionPickupWeaponShare && !weapon->guestCollected &&
+                    (IsInCollectedRing(*it) || (hostHasIt && !weapon->removedByScript)))
                     ShareWeaponWithGuests(*weapon);
                 ms_ownedWeapons.erase(weapon);
             }
