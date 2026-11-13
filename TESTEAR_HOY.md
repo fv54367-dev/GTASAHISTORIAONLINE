@@ -17,7 +17,16 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 ---
 
-## 0. Badlands (13-11, lo más nuevo) — interruptores `coop-badlands` y `vehicle-damage-any-player`
+## 0b. Misiones del campo (13-11, lo más nuevo) — interruptor `coop-countryside`
+- [ ] Después de Badlands, al invitado le aparece el marcador de Catalina y puede empezar sus misiones con el host.
+- [ ] Local Liquor Store: cuando el host se sube al quad, aparece un quad para el invitado al lado.
+- [ ] Small Town Bank: al salir del banco hay una moto para el invitado al lado de la del host.
+- [ ] Tanker Commander: al lado del camión hay un auto para el invitado.
+- [ ] King in Exile: al invitado le sigue apareciendo el marcador de Catalina después.
+- [ ] Body Harvest: hay un auto para el invitado cerca de la cosechadora, y si el invitado maneja la cosechadora la misión sigue igual.
+- [ ] Are You Going To San Fierro?: las plantas que quema el invitado cuentan (baja el número) y hay un auto para él al lado del camper.
+
+## 0. Badlands (13-11) — interruptores `coop-badlands` y `vehicle-damage-any-player`
 - [ ] Los dos tienen cámara al empezar la misión.
 - [ ] Cuando el testigo escapa en el auto, el invitado le dispara o lo choca y el auto se rompe (antes no le hacía nada).
 - [ ] Si el invitado sigue al testigo y el host queda lejos o sin verlo, la misión NO falla ("se escapó").

@@ -13,6 +13,7 @@
 - Pedidos de Lyrax: TAB nuevo `player-list-coopsa` (+ paquete `PLAYER_MONEY`), marcador del auto del invitado `guest-car-blip-hide`, comandos `/tpm` y `/fijar` `chat-tpm-fijar` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
 
 **Misiones de historia**
+- **Misiones del campo (13-11):** contador de Catalina corregido (1956 -> 256), lanzadores CAT y TRU, `coop-countryside` (autos de invitados, cosechadora, plantas); `TANDA_2026-11-13_claude_campo.md` (ahí lo que falta: carreras de César del campo); rev falta. Sin probar.
 - **Badlands (13-11):** `coop-badlands` (testigo visto/perseguido por cualquiera) y `vehicle-damage-any-player` (genérico: daño del invitado a autos "solo daño del jugador"); `TANDA_2026-11-13_claude_badlands.md`; rev falta. Sin probar.
 - **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores; billar con snapshot robusto y logs `pool-view-*` (si sigue sin sincronizar, pasar esos logs de los dos). Sin probar.
 - **Los Santos (13-11 noche):** armas de pickups compartidas, Madd Dogg bicis, Management Issues autos, Gray Imports y OG Loc persecución, Green Sabre autos y paso a Badlands, Reuniting artilleros, auto compartido al llenarse el del host, lanzadores CRASH/CESAR/LA1FIN/BCRASH (`TANDA_2026-11-13_claude_los_santos.md`, ahí está lo que falta); rev falta. Registro por misión: `docs/MISIONES_HECHAS.md`.

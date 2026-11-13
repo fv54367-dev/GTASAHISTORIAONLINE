@@ -51,7 +51,16 @@ Secundarias de Los Santos: Paramédico ✅, Vigilante ✅, Taxi ✅ (individual)
 | # | Misión | Script | Estado | Qué tiene para coop / qué falta |
 |---|---|---|---|---|
 | 29 | Badlands | BCRASH1 | 🔧 | Lanzador para invitados, cámara para todos, la foto del invitado cuenta, sus tiros/choques rompen el auto del testigo (`vehicle-damage-any-player`) y el testigo lo puede ver/perseguir cualquiera (`coop-badlands`) (nuevo 13-11). Falta: si el host se queda sin rollo el script pide otra cámara aunque el invitado tenga. Sin probar. |
+| 30 | First Date | CATALIN | 🔧 | Lanzador de Catalina para invitados (nuevo; antes el progreso de Catalina se leía mal). Catalina vuelve al grupo solo con el host cerca. Sin probar. |
+| 31 | Local Liquor Store | CAT1 | 🔧 | Un quad cada 2 invitados cuando el host agarra el suyo (nuevo). Sin probar. |
+| 32 | Small Town Bank | CAT2 | 🔧 | Motos de escape cada 2 invitados junto a la del host (nuevo). Para intimidar a los rehenes el host tiene que tener un arma en la mano. Sin probar. |
+| 33 | Tanker Commander | CAT3 | 🔧 | Auto compartido para invitados junto al camión (Catalina va en el otro asiento) (nuevo). Sin probar. |
+| 34 | Against All Odds | CAT4 | ⬜ | Solo lo general. Falta: cuentan los satchels del host (si gasta los 10 sin romper la caja falla) y las estrellas son solo del host. |
+| 35 | King in Exile | CATCUT | 🔧 | Solo escena; el invitado recibe la marca de "ya vista" para que le vuelva a aparecer Catalina (nuevo). Sin probar. |
+| 36 | Body Harvest | TRUTH1 | 🔧 | Lanzador de The Truth para invitados, auto compartido junto a la cosechadora, y la cosechadora la puede manejar el invitado (nuevo). Sin probar. |
+| 37 | Are You Going To San Fierro? | TRUTH2 | 🔧 | Las plantas que quema el invitado cuentan, auto compartido junto al camper (nuevo). Falta: falla si el host se aleja más de 200 m del camper. Sin probar. |
+| 38 | Wu Zi Mu / Farewell, My Love | BCESAR4 + carrera | ⬜ | Falta: el invitado no corre (solo mira) y no tiene lanzador; sin estas carreras su segunda misión de The Truth no le aparece. |
 
-Desde Catalina/San Fierro en adelante todavía no hay lanzador para invitados: hoy solo el host puede empezar esas misiones.
+Desde San Fierro en adelante todavía no hay lanzador para invitados: hoy solo el host puede empezar esas misiones.
 Ya tienen algo propio (🔧, sin probar): Badlands y Photo Opportunity (fotos del invitado), Air Raid, Supply Lines, New Model Army (máquinas), Architectural Espionage (fotos), Dam and Blast, Amphibious Assault (acciones), Up Up and Away y Cop Wheels (máquinas), Black Project, Green Goo y Vertical Bird (lo que hace el invitado cuenta).
 Customs Fast Track: la grúa no se comparte todavía.
