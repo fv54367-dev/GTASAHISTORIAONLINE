@@ -1421,6 +1421,66 @@ static void OnScriptedExit(CRunningScript* pScript, uint16_t opcode)
     }
 }
 
+// TWAR7 (coop-og-loc-speed): Freddy's recording runs faster the nearer the chaser is (x2 under 20 m, x0.5 past 110 m).
+// The original measures the host only; the mission's nearest player sets it, as the coop script of this mod did.
+static void OnOgLocPlaybackSpeed(CRunningScript* script)
+{
+    if (!CConfigLoader::ms_bCoopOgLocSpeed || !CConfigLoader::ms_bVanillaScripts || !script || !script->m_bIsMission ||
+        _strnicmp(script->m_szName, "TWAR7", 8) || COpCodeSync::bProcessingNetworkOpcode || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script)) return;
+    CVehicle* bike = CPools::GetVehicle(ScriptParams[0]);
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!bike || !host) return;
+    const CVector at = bike->GetPosition();
+    auto distance2D = [&at](const CVector& pos) { return sqrtf((pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y)); };
+    const float hostDistance = distance2D(host->GetPosition());
+    float nearest = hostDistance;
+    for (auto guest : CNetworkPlayerManager::m_pPlayers)
+    {
+        auto* ped = guest->m_pPed;
+        if (!ped || guest->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(guest) ||
+            ped->m_nAreaCode != bike->m_nAreaCode) continue;
+        nearest = std::min(nearest, distance2D(ped->GetPosition()));
+    }
+    if (nearest >= hostDistance) return;
+    // the script's own curve (TWAR7: 2 - d/20 under 21 m, else 1 - (d-20)/90; kept within 0.5..2)
+    float speed = nearest < 21.0f ? 2.0f - nearest / 20.0f : 1.0f - (nearest - 20.0f) / 90.0f;
+    speed = std::clamp(speed, 0.5f, 2.0f);
+    // gta-reversed VehicleRecording.h: pVehicleForPlayback 0x97D840 / PlaybackSpeed 0x97D700, 16 slots
+    auto vehicles = reinterpret_cast<CVehicle**>(0x97D840);
+    auto speeds = reinterpret_cast<float*>(0x97D700);
+    for (int i = 0; i < 16; i++)
+        if (vehicles[i] == bike) speeds[i] = speed;
+}
+
+// MUSIC3 (coop-management-issues): the Elegant must roll off the pier with nobody inside; a guest still seated would
+// hold the script's "not in the car" (any player counts there) and ride it into the water. He is asked out.
+static void ProcessManagementPier()
+{
+    static DWORD lastAsk = 0;
+    if (!CConfigLoader::ms_bCoopManagementIssues || !CConfigLoader::ms_bVanillaScripts || !CNetwork::m_bConnected ||
+        !CCoopMission::IsScriptAuthority() || CMissionMirror::GetRunningMissionId() != 33 ||
+        GetTickCount() - lastAsk < 1500) return;
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!host || host->m_nPedFlags.bInVehicle) return;
+    for (auto guest : CNetworkPlayerManager::m_pPlayers)
+    {
+        auto* ped = guest->m_pPed;
+        if (!ped || !ped->m_nPedFlags.bInVehicle || !ped->m_pVehicle || !CCoopMission::ShouldIncludeNetworkPlayer(guest)) continue;
+        CVehicle* car = ped->m_pVehicle;
+        const CVector pos = car->GetPosition();
+        // the pier box of the script (855.6,-2067.9 .. 812.6,-2085.9) a few metres wider
+        if (car->m_nModelIndex != 507 || car->m_nCreatedBy != MISSION_VEHICLE || pos.x < 808.0f || pos.x > 860.0f ||
+            pos.y < -2090.0f || pos.y > -2040.0f) continue;
+        lastAsk = GetTickCount();
+        Packets::Scripts::MissionScriptedExit packet{};
+        packet.playerid = guest->m_playerId;
+        packet.opcode = 0x0633;
+        GetPacketFactory().Send(packet);
+        CMissionMirror::LogEventf("rule-management-pier-exit player=%u", packet.playerid.value());
+    }
+}
+
 static void OnCarBlipAdded(CRunningScript* pScript);
 static void OnMusic1GarageOpen(CRunningScript* script);
 static void OnOgLocBikeHeadingSet(CRunningScript* pScript);
@@ -1655,6 +1715,8 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     }
     if (opcode == 0x0360 && IsEnabled())
         OnMusic1GarageOpen(pScript);
+    if (opcode == 0x06FD && IsEnabled())
+        OnOgLocPlaybackSpeed(pScript);
     if (opcode == 0x05CD || opcode == 0x0633 || opcode == 0x0622 || opcode == 0x0362)
         OnScriptedExit(pScript, opcode);
     if (opcode == 0x01B2 || opcode == 0x01B9 || opcode == 0x0555 || opcode == 0x017B)
@@ -2416,6 +2478,7 @@ void CMissionSyncRules::Process()
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
     ProcessDriveByGuestCars();
     ProcessLosSepulcrosGuestCars();
+    ProcessManagementPier();
     ProcessRobbingUncleSamGuestCars();
     ProcessRunningDogGuestCars();
     ProcessWrongSideTracksGuestCars();
