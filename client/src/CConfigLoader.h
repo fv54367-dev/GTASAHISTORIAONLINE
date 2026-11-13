@@ -341,6 +341,8 @@ public:
 	// the pickups the script authority's mission creates reach the other players; collecting one counts for the
 	// authority's script (CMirrorPickups)
 	static inline bool ms_bMirrorPickups = true;
+	// a mission weapon pickup collected by one player also arms the others (Burning Desire's extinguisher)
+	static inline bool ms_bMissionPickupWeaponShare = true;
 	// paramedic coop: a patient boards the ambulance of whichever player of the mission gets it (CPatientHandover)
 	static inline bool ms_bPatientHandover = true;
 

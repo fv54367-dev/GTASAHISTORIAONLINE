@@ -5,6 +5,7 @@
 #include "CMissionMode.h"
 #include "COpCodeSync.h"
 #include "network/packets/mirror_pickups.h"
+#include "network/packets/scripts.h"
 #include <CPickups.h>
 #include <vector>
 
@@ -27,6 +28,74 @@ struct SPickupCopy
     playerid_t senderId{};
 };
 std::vector<SPickupCopy> ms_copies;
+
+// the authority's weapon pickups (mission-pickup-weapon-share): whoever collects one arms the others too
+struct SOwnedWeapon
+{
+    uint32_t hostHandle = 0;
+    eWeaponType type = WEAPON_UNARMED;
+    int ammo = 0;
+    bool guestCollected = false;
+};
+std::vector<SOwnedWeapon> ms_ownedWeapons;
+
+// gta-reversed Pickups.h AmmoForWeapon_OnStreet: what CPickup::Update gives for a pickup without its own ammo
+constexpr uint16_t AMMO_ON_STREET[47]{0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 8, 8, 8, 8, 4, 4, 30, 10, 10, 15, 10, 10,
+    60, 60, 80, 80, 60, 20, 10, 4, 3, 100, 500, 5, 1, 500, 500, 36, 0, 0, 1};
+
+std::vector<SOwnedWeapon>::iterator FindOwnedWeapon(uint32_t hostHandle)
+{
+    return std::find_if(ms_ownedWeapons.begin(), ms_ownedWeapons.end(),
+        [hostHandle](const SOwnedWeapon& weapon) { return weapon.hostHandle == hostHandle; });
+}
+
+// the collected ring HAS_PICKUP_BEEN_COLLECTED reads; IsPickUpPickedUp would consume the script's entry
+bool IsInCollectedRing(uint32_t hostHandle)
+{
+    for (int i = 0; i < 20; i++)
+    {
+        if (static_cast<uint32_t>(CPickups::aPickUpsCollected[i]) == hostHandle)
+            return true;
+    }
+    return false;
+}
+
+// the authority: a guest took the weapon, the script may wait for the host to own it (CRASH1 HAS_CHAR_GOT_WEAPON)
+void GiveLocalWeapon(eWeaponType type, int ammo)
+{
+    CPlayerPed* player = FindPlayerPed(0);
+    const auto info = CWeaponInfo::GetWeaponInfo(type, 1);
+    if (!player || !info || info->m_nSlot < 0 || info->m_nSlot >= 13 || player->m_aWeapons[info->m_nSlot].m_eWeaponType == type)
+        return;
+
+    for (int model : {info->m_nModelId1, info->m_nModelId2})
+    {
+        if (model > 0 && CStreaming::ms_aInfoForModel[model].m_nLoadState != LOADSTATE_LOADED)
+        {
+            CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
+            CStreaming::LoadAllRequestedModels(false);
+        }
+    }
+    player->GiveWeapon(type, ammo, false);
+    CMissionMirror::LogEventf("pickups weapon-share to=host weapon=%d ammo=%d", static_cast<int>(type), ammo);
+}
+
+// the authority collected it: the mission players get the same weapon (MISSION_PLAYER_EQUIPMENT, as a script GIVE_WEAPON)
+void ShareWeaponWithGuests(const SOwnedWeapon& weapon)
+{
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+            continue;
+        Packets::Scripts::MissionPlayerEquipment packet{};
+        packet.playerid = networkPlayer->m_playerId;
+        packet.weaponType = static_cast<uint8_t>(weapon.type);
+        packet.ammo = weapon.ammo;
+        GetPacketFactory().Send(packet);
+        CMissionMirror::LogEventf("pickups weapon-share to=%u weapon=%d ammo=%d", packet.playerid.value(),
+            static_cast<int>(weapon.type), weapon.ammo);
+    }
+}
 
 // collecting a pickup only sets its type to PICKUP_NONE, the handle stays valid until the slot is reused
 bool IsPickupAlive(int handle)
@@ -90,6 +159,14 @@ void MarkOwnedCollected(uint32_t hostHandle, playerid_t collectorId)
     if (IsOneShotType(type))
         CPickups::RemovePickUp(static_cast<int>(hostHandle));
 
+    auto weapon = FindOwnedWeapon(hostHandle);
+    if (weapon != ms_ownedWeapons.end())
+    {
+        weapon->guestCollected = true;
+        if (CConfigLoader::ms_bMissionPickupWeaponShare)
+            GiveLocalWeapon(weapon->type, weapon->ammo);
+    }
+
     CMissionMirror::LogEventf("pickups collected-by-guest handle=%08X type=%d player=%d", hostHandle, type,
         static_cast<int>(collectorId.value()));
 }
@@ -144,6 +221,15 @@ void CMirrorPickups::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 
     CMissionMirror::LogEventf("pickups own handle=%08X model=%d type=%d script=%.8s", handle, packet.modelId,
         packet.pickupType, pScript->m_szName);
+
+    const int weaponType = CPickups::WeaponForModel(pickup.m_nModelIndex);
+    if (weaponType > 0 && weaponType < 47 && (weaponType < 19 || weaponType > 21))
+    {
+        if (ms_ownedWeapons.size() >= MAX_PICKUPS)
+            ms_ownedWeapons.erase(ms_ownedWeapons.begin());
+        const int ammo = pickup.m_nAmmo ? static_cast<int>(std::min(pickup.m_nAmmo, 99999u)) : AMMO_ON_STREET[weaponType];
+        ms_ownedWeapons.push_back({handle, static_cast<eWeaponType>(weaponType), ammo, false});
+    }
 }
 
 void CMirrorPickups::Process()
@@ -154,6 +240,7 @@ void CMirrorPickups::Process()
     if (!CNetwork::m_bAuthenticated)
     {
         ms_owned.clear();
+        ms_ownedWeapons.clear();
         DropCopies("disconnected");
         return;
     }
@@ -172,6 +259,14 @@ void CMirrorPickups::Process()
             }
 
             Send(MirrorPickupsWire::OP_REMOVE, *it);
+            auto weapon = FindOwnedWeapon(*it);
+            if (weapon != ms_ownedWeapons.end())
+            {
+                // collected here by the authority himself (not by a guest, not removed by the script)
+                if (CConfigLoader::ms_bMissionPickupWeaponShare && !weapon->guestCollected && IsInCollectedRing(*it))
+                    ShareWeaponWithGuests(*weapon);
+                ms_ownedWeapons.erase(weapon);
+            }
             it = ms_owned.erase(it);
         }
         return;
@@ -179,6 +274,7 @@ void CMirrorPickups::Process()
 
     // no longer the authority: the next one owns the pickups of its own game
     ms_owned.clear();
+    ms_ownedWeapons.clear();
 
     if (IsReceiverOut())
     {

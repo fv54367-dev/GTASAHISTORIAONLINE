@@ -221,6 +221,7 @@ void CConfigLoader::Load()
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
     ms_bMirrorPickups = readBool("mirror-pickups");
+    ms_bMissionPickupWeaponShare = readBool("mission-pickup-weapon-share");
     ms_bPatientHandover = readBool("patient-handover");
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
     if (ms_nZonePedBudget < 0)
@@ -453,6 +454,8 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mirror-pickups", ms_bMirrorPickups ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-pickup-weapon-share", ms_bMissionPickupWeaponShare ? "true" : "false",
+        ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "patient-handover", ms_bPatientHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
