@@ -25,6 +25,7 @@ void CVsRace::Enter()
     ms_vRacers.clear();
     ms_bHudActive = false;
     ms_nLocalState = 0;
+    ms_nLastSendTick = 0;
 
     // what the race found, to give it back
     ms_fPedDensity = CPopulation::PedDensityMultiplier;
@@ -40,6 +41,16 @@ void CVsRace::Enter()
 
 void CVsRace::Exit()
 {
+    // tell the others this racer is out, so they stop ranking him (state 2)
+    if (CNetwork::m_bAuthenticated && ms_nLastSendTick != 0)
+    {
+        Packets::Scripts::MinigameVsScore packet{};
+        packet.gameId = PROGRESS_GAME_ID;
+        packet.score = ms_nLocalScore;
+        packet.state = 2;
+        GetPacketFactory().Send(packet);
+    }
+    ms_nLastSendTick = 0;
     ms_bActive = false;
     ms_bHudActive = false;
     ms_vRacers.clear();
@@ -131,7 +142,8 @@ void CVsRace::HideNpcRacersAndSeparate()
     int nRank = 0;
     for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
     {
-        if (pNetworkPlayer && IsRaceMissionId(pNetworkPlayer->m_nRunningMission) && pNetworkPlayer->m_playerId.value() < myId)
+        if (pNetworkPlayer && IsRaceMissionId(pNetworkPlayer->m_nRunningMission) && pNetworkPlayer->m_playerId.value() < myId &&
+            pNetworkPlayer->m_pPed != nullptr && (pNetworkPlayer->m_pPed->GetPosition() - pMine->GetPosition()).Magnitude() < 60.0f)
             nRank++;
     }
     if (nRank == 0)
@@ -328,17 +340,20 @@ void CVsRace::DrawHud()
     const ImU32 frame = IM_COL32(134, 155, 184, 255);
     const ImU32 white = IM_COL32(255, 255, 255, 255);
 
-    const float x0 = size.x * 0.855f, x1 = size.x * 0.968f;
-    const float y0 = size.y * 0.715f, y1 = size.y * 0.940f;
+    // layout in the game's 640x448 virtual screen (as the HUD of SA and CHighStakesRace): anchored to the right/bottom edge
+    // and scaled with the resolution, text sizes follow the vertical scale
+    const float sx = size.x / 640.0f, sy = size.y / 448.0f;
+    const float x1 = size.x - 20.5f * sx, x0 = x1 - 72.5f * sx;
+    const float y1 = size.y - 27.0f * sy, y0 = y1 - 101.0f * sy;
     const float ySplit = y0 + (y1 - y0) * 0.64f;
-    const float pad = size.y * 0.008f;
+    const float pad = 3.6f * sy;
 
     dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x1, y1), black);
     dl->AddRect(ImVec2(x0 + pad, y0 + pad), ImVec2(x1 - pad, ySplit - pad * 0.5f), frame, 0.0f, 0, 2.0f);
     dl->AddRect(ImVec2(x0 + pad, ySplit + pad * 0.5f), ImVec2(x1 - pad, y1 - pad), frame, 0.0f, 0, 2.0f);
 
     ImFont* font = ImGui::GetFont();
-    const float fbig = size.y * 0.085f, fsm = size.y * 0.030f;
+    const float fbig = 38.0f * sy, fsm = 13.4f * sy;
     char buf[32];
 
     snprintf(buf, sizeof(buf), "%d", ms_nHudPosition);
@@ -402,18 +417,22 @@ void CVsRace::DrawResults(ImDrawList* dl, ImFont* font, const ImVec2& size)
         rows.push_back({name, racer.state == 1, racer.finishSeconds, racer.finishTick, racer.score, false});
     }
 
-    std::sort(rows.begin(), rows.end(), [](const SRow& a, const SRow& b)
+    // finished first by arrival (ties by time), the others by progress; stable for any number of racers (3-4 players)
+    std::stable_sort(rows.begin(), rows.end(), [](const SRow& a, const SRow& b)
         {
             if (a.finished != b.finished)
                 return a.finished;
-            return a.finished ? a.tick < b.tick : a.score > b.score;
+            if (a.finished)
+                return a.tick != b.tick ? a.tick < b.tick : a.seconds < b.seconds;
+            return a.score > b.score;
         });
 
-    const float lineH = size.y * 0.036f;
-    const float fs = size.y * 0.030f;
-    const float w = size.x * 0.24f;
+    const float sx = size.x / 640.0f, sy = size.y / 448.0f;
+    const float lineH = 16.0f * sy;
+    const float fs = 13.4f * sy;
+    const float w = 154.0f * sx;
     const float x0 = size.x * 0.5f - w * 0.5f;
-    const float y0 = size.y * 0.16f;
+    const float y0 = 72.0f * sy;
     const float h = lineH * (rows.size() + 1.6f);
 
     dl->AddRectFilled(ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), IM_COL32(0, 0, 0, 215));

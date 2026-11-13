@@ -214,6 +214,10 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] En todas: terminar, saltar, morir o desconectarse no deja copias ni autos congelados.
 
 ## 6. Mundo y extras
+- [ ] Carrera VS con 2 jugadores: ambos entran al marcador, el dueño dice Y, y la cuenta 3-2-1 arranca al mismo tiempo en las dos pantallas (grabar o contar en voz alta).
+- [ ] Carrera VS con 3-4 jugadores: cada uno sale en su lugar de la parrilla, el puesto "N/total" es correcto y al terminar la tabla de resultados muestra a todos en orden de llegada.
+- [ ] Carrera VS a 1280x720 y a 1920x1080 (y pantalla ancha): el cuadro de puesto/tiempo/vuelta queda en la esquina inferior derecha y la tabla de resultados arriba al centro, sin cortarse.
+- [ ] Carrera VS: uno abandona la carrera a mitad y desaparece de la tabla/puestos de los demás.
 - [ ] Trenes: los dos ven el mismo tren completo, sin copias quietas ni trenes de más; subirse, bajarse y descarrilar sin crash.
 - [ ] Desafíos de a dos (U para ofrecer, Y aceptar, N rechazar): básquet, blackjack, ruleta, Kickstart, Blood Ring, triatlón.
 - [ ] Voz (mantener F4): se escucha más bajo cuanto más lejos, y a 50 m nada. Sin micrófono: un aviso, sin crash.
