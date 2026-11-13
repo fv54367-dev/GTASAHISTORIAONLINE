@@ -4,6 +4,9 @@
 #include "CMissionMirror.h"
 #include "network/packets/scripts.h"
 #include "imgui.h"
+#include "CMissionHints.h"
+#include <CFont.h>
+#include <CSprite2d.h>
 #include <mission_ids.h>
 #include <algorithm>
 #include <vector>
@@ -379,6 +382,77 @@ void CVsRace::DrawHud()
     dl->AddText(font, fsm * 0.9f, ImVec2(x0 + (x1 - x0 - lapSize.x) * 0.5f, ySplit + pad * 1.2f + labelSize.y), white, buf);
 
     DrawResults(dl, font, size);
+}
+
+// the live standings, drawn like CHighStakesRace's board (CFont, 640x448 virtual screen) above the position panel
+void CVsRace::DrawBoard()
+{
+    if (!CConfigLoader::ms_bVsRaceBoard || !ShouldDrawHud())
+        return;
+
+    struct SRow
+    {
+        std::string name;
+        bool finished;
+        uint32_t tick;
+        int score;
+        bool local;
+    };
+    std::vector<SRow> rows;
+    rows.push_back({CLocalPlayer::m_Name, ms_nLocalState == 1, ms_nLocalFinishTick, ms_nLocalScore, true});
+    const uint32_t now = GetTickCount();
+    for (const SRacer& racer : ms_vRacers)
+    {
+        if (racer.state == 2 || now - racer.lastTick > 5000)
+            continue;
+        std::string name = "Jugador " + std::to_string(racer.id);
+        for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+            if (pNetworkPlayer && pNetworkPlayer->m_playerId.value() == racer.id && !pNetworkPlayer->GetName().empty())
+                name = pNetworkPlayer->GetName();
+        rows.push_back({name, racer.state == 1, racer.finishTick, racer.score, false});
+    }
+    std::stable_sort(rows.begin(), rows.end(), [](const SRow& a, const SRow& b)
+        {
+            if (a.finished != b.finished)
+                return a.finished;
+            return a.finished ? a.tick < b.tick : a.score > b.score;
+        });
+    const int count = (std::min)(static_cast<int>(rows.size()), 8);
+
+    const float sx = RsGlobal.maximumWidth / 640.0f, sy = RsGlobal.maximumHeight / 448.0f;
+    const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 21.0f * sy, pad = 8.0f * sx;
+    const float h = titleH + count * lineH + 6.0f * sy;
+    const float x2 = RsGlobal.maximumWidth - 20.0f * sx, x1 = x2 - w;
+    // above the position panel (DrawHud: 101 high, 27 from the bottom)
+    const float y2 = RsGlobal.maximumHeight - 134.0f * sy, y1 = y2 - h;
+    CSprite2d::DrawRect(CRect(x1, y1, x2, y2), CRGBA(0, 0, 0, 190));
+    CFont::SetBackground(false, false);
+    CFont::SetProportional(true);
+    CFont::SetJustify(false);
+    CFont::SetOrientation(ALIGN_LEFT);
+    CFont::SetWrapx(RsGlobal.maximumWidth);
+    CFont::SetEdge(1);
+    CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+    CFont::SetFontStyle(FONT_GOTHIC);
+    CFont::SetScale(0.55f * sx, 1.0f * sy);
+    CFont::SetColor(CRGBA(225, 225, 225, 255));
+    CFont::PrintString(x1 + pad, y1 + 2.0f * sy, const_cast<char*>("POSICIONES"));
+    CFont::SetFontStyle(FONT_SUBTITLES);
+    CFont::SetScale(0.5f * sx, 0.95f * sy);
+    for (int i = 0; i < count; ++i)
+    {
+        const SRow& r = rows[i];
+        char left[48], right[16];
+        sprintf_s(left, "%d. %s", i + 1, CMissionHints::ToGameText(r.name).c_str());
+        // progress = (lap * 100 + checkpoint) * 10000 + ... (UpdateProgress)
+        if (r.finished) sprintf_s(right, "META");
+        else sprintf_s(right, "V%d", (std::min)(r.score / 1000000 + 1, (std::max)(ms_nHudLaps, 1)));
+        CFont::SetColor(r.local ? CRGBA(172, 203, 241, 255) : CRGBA(225, 225, 225, 255));
+        const float y = y1 + titleH + i * lineH;
+        CFont::PrintString(x1 + pad, y, left);
+        CFont::PrintString(x2 - 38.0f * sx, y, right);
+    }
+    CFont::RenderFontBuffer();
 }
 
 // the results of the VS race: once the local player crossed the line, the players in the order they finish (the ones still

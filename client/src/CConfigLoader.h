@@ -351,6 +351,8 @@ public:
 	static inline bool ms_bMissionWaitPauseTimer = true;
 	// TWAR7: Freddy's pace follows the mission's nearest player, not only the host
 	static inline bool ms_bCoopOgLocSpeed = true;
+	// VS race: live standings box of the players (CVsRace::DrawBoard)
+	static inline bool ms_bVsRaceBoard = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;

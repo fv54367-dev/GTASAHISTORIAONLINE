@@ -5,6 +5,7 @@
 #include "CMissionObjectMoves.h"
 #include "CMissionWarTable.h"
 #include "CHighStakesRace.h"
+#include "CVsRace.h"
 #include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
@@ -439,6 +440,7 @@ public:
         Events::drawingEvent += []
         {
             CHighStakesRace::Draw();
+            CVsRace::DrawBoard();
             CCoopLowrider::DrawDanceTeam();
             if (CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame && CLocalPlayer::m_bIsHost &&
                 CEntryExitMarkerSync::ms_nLastUpdate + 5000 < GetTickCount())

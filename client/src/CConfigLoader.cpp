@@ -227,6 +227,7 @@ void CConfigLoader::Load()
     ms_bMissionBoardingSharedCar = readBool("mission-boarding-shared-car");
     ms_bMissionWaitPauseTimer = readBool("mission-wait-pause-timer");
     ms_bCoopOgLocSpeed = readBool("coop-og-loc-speed");
+    ms_bVsRaceBoard = readBool("vs-race-board");
     ms_bCoopManagementIssues = readBool("coop-management-issues");
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
@@ -466,6 +467,7 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-boarding-shared-car", ms_bMissionBoardingSharedCar ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-pause-timer", ms_bMissionWaitPauseTimer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-og-loc-speed", ms_bCoopOgLocSpeed ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "vs-race-board", ms_bVsRaceBoard ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-management-issues", ms_bCoopManagementIssues ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-car-copies", ms_bMissionGuestCarCopies ? "true" : "false",
         ms_sDataPath.c_str());

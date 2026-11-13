@@ -24,6 +24,8 @@ public:
     static void OnProgress(const Packets::Scripts::MinigameVsScore& packet);
     static bool ShouldDrawHud();
     static void DrawHud();
+    // vs-race-board: the live standings box of the players (same look as High Stakes Lowrider's), game render
+    static void DrawBoard();
 
 private:
     static void Process();
