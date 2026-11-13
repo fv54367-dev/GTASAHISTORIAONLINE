@@ -67,10 +67,11 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 **Management Issues** — interruptor `coop-management-issues`
 - [ ] Después de la escena de la banda: un invitado aparece adelante en el Elegant y los demás en un auto compartido al lado.
-- [ ] Con el auto en el muelle: si el invitado sigue adentro, bajarse los dos para que arranque la escena.
+- [ ] En el muelle, cuando el host se baja del Elegant, el invitado que iba adentro se baja solo y el auto cae al agua con la escena.
 
 **OG Loc** — interruptor `coop-og-loc-escape`
 - [ ] Persecución de Freddy: el host se queda lejos y el invitado lo sigue: Freddy no se escapa.
+- [ ] Freddy acelera o frena según el que lo sigue más cerca (host o invitado), no solo según el host.
 
 **Reuniting the Families** — interruptores `coop-car-gunners`, `mission-boarding-shared-car`
 - [ ] Al principio, con el Greenwood lleno (Sweet, Smoke, Ryder), los invitados tienen UN auto compartido al lado.
