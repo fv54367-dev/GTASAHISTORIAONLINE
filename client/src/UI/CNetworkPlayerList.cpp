@@ -310,29 +310,6 @@ static void SetTextStyle(eFontStyle style, float scaleX, float scaleY, const CRG
     CFont::SetColor(color);
 }
 
-// a bar with a black frame and a dark back, filled to fraction
-static void DrawStatBar(float fX, float fY, float fWidth, float fHeight, float fraction, const CRGBA& fill)
-{
-    const float frame = 0.8f;
-    CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX - frame), CUtil::HUD_Y(fY - frame), CUtil::HUD_X(fX + fWidth + frame),
-                            CUtil::HUD_Y(fY + fHeight + frame)),
-        CRGBA(0, 0, 0, 255));
-    CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX), CUtil::HUD_Y(fY), CUtil::HUD_X(fX + fWidth), CUtil::HUD_Y(fY + fHeight)),
-        CRGBA(fill.r / 4, fill.g / 4, fill.b / 4, 255));
-
-    fraction = std::clamp(fraction, 0.0f, 1.0f);
-    if (fraction > 0.0f)
-    {
-        CSprite2d::DrawRect(
-            CRect(CUtil::HUD_X(fX), CUtil::HUD_Y(fY), CUtil::HUD_X(fX + fWidth * fraction), CUtil::HUD_Y(fY + fHeight)),
-            fill);
-        // the top a bit lighter, like the game's own bars
-        CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX), CUtil::HUD_Y(fY), CUtil::HUD_X(fX + fWidth * fraction),
-                                CUtil::HUD_Y(fY + fHeight * 0.4f)),
-            CRGBA(255, 255, 255, 45));
-    }
-}
-
 // the weapon's icon (its model's "ICON" texture, as DrawWeaponIcon), or the fist
 static void DrawWeaponIconAt(CPlayerPed* pPlayerPed, float fCenterX, float fCenterY, float fHalfSize)
 {
@@ -404,33 +381,44 @@ void CNetworkPlayerList::DrawCoopSa()
     const float fRight = fX + CS_WIDTH;
     const float fBottom = fY + CS_HEADER + nRows * CS_ROW + 4.0f;
 
+    // the game's own panel look (like SA's stats box): black translucent, gothic title, subtitle font, the HUD's colours
+    // and bars (asked by Lyrax, 2026-11-13: nothing overlaps, armour above health, smaller money)
     CSprite2d::DrawRect(
-        CRect(CUtil::HUD_X(fX), CUtil::HUD_Y(fY), CUtil::HUD_X(fRight), CUtil::HUD_Y(fBottom)), CRGBA(0, 0, 0, 200));
+        CRect(CUtil::HUD_X(fX), CUtil::HUD_Y(fY), CUtil::HUD_X(fRight), CUtil::HUD_Y(fBottom)), CRGBA(0, 0, 0, 180));
 
-    // header: logo, title, count and the yellow line
+    // header: logo, title, count and the line
     if (RwTexture* logo = GetLogoTexture())
     {
         CSprite2d sprite;
         sprite.m_pTexture = logo;
-        const float centerX = CUtil::HUD_X(fX + 24.0f);
-        const float centerY = CUtil::HUD_Y(fY + 14.0f);
+        const float centerX = CUtil::HUD_X(fX + 20.0f);
+        const float centerY = CUtil::HUD_Y(fY + 16.0f);
         const float radius = CUtil::HUD_Y(CS_LOGO_RADIUS);
         sprite.Draw(CRect(centerX - radius, centerY - radius, centerX + radius, centerY + radius),
             CRGBA(255, 255, 255, 255));
         sprite.m_pTexture = nullptr;  // ours, kept until Shutdown: ~CSprite2d must not destroy it
     }
 
-    SetTextStyle(FONT_SUBTITLES, 0.62f, 1.3f, CRGBA(255, 255, 255, 255), ALIGN_LEFT);
-    CFont::PrintString(CUtil::HUD_X(fX + 58.0f), CUtil::HUD_Y(fY + 7.0f), "Jugadores");
+    SetTextStyle(FONT_GOTHIC, 0.75f, 1.5f, HudColour.GetRGBA(HUD_COLOUR_WHITE), ALIGN_LEFT);
+    CFont::SetEdge(2);
+    CFont::PrintString(CUtil::HUD_X(fX + 44.0f), CUtil::HUD_Y(fY + 4.0f), "Jugadores");
 
     char szCount[16];
     sprintf_s(szCount, "%d/%d", nRows, std::max(nRows, CS_SHOWN_MAX_PLAYERS));
-    SetTextStyle(FONT_SUBTITLES, 0.45f, 1.0f, CRGBA(255, 255, 255, 255), ALIGN_RIGHT);
-    CFont::PrintString(CUtil::HUD_X(fRight - 9.0f), CUtil::HUD_Y(fY + 13.0f), szCount);
+    SetTextStyle(FONT_SUBTITLES, 0.4f, 0.9f, HudColour.GetRGBA(HUD_COLOUR_WHITE), ALIGN_RIGHT);
+    CFont::PrintString(CUtil::HUD_X(fRight - 8.0f), CUtil::HUD_Y(fY + 12.0f), szCount);
 
-    CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX + 56.0f), CUtil::HUD_Y(fY + 34.5f), CUtil::HUD_X(fRight - 9.0f),
-                            CUtil::HUD_Y(fY + 36.0f)),
-        CRGBA(245, 190, 30, 255));
+    CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX + 8.0f), CUtil::HUD_Y(fY + CS_HEADER - 3.0f), CUtil::HUD_X(fRight - 8.0f),
+                            CUtil::HUD_Y(fY + CS_HEADER - 2.0f)),
+        HudColour.GetRGBA(HUD_COLOUR_GREY));
+
+    // columns (base units): name/money | armour over health | weapon | ping
+    const float fTextX = fX + 12.0f;
+    const float fTextRoom = 92.0f;
+    const float fBarsX = fX + 110.0f;
+    const float fBarWidth = 46.0f;
+    const float fIconX = fX + 176.0f;
+    const float fPingRight = fRight - 8.0f;
 
     for (int i = 0; i < nRows; i++)
     {
@@ -442,45 +430,49 @@ void CNetworkPlayerList::DrawCoopSa()
         if (i > 0)
         {
             CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX + 8.0f), CUtil::HUD_Y(fRow - 0.5f), CUtil::HUD_X(fRight - 8.0f),
-                                    CUtil::HUD_Y(fRow + 0.5f)),
-                CRGBA(169, 169, 169, 110));
+                                    CUtil::HUD_Y(fRow)),
+                CRGBA(120, 120, 120, 110));
         }
 
         if (bLocal)
         {
-            CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX + 5.0f), CUtil::HUD_Y(fRow + 5.0f), CUtil::HUD_X(fX + 7.5f),
-                                    CUtil::HUD_Y(fRow + 16.0f)),
-                CRGBA(245, 190, 30, 255));
+            CSprite2d::DrawRect(CRect(CUtil::HUD_X(fX + 4.0f), CUtil::HUD_Y(fRow + 4.0f), CUtil::HUD_X(fX + 6.0f),
+                                    CUtil::HUD_Y(fRow + CS_ROW - 4.0f)),
+                HudColour.GetRGBA(HUD_COLOUR_ORANGELIGHT));
         }
 
-        // name (narrower if it would reach the bars) and "Tu" (0xAA is the font's u with an acute accent)
+        // name, narrowed to its room ("Tu" behind the local one; 0xAA is the font's u with an acute accent)
         char szName[Config::MAX_NICKNAME_LENGTH + 1];
         strcpy_s(szName, bLocal ? CLocalPlayer::m_Name : pNetworkPlayer->GetName().c_str());
-        SetTextStyle(FONT_SUBTITLES, 0.42f, 0.95f, CRGBA(255, 255, 255, 255), ALIGN_LEFT);
-        const float fNameRoom = CUtil::HUD_X(bLocal ? 66.0f : 82.0f);
+        SetTextStyle(FONT_SUBTITLES, 0.38f, 0.85f, HudColour.GetRGBA(HUD_COLOUR_WHITE), ALIGN_LEFT);
+        const float fNameRoom = CUtil::HUD_X(fTextRoom - (bLocal ? 16.0f : 0.0f));
         float fNameWidth = CFont::GetStringWidth(szName, true);
         if (fNameWidth > fNameRoom)
         {
-            CFont::SetScale(CUtil::HUD_X(0.42f * fNameRoom / fNameWidth), CUtil::HUD_Y(0.95f));
+            CFont::SetScale(CUtil::HUD_X(0.38f * fNameRoom / fNameWidth), CUtil::HUD_Y(0.85f));
             fNameWidth = fNameRoom;
         }
-        CFont::PrintString(CUtil::HUD_X(fX + 13.0f), CUtil::HUD_Y(fRow + 2.5f), szName);
+        CFont::PrintString(CUtil::HUD_X(fTextX), CUtil::HUD_Y(fRow + 2.0f), szName);
         if (bLocal)
         {
-            SetTextStyle(FONT_SUBTITLES, 0.36f, 0.85f, CRGBA(245, 190, 30, 255), ALIGN_LEFT);
-            CFont::PrintString(CUtil::HUD_X(fX + 18.0f) + fNameWidth, CUtil::HUD_Y(fRow + 3.5f), "T\xAA");
+            SetTextStyle(FONT_SUBTITLES, 0.32f, 0.75f, HudColour.GetRGBA(HUD_COLOUR_ORANGELIGHT), ALIGN_LEFT);
+            CFont::PrintString(CUtil::HUD_X(fTextX + 3.0f) + fNameWidth, CUtil::HUD_Y(fRow + 3.0f), "T\xAA");
         }
 
-        // money (each one's own; a remote player's comes with PLAYER_MONEY)
+        // money, smaller, under the name and never wider than its room (a remote player's comes with PLAYER_MONEY)
         if (bLocal || pNetworkPlayer->m_bHasMoney)
         {
             char szMoney[40];
             FormatMoney(bLocal ? CWorld::Players[0].m_nMoney : pNetworkPlayer->m_nMoney, szMoney, sizeof(szMoney));
-            SetTextStyle(FONT_PRICEDOWN, 0.42f, 0.8f, CRGBA(80, 175, 60, 255), ALIGN_LEFT);
-            CFont::PrintString(CUtil::HUD_X(fX + 13.0f), CUtil::HUD_Y(fRow + 15.0f), szMoney);
+            SetTextStyle(FONT_PRICEDOWN, 0.3f, 0.6f, HudColour.GetRGBA(HUD_COLOUR_GREEN), ALIGN_LEFT);
+            const float fMoneyRoom = CUtil::HUD_X(fTextRoom);
+            const float fMoneyWidth = CFont::GetStringWidth(szMoney, true);
+            if (fMoneyWidth > fMoneyRoom)
+                CFont::SetScale(CUtil::HUD_X(0.3f * fMoneyRoom / fMoneyWidth), CUtil::HUD_Y(0.6f));
+            CFont::PrintString(CUtil::HUD_X(fTextX), CUtil::HUD_Y(fRow + 16.0f), szMoney);
         }
 
-        // health and armour; a remote player with no ped here (F1, joining) shows them empty
+        // armour above health with the HUD's own bars; a remote player with no ped here (F1, joining) shows them empty
         float fHealth = 0.0f;
         float fArmour = 0.0f;
         if (pPed != nullptr)
@@ -490,19 +482,28 @@ void CNetworkPlayerList::DrawCoopSa()
             fHealth = fMaxHealth > 0.0f ? pPed->m_fHealth / fMaxHealth : 0.0f;
             fArmour = fMaxArmour > 0.0f ? pPed->m_fArmour / fMaxArmour : 0.0f;
         }
-        DrawStatBar(fX + 100.0f, fRow + 7.0f, 40.0f, 4.5f, fHealth, CRGBA(200, 30, 35, 255));
-        DrawStatBar(fX + 100.0f, fRow + 16.5f, 40.0f, 4.5f, fArmour, CRGBA(225, 225, 225, 255));
+        const auto barWidth = static_cast<unsigned short>(CUtil::HUD_X(fBarWidth));
+        const auto barHeight = static_cast<unsigned char>(std::max(2.0f, CUtil::HUD_Y(5.0f)));
+        CSprite2d::DrawBarChart(CUtil::HUD_X(fBarsX), CUtil::HUD_Y(fRow + 7.0f), barWidth, barHeight,
+            std::clamp(fArmour, 0.0f, 1.0f) * 100.0f, 0, false, true, HudColour.GetRGBA(HUD_COLOUR_WHITE), CRGBA(0, 0, 0, 0));
+        CSprite2d::DrawBarChart(CUtil::HUD_X(fBarsX), CUtil::HUD_Y(fRow + 17.0f), barWidth, barHeight,
+            std::clamp(fHealth, 0.0f, 1.0f) * 100.0f, 0, false, true, HudColour.GetRGBA(HUD_COLOUR_RED), CRGBA(0, 0, 0, 0));
 
         if (pPed != nullptr)
         {
-            DrawWeaponIconAt(pPed, fX + 164.0f, fRow + CS_ROW / 2.0f, 10.0f);
+            DrawWeaponIconAt(pPed, fIconX, fRow + CS_ROW / 2.0f, 9.0f);
         }
 
+        // ping right-aligned in its own column after the icon
         const uint32_t nRTT = bLocal ? CNetwork::GetRTT() : pNetworkPlayer->m_nRTT;
         char szPing[16];
         sprintf_s(szPing, "%u ms", nRTT);
-        SetTextStyle(FONT_SUBTITLES, 0.4f, 0.95f, PingColour(nRTT), ALIGN_RIGHT);
-        CFont::PrintString(CUtil::HUD_X(fRight - 9.0f), CUtil::HUD_Y(fRow + 9.0f), szPing);
+        SetTextStyle(FONT_SUBTITLES, 0.32f, 0.75f, PingColour(nRTT), ALIGN_RIGHT);
+        const float fPingRoom = CUtil::HUD_X(fPingRight - fIconX - 11.0f);
+        const float fPingWidth = CFont::GetStringWidth(szPing, true);
+        if (fPingWidth > fPingRoom)
+            CFont::SetScale(CUtil::HUD_X(0.32f * fPingRoom / fPingWidth), CUtil::HUD_Y(0.75f));
+        CFont::PrintString(CUtil::HUD_X(fPingRight), CUtil::HUD_Y(fRow + 9.5f), szPing);
     }
 
     CFont::RenderFontBuffer();
