@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <cmath>
 #include <CAnimBlendHierarchy.h>
 #include "CDebugExport.h"
 #include "CNetwork.h"
@@ -53,8 +54,19 @@ void AppendStr(std::string& out, const char* s)
     out += '"';
 }
 
+bool IsFiniteVec(const CVector& v)
+{
+    return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+}
+
+// NaN / inf are not JSON: a broken position goes out as null (and is listed in bad_positions)
 void AppendVec(std::string& out, const CVector& v)
 {
+    if (!IsFiniteVec(v))
+    {
+        out += "null";
+        return;
+    }
     AppendF(out, "{\"x\":%.3f,\"y\":%.3f,\"z\":%.3f}", v.x, v.y, v.z);
 }
 
@@ -158,6 +170,7 @@ std::string Build()
     // peds
     int pedsMine = 0, pedsCopies = 0;
     std::vector<SPedEntry> entries;
+    std::string badPositions;
     for (CNetworkPed* record : CNetworkPedManager::m_pPeds)
     {
         if (record == nullptr)
@@ -168,10 +181,19 @@ std::string Build()
             ++pedsCopies;
         CPed* ped = PedOk(record->m_pPed) ? record->m_pPed : nullptr;
         CVector pos = ped ? ped->GetPosition() : record->m_vecLastPos;
+        if (!IsFiniteVec(pos))
+        {
+            // a NaN distance would break the sort below (no strict weak ordering): report it instead
+            AppendF(badPositions, "%s{\"ped_id\":%llu,\"mine\":%s,\"model\":%d,\"has_ped\":%s}", badPositions.empty() ? "" : ",",
+                (unsigned long long)record->m_pedId.packed(), record->m_bSyncing ? "true" : "false", record->m_nModelId,
+                ped ? "true" : "false");
+            continue;
+        }
         float dx = pos.x - localPos.x, dy = pos.y - localPos.y;
         entries.push_back({record, ped, pos, dx * dx + dy * dy});
     }
     AppendF(out, ",\"peds\":{\"mine\":%d,\"copies\":%d}", pedsMine, pedsCopies);
+    out += ",\"bad_positions\":[" + badPositions + "]";
     std::sort(entries.begin(), entries.end(), [](const SPedEntry& a, const SPedEntry& b) { return a.dist < b.dist; });
     if (entries.size() > MAX_PED_LIST)
         entries.resize(MAX_PED_LIST);

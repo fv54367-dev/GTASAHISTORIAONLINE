@@ -122,7 +122,7 @@ void CSpawnWatch::Process()
                 continue;
 
             const float distance = DistanceBetweenPoints(peds[i]->GetPosition(), peds[j]->GetPosition());
-            if (distance > 1.2f)
+            if (!(distance <= 1.2f))  // also skips a NaN position (bad_positions of the debug export)
                 continue;
 
             // a pair synced by the same side is the game's own grouping (gang groups, two cops of one car), not a
