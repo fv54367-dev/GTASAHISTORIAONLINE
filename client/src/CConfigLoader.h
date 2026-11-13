@@ -343,6 +343,10 @@ public:
 	static inline bool ms_bCoopGreenSabre = true;
 	// TWAR7: Freddy does not escape while a guest still chases him (250 m)
 	static inline bool ms_bCoopOgLocEscape = true;
+	// BCRASH1: the witness's line of sight, escape (100/25 m), flee (10 m) and his body (100 m) count every mission player
+	static inline bool ms_bCoopBadlands = true;
+	// a mission vehicle only damaged by the player (SET_CAR_ONLY_DAMAGED_BY_PLAYER) takes a coop player's reported damage
+	static inline bool ms_bVehicleDamageAnyPlayer = true;
 	// a guest rides as a gunner on the car the coop mission's owner is attached to (CMissionCarGunners)
 	static inline bool ms_bCoopCarGunners = true;
 	// mission boarding: the guests the host's car has no seat for share one 4-door car next to it

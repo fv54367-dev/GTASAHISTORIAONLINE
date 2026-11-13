@@ -718,9 +718,15 @@ void CMissionMachines::OnDamage(const D& p)
     auto player = CNetworkPlayerManager::GetPlayer(p.senderPlayerid);
     if (!player || !player->m_pPed || !CPools::ms_pPedPool ||
         !CPools::ms_pPedPool->IsObjectValid(player->m_pPed) || !player->m_pPed->IsVTableValid()) return;
+    // InflictDamage first asks CanVehicleBeDamaged (0x6D1280, gta-reversed Vehicle.cpp): with
+    // SET_CAR_ONLY_DAMAGED_BY_PLAYER (bInvulnerable) it refuses all but FindPlayerPed(). A coop player counts as the
+    // player (BCRASH1's witness car); the flag is lifted only around this call.
+    const bool lift = CConfigLoader::ms_bVehicleDamageAnyPlayer && vehicle->m_nPhysicalFlags.bInvulnerable;
+    if (lift) vehicle->m_nPhysicalFlags.bInvulnerable = false;
     // the game's own damage path: records the weapon, explodes at 0 (gta-reversed Vehicle.cpp InflictDamage)
     reinterpret_cast<void(__thiscall*)(CVehicle*, CEntity*, int, float, float, float, float)>(0x6D7C90)(
         vehicle, player->m_pPed, kGun, delta, p.pos.x, p.pos.y, p.pos.z);
+    if (lift && CPools::ms_pVehiclePool->IsObjectValid(vehicle)) vehicle->m_nPhysicalFlags.bInvulnerable = true;
     CMissionMirror::LogEventf("machine-damage vehicle=%llu player=%u delta=%.0f", (unsigned long long)p.vehicleid.packed(),
                               p.senderPlayerid.value.value(), delta);
 }
