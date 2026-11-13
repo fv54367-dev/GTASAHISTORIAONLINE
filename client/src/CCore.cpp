@@ -34,8 +34,8 @@ void InitWndProc()
 {
     HWND hWnd = *(HWND*)0xC97C1C;
 
-    SetWindowTextW(hWnd, L"CoopAndreas");
-    RsGlobal.appName = "CoopAndreas";
+    SetWindowTextW(hWnd, L"CoopSA");
+    RsGlobal.appName = "CoopSA";
 
     if (hWnd)
     {
