@@ -339,6 +339,8 @@ public:
 	static inline bool ms_bCoopGrayImports = true;
 	// LA1FIN2: the Bravura's free seat and one shared car for the guests on the drive to Sweet
 	static inline bool ms_bCoopGreenSabre = true;
+	// TWAR7: Freddy does not escape while a guest still chases him (250 m)
+	static inline bool ms_bCoopOgLocEscape = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;

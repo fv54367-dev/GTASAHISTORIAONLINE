@@ -1041,15 +1041,18 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     }
     // DRUGS3 boss chase (coop-gray-imports): LOCATE_CHAR_ANY_MEANS_CHAR_2D between the host and the boss, either order.
     // 200 m = lost him (fail), 60 m = caught up, 40 m = his recording's pace: any mission player near counts.
-    // The 3-5 m guard triggers stay host-only.
-    if (!state && opcode == 0x00F2 && CConfigLoader::ms_bCoopGrayImports && CConfigLoader::ms_bVanillaScripts &&
-        script->m_bIsMission && !_strnicmp(script->m_szName, "DRUGS3", 8) && CNetwork::m_bConnected &&
+    // TWAR7 (coop-og-loc-escape): Freddy escapes when the host is past 250 m. The 3-35 m triggers stay host-only.
+    const bool grayImports = CConfigLoader::ms_bCoopGrayImports && !_strnicmp(script->m_szName, "DRUGS3", 8);
+    const bool ogLocEscape = CConfigLoader::ms_bCoopOgLocEscape && !_strnicmp(script->m_szName, "TWAR7", 8);
+    if (!state && opcode == 0x00F2 && (grayImports || ogLocEscape) && CConfigLoader::ms_bVanillaScripts &&
+        script->m_bIsMission && CNetwork::m_bConnected &&
         !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script))
     {
         const float* f = reinterpret_cast<const float*>(ScriptParams);
         auto* host = FindPlayerPed(0);
         const int hostRef = host ? CPools::GetPedRef(host) : -1;
-        const bool chaseSize = f[2] == f[3] && (f[2] == 200.0f || f[2] == 60.0f || f[2] == 40.0f);
+        const bool chaseSize = f[2] == f[3] &&
+            (grayImports ? (f[2] == 200.0f || f[2] == 60.0f || f[2] == 40.0f) : f[2] == 250.0f);
         CPed* target = nullptr;
         if (host && chaseSize && ScriptParams[4] == 0)
         {
@@ -1068,8 +1071,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
                 const auto pos = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
                 if (fabsf(pos.x - center.x) <= f[2] && fabsf(pos.y - center.y) <= f[3])
                 {
-                    if (f[2] == 200.0f)
-                        CMissionMirror::LogEventf("rule-gray-imports-chase player=%s", guest->GetName().c_str());
+                    if (f[2] >= 200.0f)
+                        CMissionMirror::LogEventf("rule-chase-near script=%.8s player=%s", script->m_szName,
+                            guest->GetName().c_str());
                     return true;
                 }
             }
