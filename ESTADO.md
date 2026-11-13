@@ -9,6 +9,9 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Rama `peticiones-lyrax` (sin mergear a main, protocolo 0.4.49)**
+- Pedidos de Lyrax: TAB nuevo `player-list-coopsa` (+ paquete `PLAYER_MONEY`), marcador del auto del invitado `guest-car-blip-hide`, comandos `/tpm` y `/fijar` `chat-tpm-fijar` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
+
 **Misiones de historia**
 - Drive-By SWEET4 `coop-drive-by` (T92), Los Sepulcros SWEET7 `coop-los-sepulcros` (T93), Running Dog SMOKE2 `coop-running-dog` (T94), Wrong Side of the Tracks SMOKE3 `coop-wrong-side-tracks` (T95): `tareas/TANDA_2026-11-10_codex_T92.md` .. `T95.md`; rev falta.
 - Just Business DRUGS1 `coop-just-business` (T96, `TANDA_2026-11-10_codex_T96.md`, rev falta) + moto escolta `just-business-bike-escort`, sin espera en marcadores `just-business-no-marker-wait`, interior 18 (`TANDA_2026-11-12_claude_prompts.md`, rev ok).
