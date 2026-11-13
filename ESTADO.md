@@ -1,6 +1,6 @@
 # ESTADO — gtasacoopnuevo
 
-> **2026-11-12 · protocolo 0.4.48-alpha (`shared/config.h`) · último tag `probada-2026-11-12`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
+> **2026-11-13 · protocolo 0.4.50-alpha (`shared/config.h`) · último tag `probada-2026-11-13`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
 
 ## Cómo se prueba
 - `PROBAR_SOLO.bat`: server + `GTA_JUGADOR1` (host, izquierda) + `GTA_JUGADOR2` (derecha); `JUGADORES=3` abre el tercero. Chat: T o F6 (`/mision /igualar <jugador> /guardar /guardarsv /municion /actualizar /ayuda`); F1 modo coop/individual; F8 trucos.
@@ -13,6 +13,7 @@
 - Pedidos de Lyrax: TAB nuevo `player-list-coopsa` (+ paquete `PLAYER_MONEY`), marcador del auto del invitado `guest-car-blip-hide`, comandos `/tpm` y `/fijar` `chat-tpm-fijar` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
 
 **Misiones de historia**
+- **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores; billar con snapshot robusto y logs `pool-view-*` (si sigue sin sincronizar, pasar esos logs de los dos). Sin probar.
 - **Los Santos (13-11 noche):** armas de pickups compartidas, Madd Dogg bicis, Management Issues autos, Gray Imports y OG Loc persecución, Green Sabre autos y paso a Badlands, Reuniting artilleros, auto compartido al llenarse el del host, lanzadores CRASH/CESAR/LA1FIN/BCRASH (`TANDA_2026-11-13_claude_los_santos.md`, ahí está lo que falta); rev falta. Registro por misión: `docs/MISIONES_HECHAS.md`.
 - Drive-By SWEET4 `coop-drive-by` (T92), Los Sepulcros SWEET7 `coop-los-sepulcros` (T93), Running Dog SMOKE2 `coop-running-dog` (T94): `tareas/TANDA_2026-11-10_codex_T92.md` .. `T94.md`; rev falta. Wrong Side y Just Business probadas el 13-11 (falta solo: escena del tren que se escapa sin espera, `rule-wait-scene-skip`; escolta a 0,5 s).
 - Autos de invitados (T98 `veh` + T97 por tramo + "al mínimo"): `mission-guest-vehicles-self-board`, `mission-host-driver-hint`, `mission-guest-car-host-reach`, `music1-garage-host-driver`, `mission-guest-car-sections`; `ParkSharedGuestCar` en las reglas T92-T96. Sin tanda propia (`INTERRUPTORES.md`, `TANDA_2026-11-11_claude_beach.md`); rev falta. **Abierto:** por qué el invitado al volante no cuenta (log `rule-guest-car-miss`).
