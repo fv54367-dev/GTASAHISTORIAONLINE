@@ -1,0 +1,53 @@
+# MISIONES_HECHAS — registro de misiones adaptadas al coop
+
+Qué misiones ya están hechas y cuáles no. Las pruebas de detalle de cada una están en `TESTEAR_HOY.md`.
+Si terminás una misión en coop y anduvo bien, cambiá su estado a ✅ (o avisame y lo cambio yo).
+
+**Estados**
+- ✅ **Terminada**: jugada de punta a punta en coop y anduvo.
+- 🟡 **Jugada, con detalles**: se jugó en coop; queda algo por arreglar o probar (está en `TESTEAR_HOY.md`).
+- 🔧 **Adaptada, sin probar**: tiene arreglos propios para coop, pero nadie la jugó todavía con ellos.
+- ⬜ **Solo lo general**: no tiene nada propio. Anda con las reglas comunes (esperas en marcadores, cinemáticas, bajas de invitados que cuentan, etc.), pero nadie la revisó.
+
+Lo común a todas: el marcador espera a todos, todos ven las cinemáticas/textos/íconos del host, las bajas y el daño del invitado cuentan, si alguien muere o lo arrestan falla para todos, y cada uno guarda su progreso.
+Lo que el invitado **no** tiene en ninguna: los enemigos persiguen al host (pidió apagarlo, interruptor `mission-hunters`).
+
+## Los Santos
+
+| # | Misión | Script | Estado | Qué tiene para coop / qué falta |
+|---|---|---|---|---|
+| 1 | Intro | INTRO | 🔧 | Cada uno ve su propia intro (`intro-independent`). Falta probar. |
+| 2 | Big Smoke | INTRO1 | 🟡 | Bici para cada invitado; compañeros en las cinemáticas. Falta: si el invitado pierde su bici no recibe otra. |
+| 3 | Ryder | INTRO2 | 🟡 | Espera en la pizzería y la barbería. Falta ver con 3-4 (el auto de Ryder tiene 2 asientos). |
+| 4 | Tagging Up Turf | SWEET1 | ⬜ | Los graffitis que pinta el invitado cuentan (se sincronizan). Sin probar con 2. |
+| 5 | Cleaning the Hood | SWEET1B | 🟡 | Puerta de la casa de crack se reabre para el invitado. Falta: entrar a la casa de crack separados. |
+| 6 | Drive-Thru | SWEET3 | 🟡 | Auto compartido para invitados; escenas. Falta probar las cinemáticas nuevas. |
+| 7 | Nines and AK's | SWEET2 | 🟡 | Botellas del invitado cuentan (probado). Falta la despedida de Emmet. |
+| 8 | Drive-By | SWEET4 | 🔧 | Auto para invitados, bajas de los 4 grupos. Sin probar. |
+| 9 | Sweet's Girl | HOODS5 | 🟡 | Probada el 2026-10-21 (modo viejo). Nuevo: auto compartido para los que no entran en el del host. Volver a jugarla con los scripts originales. |
+| 10 | Cesar Vialpando | SWEET6 | 🔧 | Concurso de lowrider en equipo. Sin probar. |
+| 11 | Los Sepulcros | SWEET7 | 🔧 | Autos de invitados, cementerio, huida. Sin probar. |
+| 12 | Doberman | CRASH4 | ⬜ | Guerra de pandillas sincronizada. Falta: la guerra arranca solo con el host en el territorio. |
+| 13 | Burning Desire | CRASH1 | 🔧 | Fuego sincronizado; el extintor/molotov que agarra uno también le llega al otro (antes se podía trabar). Sin probar. |
+| 14 | Gray Imports | DRUGS3 | 🔧 | El jefe no se escapa si el invitado lo sigue de cerca (nuevo). Solo el host puede manejar los autos de la misión. Sin probar. |
+| 15 | Home Invasion | GUNS1 | 🟡 | Cajas por portador, ruido único, garaje (probado). Falta: entrada a la casa. |
+| 16 | Catalyst | RYDER3 | 🟡 | Invitado arriba del tren, lanza cajas. Falta: tren fluido con ping. |
+| 17 | Robbing Uncle Sam | RYDER2 | 🟡 | Montacargas propio, Greenwood. Falta probar los arreglos del 13-11. |
+| 18 | OG Loc | TWAR7 | 🔧 | Motos y auto compartido para invitados; Freddy no se escapa si el invitado lo sigue (nuevo). Falta: la velocidad de Freddy depende solo del host. Sin probar. |
+| 19 | Running Dog | SMOKE2 | 🔧 | Asientos del 466 y auto compartido; persecución. Sin probar. |
+| 20 | Wrong Side of the Tracks | SMOKE3 | 🟡 | Jugada el 13-11. Falta: escena del tren que se escapa. |
+| 21 | Just Business | DRUGS1 | 🟡 | Jugada el 13-11. Falta: motos de escolta más pegadas. |
+| 22 | Life's a Beach | MUSIC1 | 🔧 | Baile en equipo, llegada a la fiesta, furgoneta. Sin probar. |
+| 23 | Madd Dogg's Rhymes | MUSIC2 | 🔧 | Bici para cada invitado en la huida (nuevo). El libro lo puede agarrar el invitado. Sin probar. |
+| 24 | Management Issues | MUSIC3 | 🔧 | Un invitado va adelante en el Elegant y el resto en un auto compartido (nuevo). Sin probar. |
+| 25 | House Party | MUSIC5 | ⬜ | Las bajas del invitado cuentan para las oleadas. Sin probar. |
+| 26 | High Stakes Lowrider | CESAR1 | ✅ | Probada el 2026-11-12 y 13-11. |
+| 27 | Reuniting the Families | DRUGS4 | 🔧 | Auto compartido al principio y los invitados van de artilleros en la persecución (nuevo). Los enemigos del motel persiguen al host. Sin probar. |
+| 28 | The Green Sabre | LA1FIN2 | 🔧 | Autos para invitados hasta Sweet; al terminar el invitado pasa a Badlands con su lanzador (nuevo). Falta: la vida de Sweet sigue bajando mientras se espera en el marcador. Sin probar. |
+
+Secundarias de Los Santos: Paramédico ✅, Vigilante ✅, Taxi ✅ (individual), Bombero y Mensajero BMX ⬜, carreras VS ✅ (con 2).
+
+## Badlands en adelante (resumen)
+Badlands ya tiene lanzador para invitados (13-11). Desde Catalina/San Fierro en adelante todavía no: hoy solo el host puede empezar esas misiones.
+Ya tienen algo propio (🔧, sin probar): Badlands y Photo Opportunity (fotos del invitado), Air Raid, Supply Lines, New Model Army (máquinas), Architectural Espionage (fotos), Dam and Blast, Amphibious Assault (acciones), Up Up and Away y Cop Wheels (máquinas), Black Project, Green Goo y Vertical Bird (lo que hace el invitado cuenta).
+Customs Fast Track: la grúa no se comparte todavía.

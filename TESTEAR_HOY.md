@@ -52,6 +52,41 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Cuando el host deja una caja en el camión, el invitado NO se teletransporta.
 - [ ] Al salir de Grove hay un Greenwood para los invitados al lado de la Mule.
 
+## 1b. Misiones de Los Santos adaptadas hoy (13-11, a la noche)
+
+**Burning Desire** — interruptor `mission-pickup-weapon-share`
+- [ ] El invitado agarra el extintor primero: al host también le aparece y la misión sigue (antes se trababa).
+- [ ] El host agarra el extintor: el invitado también lo recibe y puede apagar fuegos.
+- [ ] Lo mismo con el molotov del principio.
+
+**Gray Imports** — interruptor `coop-gray-imports`
+- [ ] Persecución del jefe: el host se queda atrás y el invitado lo sigue de cerca: el jefe no se escapa y la misión sigue.
+
+**Madd Dogg's Rhymes** — interruptor `coop-madd-dogg`
+- [ ] Al salir de la mansión con el libro, cada invitado tiene una bici con ícono al lado de la del host.
+
+**Management Issues** — interruptor `coop-management-issues`
+- [ ] Después de la escena de la banda: un invitado aparece adelante en el Elegant y los demás en un auto compartido al lado.
+- [ ] Con el auto en el muelle: si el invitado sigue adentro, bajarse los dos para que arranque la escena.
+
+**OG Loc** — interruptor `coop-og-loc-escape`
+- [ ] Persecución de Freddy: el host se queda lejos y el invitado lo sigue: Freddy no se escapa.
+
+**Reuniting the Families** — interruptores `coop-car-gunners`, `mission-boarding-shared-car`
+- [ ] Al principio, con el Greenwood lleno (Sweet, Smoke, Ryder), los invitados tienen UN auto compartido al lado.
+- [ ] Persecución final: cuando el host queda arriba del auto con la AK, el invitado también aparece enganchado al lado y puede disparar.
+- [ ] Al terminar la persecución el invitado se suelta solo.
+
+**The Green Sabre** — interruptor `coop-green-sabre`
+- [ ] Al subir el host al Bravura, un invitado va de acompañante y los demás en un auto compartido (no quedan a pie).
+- [ ] Al terminar la misión, el invitado también termina en Badlands y le aparece el marcador de la misión siguiente (Badlands).
+
+**Sweet's Girl** — interruptor `mission-boarding-shared-car`
+- [ ] Cuando las chicas suben al auto del host, los invitados que no entran tienen UN auto compartido.
+
+**Lanzadores (todas)**
+- [ ] El invitado con la partida atrasada ve y puede entrar a los marcadores de Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
+
 ## 2. Pedidos de Lyrax (protocolo 0.4.49)
 
 **TAB de jugadores** — interruptor `player-list-coopsa`
