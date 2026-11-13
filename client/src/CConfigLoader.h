@@ -345,6 +345,9 @@ public:
 	static inline bool ms_bCoopOgLocEscape = true;
 	// BCRASH1: the witness's line of sight, escape (100/25 m), flee (10 m) and his body (100 m) count every mission player
 	static inline bool ms_bCoopBadlands = true;
+	// the countryside: guest vehicles (CAT1 quads, CAT2 bikes, CAT3/TRUTH1/TRUTH2 shared car), TRUTH1's combine driven by
+	// any player, TRUTH2's plants burnt by a guest's fire
+	static inline bool ms_bCoopCountryside = true;
 	// a mission vehicle only damaged by the player (SET_CAR_ONLY_DAMAGED_BY_PLAYER) takes a coop player's reported damage
 	static inline bool ms_bVehicleDamageAnyPlayer = true;
 	// a guest rides as a gunner on the car the coop mission's owner is attached to (CMissionCarGunners)

@@ -224,6 +224,7 @@ void CConfigLoader::Load()
     ms_bCoopGreenSabre = readBool("coop-green-sabre");
     ms_bCoopOgLocEscape = readBool("coop-og-loc-escape");
     ms_bCoopBadlands = readBool("coop-badlands");
+    ms_bCoopCountryside = readBool("coop-countryside");
     ms_bVehicleDamageAnyPlayer = readBool("vehicle-damage-any-player");
     ms_bCoopCarGunners = readBool("coop-car-gunners");
     ms_bMissionBoardingSharedCar = readBool("mission-boarding-shared-car");
@@ -466,6 +467,7 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-green-sabre", ms_bCoopGreenSabre ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-og-loc-escape", ms_bCoopOgLocEscape ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-badlands", ms_bCoopBadlands ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-countryside", ms_bCoopCountryside ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "vehicle-damage-any-player", ms_bVehicleDamageAnyPlayer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-car-gunners", ms_bCoopCarGunners ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-boarding-shared-car", ms_bMissionBoardingSharedCar ? "true" : "false", ms_sDataPath.c_str());

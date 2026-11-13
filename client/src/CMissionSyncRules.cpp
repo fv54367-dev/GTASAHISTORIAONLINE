@@ -1,6 +1,7 @@
 #include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CHomeInvasion.h"
+#include <CFireManager.h>
 #include "CJustBusinessEscort.h"
 #include "CActivityChallenge.h"
 #include "CCoopPool.h"
@@ -951,6 +952,52 @@ static bool FilterBadlands(uint16_t opcode)
     return false;
 }
 
+// coop-countryside conditions on the host (raw results, before NOT):
+// TRUTH1: IS_CHAR_IN_CAR / IS_CHAR_SITTING_IN_CAR host + the combine (532): a guest driving it counts (TRUTH1.txt 1552,
+// 1571, 1598), or the guest who took it from the farmer left the mission stuck on "get back in".
+// TRUTH2: IS_CLOSEST_OBJECT_OF_TYPE_SMASHED_OR_DAMAGED x y z 1.0 #GRASSPLANT: a guest's flamethrower burns his own
+// copy of the plant; his fire reaches us (CFireSync), so a burning fire on the plant counts.
+static bool FilterCountryside(CRunningScript* script, uint16_t opcode)
+{
+    auto* host = FindPlayerPed(0);
+    if (!host) return false;
+    const float* f = reinterpret_cast<const float*>(ScriptParams);
+    if ((opcode == 0x00DB || opcode == 0x0448) && !_strnicmp(script->m_szName, "TRUTH1", 8))
+    {
+        auto* combine = CPools::GetVehicle(ScriptParams[1]);
+        if (ScriptParams[0] != CPools::GetPedRef(host) || !combine || combine->m_nModelIndex != 532) return false;
+        for (auto guest : CNetworkPlayerManager::m_pPlayers)
+        {
+            auto* ped = guest->m_pPed;
+            if (!ped || guest->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(guest) ||
+                !ped->m_nPedFlags.bInVehicle || ped->m_pVehicle != combine) continue;
+            static DWORD nLastLog = 0;
+            if (GetTickCount() - nLastLog >= 5000)
+            {
+                nLastLog = GetTickCount();
+                CMissionMirror::LogEventf("rule-countryside combine player=%s", guest->GetName().c_str());
+            }
+            return true;
+        }
+        return false;
+    }
+    if (opcode == 0x0716 && !_strnicmp(script->m_szName, "TRUTH2", 8) && f[3] == 1.0f)
+    {
+        const CVector plant(f[0], f[1], f[2]);
+        for (auto& fire : gFireManager.m_aFires)
+        {
+            if (!fire.m_nFlags.bActive) continue;
+            const CVector d = fire.m_vecPosition - plant;
+            if (d.x * d.x + d.y * d.y <= 2.0f * 2.0f && fabsf(d.z) <= 3.0f)
+            {
+                CMissionMirror::LogEventf("rule-countryside plant x=%.1f y=%.1f", plant.x, plant.y);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
 {
     if (!script || CommandHooks::GetCurrentScript() != script)
@@ -1156,6 +1203,10 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     if (!state && CConfigLoader::ms_bCoopBadlands && CConfigLoader::ms_bVanillaScripts && script->m_bIsMission &&
         !_strnicmp(script->m_szName, "BCRASH1", 8) && CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode &&
         CCoopMission::IsScriptAuthority() && COpCodeSync::IsScriptSynced(script) && FilterBadlands(opcode))
+        return true;
+    if (!state && CConfigLoader::ms_bCoopCountryside && CConfigLoader::ms_bVanillaScripts && script->m_bIsMission &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() &&
+        COpCodeSync::IsScriptSynced(script) && FilterCountryside(script, opcode))
         return true;
     // gta-reversed LocateCharEntity2D/LocateChar2D: inclusive rectangle, before NOT.
     // Preserve the train speed/traffic tests (20-50 m); only extend escape checks.
@@ -2001,19 +2052,65 @@ static CVehicle* FindMissionVehicle(int model, const CVector& at, float radius)
 
 // T98 (mission-guest-vehicles-self-board): once the mission has made the host's vehicle, the guests' ones are parked
 // next to it with their blip (the fewest the rule allows) and each guest gets on by himself; nobody is put in them
-static bool ParkGuestVehiclesWhenCreated(CRunningScript* active, bool& parked, int model, const CVector& at, const char* rule)
+static bool ParkGuestVehiclesWhenCreated(CRunningScript* active, bool& parked, int model, const CVector& at, const char* rule,
+    int perVehicle = 1, float radius = 80.0f)
 {
     if (!CConfigLoader::ms_bMissionGuestVehiclesSelfBoard || !active || parked || CCutsceneMgr::ms_running ||
         TheCamera.m_bWideScreenOn)
         return false;
-    CVehicle* car = FindMissionVehicle(model, at, 80.0f);
+    CVehicle* car = FindMissionVehicle(model, at, radius);
     CPlayerPed* host = FindPlayerPed(0);
     if (!car || !host || host->m_fHealth <= 0.0f)
         return false;
     parked = true;
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, rule, 1, false,
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, rule, perVehicle, false,
         CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY);
     return true;
+}
+
+// coop-countryside: Catalina rides in the host's free seat, so the guests need their own.
+// CAT1 Local Liquor Store: the host takes one of the gang's quads (471, 82@) for the chase: a quad for each two guests.
+// CAT2 Small Town Bank: the escape bikes (523) behind the bank, 88@ the host's (CAT2.txt 2359): a bike for each two.
+// CAT3 Tanker Commander: the tanker cab (514, 2 seats, CAT3.txt 137): one shared 4-door car next to it.
+// TRUTH1 Body Harvest: the combine (532, driver only) in the field; TRUTH2: The Truth's camper (483) by the weed.
+static void ProcessCountrysideGuestVehicles()
+{
+    static CRunningScript* attempt = nullptr;
+    static bool parked = false;
+    CRunningScript* active = nullptr;
+    if (CConfigLoader::ms_bCoopCountryside && CConfigLoader::ms_bVanillaScripts &&
+        CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority())
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && COpCodeSync::IsScriptSynced(script) &&
+                (!_strnicmp(script->m_szName, "CAT1", 8) || !_strnicmp(script->m_szName, "CAT2", 8) ||
+                 !_strnicmp(script->m_szName, "CAT3", 8) || !_strnicmp(script->m_szName, "TRUTH1", 8) ||
+                 !_strnicmp(script->m_szName, "TRUTH2", 8))) active = script;
+    if (!active || active != attempt) parked = false;
+    attempt = active;
+    if (!active || parked)
+        return;
+    if (!_strnicmp(active->m_szName, "CAT2", 8))
+        ParkGuestVehiclesWhenCreated(active, parked, 523, CVector(2323.166f, 70.137f, 26.04f), "countryside", 2, 5.0f);
+    else if (!_strnicmp(active->m_szName, "CAT3", 8))
+        ParkGuestVehiclesWhenCreated(active, parked, 514, CVector(657.49f, -585.13f, 16.36f), "countryside", 1, 20.0f);
+    else if (!_strnicmp(active->m_szName, "TRUTH1", 8))
+        ParkGuestVehiclesWhenCreated(active, parked, 532, CVector(-1055.0f, -1035.0f, 128.3f), "countryside", 1, 150.0f);
+    else if (!_strnicmp(active->m_szName, "TRUTH2", 8))
+        ParkGuestVehiclesWhenCreated(active, parked, 483, CVector(-1077.6f, -1650.2f, 75.3f), "countryside", 1, 60.0f);
+    else
+    {
+        // the gang rides the same quads before the shootout: wait until the host drives one
+        auto* host = FindPlayerPed(0);
+        auto* quad = host && host->m_nPedFlags.bInVehicle ? host->m_pVehicle : nullptr;
+        if (!quad || quad->m_nModelIndex != 471 || quad->m_nCreatedBy != MISSION_VEHICLE || quad->m_pDriver != host ||
+            CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn)
+            return;
+        parked = true;
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(quad, active, "countryside", 2, false,
+            CConfigLoader::ms_bMissionGuestVehiclesSelfBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY
+                                                              : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
+    }
 }
 
 // SWEET4 needs all three passenger seats for its scripted allies.
@@ -2303,6 +2400,10 @@ SGuestLauncher s_aGuestLaunchers[] = {
     {"CESAR", 5, 1828, 1, 0, 7},
     {"LA1FIN", 6, 1832, 2, 0, 9},
     {"BCRASH", 9, 1972, 1, 6, 2},
+    // MOB_CAT (started by LA1FIN2) phones CAT in once Badlands is passed, and TRU with Catalina's first date done.
+    // BCESAR (Wu Zi Mu races) stays out: it also starts the race tournament (35), one copy per player.
+    {"CAT", 7, 256, 4, 9, 1},
+    {"TRU", 8, 1964, 2, 7, 1},
 };
 
 bool IsActiveScript(CRunningScript* script)
@@ -2428,6 +2529,14 @@ static void ProcessGuestStoryLaunchers()
             if (launcher.chain == 0)
                 CMissionMode::UpdateSweetProgress(counter);
         }
+        // CAT offers Catalina's dates again (mission 40) only once King in Exile (CATCUT) set $flag_trailor_cutscene
+        // (8652): past her second mission the host has seen it. Only on a counter taken from the host.
+        int& trailerCut = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[8652]);
+        if (launcher.chain == 7 && counter >= 2 && counter == launcher.copiedCounter && trailerCut == 0)
+        {
+            trailerCut = 1;
+            CMissionMirror::LogEventf("guest-launcher trailer-cut name=%s counter=%d", launcher.name, counter);
+        }
         if (counter >= launcher.endCounter)
             continue;
         bool exists = false;
@@ -2466,6 +2575,12 @@ static void ProcessGuestStoryLaunchers()
                 launcher.offset = -1;
                 CMissionMirror::LogEventf("guest-launcher label-unavailable name=%s matches=%d", launcher.name, matches);
             }
+            // CAT's label is 7 bytes before its SCRIPT_NAME: $load_and_launch_catalina_mission (2872) = -1. Skipping it
+            // the switch sees 0 and launches Local Liquor Store at once.
+            static const unsigned char catPrelude[] = {0x04, 0x00, 0x02, 0x38, 0x0B, 0x04, 0xFF};
+            if (launcher.offset >= 7 && !_strnicmp(launcher.name, "CAT", 8) &&
+                memcmp(&CTheScripts::ScriptSpace[launcher.offset - 7], catPrelude, sizeof(catPrelude)) == 0)
+                launcher.offset -= 7;
         }
         // Loaded saves may lack the thread; new threads get their name on their first command.
         if (launcher.offset < 0 || !CTheScripts::pIdleScripts || GetTickCount() - launcher.lastStart < 5000)
@@ -2562,6 +2677,7 @@ void CMissionSyncRules::Process()
     ProcessWrongSideTracksGuestCars();
     ProcessBeachArrival();
     ProcessJustBusinessGuestCars();
+    ProcessCountrysideGuestVehicles();
     CJustBusinessEscort::Process();
     ProcessMissionBoarding();
     ProcessOgLocGuestCar();
