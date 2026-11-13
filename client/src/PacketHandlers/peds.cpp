@@ -8,6 +8,11 @@
 #include "CPatientHandover.h"
 #include "CInteriorOwnership.h"
 
+static bool IsFiniteVector(const CVector& v)
+{
+    return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+}
+
 PACKET_HANDLER(ePacketType::INTERIOR_POPULATION, Packets::Peds::InteriorPopulation* packet)
 {
     CInteriorOwnership::HandlePopulation(*packet);
@@ -142,7 +147,7 @@ PACKET_HANDLER(ePacketType::ASSIGN_PED, Packets::Peds::AssignPedSyncer* pAssignP
             group->m_groupMembership.IsFollower(pNetworkPed->m_pPed);
         bool takeover = pAssignPedSyncer->takeover && (recruited || CConfigLoader::ms_bHandover ||
             (CConfigLoader::ms_bInteriorPopulationSync && pNetworkPed->m_bInteriorPopulation));
-        if (takeover)
+        if (takeover && IsFiniteVector(pAssignPedSyncer->pos))
         {
             pNetworkPed->m_vecLastPos = pAssignPedSyncer->pos;
             pNetworkPed->m_fCurrentRotation = pAssignPedSyncer->heading;
@@ -239,7 +244,8 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
 {
     CNetworkPed* pNetworkPed = CNetworkPedManager::GetPed(pPedOnFoot->pedid);
 
-    if (!pNetworkPed)
+    // a NaN position (2026-11-12, prueba_auto) would be kept and handed over with the ped: drop the packet
+    if (!pNetworkPed || !IsFiniteVector(pPedOnFoot->pos) || (pPedOnFoot->hasVelocity && !IsFiniteVector(pPedOnFoot->velocity)))
     {
         return;
     }
@@ -299,8 +305,14 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
             const CVector& v = pPedOnFoot->velocity;
             target += CVector(v.x, v.y, 0.0f) * (ageMs * 0.05f);
         }
-        pPed->SetPosn(NetworkSmoothing::ApplyTarget(pPed->GetPosition(), target, pNetworkPed->m_vecPosError,
-            pNetworkPed->m_bHasPosError, 3.0f));
+        // a copy already broken (NaN) is put back on the syncer's position instead of being smoothed from it
+        const CVector smoothed = IsFiniteVector(pPed->GetPosition())
+            ? NetworkSmoothing::ApplyTarget(pPed->GetPosition(), target, pNetworkPed->m_vecPosError,
+                pNetworkPed->m_bHasPosError, 3.0f)
+            : pPedOnFoot->pos;
+        if (!IsFiniteVector(smoothed))
+            pNetworkPed->m_bHasPosError = false;
+        pPed->SetPosn(IsFiniteVector(smoothed) ? smoothed : pPedOnFoot->pos);
     }
     else
     {

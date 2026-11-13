@@ -190,6 +190,15 @@ void CNetworkPedManager::Update()
                     GetPacketFactory().Send(packet);
             }
         }
+        else if (!std::isfinite(pPed->m_matrix->pos.x) || !std::isfinite(pPed->m_matrix->pos.y) ||
+            !std::isfinite(pPed->m_matrix->pos.z))
+        {
+            // our own ped got a NaN position (2026-11-12): put it back where it was last seen, never send it
+            if (std::isfinite(pNetworkPed->m_vecLastPos.x) && std::isfinite(pNetworkPed->m_vecLastPos.y) &&
+                std::isfinite(pNetworkPed->m_vecLastPos.z) && pNetworkPed->m_vecLastPos.Magnitude() > 1.0f)
+                pPed->SetPosn(pNetworkPed->m_vecLastPos);
+            pPed->m_vecMoveSpeed = CVector(0.0f, 0.0f, 0.0f);
+        }
         else
         {
             Packets::Peds::PedOnFoot packet{};
