@@ -341,6 +341,8 @@ public:
 	static inline bool ms_bCoopGreenSabre = true;
 	// TWAR7: Freddy does not escape while a guest still chases him (250 m)
 	static inline bool ms_bCoopOgLocEscape = true;
+	// a guest rides as a gunner on the car the coop mission's owner is attached to (CMissionCarGunners)
+	static inline bool ms_bCoopCarGunners = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;

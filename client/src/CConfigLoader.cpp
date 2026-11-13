@@ -222,6 +222,7 @@ void CConfigLoader::Load()
     ms_bCoopGrayImports = readBool("coop-gray-imports");
     ms_bCoopGreenSabre = readBool("coop-green-sabre");
     ms_bCoopOgLocEscape = readBool("coop-og-loc-escape");
+    ms_bCoopCarGunners = readBool("coop-car-gunners");
     ms_bCoopManagementIssues = readBool("coop-management-issues");
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
@@ -457,6 +458,7 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-gray-imports", ms_bCoopGrayImports ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-green-sabre", ms_bCoopGreenSabre ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-og-loc-escape", ms_bCoopOgLocEscape ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-car-gunners", ms_bCoopCarGunners ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-management-issues", ms_bCoopManagementIssues ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-car-copies", ms_bMissionGuestCarCopies ? "true" : "false",
         ms_sDataPath.c_str());
