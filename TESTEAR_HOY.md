@@ -1,6 +1,6 @@
 # TESTEAR_HOY — qué probar (actualizado 2026-11-13)
 
-Pruebas automáticas: Claude corre `tools/prueba_auto.py` antes de pedirte que pruebes (ver WORKFLOW.md).
+Pruebas automáticas (`tools/prueba_auto.py`): NO se corren por defecto (tardan demasiado, pedido del dueño 2026-11-13); solo si él lo pide.
 
 > Scripts originales (`vanilla-scripts=true`). Todo lo de acá está SIN PROBAR en juego. Lo confirmado se borra (queda en git y en tags `probada-*`); los crashes difíciles de repetir no se anotan. `[x]` funciona · `[N]` no funciona · `[I]` funciona con cosas por corregir. Cada punto: "Interruptor: x" = poner `x=false` (cliente `coopandreas.ini`, server `server-config.ini`; ver `INTERRUPTORES.md`) vuelve a lo anterior. Si falla, pasar `CoopAndreas_mirror.log` de los dos.
 
