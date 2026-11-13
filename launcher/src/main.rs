@@ -35,7 +35,7 @@ const LOGO_SOURCE_W: i32 = 360;
 const LOGO_SOURCE_H: i32 = 360;
 const LOGO_W: i32 = 172;
 const LOGO_H: i32 = LOGO_W;
-const VERSION: &str = "0.4.43-alpha";
+const VERSION: &str = env!("COOPSA_VERSION");  // shared/config.h, read by build.rs
 
 struct App {
     dpi: i32,

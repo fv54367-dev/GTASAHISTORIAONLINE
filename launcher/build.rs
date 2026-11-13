@@ -11,6 +11,20 @@ fn main() {
     println!("cargo:rerun-if-changed=coopsa-logo.bmp");
     println!("cargo:rerun-if-changed=CoopSA.exe.manifest");
 
+    // the footer shows the mod version: taken from shared/config.h so it never falls behind
+    let config = manifest_dir.join("..").join("shared").join("config.h");
+    println!("cargo:rerun-if-changed={}", config.display());
+    let version = std::fs::read_to_string(&config)
+        .ok()
+        .and_then(|s| {
+            let line = s.lines().find(|l| l.contains("#define COOPANDREAS_VERSION"))?.to_string();
+            let start = line.find('"')? + 1;
+            let end = line[start..].find('"')? + start;
+            Some(line[start..end].to_string())
+        })
+        .unwrap_or_else(|| "?".to_string());
+    println!("cargo:rustc-env=COOPSA_VERSION={}", version);
+
     let rc = find_rc().expect("no se encontro rc.exe (Windows SDK)");
     let res = out_dir.join("version.res");
     let status = Command::new(&rc)
