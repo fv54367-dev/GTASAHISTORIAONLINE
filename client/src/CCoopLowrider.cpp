@@ -283,6 +283,7 @@ void DeliverCar() {
     Cmd(0x009A).I(24).I(kGirlModel).F(at.x).F(at.y).F(at.z + 2.f).Out(&g_prep.girl).Run();
     if (GetPed(g_prep.girl)) Cmd(0x0430).I(g_prep.girl).I(car).I(0).Run();
     for (int model : {kLoanerModel, kHydraulics, kGirlModel}) CStreaming::SetModelIsDeletable(model);
+    CHud::SetHelpMessage("Subi a tu lowrider (icono azul) para competir con Cesar.", true, false, false);
     CMissionMirror::LogEventf("lowrider-delivery car=%d girl=%d slot=%d pos=%.2f,%.2f,%.2f", car, g_prep.girl,
         GuestSlot(g_prep.state.owner), at.x, at.y, at.z);
 }
@@ -625,8 +626,12 @@ void ProcessPreparation() {
             if (CCoopMission::ShouldIncludeNetworkPlayer(other) && other->m_pPed && other->m_pPed->m_nAreaCode == 0 &&
                 other->m_pPed->m_fHealth > 0) nearby.emplace_back(other->m_playerId, other->m_pPed->GetPosition());
         bool keep = false;
+        // the owner's mission sends him into the garage: he goes first whenever he is at its door
+        if (me->m_nAreaCode == 0 && (me->GetPosition() - garage).Magnitude() < 23.f) {
+            p.garageOwner = p.owner; keep = true;
+        }
         for (auto& entry : nearby)
-            if (entry.first == p.garageOwner && (entry.second - garage).Magnitude() < 28.f) keep = true;
+            if (!keep && entry.first == p.garageOwner && (entry.second - garage).Magnitude() < 28.f) keep = true;
         if (!keep) {
             std::sort(nearby.begin(), nearby.end(), [](auto& a, auto& b) { return a.first.value() < b.first.value(); });
             for (auto& entry : nearby) if ((entry.second - garage).Magnitude() < 23.f) {

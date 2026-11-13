@@ -517,7 +517,8 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
             (!s_pOnlyGuests || std::find(s_pOnlyGuests->begin(), s_pOnlyGuests->end(), player->m_playerId) != s_pOnlyGuests->end()) &&
             player->m_pPed->m_nAreaCode == vehicle->m_nAreaCode && CCoopMission::ShouldIncludeNetworkPlayer(player) &&
             (!(driveBy || sepulcros || runningDog || tracks || business || uncleSam || maddDogg || management || greenSabre || boarding) || (parkOnly
-                ? DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 300.0f
+                ? (!player->m_pPed->m_nPedFlags.bInVehicle &&
+                   DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 300.0f)
                 : (!player->m_pPed->m_nPedFlags.bInVehicle &&
                    DistanceBetweenPoints(player->m_pPed->GetPosition(), vehicle->GetPosition()) <= 120.0f))))
             guests.push_back(player);
@@ -599,6 +600,18 @@ static std::vector<SParkedCopy> aParkedCopies;
 static bool HasParkedCopies()
 {
     return !aParkedCopies.empty();
+}
+
+int CCommandPutNetworkPlayersInCar::CountParkedCopiesNear(const CVector& at, float radius)
+{
+    int count = 0;
+    for (const auto& copy : aParkedCopies)
+    {
+        CVehicle* vehicle = CPools::GetVehicle(copy.vehicleHandle);
+        if (vehicle && vehicle->m_fHealth > 0.0f && DistanceBetweenPoints(vehicle->GetPosition(), at) <= radius)
+            ++count;
+    }
+    return count;
 }
 
 bool CCommandPutNetworkPlayersInCar::IsParkedCopy(CVehicle* vehicle)

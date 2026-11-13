@@ -26,6 +26,8 @@ public:
     static void ProcessParkedCopies();
     // one of the vehicles parked for the guests (AddParkedCopy), not the mission's own
     static bool IsParkedCopy(CVehicle* vehicle);
+    // live parked guest vehicles within `radius` of `at`
+    static int CountParkedCopiesNear(const CVector& at, float radius);
 
     static void ProcessGuestVehicles();
     // the authority's vehicle (already its own, with a driver of the mission): this guest is put in passenger seat `seat`

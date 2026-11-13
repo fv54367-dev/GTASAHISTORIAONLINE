@@ -1906,8 +1906,8 @@ static void ProcessDriveByGuestCars()
     {
         if (!CCoopMission::ShouldIncludeNetworkPlayer(guest) || !guest->m_pPed ||
             guest->m_bDead || guest->m_pPed->m_fHealth <= 0.0f ||
-            guest->m_pPed->m_nAreaCode != car->m_nAreaCode ||
-            DistanceBetweenPoints(guest->m_pPed->GetPosition(), car->GetPosition()) > 120.0f) continue;
+            !CConfigLoader::ms_bMissionPlayerEquipment) continue;
+        // every player of the mission, wherever he is (a late one would never get it otherwise)
         Packets::Scripts::MissionPlayerEquipment equipment{};
         equipment.playerid = guest->m_playerId;
         equipment.weaponType = WEAPON_TEC9;
@@ -1934,7 +1934,7 @@ static void ProcessLosSepulcrosGuestCars()
     if (!active || active != attempt) outbound = returning = parkedOut = parkedBack = false;
     attempt = active;
     ParkGuestVehiclesWhenCreated(active, parkedOut, 492, CVector(2508.0f, -1671.0f, 13.0f), "los-sepulcros");
-    ParkGuestVehiclesWhenCreated(active, parkedBack, 445, CVector(925.7f, -1123.0f, 23.0f), "los-sepulcros");
+    // the Admiral is made at the start, with the guests still in Grove: the way back is parked when the host drives off
     auto* host = FindPlayerPed(0);
     if (!active || !host || host->m_fHealth <= 0.0f || CCutsceneMgr::ms_running ||
         TheCamera.m_bWideScreenOn || !host->m_nPedFlags.bInVehicle || !host->m_pVehicle) return;
@@ -1953,6 +1953,14 @@ static void ProcessLosSepulcrosGuestCars()
     // no host seats here (the allies ride with him): parked when the mission made the car
     if (!CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
         CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "los-sepulcros", 1);
+    // the way back: the guests on foot whose Greenwood is gone get one car by the Admiral
+    else if (distributed == &returning && !parkedBack &&
+        CCommandPutNetworkPlayersInCar::CountParkedCopiesNear(car->GetPosition(), 150.0f) == 0)
+    {
+        parkedBack = true;
+        CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, active, "los-sepulcros", 1, false,
+            CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY);
+    }
 }
 
 // RYDER2 "Robbing Uncle Sam": the Mule has Ryder's seat only, the guests get one Greenwood parked by it (asked 2026-11-13)
