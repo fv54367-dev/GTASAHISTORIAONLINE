@@ -87,6 +87,13 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 **Lanzadores (todas)**
 - [ ] El invitado con la partida atrasada ve y puede entrar a los marcadores de Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
 
+**Auditoría de Drive-By, Los Sepulcros y César**
+- [ ] César: el host llega al garaje Loco Low Co. y entra primero aunque haya un invitado al lado (antes podía quedar "Garaje ocupado" para el host).
+- [ ] César: cuando aparece el lowrider del invitado sale el aviso "Subi a tu lowrider (icono azul)".
+- [ ] Los Sepulcros: si el invitado perdió su Greenwood, cuando el host sale con el Admiral del cementerio aparece un auto para él.
+- [ ] Drive-By: todos los invitados tienen la Tec9 aunque hayan estado lejos.
+- [ ] Los Sepulcros (y cualquier misión con reloj): mientras el host espera a alguien en un marcador, el reloj de arriba se frena y después sigue.
+
 ## 2. Pedidos de Lyrax (protocolo 0.4.49)
 
 **TAB de jugadores** — interruptor `player-list-coopsa`

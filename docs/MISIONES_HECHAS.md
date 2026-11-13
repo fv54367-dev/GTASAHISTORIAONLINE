@@ -17,16 +17,16 @@ Lo que el invitado **no** tiene en ninguna: los enemigos persiguen al host (pidi
 | # | Misión | Script | Estado | Qué tiene para coop / qué falta |
 |---|---|---|---|---|
 | 1 | Intro | INTRO | 🔧 | Cada uno ve su propia intro (`intro-independent`). Falta probar. |
-| 2 | Big Smoke | INTRO1 | 🟡 | Bici para cada invitado; compañeros en las cinemáticas. Falta: si el invitado pierde su bici no recibe otra. |
+| 2 | Big Smoke | INTRO1 | ✅ | Anda bien según el dueño (13-11): no tocar. |
 | 3 | Ryder | INTRO2 | 🟡 | Espera en la pizzería y la barbería. Falta ver con 3-4 (el auto de Ryder tiene 2 asientos). |
 | 4 | Tagging Up Turf | SWEET1 | ⬜ | Los graffitis que pinta el invitado cuentan (se sincronizan). Sin probar con 2. |
-| 5 | Cleaning the Hood | SWEET1B | 🟡 | Puerta de la casa de crack se reabre para el invitado. Falta: entrar a la casa de crack separados. |
+| 5 | Cleaning the Hood | SWEET1B | ✅ | Anda bien según el dueño (13-11): no tocar; si hay problemas los trae él. |
 | 6 | Drive-Thru | SWEET3 | 🟡 | Auto compartido para invitados; escenas. Falta probar las cinemáticas nuevas. |
 | 7 | Nines and AK's | SWEET2 | 🟡 | Botellas del invitado cuentan (probado). Falta la despedida de Emmet. |
-| 8 | Drive-By | SWEET4 | 🔧 | Auto para invitados, bajas de los 4 grupos. Sin probar. |
+| 8 | Drive-By | SWEET4 | 🔧 | Auto compartido para invitados, Tec9 para todos, bajas de los 4 grupos (revisado 13-11). Sin probar. |
 | 9 | Sweet's Girl | HOODS5 | 🟡 | Probada el 2026-10-21 (modo viejo). Nuevo: auto compartido para los que no entran en el del host. Volver a jugarla con los scripts originales. |
-| 10 | Cesar Vialpando | SWEET6 | 🔧 | Concurso de lowrider en equipo. Sin probar. |
-| 11 | Los Sepulcros | SWEET7 | 🔧 | Autos de invitados, cementerio, huida. Sin probar. |
+| 10 | Cesar Vialpando | SWEET6 | 🔧 | Concurso de lowrider en equipo; el host entra primero al garaje y el invitado recibe aviso de su lowrider (revisado 13-11). Sin probar. |
+| 11 | Los Sepulcros | SWEET7 | 🔧 | Autos de invitados, cementerio, huida; auto de vuelta si perdieron el suyo y el reloj se frena mientras se espera (revisado 13-11). Sin probar. |
 | 12 | Doberman | CRASH4 | ⬜ | Guerra de pandillas sincronizada. Falta: la guerra arranca solo con el host en el territorio. |
 | 13 | Burning Desire | CRASH1 | 🔧 | Fuego sincronizado; el extintor/molotov que agarra uno también le llega al otro (antes se podía trabar). Sin probar. |
 | 14 | Gray Imports | DRUGS3 | 🔧 | El jefe no se escapa si el invitado lo sigue de cerca (nuevo). Solo el host puede manejar los autos de la misión. Sin probar. |
@@ -34,7 +34,7 @@ Lo que el invitado **no** tiene en ninguna: los enemigos persiguen al host (pidi
 | 16 | Catalyst | RYDER3 | 🟡 | Invitado arriba del tren, lanza cajas. Falta: tren fluido con ping. |
 | 17 | Robbing Uncle Sam | RYDER2 | 🟡 | Montacargas propio, Greenwood. Falta probar los arreglos del 13-11. |
 | 18 | OG Loc | TWAR7 | 🔧 | Motos y auto compartido para invitados; Freddy no se escapa si el invitado lo sigue (nuevo). Falta: la velocidad de Freddy depende solo del host. Sin probar. |
-| 19 | Running Dog | SMOKE2 | 🔧 | Asientos del 466 y auto compartido; persecución. Sin probar. |
+| 19 | Running Dog | SMOKE2 | 🔧 | Asientos del 466 y auto compartido; persecución (revisado 13-11, sin cambios). Sin probar. |
 | 20 | Wrong Side of the Tracks | SMOKE3 | 🟡 | Jugada el 13-11. Falta: escena del tren que se escapa. |
 | 21 | Just Business | DRUGS1 | 🟡 | Jugada el 13-11. Falta: motos de escolta más pegadas. |
 | 22 | Life's a Beach | MUSIC1 | 🔧 | Baile en equipo, llegada a la fiesta, furgoneta. Sin probar. |

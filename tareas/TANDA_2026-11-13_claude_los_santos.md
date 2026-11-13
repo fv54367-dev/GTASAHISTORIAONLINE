@@ -11,6 +11,10 @@ Pedido del dueño: adaptar todas las misiones de Los Santos para publicar. Anál
 6. `coop-car-gunners` (`CMissionCarGunners`, nuevo): invitado enganchado al auto al que está enganchado el dueño (DRUGS4).
 7. `mission-boarding-shared-car`: los que sobran en `PutPlayersInCar` comparten 1 auto (regla del 11-11), salvo que la misión ya haya estacionado autos.
 
+8. Auditoría (Sonnet) de Drive-By/Los Sepulcros/Running Dog/César: garaje de César primero para el dueño + aviso del lowrider; auto de vuelta de Los Sepulcros al salir el host con el Admiral (antes se marcaba hecho con 0 invitados cerca); Tec9 a todos; no se estacionan autos para quien ya maneja uno.
+9. `mission-wait-pause-timer` (`CMissionHints`): el reloj en pantalla se frena mientras la autoridad espera jugadores.
+- Big Smoke y Cleaning the Hood: el dueño pidió no tocarlas (andan bien).
+
 ## Casos borde
 - 3-4 jugadores: autos compartidos de 3; artilleros en filas de a 2 detrás del dueño.
 - F1/abandono: `ShouldIncludeNetworkPlayer` los deja afuera en todo lo nuevo.
