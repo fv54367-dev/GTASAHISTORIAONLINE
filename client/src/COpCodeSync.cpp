@@ -135,6 +135,7 @@ const SSyncedOpCode syncedOpcodes[] = {
     {COMMAND_SET_TAG_STATUS_IN_AREA},
     {COMMAND_SET_WANTED_MULTIPLIER},  // missions slow the stars down (Sweet's Girl: 0.2); every player gets the same factor
     {COMMAND_INCREMENT_FLOAT_STAT_NO_MESSAGE},  // {stat} {amount}: the Paramedic reward (max health) reaches every player of the mission
+    {COMMAND_SET_INT_STAT},  // only The Green Sabre's end of Los Santos (cities passed, Badlands started), see IsOpcodeSyncable
 
     // Interiors
     {0x04BB},  // set_area_visible {areaId} [Interior]
@@ -444,6 +445,10 @@ bool COpCodeSync::IsOpcodeSyncable(int opcode, int* opcodeIdx, bool ignoreOpCode
     if (opcode == COMMAND_ATTACH_CAR_TO_CAR &&
         (!CConfigLoader::ms_bCoopMissionMachines || !lastProcessedScript ||
          _strnicmp(lastProcessedScript->m_szName, "HEIST4", 8) != 0))
+        return false;
+    // the end of Los Santos happens to every player of the coop Green Sabre (their own story moves to Badlands too)
+    if (opcode == COMMAND_SET_INT_STAT &&
+        (!lastProcessedScript || _strnicmp(lastProcessedScript->m_szName, "LA1FIN2", 8) != 0))
         return false;
     if (CActivityChallenge::Independent(lastProcessedScript)) return false;
     if (CCoopPool::Enabled() && CCoopPool::IsPool(lastProcessedScript)) return false;

@@ -2126,6 +2126,12 @@ SGuestLauncher s_aGuestLaunchers[] = {
     {"RYDER", 1, 1812, 3, 0, 5},
     {"SMOKE", 2, 1816, 4, 0, 4},
     {"STRAP", 3, 1820, 5, 2, 1},
+    // MOB_LA1 starts CRASH after OG Loc's second mission and CESAR after Sweet's seventh; FLOW starts LA1FIN with every
+    // Los Santos chain done; LA1FIN2 (The Green Sabre) starts BCRASH. Their contact points come from INITIAL.
+    {"CRASH", 4, 1824, 2, 3, 2},
+    {"CESAR", 5, 1828, 1, 0, 7},
+    {"LA1FIN", 6, 1832, 2, 0, 9},
+    {"BCRASH", 9, 1972, 1, 6, 2},
 };
 
 bool IsActiveScript(CRunningScript* script)
