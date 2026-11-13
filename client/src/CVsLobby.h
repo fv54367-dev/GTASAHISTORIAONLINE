@@ -41,6 +41,8 @@ private:
         ROLE_GUEST_ACCEPTED, // guest: accepted, has to walk into the race marker
         ROLE_GUEST_ARRIVED,  // guest: his race script waits for the owner's start
         ROLE_GUEST_GO,       // guest: the race goes on
+        ROLE_OWNER_COUNTDOWN, // owner: sent GO, waits for the common start instant
+        ROLE_GUEST_COUNTDOWN, // guest: got GO, waits for the common start instant
     };
 
     enum eGuestState : uint8_t
@@ -62,11 +64,13 @@ private:
     static void Reset();
     static void StartOwnerRace(bool bWithGuests);
     static bool CanAnswerInvite();
+    static bool StartReached();
 
     static inline uint8_t ms_eRole = ROLE_NONE;
     static inline CRunningScript* ms_pScript = nullptr;
     static inline playerid_t ms_ownerId{};
     static inline uint32_t ms_nDeadline = 0;         // current phase
+    static inline uint32_t ms_nStartAt = 0;          // common start instant (server clock)
     static inline uint32_t ms_nArrivalDeadline = 0;  // owner: last moment to wait for the guests to arrive
     static inline std::vector<SGuest> ms_vGuests;
 };

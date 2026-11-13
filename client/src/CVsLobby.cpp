@@ -6,6 +6,8 @@
 #include "CMissionMirror.h"
 #include <mission_ids.h>
 #include "UI/CChat.h"
+#include "CServerTime.h"
+#include "CConfigLoader.h"
 #include "UI/CCheatMenu.h"
 #include "network/packets/scripts.h"
 
@@ -18,6 +20,8 @@ namespace
 {
 constexpr uint32_t DECIDE_MS = 15000;     // Y / N window of the owner
 constexpr uint32_t INVITE_MS = 20000;     // time a guest has to answer
+constexpr uint32_t START_LEAD_MS = 800;   // from GO to the common start: covers the latency of the slowest guest
+constexpr uint32_t START_MAX_MS = 3000;   // sanity cap against a bad clock offset
 constexpr uint32_t ARRIVAL_MS = 90000;    // time the owner waits for the accepted players to walk into the marker
 
 std::string PlayerName(playerid_t playerid)
@@ -74,6 +78,8 @@ void CVsLobby::Send(uint8_t action)
 {
     Packets::Scripts::RaceVsLobby packet{};
     packet.action = action;
+    if (action == Packets::Scripts::RaceVsLobby::GO)
+        packet.startTime = ms_nStartAt;
     GetPacketFactory().Send(packet);
 }
 
@@ -132,22 +138,32 @@ bool CVsLobby::Choose(CRunningScript* pScript)
         return false;
     }
 
-    return ms_eRole == ROLE_STARTED || ms_eRole == ROLE_GUEST_GO;
+    return ms_eRole == ROLE_STARTED || ms_eRole == ROLE_GUEST_GO;  // the countdown roles keep the script held
 }
 
 void CVsLobby::StartOwnerRace(bool bWithGuests)
 {
+    ms_eRole = ROLE_STARTED;
+
     if (bWithGuests)
     {
+        // everybody (owner included) starts the race at the same server instant instead of when the packet arrives
+        ms_nStartAt = CConfigLoader::ms_bVsRaceSync ? g_serverTime + START_LEAD_MS : 0;
         Send(Packets::Scripts::RaceVsLobby::GO);
+        if (ms_nStartAt != 0)
+            ms_eRole = ROLE_OWNER_COUNTDOWN;
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Carrera VS: \xC2\xA1" "arranca!");
     }
     else
     {
         Send(Packets::Scripts::RaceVsLobby::CANCEL);
     }
+}
 
-    ms_eRole = ROLE_STARTED;
+bool CVsLobby::StartReached()
+{
+    const int32_t remaining = (int32_t)(ms_nStartAt - g_serverTime);
+    return remaining <= 0 || remaining > (int32_t)START_MAX_MS;
 }
 
 void CVsLobby::Process()
@@ -299,6 +315,16 @@ void CVsLobby::Process()
             ms_eRole = ROLE_GUEST_GO;  // the owner left: the race goes on alone
         break;
 
+    case ROLE_OWNER_COUNTDOWN:
+        if (StartReached())
+            ms_eRole = ROLE_STARTED;
+        break;
+
+    case ROLE_GUEST_COUNTDOWN:
+        if (StartReached() || !IsStillInPlayers(ms_ownerId))
+            ms_eRole = ROLE_GUEST_GO;
+        break;
+
     default:
         break;
     }
@@ -349,7 +375,10 @@ void CVsLobby::OnPacket(const Packets::Scripts::RaceVsLobby& packet)
         if (sender == ms_ownerId)
         {
             if (ms_eRole == ROLE_GUEST_ARRIVED)
-                ms_eRole = ROLE_GUEST_GO;
+            {
+                ms_nStartAt = CConfigLoader::ms_bVsRaceSync ? packet.startTime : 0;
+                ms_eRole = (ms_nStartAt != 0 && !StartReached()) ? ROLE_GUEST_COUNTDOWN : ROLE_GUEST_GO;
+            }
             else if (ms_eRole == ROLE_GUEST_ACCEPTED || ms_eRole == ROLE_GUEST_INVITED)
             {
                 CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} La carrera VS arranc\xC3\xB3 sin vos.");
@@ -382,7 +411,8 @@ void CVsLobby::OnPacket(const Packets::Scripts::RaceVsLobby& packet)
 bool CVsLobby::ShouldDraw()
 {
     return ms_eRole == ROLE_DECIDING || ms_eRole == ROLE_WAITING || ms_eRole == ROLE_GUEST_INVITED ||
-           ms_eRole == ROLE_GUEST_ACCEPTED || ms_eRole == ROLE_GUEST_ARRIVED;
+           ms_eRole == ROLE_GUEST_ACCEPTED || ms_eRole == ROLE_GUEST_ARRIVED ||
+           ms_eRole == ROLE_OWNER_COUNTDOWN || ms_eRole == ROLE_GUEST_COUNTDOWN;
 }
 
 void CVsLobby::Draw()
@@ -434,6 +464,12 @@ void CVsLobby::Draw()
 
     case ROLE_GUEST_ARRIVED:
         ImGui::TextColored(accent, "Esperando que %s arranque la carrera...", PlayerName(ms_ownerId).c_str());
+        break;
+
+    case ROLE_OWNER_COUNTDOWN:
+    case ROLE_GUEST_COUNTDOWN:
+        ImGui::TextColored(accent, "Carrera VS: todos listos");
+        ImGui::TextUnformatted("Arranca en un instante...");
         break;
 
     default:

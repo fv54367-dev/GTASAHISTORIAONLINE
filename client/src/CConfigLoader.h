@@ -147,6 +147,8 @@ public:
 	// clients mirror the host's script camera during the scenes of a synced mission
 	static inline bool ms_bCameraMirror = true;
     static inline bool ms_bCoopLowrider = true;
+    // VS race: the owner sends a common start instant (server clock) and every client starts the race then
+    static inline bool ms_bVsRaceSync = true;
     static inline bool ms_bCoopDance = true;
     // story missions have no CCoopMission participants: the dance guest is checked like the lowrider one (T97)
     static inline bool ms_bDanceGuestStory = true;
