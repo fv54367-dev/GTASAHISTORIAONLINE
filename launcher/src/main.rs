@@ -5,6 +5,7 @@
 #![windows_subsystem = "windows"]
 
 mod launch;
+mod mods;
 mod update;
 mod win32;
 
@@ -246,6 +247,19 @@ unsafe fn try_launch(hwnd: HWND) {
         return;
     }
     (*app).launching = true;
+
+    // mods that can break the coop or are missing what they need: told before starting, the player decides
+    let report = mods::scan(&launch::game_dir());
+    if !report.is_clean() {
+        let text = format!("{}\n\n\u{bf}Jugar igual?", report.text());
+        let answer = MessageBoxW(hwnd, wide(&text).as_ptr(), wide("CoopSA - revision de mods").as_ptr(),
+            MB_YESNO | MB_ICONWARNING);
+        if answer != IDYES {
+            (*app).launching = false;
+            return;
+        }
+    }
+
     match launch::launch_game() {
         Ok(()) => {
             DestroyWindow(hwnd);

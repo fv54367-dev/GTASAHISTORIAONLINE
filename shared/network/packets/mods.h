@@ -38,7 +38,7 @@ class ModManifest : public Packet
 
 public:
     static constexpr int MAX_MODELS = 200;
-    static constexpr int MAX_NAMES = 48;
+    static constexpr int MAX_NAMES = 128;
 
     uint8_t part = 0;
     bool last = false;

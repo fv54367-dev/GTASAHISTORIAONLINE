@@ -55,6 +55,10 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Con un auto agregado o reemplazado (modelo distinto) que el host no tiene: no entra; el chat dice cuál falta / sobra / está cambiado, y al host le llega "X no pudo entrar".
 - [ ] Con otro handling.cfg o un CLEO/ASI que el host no tiene: entra igual y el chat avisa la diferencia.
 
+**Revisión de mods en el launcher** (`CoopSA.exe`, sin interruptor: solo avisa)
+- [ ] Con mods conocidos como riesgosos o un `main.scm` en modloader: al tocar Jugar sale la lista (no andan / faltan dependencias / pueden dar problemas) y pregunta "¿Jugar igual?". Sin nada raro arranca directo.
+- [ ] En el juego, con CLEO dentro de `modloader\`: si el host no los tiene, el aviso de mod-check los nombra.
+
 **Policías** — interruptor `random-cops-cap`
 - [ ] Andar sin estrellas por Los Santos (cada uno por su lado y juntos): se ve como mucho un patrullero cerca, como en el juego normal. Con estrellas la persecución es igual que antes.
 

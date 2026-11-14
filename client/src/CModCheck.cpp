@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <set>
 #include <string>
+#include <vector>
 
 // the 1.0 US table has 20000 slots; a limit adjuster that moves it updates CModelInfo::ms_modelInfoPtrs
 static constexpr int MODEL_SLOTS = 20000;
@@ -80,6 +81,36 @@ static std::set<std::string> CollectNames()
                 names.insert(Lower(data.cFileName));
         } while (FindNextFileA(find, &data));
         FindClose(find);
+    }
+
+    // the scripts Modloader loads from its folders (no cleo\ copy of them)
+    std::vector<std::string> pending{dir + "modloader"};
+    for (int depth = 0; depth < 6 && !pending.empty(); depth++)
+    {
+        std::vector<std::string> next;
+        for (const std::string& folder : pending)
+        {
+            WIN32_FIND_DATAA data{};
+            HANDLE find = FindFirstFileA((folder + "\\*").c_str(), &data);
+            if (find == INVALID_HANDLE_VALUE)
+                continue;
+            do
+            {
+                const std::string name = data.cFileName;
+                if (name.empty() || name[0] == '.')
+                    continue;  // ".", ".." and the disabled mods (".data", ".profiles")
+                if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)
+                    next.push_back(folder + "\\" + name);
+                else
+                {
+                    const std::string lower = Lower(name);
+                    if (EndsWith(lower, ".cs") || EndsWith(lower, ".cs3") || EndsWith(lower, ".cs4") || EndsWith(lower, ".cs5"))
+                        names.insert(lower);
+                }
+            } while (FindNextFileA(find, &data));
+            FindClose(find);
+        }
+        pending = std::move(next);
     }
 
     for (const char* ignored : IGNORED_PLUGINS)
