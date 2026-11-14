@@ -213,7 +213,10 @@ void CSocialActions::OnPacket(const P& p) {
     if (p.action == P::CANCEL) {
         Stop(false); consent = {};
         Message(p.reason == 2 ? "Pedidos TP desactivados en el servidor (tp-request=false)." :
-            p.reason == 3 ? "Uno de los dos ya tiene un pedido en curso." : "Pedido terminado: rechazo, vencimiento o jugador no disponible/mision en curso."); return;
+            p.reason == 3 ? "Uno de los dos ya tiene un pedido en curso." :
+            p.reason == 5 ? "El servidor te ve ocupado (mision, vehiculo, controles bloqueados o sin posicion reciente)." :
+            p.reason == 6 ? "El otro jugador esta ocupado (mision, vehiculo, controles bloqueados o sin posicion reciente)." :
+            p.reason == 7 ? "Estan lejos (animaciones de a dos: menos de 4 m) o en distinta area." : "Pedido terminado: rechazo, vencimiento o jugador no disponible/mision en curso."); return;
     }
     if (p.action != P::START || consent.active || !Ready() || !Near(p.owner == me ? p.partner : p.owner, p.kind == P::PAIR)) return;
     if (p.kind == P::PAIR) {

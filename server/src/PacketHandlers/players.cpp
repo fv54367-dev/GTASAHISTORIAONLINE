@@ -13,6 +13,8 @@ PACKET_HANDLER(
 
     // B1: remember where the player is so a released ped/vehicle can be handed to the nearest one
     pNetworkPlayer->m_bSocialAlive = pOnFootUpdate->healthSnapshot.iHealth > 0;
+    // the key packet only travels when the pad changes: a stale/default 'false' made every F9 pair request fail
+    pNetworkPlayer->m_bSocialControls = !pOnFootUpdate->keySnapshot.controlsDisabled;
     pNetworkPlayer->m_vecPos = pOnFootUpdate->vecPos;
     pNetworkPlayer->m_nAreaCode = pOnFootUpdate->areaCode;
     pNetworkPlayer->m_nPosTime = g_serverTime;

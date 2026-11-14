@@ -514,7 +514,8 @@ PACKET_HANDLER(ePacketType::SOCIAL_ACTION, Packets::Scripts::SocialAction* p, CN
         if (sender != owner) return;
         uint8_t reason = 0;
         if (p->kind != Social::PAIR && !CConfigManager::GetConfigTpRequest()) reason = 2;
-        if (!SocialNear(owner, partner, p->kind == Social::PAIR)) reason = 1;
+        if (!SocialNear(owner, partner, p->kind == Social::PAIR))
+            reason = !SocialReady(owner) ? 5 : !SocialReady(partner) ? 6 : 7;  // 5: me, 6: the other one, 7: too far / other area
         for (auto& [id, s] : socialSessions)
             if (s.p.owner == p->owner || s.p.partner == p->owner || s.p.owner == p->partner || s.p.partner == p->partner) reason = 3;
         if (reason) { p->action = Social::CANCEL; p->reason = reason; GetPacketFactory().Send(*p, owner); return; }
