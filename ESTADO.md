@@ -13,7 +13,7 @@
 - Pedidos de Lyrax: TAB, `/tpm` y `/fijar` confirmados; falta el marcador del auto del invitado `guest-car-blip-hide` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
 
 **Misiones de historia**
-- **Testeo del viernes (14-11):** `mission-no-auto-board`, `mission-entry-no-teleport`, `mission-wide-car-on-screen`, `mission-scene-skip-no-control`, `cutscene-table-fallback`, `intro-follow-host` (`TANDA_2026-11-14_claude_testeo_viernes.md`); rev falta. Sin probar.
+- **Testeo del viernes y pedidos del 14-11:** `mission-no-auto-board`, `mission-entry-no-teleport`, `mission-wide-car-on-screen`, `mission-scene-skip-no-control`, `cutscene-table-fallback`, `intro-follow-host`, `random-cops-cap`, `handover-proximity` (server), `npc-driveby-sync`, `npc-synced-pose-keep`, `mod-check` (server, protocolo 0.4.51) y revisión de mods del launcher (`TANDA_2026-11-14_claude_testeo_viernes.md`); rev falta. Sin probar.
 - **Misiones del campo (13-11):** contador de Catalina corregido (1956 -> 256), lanzadores CAT y TRU, `coop-countryside` (autos de invitados, cosechadora, plantas); `TANDA_2026-11-13_claude_campo.md` (ahí lo que falta: carreras de César del campo); rev falta. Sin probar.
 - **Badlands (13-11):** `coop-badlands` (testigo visto/perseguido por cualquiera) y `vehicle-damage-any-player` (genérico: daño del invitado a autos "solo daño del jugador"); `TANDA_2026-11-13_claude_badlands.md`; rev falta. Sin probar.
 - **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores; billar con snapshot robusto y logs `pool-view-*` (si sigue sin sincronizar, pasar esos logs de los dos). Sin probar.
@@ -60,6 +60,7 @@
 1. Que el dueño pruebe en el orden de `TESTEAR_HOY.md` (arriba lo más nuevo: tandas `claude_abiertos` y `claude_prompts`).
 2. Seguir la historia en scripts originales según lo que se pruebe (estado por misión: `docs/MISIONES_MODO.md`). Las cadenas de San Fierro en adelante no tienen lanzador para invitados.
 3. Cabrestante del Leviathan y grúa de Customs: volcar memoria con el juego abierto y hacerlas.
+4. Launcher a futuro (decidido con el dueño 14-11): buscador e instalación de mods por instancias de GTA y descarga automática de dependencias. Espera a tener popularidad y la autorización de MixMods para usar su dominio; nunca distribuir archivos de Rockstar ni resubir mods sin permiso del autor. Hoy el launcher solo revisa y avisa (`launcher/src/mods.rs`).
 
 ## Decisiones del dueño
 - **Descartado, no retomar:** Ryder u otro seguidor que suba al auto del invitado, puntaje VS de baile y lowrider (en equipo sí), Freddy (TWAR7) reaccionando a los invitados. T30 (auto de 4 puertas en Sweet's Girl) y T45 (ver a Cesar Vialpando de otro jugador): se dejan como están. Vigilante nivel 12: muy a futuro. Nines and AKs: subida/bajada del invitado y paracaídas rígido, aceptados.
