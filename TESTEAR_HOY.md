@@ -22,7 +22,7 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] SkyGFX Deferred (GTA_JUGADOR1) se nota en el juego (nubes, colores, luces) y Insert abre su menú; antes el coop le apagaba el arranque
 - [ ] Siguen abriendo dos GTA a la vez en la misma PC (con y sin SilentPatch)
 - [ ] Helicóptero de otro jugador: las hélices giran (arrancan despacio y aceleran) y tiene luces; cuando se baja, se frenan
-- [ ] Con "Saltar tutorial de muerte y arresto" (F1) y los scripts del coop (sin modo scripts originales): la primera muerte/arresto no muestra los textos del hospital/comisaría
+- [ ] Con "Saltar tutorial de muerte y arresto" (F1): la primera muerte/arresto no muestra los textos del hospital/comisaría (al amigo no le anduvo con scripts originales; si falla, pasar `CoopAndreas_mirror.log`: buscar `death-help`, dice skip=0/1)
 
 ## 0c. Testeo del viernes (14-11, lo más nuevo)
 **Autos en misiones** — interruptor `mission-no-auto-board`

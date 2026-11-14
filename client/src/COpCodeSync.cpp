@@ -980,8 +980,7 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
 static void SkipDeathArrestTutorial(CRunningScript* script, uint16_t opcode)
 {
     // the coop main.scm carries the same HELP bytes as the original one (checked below), so both script modes skip
-    if (!script || !CConfigLoader::ms_bSkipDeathArrestHelp ||
-        COpCodeSync::bProcessingNetworkOpcode || _strnicmp(script->m_szName, "HELP", 8) != 0)
+    if (!script || COpCodeSync::bProcessingNetworkOpcode || _strnicmp(script->m_szName, "HELP", 8) != 0)
         return;
 
     // HELP uses PRINT_HELP_FOREVER (0512 + type 09 + eight-byte GXT key)
@@ -1005,6 +1004,12 @@ static void SkipDeathArrestTutorial(CRunningScript* script, uint16_t opcode)
     if (key[6] || key[7] || key[5] < '1' ||
         !((memcmp(key, "HOSP_", 5) == 0 && key[5] <= '3') ||
           (memcmp(key, "BUST_", 5) == 0 && key[5] <= '4')))
+        return;
+    // one line per text, also with the option off: shows whether a player who saw the tutorial had it checked
+    if (!isWait)
+        CMissionMirror::LogEventf("death-help key=%.6s skip=%d vanilla=%d", key, CConfigLoader::ms_bSkipDeathArrestHelp ? 1 : 0,
+            CConfigLoader::ms_bVanillaScripts ? 1 : 0);
+    if (!CConfigLoader::ms_bSkipDeathArrestHelp)
         return;
     if (isWait)
         script->m_nWakeTime = 0;
