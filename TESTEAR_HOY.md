@@ -19,6 +19,8 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 ## 0d. UserFiles con SilentPatch (14-11)
 - [ ] Con SilentPatch instalado (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no la de Documentos: las partidas y el `gta_sa.set` son los de esa carpeta
+- [ ] SkyGFX Deferred (GTA_JUGADOR1) se nota en el juego (nubes, colores, luces) y Insert abre su menú; antes el coop le apagaba el arranque
+- [ ] Siguen abriendo dos GTA a la vez en la misma PC (con y sin SilentPatch)
 
 ## 0c. Testeo del viernes (14-11, lo más nuevo)
 **Autos en misiones** — interruptor `mission-no-auto-board`

@@ -287,18 +287,11 @@ void FixCrashes()
     // looks like a solution to fix duplication of peds when creating at attractors (please)
     patch::SetFloat(0x86D26C, 10.0f);
 
-    // patch isAlreadyRunning, so we can run more than one game instance
-    if (GetModuleHandleA("SilentPatchSA.asi"))
-    {
-        patch::SetRaw(0x74872D, (void*)"\xE8\xAE\xE1\xFF\xFF\x85\xC0\x75\x0F", 9);
-        patch::PutRetn0(0x7468E0);
-    }
-    else
-    {
+    // patch isAlreadyRunning, so we can run more than one game instance. The call at 0x74872D stays: SilentPatch and
+    // SkyGFX hook it to run their delayed patches (SkyGFX only rewrites the call's target, so a nop there kills it)
+    if (!GetModuleHandleA("SilentPatchSA.asi"))
         patch::SetUChar(0x406946, 0xDC);
-        patch::PutRetn0(0x7468E0);
-        patch::Nop(0x74872D, 9);
-    }
+    patch::PutRetn0(0x7468E0);
 
     // allow vertical camera movement during a camera fade
     patch::SetUChar(0x524084, 0xFF);
