@@ -42,6 +42,9 @@ public:
     // a calm ambient ped on foot goes to the player standing next to it when its syncer is clearly farther (its
     // reactions to that player run in his own game, without the network delay). Default 1
     static bool GetConfigHandoverProximity();
+    // mod-check: the cars / peds / weapons of each game against the host's. 0 off, 1 only tell, 2 a player whose
+    // models differ cannot play (the rest is only told). Default 2
+    static uint32_t GetConfigModCheck();
     // E: the host leaving in the middle of a coop mission aborts it for everyone (MISSION_ABORTED). Default 1
     static bool GetConfigHostLeaveAbort();
     // E: minutes between automatic saves of all players (0 = off). Default 10

@@ -16,6 +16,7 @@ void SendGarageDoorsTo(CNetworkPlayer* pNewPlayer);  // PacketHandlers/world.cpp
 #include "CPersistence.h"
 #include "CStorySave.h"
 #include "CHandover.h"
+#include "CModCheck.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
 #include "CSaveManager.h"
@@ -248,13 +249,14 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
 
     // no ped/vehicle may keep pointing at the player while it is deleted below
     CHandover::ForgetPlayer(pNetworkPlayer);
+    CModCheck::ForgetPlayer(pNetworkPlayer);
 
     CNetworkPlayerManager::Remove(pNetworkPlayer);
 
     // G2: the reason a player was disconnected by the server travels through enet's event data (the data passed to
     // enet_peer_disconnect[_later]); anything unknown falls back to "nothing"
     uint32_t disconnectReason = event.data;
-    if (disconnectReason > Packets::System::PlayerDisconnected::DISCONNECTION_REASON_KICKED)
+    if (disconnectReason > Packets::System::PlayerDisconnected::DISCONNECTION_REASON_MODS_MISMATCH)
     {
         disconnectReason = Packets::System::PlayerDisconnected::DISCONNECTION_REASON_NOTHING;
     }

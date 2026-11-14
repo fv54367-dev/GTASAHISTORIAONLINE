@@ -41,6 +41,7 @@ void CConfigManager::CreateConfig()
 	file << "handover-ped-radius = 100\n";
 	file << "handover-vehicle-radius = 200\n";
 	file << "handover-proximity = 1\n";
+	file << "mod-check = 2\n";
 	file << "host-leave-abort = 1\n";
 	file << "autosave-minutes = 10\n";
 	file << "save-backups = 5\n";
@@ -108,6 +109,11 @@ uint32_t CConfigManager::GetConfigHandoverVehicleRadius()
 bool CConfigManager::GetConfigHandoverProximity()
 {
     return ms_pReader->GetBoolean("", "handover-proximity", true);
+}
+
+uint32_t CConfigManager::GetConfigModCheck()
+{
+    return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "mod-check", 2), 2);
 }
 
 bool CConfigManager::GetConfigHostLeaveAbort()

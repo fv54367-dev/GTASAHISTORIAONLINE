@@ -50,6 +50,11 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 **Gente sentada en interiores** — interruptor `npc-synced-pose-keep`
 - [ ] Entra uno a un restaurante/bar con gente sentada comiendo y después entra el otro: el segundo también los ve sentados (no parados encima de la silla). Si sigue mal, pasar el `CoopAndreas_mirror.log` de los dos (`interior-anim-owner` del primero, `interior-anim-copy` del segundo).
 
+**Mods distintos al host** — interruptor del server `mod-check` (protocolo 0.4.51: actualizar los dos)
+- [ ] Mismos mods que el host: entra normal; en la consola del server `[mod-check] ... same mods as the host`.
+- [ ] Con un auto agregado o reemplazado (modelo distinto) que el host no tiene: no entra; el chat dice cuál falta / sobra / está cambiado, y al host le llega "X no pudo entrar".
+- [ ] Con otro handling.cfg o un CLEO/ASI que el host no tiene: entra igual y el chat avisa la diferencia.
+
 **Policías** — interruptor `random-cops-cap`
 - [ ] Andar sin estrellas por Los Santos (cada uno por su lado y juntos): se ve como mucho un patrullero cerca, como en el juego normal. Con estrellas la persecución es igual que antes.
 

@@ -1,3 +1,4 @@
+#include "CModCheck.h"
 #include "CEntryExitMarkerSync.h"
 #include "CNetworkStaticBlip.h"
 #include "COpCodeSync.h"
@@ -99,6 +100,11 @@ PACKET_HANDLER(ePacketType::PLAYER_DISCONNECTED, Packets::System::PlayerDisconne
         {
             CChat::AddMessage("{63c7e8}[Network] {e8b86d}El servidor te echo.");
         }
+        else if (pPlayerDisconnected->payload.reason ==
+                 Packets::System::PlayerDisconnected::DISCONNECTION_REASON_MODS_MISMATCH)
+        {
+            CChat::AddMessage("{63c7e8}[Network] {e8b86d}Desconectado: tus mods no coinciden con los del host (arriba dice cuales).");
+        }
         CNetwork::Disconnect();
         return;
     }
@@ -118,6 +124,9 @@ PACKET_HANDLER(ePacketType::PLAYER_DISCONNECTED, Packets::System::PlayerDisconne
                 break;
             case Packets::System::PlayerDisconnected::DISCONNECTION_REASON_KICKED:
                 reason = " (expulsado)";
+                break;
+            case Packets::System::PlayerDisconnected::DISCONNECTION_REASON_MODS_MISMATCH:
+                reason = " (mods distintos al host)";
                 break;
             default:
                 break;
@@ -150,6 +159,7 @@ PACKET_HANDLER(ePacketType::PLAYER_HANDSHAKE, Packets::System::PlayerHandshake* 
     CStatsSync::ResetClothes();
     CPersistenceSync::Reset();
     CPatch::RevertTemporaryPatches();
+    CModCheck::SendManifest();
     logger::info("Authenticated, playerid %s", to_string(pPlayerHandshake->yourid).c_str());
 }
 
