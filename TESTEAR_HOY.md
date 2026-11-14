@@ -211,9 +211,10 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Desafíos de a dos (U ofrecer, Y aceptar, N rechazar): básquet, blackjack, ruleta, Kickstart, Blood Ring, triatlón.
 - [ ] Voz (mantener F4): más bajo cuanto más lejos, a 50 m nada. Sin micrófono: un aviso, sin crash.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
-- [ ] Billar (`pool-two-players`, F7): el invitado ve las 16 bolas, la mesa y el taco del dueño; al romper el triángulo ven lo mismo.
-- [ ] Billar: las bolas del invitado siguen la tirada del dueño sin saltos grandes y quedan en la misma posición final.
-- [ ] Billar: en el turno del invitado, sus controles apuntan y tiran; en el del dueño no mueve nada. Si una bola no aparece: líneas `pool-view-tx/rx/invalid` y `pool-mirror-wait` del `mirror.log` de ambos.
+- [ ] Billar (`pool-two-players`, F7): al unirse, ambos entran a la partida; el invitado no queda mirando al techo y ve las 16 bolas, la mesa y los tacos.
+- [ ] Billar: al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición.
+- [ ] Billar: en el turno del invitado, sus controles apuntan y tiran (también pulsaciones cortas seguidas); en el del dueño no mueve nada. F7 devuelve el control y la cámara a los dos.
+- [ ] Si una bola no aparece o vuelve a desincronizarse: guardar las líneas `pool-view-tx/rx/invalid` y `pool-mirror-wait` del `mirror.log` de ambos.
 
 ## 7. Pendientes de antes
 - [ ] Puertas de misión (CAT4, DESERT9, HEIST2, CASINO6): se cierran también para el que sigue afuera.

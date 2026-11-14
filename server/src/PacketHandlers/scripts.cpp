@@ -315,8 +315,7 @@ PACKET_HANDLER(ePacketType::COOP_LOWRIDER, Packets::Scripts::CoopLowrider* packe
 
 namespace {
 struct PoolSession {
-    uint32_t id = 0, tick = 0, joined = 0, inputAt = 0;
-    float mouseX = 0, mouseY = 0;
+    uint32_t id = 0, tick = 0, joined = 0;
     playerid_t partner{};
     bool active = false;
 };
@@ -382,12 +381,7 @@ PACKET_HANDLER(ePacketType::COOP_POOL, Packets::Scripts::CoopPool* p, CNetworkPl
     if (p->action == P::INPUT) {
         if (sender->m_playerId != s.partner || !PoolNear(owner, sender) ||
             !std::isfinite(p->mouseX) || !std::isfinite(p->mouseY)) return;
-        s.mouseX = std::clamp(s.mouseX + p->mouseX, -200.0f, 200.0f);
-        s.mouseY = std::clamp(s.mouseY + p->mouseY, -200.0f, 200.0f);
-        if (!s.inputAt || uint32_t(g_serverTime - s.inputAt) >= 20) {
-            p->mouseX = s.mouseX; p->mouseY = s.mouseY; s.mouseX = s.mouseY = 0;
-            s.inputAt = g_serverTime; GetPacketFactory().Send(*p, owner);
-        }
+        GetPacketFactory().Send(*p, owner);
     } else if ((p->action == P::VIEW || p->action == P::RESULT) && sender == owner) {
         s.tick = g_serverTime; PoolRelay(*p, owner);
     }

@@ -1,6 +1,6 @@
 # ESTADO — gtasacoopnuevo
 
-> **2026-11-14 · protocolo 0.4.52-alpha (`shared/config.h`) · último tag `probada-2026-11-13`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
+> **2026-11-14 · protocolo 0.4.53-alpha (`shared/config.h`) · último tag `probada-2026-11-13`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
 
 ## Cómo se prueba
 - `PROBAR_SOLO.bat`: server + `GTA_JUGADOR1` (host, izquierda) + `GTA_JUGADOR2` (derecha); `JUGADORES=3` abre el tercero. Chat: T o F6 (`/mision /igualar <jugador> /guardar /guardarsv /municion /actualizar /ayuda`); F1 modo coop/individual; F8 trucos.
@@ -18,7 +18,7 @@
 - **Testeo del viernes y pedidos del 14-11:** `mission-no-auto-board`, `mission-entry-no-teleport`, `mission-wide-car-on-screen`, `mission-scene-skip-no-control`, `cutscene-table-fallback`, `intro-follow-host`, `random-cops-cap`, `handover-proximity` (server), `npc-driveby-sync`, `npc-synced-pose-keep`, `mod-check` (server, protocolo 0.4.51) y revisión de mods del launcher (`TANDA_2026-11-14_claude_testeo_viernes.md`); rev falta. Sin probar.
 - **Misiones del campo (13-11):** contador de Catalina corregido (1956 -> 256), lanzadores CAT y TRU, `coop-countryside` (autos de invitados, cosechadora, plantas); `TANDA_2026-11-13_claude_campo.md` (ahí lo que falta: carreras de César del campo); rev falta. Sin probar.
 - **Badlands (13-11):** `coop-badlands` (testigo visto/perseguido por cualquiera) y `vehicle-damage-any-player` (genérico: daño del invitado a autos "solo daño del jugador"); `TANDA_2026-11-13_claude_badlands.md`; rev falta. Sin probar.
-- **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores; billar con snapshot robusto y logs `pool-view-*` (si sigue sin sincronizar, pasar esos logs de los dos). Sin probar.
+- **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores. Billar: snapshot robusto y logs `pool-view-*`; corrección Qoder del 14-11 para cámara/inicio, canal de estado de VIEW, inputs fiables consecutivos y matriz completa de bolas (`TANDA_2026-11-14_qoder_billar.md`, protocolo 0.4.53). Compilado y testbot PASS; sin probar en juego.
 - **Los Santos (13-11 noche):** armas de pickups compartidas, Madd Dogg bicis, Management Issues autos, Gray Imports y OG Loc persecución, Green Sabre autos y paso a Badlands, Reuniting artilleros, auto compartido al llenarse el del host, lanzadores CRASH/CESAR/LA1FIN/BCRASH (`TANDA_2026-11-13_claude_los_santos.md`, ahí está lo que falta); rev falta. Registro por misión: `docs/MISIONES_HECHAS.md`.
 - Drive-By SWEET4 `coop-drive-by` (T92), Los Sepulcros SWEET7 `coop-los-sepulcros` (T93), Running Dog SMOKE2 `coop-running-dog` (T94): `tareas/TANDA_2026-11-10_codex_T92.md` .. `T94.md`; rev falta. Wrong Side y Just Business probadas el 13-11 (falta solo: escena del tren que se escapa sin espera, `rule-wait-scene-skip`; escolta a 0,5 s).
 - Autos de invitados (T98 `veh` + T97 por tramo + "al mínimo"): `mission-guest-vehicles-self-board`, `mission-host-driver-hint`, `mission-guest-car-host-reach`, `music1-garage-host-driver`, `mission-guest-car-sections`; `ParkSharedGuestCar` en las reglas T92-T96. Sin tanda propia (`INTERRUPTORES.md`, `TANDA_2026-11-11_claude_beach.md`); rev falta. **Abierto:** por qué el invitado al volante no cuenta (log `rule-guest-car-miss`).
@@ -42,7 +42,7 @@
 - Crash VehicleStruct 127/127 (0x4C8F24): `TANDA_2026-11-12_codex_vehicle_struct_pool.md`; crashes del 2026-11-08 (GET_CHAR_AREA_VISIBLE 0x47B15F, pool de eventos): ver `docs/SISTEMAS.md`.
 
 **Mundo y extras**
-- Trenes `train-sync` (T62/T76/T80; el invitado aún no conduce), billar F7 `pool-two-players` (T55; no anda: falta sincronizar bolas), desafíos U/Y `activity-challenge` (T56), voz F4 `voice-chat` (T59), UPnP/código `upnp` (T61). Tandas `TANDA_2026-11-10_codex_t55.md`..`t62.md`; rev falta salvo T76-T79 y 11-12.
+- Trenes `train-sync` (T62/T76/T80; el invitado aún no conduce), billar F7 `pool-two-players` (T55 + corrección 14-11; compilado, sin probar en juego), desafíos U/Y `activity-challenge` (T56), voz F4 `voice-chat` (T59), UPnP/código `upnp` (T61). Tandas `TANDA_2026-11-10_codex_t55.md`..`t62.md`; rev falta salvo T76-T79 y 11-12.
 
 **Herramientas / launcher**
 - Launcher CoopSA en Rust (`launcher/`: Jugar, identidad COOP SA, botón de actualización `update.rs` que corre ACTUALIZAR.bat con `CANAL`/`COOPSA_LANZADOR=1`): `TANDA_2026-11-11_glm_launcher_rust.md`, `..._codex_launcher_identidad.md`. Probado completo (13-11), incluida la flecha de actualización.

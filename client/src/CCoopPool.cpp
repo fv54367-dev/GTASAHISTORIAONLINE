@@ -13,6 +13,8 @@
 #include <CAnimBlendHierarchy.h>
 #include <CAnimBlock.h>
 #include <CObject.h>
+#include <CGame.h>
+#include <CTheScripts.h>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -167,6 +169,10 @@ struct Offer { P p; uint64_t heard = 0; };
 std::map<uint64_t, Offer> offers;
 P view{};
 bool haveView = false;
+bool cameraOwned = false;
+CVector shownCam{}, shownFront{};
+float shownFov = 70;
+uint64_t shownAt = 0;
 CVector savedPos{};
 bool savedVisible = true;
 bool keyWasDown = false;
@@ -244,12 +250,16 @@ void Stop(bool worldGone = false) {
                 me->m_bIsVisible = savedVisible;
                 Cmd(0x04D7).I(CPools::GetPedRef(me)).I(0).Run();
             }
-            Cmd(0x01B4).I(0).I(1).Run();
+            Cmd(0x01B4).I(0).I(1).Run(); Cmd(0x0581).I(1).Run(); Cmd(0x0826).I(1).Run();
+            if (auto me = FindPlayerPed(0)) Cmd(0x06AB).I(CPools::GetPedRef(me)).I(0).Run();
+            if (cameraOwned) {
+                Cmd(0x0930).I(0).Run(); Cmd(0x092F).I(0).Run(); Cmd(0x0931).I(0).Run();
+            }
             Cmd(0x0925).Run(); Cmd(0x02EB).Run(); Cmd(0x0373).Run();
         }
     }
     avatarNpc = avatarCue = -1; avatarPartner = {}; resultSent = false; pendingResult = -1;
-    tableHandle = -1;
+    tableHandle = -1; cameraOwned = false;
     mirrors.clear(); hidden.clear(); g = {}; haveView = false; mx = my = 0;
     viewTxCount = viewRxCount = viewDropped = 0; lastStateHash = 0; haveGoodCam = false; viewInterval = 50;
     memset(remoteKeys, 0, sizeof(remoteKeys)); lastTurn = -1; inputAt = 0;
@@ -346,7 +356,9 @@ uint32_t StateHash(const P& p) {
     for (int i = 0; i < p.count; ++i) {
         const auto& o = p.objects[i];
         h = (h ^ o.slot) * 16777619u; h = (h ^ o.visible) * 16777619u;
-        for (float f : {o.pos.x, o.pos.y, o.pos.z, o.right.x, o.right.y, o.up.x, o.up.y, o.at.z, o.anim.time}) mix(f);
+        for (float f : {o.pos.x, o.pos.y, o.pos.z,
+            o.right.x, o.right.y, o.right.z, o.up.x, o.up.y, o.up.z, o.at.x, o.at.y, o.at.z,
+            o.scale, o.anim.time, o.anim.speed}) mix(f);
     }
     return h;
 }
@@ -356,8 +368,14 @@ void Snapshot() {
     if (!npc) return;
     p.pos = npc->GetPosition(); p.heading = npc->m_fCurrentRotation; p.turn = Local(180) == 1;
     auto& cam = TheCamera.m_aCams[TheCamera.m_nActiveCam];
-    p.camera = TheCamera.m_bTransitionState ? TheCamera.m_vecGameCamPos : cam.m_vecSource;
-    p.front = TheCamera.m_mCameraMatrix.at; p.fov = cam.m_fFOV;
+    if (TheCamera.m_bTransitionState) {
+        p.camera = TheCamera.m_vecGameCamPos;
+        p.front = TheCamera.m_vecTargetDuringInter - TheCamera.m_vecSourceDuringInter;
+        if (p.front.Magnitude() > 0.001f) p.front.Normalise();
+        p.fov = TheCamera.m_fFOVDuringInter;
+    } else {
+        p.camera = cam.m_vecSource; p.front = cam.m_vecFront; p.fov = cam.m_fFOV;
+    }
     // A bad camera frame must not drop the whole snapshot (balls included): reuse the last good camera.
     if (!Finite(p.camera) || !Finite(p.front) || !(p.fov > 5 && p.fov < 170) ||
         CVector(p.front).Magnitude() < 0.5f || CVector(p.front).Magnitude() > 1.5f) {
@@ -431,9 +449,11 @@ void MirrorView() {
             if (!o) continue;
             m.model = v.model; m.from = v.pos; m.to = v.pos;
             Cmd(0x0382).I(m.handle).I(0).Run(); Cmd(0x0550).I(m.handle).I(1).Run();
-            o->m_nAreaCode = FindPlayerPed(0)->m_nAreaCode;
         }
         auto o = CPools::GetObject(m.handle); if (!o) continue;
+        // The visible area, not our ped's (a script ped can keep area 0): balls made but never seen (sa-coop Pool.cpp).
+        o->m_nAreaCode = CGame::currArea;
+        if (!o->m_pRwObject) o->CreateRwObject();
         if (m.tick != g.heard) {
             m.from = o->GetPosition(); m.to = v.pos;
             if ((m.to - m.from).Magnitude() > 1) m.from = m.to;
@@ -451,12 +471,31 @@ void MirrorView() {
     if (g.observer) return;
     auto me = FindPlayerPed(0); if (!me) return;
     // The native opponent remains authoritative. Our CJ takes its pose; cue motion comes in the snapshot.
-    me->SetPosn(view.pos); me->m_fCurrentRotation = me->m_fAimingRotation = view.heading;
+    me->SetPosn(view.pos); me->SetHeading(view.heading);
+    me->m_fCurrentRotation = me->m_fAimingRotation = view.heading; me->m_vecMoveSpeed = {};
     ApplyAnim(me->m_pRwClump, view.anim);
-    auto look = view.camera + view.front * 10.0f;
-    Cmd(0x015F).F(view.camera.x).F(view.camera.y).F(view.camera.z).F(0).F(0).F(0).Run();
-    Cmd(0x0160).F(look.x).F(look.y).F(look.z).I(2).Run();
-    TheCamera.m_aCams[TheCamera.m_nActiveCam].m_fFOV = view.fov;
+    // As sa-coop Pool.cpp (MIT): one scripted fixed camera, then CAMERA_PERSIST_* makes CCamera take the move/track/FOV
+    // values every frame. They must be written each frame (stale vectors otherwise), smoothed between views.
+    const uint64_t now = Now();
+    if (!cameraOwned) {
+        auto look = view.camera + view.front * 10.0f;
+        Cmd(0x015F).F(view.camera.x).F(view.camera.y).F(view.camera.z).F(0).F(0).F(0).Run();
+        Cmd(0x0160).F(look.x).F(look.y).F(look.z).I(2).Run();
+        Cmd(0x0925).Run(); Cmd(0x0930).I(1).Run(); Cmd(0x092F).I(1).Run(); Cmd(0x0931).I(1).Run();
+        shownCam = view.camera; shownFront = view.front; shownFov = view.fov; shownAt = now;
+        cameraOwned = true;
+    }
+    const float frame = std::min(0.1f, float(now - shownAt) / 1000.0f); shownAt = now;
+    if ((view.camera - shownCam).Magnitude() > 3.0f) { shownCam = view.camera; shownFront = view.front; shownFov = view.fov; }
+    else {
+        const float k = 1.0f - std::exp(-12.0f * frame);
+        shownCam += (view.camera - shownCam) * k; shownFront += (view.front - shownFront) * k; shownFov += (view.fov - shownFov) * k;
+    }
+    if (shownFront.Magnitude() < 0.001f) shownFront = view.front;
+    shownFront.Normalise();
+    TheCamera.m_vecMoveLinear = shownCam;
+    TheCamera.m_vecTrackLinear = shownCam + shownFront * 10.0f;
+    TheCamera.m_fFOVNew = std::clamp(shownFov, 5.0f, 170.0f);
     // Hide only the owner's matching pool opponent, identified by proximity, preserving visibility by handle.
     for (int i = 0; CPools::ms_pPedPool && i < CPools::ms_pPedPool->m_nSize; ++i) {
         auto ped = CPools::ms_pPedPool->GetAt(i);
@@ -464,6 +503,13 @@ void MirrorView() {
             int h = CPools::GetPedRef(ped);
             hidden.emplace(h, bool(ped->m_bIsVisible)); ped->m_bIsVisible = false;
         }
+    }
+    // Our own bar's opponent, kept by the table attractor (POOL, 1@), waits by the table in the owner's shot (sa-coop Pool.cpp).
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext) {
+        if (_strnicmp(s->m_szName, "pool", 8)) continue;
+        int h = s->m_aLocalVars[1].iParam;
+        auto ped = h > 0 ? CPools::GetPed(h) : nullptr;
+        if (ped && !ped->IsPlayer() && ped->m_bIsVisible) { hidden.emplace(h, true); ped->m_bIsVisible = false; }
     }
 }
 } // namespace
@@ -556,6 +602,8 @@ void CCoopPool::OnPacket(const P& p) {
         if (joined) {
             auto me = FindPlayerPed(0); savedPos = me->GetPosition(); savedVisible = me->m_bIsVisible;
             Cmd(0x01B4).I(0).I(0).Run(); Cmd(0x04D7).I(CPools::GetPedRef(me)).I(1).Run();
+            // As at a table of our own: no radar/HUD, weapon hidden while the cue is in hand.
+            Cmd(0x0581).I(0).Run(); Cmd(0x0826).I(0).Run(); Cmd(0x06AB).I(CPools::GetPedRef(me)).I(1).Run();
             Help("Billar de a dos sin apuesta. Usa tus controles en tu turno; F7 para salir.");
         }
         return;
@@ -615,7 +663,7 @@ void CCoopPool::Process() {
         if (!Near(g.owner) || Now() - g.heard > 5000 || pressed || pool) { if (!g.observer) Send(P::END); Stop(); return; }
         MirrorView();
         if (!g.observer) {
-            // Reliable ordered INPUT includes raw buttons even with controls disabled, plus per-frame mouse deltas.
+            // Full pad state each frame on the state channel (as sa-coop): a lost one is replaced by the next; mouse deltas add up.
             P p{}; p.owner = g.owner; p.partner = g.partner; p.session = g.id; p.action = P::INPUT; p.sequence = ++g.seq;
             if (CTestMode::IsGameWindowFocused()) {
                 memcpy(p.keys, &CPad::GetPad(0)->NewState, sizeof(p.keys));

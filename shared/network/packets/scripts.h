@@ -861,9 +861,23 @@ private:
 // Native POOL2 session, independent of story mission authority. Sender is server-stamped.
 class CoopPool : public Packet
 {
-    DEFINE_PACKET_TYPE(CoopPool, ePacketType::COOP_POOL, ePacketChannel::SCRIPT);
 public:
     enum : uint8_t { OFFER = 1, JOIN, START, END, INPUT, VIEW, RESULT };
+    ePacketType GetType() override { return ePacketType::COOP_POOL; }
+    ePacketChannel GetChannel() override
+    {
+        return action == VIEW || action == INPUT ? ePacketChannel::SYNC : ePacketChannel::SCRIPT;
+    }
+    bool SerializeRead(serialize::ReadStream& stream) override
+    {
+        bool result = Serialize(stream);
+        if (result) m_bytesRead = stream.GetBytesProcessed();
+        return result;
+    }
+    bool SerializeWrite(serialize::WriteStream& stream) override { return Serialize(stream); }
+    bool SerializeMeasure(serialize::MeasureStream& stream) override { return Serialize(stream); }
+    Packet* Clone() const override { return new CoopPool(*this); }
+    inline static PacketRegistrar<CoopPool> _registrar;
     playerid_t owner{}, sender{}, partner{};
     uint32_t session = 0, sequence = 0;
     uint8_t action = OFFER, turn = 0, count = 0;

@@ -847,8 +847,14 @@ bool ScenarioF(const char* host, uint16_t port)
     auto pump = [&] { a.Pump(100); b.Pump(100); c.Pump(100); d.Pump(100); a.Pump(100); };
     pump();
     P p{}; p.owner = a.Id(); p.session = 551; p.action = P::OFFER;
+    bool ok = Expect(p.GetChannel() == ePacketChannel::SCRIPT, "(f) control de billar por canal fiable");
+    p.action = P::INPUT;
+    ok &= Expect(p.GetChannel() == ePacketChannel::SYNC, "(f) input de billar por canal de estado");
+    p.action = P::VIEW;
+    ok &= Expect(p.GetChannel() == ePacketChannel::SYNC, "(f) vista de billar por canal de estado");
+    p.action = P::OFFER;
     a.Send(p); pump();
-    bool ok = Expect(b.LastPool(P::OFFER) && b.LastPool(P::OFFER)->sender == a.Id(), "(f) oferta cercana con remitente real");
+    ok &= Expect(b.LastPool(P::OFFER) && b.LastPool(P::OFFER)->sender == a.Id(), "(f) oferta cercana con remitente real");
     ok &= Expect(!c.LastPool(P::OFFER) && !d.LastPool(P::OFFER), "(f) individual y lejano no reciben oferta");
     p.action = P::START; p.partner = b.Id(); a.Send(p); pump();
     ok &= Expect(!b.LastPool(P::START), "(f) START sin consentimiento rechazado");
@@ -869,6 +875,10 @@ bool ScenarioF(const char* host, uint16_t port)
     p.session = 551; b.Send(p); pump();
     ok &= Expect(a.LastPool(P::INPUT) && a.LastPool(P::INPUT)->sender == b.Id() && a.LastPool(P::INPUT)->mouseX == 4,
         "(f) INPUT del segundo conserva mouse y teclas");
+    p.sequence = 2; p.mouseX = 0; p.keys[16] = 0; p.keys[15] = 255; b.Send(p);
+    p.sequence = 3; p.keys[15] = 0; p.keys[14] = 255; b.Send(p); pump();
+    ok &= Expect(a.LastPool(P::INPUT) && a.LastPool(P::INPUT)->sequence == 3 && a.LastPool(P::INPUT)->keys[14] == 255,
+        "(f) inputs consecutivos conservan el ultimo boton");
     p.action = P::VIEW; p.count = 75;
     for (int i = 0; i < 75; ++i) { p.objects[i].slot = i; p.objects[i].model = 3003; }
     a.Send(p); pump();
