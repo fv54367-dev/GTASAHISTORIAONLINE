@@ -145,6 +145,18 @@ static bool FilterMissionStart(CRunningScript* script)
     if (!CConfigLoader::ms_bVanillaScripts && (bSweet || _strnicmp(script->m_szName, "INT", 8) == 0))
         return true;
 
+    // original INT asks CAN_PLAYER_START_MISSION at CJ's door and at Ryder's before it checks which of the two is due:
+    // walking past CJ's door with Ryder pending said "waiting for..." (testeo 14-11). Not the due spot: no wait, and the
+    // script itself launches nothing there
+    if (CConfigLoader::ms_bVanillaScripts && _strnicmp(script->m_szName, "INT", 8) == 0)
+    {
+        const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1792]);
+        const float* spot = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[counter == 0 ? 1836 : 1860]);
+        const CVector at = FindPlayerCoors(0);
+        if (counter < 0 || counter > 1 || fabsf(at.x - spot[0]) > 4.0f || fabsf(at.y - spot[1]) > 4.0f)
+            return true;
+    }
+
     // the Sweet counter ($flag_sweet_mission_counter, ScriptSpace+1808 in both main.scm): 6 launches Cesar Vialpando
     const int sweetCounter = bSweet ? *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808]) : -1;
     if (bSweet && sweetCounter >= 0 && sweetCounter <= 255)
@@ -2566,6 +2578,45 @@ static void ProcessGuestStoryLaunchers()
         const int intro = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1792]);
         if (intro == 0 || intro == 1)
             CNetworkStaticBlip::SetIntroCounter(2);
+    }
+
+    // INT (Big Smoke / Ryder) gone while the intro is still pending: it terminated at a counter of 2 that came back down
+    // (testeo 14-11: no "waiting" at Ryder's marker for the guest). Started again like the other guest launchers.
+    {
+        static int intOffset = -2;
+        static DWORD intLastStart = 0;
+        if (frame < 2)
+            intOffset = -2;
+        const int intro = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1792]);
+        bool intRuns = false;
+        for (auto script = CTheScripts::pActiveScripts; script && !intRuns; script = script->m_pNext)
+            intRuns = _strnicmp(script->m_szName, "INT", 8) == 0;
+        if ((intro == 0 || intro == 1) && !intRuns && CTheScripts::pIdleScripts && GetTickCount() - intLastStart >= 5000)
+        {
+            if (intOffset == -2)
+            {
+                intOffset = -1;
+                static const unsigned char signature[] = {0xA4, 0x03, 0x09};
+                const unsigned int size = CTheScripts::MainScriptSize;
+                int matches = 0;
+                if (size >= sizeof(signature) + 8 && size <= 200000)
+                    for (unsigned int i = 0; i <= size - sizeof(signature) - 8; ++i)
+                        if (memcmp(&CTheScripts::ScriptSpace[i], signature, sizeof(signature)) == 0 &&
+                            _strnicmp(reinterpret_cast<const char*>(&CTheScripts::ScriptSpace[i + sizeof(signature)]), "INT", 8) == 0)
+                        {
+                            intOffset = static_cast<int>(i);
+                            ++matches;
+                        }
+                if (matches != 1)
+                    intOffset = -1;
+            }
+            intLastStart = GetTickCount();
+            if (intOffset >= 0)
+            {
+                CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[intOffset]));
+                CMissionMirror::LogEventf("guest-launcher start name=INT offset=%d counter=%d", intOffset, intro);
+            }
+        }
     }
 
     CNetworkPlayer* host = nullptr;
