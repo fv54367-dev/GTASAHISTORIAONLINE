@@ -143,7 +143,7 @@ void CNetworkPedManager::Update()
                     packet.planeGearState = pPlane->m_fLandingGearStatus;
                 }
                 else if (pVehicle->m_nVehicleSubType == VEHICLE_HELI)
-                    packet.planeGearState = CNetworkVehicle::IsHeliRotorTurning(pVehicle) ? 1.0f : 0.0f;
+                    packet.planeGearState = CNetworkVehicle::HeliWireState(pVehicle);
                 if (pVehicle->m_nVehicleSubType == eVehicleType::VEHICLE_BMX)
                 {
                     CBmx* pBmx = (CBmx*)pVehicle;

@@ -67,6 +67,45 @@ static void SpinUpHeliRotor(CVehicle* vehicle, float rotorSpeedBefore)
     vehicle->m_nVehicleFlags.bEngineOn = true;
 }
 
+// remote-heli-rotor-sync: the copy's CHeli::ProcessControl (0x6C7050) clears the searchlight every frame (it does not
+// know the copy chases anybody, and a player's toggle is on his pad). The owner's state goes on: aimed at the nearest
+// player, else straight down, like the police heli over its target
+static void ApplyRemoteSearchLight(CVehicle* vehicle, bool on)
+{
+    uint8_t& enabled = *(uint8_t*)((uintptr_t)vehicle + 0xA11);       // m_bSearchLightEnabled
+    float& intensity = *(float*)((uintptr_t)vehicle + 0xA00);         // m_fSearchLightIntensity
+    CVector& target = *(CVector*)((uintptr_t)vehicle + 0x9F4);        // m_vecSearchLightTarget
+    if (!on)
+    {
+        enabled = 0;
+        intensity = 0.0f;
+        return;
+    }
+    const CVector heli = vehicle->GetPosition();
+    CPed* best = nullptr;
+    float bestDist = 80.0f * 80.0f;
+    auto consider = [&](CPed* ped) {
+        if (!ped || ped->m_fHealth <= 0.0f || ped->m_nAreaCode != vehicle->m_nAreaCode || (ped->m_pVehicle == vehicle && ped->m_nPedFlags.bInVehicle))
+            return;
+        const CVector pos = ped->GetPosition();
+        const float d = (pos.x - heli.x) * (pos.x - heli.x) + (pos.y - heli.y) * (pos.y - heli.y);
+        if (d < bestDist && pos.z < heli.z)
+        {
+            bestDist = d;
+            best = ped;
+        }
+    };
+    consider(FindPlayerPed(0));
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+        consider(networkPlayer->m_pPed);
+    if (best)
+        target = best->GetPosition();
+    else
+        target = CVector(heli.x, heli.y, CWorld::FindGroundZForCoord(heli.x, heli.y));
+    enabled = 1;
+    intensity = 1.0f;
+}
+
 void __fastcall CVehicle__ProcessControl_Hook()
 {
     CVehicle* vehicle = nullptr;
@@ -145,6 +184,8 @@ void __fastcall CVehicle__ProcessControl_Hook()
             CNetworkVehicle* pCopy = CNetworkVehicleManager::GetVehicle(vehicle);
             if (pCopy != nullptr && !pCopy->m_bSyncing && pCopy->m_bRemoteRotorOn)
                 SpinUpHeliRotor(vehicle, npcRotorBefore);
+            if (pCopy != nullptr && !pCopy->m_bSyncing)
+                ApplyRemoteSearchLight(vehicle, pCopy->m_bRemoteSearchLight);
         }
 
         // CNetworkPed* ped = CNetworkPedManager::GetPed(vehicle->m_pDriver);
@@ -293,6 +334,10 @@ void __fastcall CVehicle__ProcessControl_Hook()
 
     if (applyHeliRotor)
         SpinUpHeliRotor(vehicle, rotorSpeedBefore);
+    if (CConfigLoader::ms_bRemoteHeliRotorSync && vtbl == 0x871680 && pNetworkVehicle != nullptr &&
+        vehicle->m_nStatus != STATUS_WRECKED)
+        ApplyRemoteSearchLight(vehicle, pNetworkVehicle->m_playerDriverSnapshot.vehicleid == pNetworkVehicle->m_vehicleId &&
+            pNetworkVehicle->m_playerDriverSnapshot.planeGearState >= 2.0f);
 
     if (replayHydraulics)
         vehicle->m_nHandlingFlags.bHydraulicInst = savedHydraulicInst;

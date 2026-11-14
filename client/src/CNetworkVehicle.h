@@ -37,6 +37,17 @@ public:
 	{
 		return pVehicle->m_nVehicleFlags.bEngineOn || *(float*)((uintptr_t)pVehicle + 0x84C) > 0.05f;  // m_fHeliRotorSpeed
 	}
+	// the searchlight CHeli::PreRender (0x6C5420) draws: m_bSearchLightEnabled (+0xA11) and m_fSearchLightIntensity (+0xA00)
+	bool m_bRemoteSearchLight = false;
+	static bool IsHeliSearchLightOn(CVehicle* pVehicle)
+	{
+		return *(uint8_t*)((uintptr_t)pVehicle + 0xA11) != 0 && *(float*)((uintptr_t)pVehicle + 0xA00) > 0.0f;
+	}
+	// planeGearState of a heli on the wire: 1 = rotor turning, +2 = searchlight on (older games read only > 0 as the rotor)
+	static float HeliWireState(CVehicle* pVehicle)
+	{
+		return (IsHeliRotorTurning(pVehicle) ? 1.0f : 0.0f) + (IsHeliSearchLightOn(pVehicle) ? 2.0f : 0.0f);
+	}
 	CDamageManager m_oldDamageState{};
 
 	// smooth error correction for remote vehicles (see ApplyNetworkPosition / ProcessPositionError)
