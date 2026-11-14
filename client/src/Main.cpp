@@ -193,6 +193,7 @@ public:
                     CCutsceneMgr::ms_cutsceneLoadStatus == 2)
                 {
                     COpCodeSync::ms_bLoadingCutscene = false;
+                    CMissionMirror::EnsureCutsceneTable();
                     Command<Commands::START_CUTSCENE>();
                 }
 

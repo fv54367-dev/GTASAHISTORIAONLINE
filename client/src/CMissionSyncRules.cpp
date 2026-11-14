@@ -23,6 +23,7 @@
 #include "CMissionLock.h"
 #include "CMissionHints.h"
 #include "CMissionSceneWait.h"
+#include "CNetworkStaticBlip.h"
 #include "network/packets/mission_wait_notice.h"
 #include "network/packets/scripts.h"
 #include "CPedGroups.h"
@@ -36,6 +37,9 @@ static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
 // Remote cameras are unknown: nearby mission players might see the entity.
 static constexpr float ON_SCREEN_SHARED_RADIUS = 120.0f;
+// INTRO1 moves the Ballas car (51@) 40 m behind the host when it is 50 m away and off his screen (INTRO1.txt:1344): a
+// guest this near may be looking at it, so the jump is not done
+static constexpr float ON_SCREEN_SHARED_CAR_RADIUS = 250.0f;
 
 // the scripts in scm/scripts that call Coop.EnableSyncingThisScript (always on the line after script_name)
 static const char* const aszSyncedScripts[] = {"BCESAR4", "BCRASH1", "CASIN10", "CASINO1", "CASINO2", "CASINO3",
@@ -492,6 +496,12 @@ static void ProcessEntryWindow()
 
     // Consume before sending: no retries while the remote area update is in flight.
     bEntryWindow = false;
+    if (CConfigLoader::ms_bMissionEntryNoTeleport)
+    {
+        // every player uses the door himself; the hold on entry already waited for him
+        CMissionMirror::LogEventf("rule-entry-timeout area=%d players=0 missing=%s no-teleport=1", area, missing.c_str());
+        return;
+    }
     CNetworkPlayer* players[MAX_TELEPORT_SLOTS];
     int count = 0;
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
@@ -1061,14 +1071,16 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
         }
         if (entity)
         {
+            const bool wideCar = opcode == 0x02CA && CConfigLoader::ms_bMissionWideCarOnScreen &&
+                static_cast<CVehicle*>(entity)->m_nCreatedBy == MISSION_VEHICLE;
+            const float radius = wideCar ? ON_SCREEN_SHARED_CAR_RADIUS : ON_SCREEN_SHARED_RADIUS;
             for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
             {
                 if (!CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) || !networkPlayer->m_pPed ||
                     networkPlayer->m_pPed->m_nAreaCode != entity->m_nAreaCode)
                     continue;
                 const CVector delta = networkPlayer->m_pPed->GetPosition() - entity->GetPosition();
-                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z >=
-                    ON_SCREEN_SHARED_RADIUS * ON_SCREEN_SHARED_RADIUS)
+                if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z >= radius * radius)
                     continue;
 
                 static DWORD nLastOnScreenLog = 0;
@@ -1752,6 +1764,11 @@ static void OnDriveThruCarHeadingSet(CRunningScript* script)
         cosf(vehicle->GetHeading() - 267.3f * 0.01745329252f))) < 0.01f))
         return;
     bDriveThruGuestCarTriggered = true;
+    if (CConfigLoader::ms_bMissionNoAutoBoard && CCommandPutNetworkPlayersInCar::MissionGuestCarMade())
+    {
+        CMissionMirror::LogEventf("rule-guest-vehicle case=drive-thru skipped=already-made");
+        return;
+    }
     CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script);
 }
 
@@ -2438,7 +2455,14 @@ bool __cdecl GenericSave_OwnProgress(int arg)
         if (raised[i] >= 0 || removed[i])
             CMissionMirror::LogEventf("guest-launcher save-own name=%s counter=%d thread=%d", launcher.name, counter, removed[i] ? 0 : 1);
     }
+    int& intro = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1792]);
+    const int introRaised = CNetworkStaticBlip::ms_nIntroOwnCounter >= 0 && intro == CNetworkStaticBlip::ms_nIntroCopiedCounter
+        ? intro : -1;
+    if (introRaised >= 0)
+        intro = CNetworkStaticBlip::ms_nIntroOwnCounter;
     const bool result = plugin::CallAndReturn<bool, 0x5D13E0, int>(arg);
+    if (introRaised >= 0)
+        intro = introRaised;
     for (size_t i = 0; i < std::size(s_aGuestLaunchers); ++i)
     {
         if (raised[i] >= 0)
@@ -2462,6 +2486,7 @@ void CMissionSyncRules::ForgetOwnCounters()
 {
     for (auto& launcher : s_aGuestLaunchers)
         launcher.ownCounter = launcher.copiedCounter = -1;
+    CNetworkStaticBlip::ms_nIntroOwnCounter = CNetworkStaticBlip::ms_nIntroCopiedCounter = -1;
 }
 
 static void ProcessGuestStoryLaunchers()
@@ -2479,6 +2504,7 @@ static void ProcessGuestStoryLaunchers()
             launcher.ownCounter = launcher.copiedCounter = -1;
             launcher.started = nullptr;
         }
+        CNetworkStaticBlip::ms_nIntroOwnCounter = CNetworkStaticBlip::ms_nIntroCopiedCounter = -1;
     }
     lastFrame = frame;
     CPlayerPed* player = FindPlayerPed(0);
@@ -2489,6 +2515,17 @@ static void ProcessGuestStoryLaunchers()
         CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn || !CTheScripts::pActiveScripts ||
         *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
         return;
+
+    // intro-follow-host: a save of this game went on with Sweet but its intro counter stayed behind (the guest played
+    // Big Smoke/Ryder on the host's game, testeo 13-11): the old CJ/Ryder blip showed again after loading it
+    if (CConfigLoader::ms_bIntroFollowHost &&
+        CMissionSyncRules::OwnChainCounter(0, *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808])) > 0 &&
+        CNetworkStaticBlip::ms_nIntroOwnCounter < 0)
+    {
+        const int intro = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1792]);
+        if (intro == 0 || intro == 1)
+            CNetworkStaticBlip::SetIntroCounter(2);
+    }
 
     CNetworkPlayer* host = nullptr;
     for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
@@ -2694,6 +2731,7 @@ void CMissionSyncRules::Process()
         bOgLocGuestCarTriggered = false;
         bOgLocBikesTriggered = false;
         ogLocCarRef = -1;
+        CCommandPutNetworkPlayersInCar::ResetMissionGuestCar();
     }
     CCommandPutNetworkPlayersInCar::ProcessParkedCopies();
     if (nObjectiveVehicles > 0 && !IsStoryMissionRunning())

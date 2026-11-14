@@ -3,9 +3,68 @@
 #include "CEntryExit.h"
 #include <CEntryExitManager.h>
 #include "CMirrorBlips.h"
+#include "CMissionMirror.h"
+#include "CCoopMission.h"
+#include "CMissionSyncRules.h"
+
+// main.scm globals (CustomVariables.ini index * 4)
+static constexpr int INTRO_COUNTER = 1792;    // $flag_intro_mission_counter (448)
+static constexpr int INTRO_BLIP = 1756;       // $intro_contact_blip (439)
+static constexpr int RYDER_BLIP_ICON = 1772;  // $ryder_blip_icon (443)
+static constexpr int INTRO_XYZ = 1836;        // $introX/Y/Z (459)
+static constexpr int RYDER_XYZ = 1860;        // $ryderX/Y/Z (465)
+
+void CNetworkStaticBlip::SetIntroCounter(int value)
+{
+    int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[INTRO_COUNTER]);
+    int& handle = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[INTRO_BLIP]);
+    if (CRadar::GetActualBlipArrayIndex(handle) != -1)
+        CRadar::ClearBlip(handle);
+    if (value == 1)
+    {
+        // what INTROST does when Big Smoke is passed: Ryder's icon in the same variable
+        const float* ryder = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[RYDER_XYZ]);
+        handle = CRadar::SetCoordBlip(BLIP_CONTACTPOINT, CVector(ryder[0], ryder[1], ryder[2]), 0, BLIP_DISPLAY_BOTH, nullptr);
+        CRadar::SetBlipSprite(handle, *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[RYDER_BLIP_ICON]));
+    }
+    CMissionMirror::LogEventf("intro-follow-host counter from=%d to=%d", counter, value);
+    counter = value;  // at 2 INT terminates itself and its marker goes
+}
+
+// INT, INTRO1 and INTRO2 ran on the host only: here INT kept the CJ blip and its red marker (testeo 13-11). The host's
+// contacts tell how far he is: a blip at introX = 0, at ryderX = 1, neither = 2
+static void FollowHostIntro(const Packets::Blips::StaticBlipsSnapshot& packet)
+{
+    if (!CConfigLoader::ms_bIntroFollowHost || CCoopMission::IsScriptAuthority() || CMissionMirror::GetRunningMissionId() >= 0 ||
+        *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
+        return;
+    const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[INTRO_COUNTER]);
+    if (counter < 0 || counter >= 2)
+        return;
+    const float* intro = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[INTRO_XYZ]);
+    const float* ryder = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[RYDER_XYZ]);
+    bool atIntro = false, atRyder = false, anyContact = false;
+    for (size_t i = 0; i < packet.countBlips; i++)
+    {
+        const auto& blip = packet.blips[i];
+        if (blip.missionBlip || blip.type)
+            continue;
+        anyContact = true;
+        atIntro |= fabsf(blip.position.x - intro[0]) < 3.0f && fabsf(blip.position.y - intro[1]) < 3.0f;
+        atRyder |= fabsf(blip.position.x - ryder[0]) < 3.0f && fabsf(blip.position.y - ryder[1]) < 3.0f;
+    }
+    const int hostCounter = atIntro ? 0 : atRyder ? 1 : 2;
+    if (!anyContact || hostCounter <= counter)
+        return;
+    if (CNetworkStaticBlip::ms_nIntroOwnCounter < 0)
+        CNetworkStaticBlip::ms_nIntroOwnCounter = counter;
+    CNetworkStaticBlip::ms_nIntroCopiedCounter = hostCounter;
+    CNetworkStaticBlip::SetIntroCounter(hostCounter);
+}
 
 void CNetworkStaticBlip::Create(const Packets::Blips::StaticBlipsSnapshot& packet)
 {
+    FollowHostIntro(packet);
     if (CConfigLoader::ms_bOwnStaticBlips && CConfigLoader::ms_bVanillaScripts)
     {
         // every game runs its own main.scm: its contacts and blips are its own progress (the host may have loaded

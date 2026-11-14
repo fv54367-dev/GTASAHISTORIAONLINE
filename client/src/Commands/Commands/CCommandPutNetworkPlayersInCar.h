@@ -24,6 +24,9 @@ public:
     static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script, const char* rule = "drive-thru", int perVehicle = 3,
         bool waitForHost = false, int phase = GUEST_PARK_ALL);
     static void ProcessParkedCopies();
+    // mission-no-auto-board: a guest car was already parked in this mission (reset when no story mission runs)
+    static bool MissionGuestCarMade();
+    static void ResetMissionGuestCar();
     // one of the vehicles parked for the guests (AddParkedCopy), not the mission's own
     static bool IsParkedCopy(CVehicle* vehicle);
     // live parked guest vehicles within `radius` of `at`

@@ -183,6 +183,11 @@ void CConfigLoader::Load()
     ms_bMissionWaitScenes = readBool("mission-wait-scenes");
     ms_bMissionScenePrelude = readBool("mission-scene-prelude");
     ms_bMissionHoldOnEntry = readBool("mission-hold-on-entry");
+    ms_bMissionEntryNoTeleport = readBool("mission-entry-no-teleport");
+    ms_bMissionNoAutoBoard = readBool("mission-no-auto-board");
+    ms_bMissionSceneSkipNoControl = readBool("mission-scene-skip-no-control");
+    ms_bCutsceneTableFallback = readBool("cutscene-table-fallback");
+    ms_bIntroFollowHost = readBool("intro-follow-host");
     ms_bSceneGuestEndNearHost = readBool("scene-guest-end-near-host");
     ms_bMissionGuestTrain = readBool("mission-guest-train");
     ms_bMissionShopOneAtATime = readBool("mission-shop-one-at-a-time");
@@ -209,6 +214,7 @@ void CConfigLoader::Load()
     ms_bSpawnWatch = readBool("spawn-watch");
     ms_bPlayerJackNative = readBool("player-jack-native");
     ms_bMissionSharedOnScreen = readBool("mission-shared-on-screen");
+    ms_bMissionWideCarOnScreen = readBool("mission-wide-car-on-screen");
     ms_bMissionScriptedBoarding = readBool("mission-scripted-boarding");
     ms_bMissionOgLocBikes = readBool("mission-og-loc-bikes");
     ms_bMissionOgLocGuestCar = readBool("mission-og-loc-guest-car");
@@ -398,6 +404,16 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-hold-on-entry", ms_bMissionHoldOnEntry ? "true" : "false",
         ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-entry-no-teleport", ms_bMissionEntryNoTeleport ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-no-auto-board", ms_bMissionNoAutoBoard ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scene-skip-no-control", ms_bMissionSceneSkipNoControl ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "cutscene-table-fallback", ms_bCutsceneTableFallback ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "intro-follow-host", ms_bIntroFollowHost ? "true" : "false",
+        ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "scene-guest-end-near-host", ms_bSceneGuestEndNearHost ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-train", ms_bMissionGuestTrain ? "true" : "false",
@@ -447,6 +463,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-nines-ammo-repair", ms_bMissionNinesAmmoRepair ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-shared-on-screen", ms_bMissionSharedOnScreen ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wide-car-on-screen", ms_bMissionWideCarOnScreen ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scripted-boarding", ms_bMissionScriptedBoarding ? "true" : "false",
         ms_sDataPath.c_str());

@@ -56,6 +56,8 @@ public:
 
     // receivers (ADD_MESSAGE_GXT and the replayed prints): load the authority's mission table when key needs it
     static void PrepareTextKey(const char* key);
+    // a guest about to start a cutscene: its subtitles (CCutsceneMgr::Update -> TheText.Get) need the table its keys are in
+    static void EnsureCutsceneTable();
 
     // --coopdiag: one summary line
     static void WriteDiagSummary(FILE* file);

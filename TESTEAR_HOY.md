@@ -17,7 +17,29 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 ---
 
-## 0b. Misiones del campo (13-11, lo más nuevo) — interruptor `coop-countryside`
+## 0c. Testeo del viernes (14-11, lo más nuevo)
+**Autos en misiones** — interruptor `mission-no-auto-board`
+- [ ] Ryder: cuando el host se sube al auto con Ryder, al invitado NO lo meten en ningún auto; aparece un Greenwood cerca con ícono azul y se sube solo.
+- [ ] Cleaning the Hood: al salir de la casa y subirse el host a un auto, al invitado no le aparece otro auto ni lo suben.
+- [ ] Drive-Thru: el auto del invitado aparece solo al empezar; después de la escena del Cluckin' Bell no aparece otro.
+- [ ] Si el invitado se sube él mismo a un asiento libre del auto del host, la misión sigue igual.
+**Interiores** — interruptor `mission-entry-no-teleport`
+- [ ] Ryder (barbería y pizzería), Cleaning the Hood (casa de los Ballas), Nines and AKs (tienda): el host entra y el invitado NO es teletransportado; la misión espera con el aviso "esperando a que X entre" hasta que entra por la puerta.
+- [ ] Al salir, el invitado aparece en la misma puerta por la que entró.
+- [ ] Home Invasion: sigue igual que antes (ahí sí trae al invitado).
+**Big Smoke: auto de los Ballas** — interruptor `mission-wide-car-on-screen`
+- [ ] Con el host adelantado, el auto de los Ballas ya no se teletransporta delante del invitado.
+**Tagging Up Turf: escena final** — interruptor `mission-scene-skip-no-control`
+- [ ] Pintar el último graffiti con los dos lejos uno del otro: la escena de Sweet llegando arranca sola, nadie queda congelado.
+**Subtítulos de cinemáticas** — interruptor `cutscene-table-fallback`
+- [ ] Ryder y otras: el invitado ve los subtítulos de la cinemática. Si no, pasar el `CoopAndreas_mirror.log` del invitado.
+**Ícono de CJ / misiones viejas en el mapa** — interruptor `intro-follow-host`
+- [ ] Terminar Big Smoke: al invitado se le va el ícono de CJ y el marcador rojo (y le aparece el de Ryder).
+- [ ] Terminar Ryder: al invitado se le van los íconos del intro.
+- [ ] Invitado que carga un guardado más adelantado (p. ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
+- [ ] (de antes) Invitado al volante del auto de la misión del host: la misión avanza. Si no avanza, decir en qué misión y pasar el `mirror.log` del host.
+
+## 0b. Misiones del campo (13-11) — interruptor `coop-countryside`
 - [ ] Después de Badlands, al invitado le aparece el marcador de Catalina y puede empezar sus misiones con el host.
 - [ ] Local Liquor Store: cuando el host se sube al quad, aparece un quad para el invitado al lado.
 - [ ] Small Town Bank: al salir del banco hay una moto para el invitado al lado de la del host.
@@ -36,9 +58,6 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 ## 1. Arreglos del 13-11, después de probar con tu amigo
 
 **Garajes** — interruptor `garage-sync`
-- [ ] Pay n Spray: el otro entra con un auto y la puerta se cierra y se abre también en tu pantalla.
-- [ ] Cochera propia: se abre cuando el otro llega.
-- [ ] Garaje de misión: uno abre/cierra y el otro ve la misma puerta; cerrada no se puede atravesar.
 - [ ] Un tercero que entra tarde la ve abierta si está abierta.
 
 **Negocios de a uno** — interruptor `mission-shop-one-at-a-time`
@@ -46,8 +65,6 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Pizzería, Cluckin' Bell y Burger Shot: se ve al que atiende en los dos GTA; entra uno, después el otro, y compran por turnos sin que se rompa nada.
 
 **Animaciones del otro jugador** — interruptor `player-anim-mirror`
-- [ ] Quieto (estirarse, mirar el reloj): se ve fluido, sin saltitos.
-- [ ] Máquina expendedora, comer, sentarse, teléfono y gimnasio: el otro ve la misma animación.
 - [ ] Al terminar vuelve a quieto/caminar sin quedar en T (brazos abiertos).
 
 **Escenas que no esperan si el host va en un vehículo en movimiento**
@@ -114,30 +131,15 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 ## 2. Pedidos de Lyrax (protocolo 0.4.49)
 
 **TAB de jugadores** — interruptor `player-list-coopsa`
-- [ ] Con 2-4 jugadores, mantener TAB: nada se superpone y no choca con los cuadros de ayuda.
-- [ ] Tu fila va primero, con marca naranja y "Tú".
-- [ ] Dinero de cada uno en verde; el del otro aparece en 5 s o menos y cambia cuando gasta.
-- [ ] Vida y chaleco bajan al recibir daño; se ve el arma en mano.
-- [ ] Ping "NN ms" en verde/amarillo/rojo, sin pisar el arma.
-- [ ] Nombre largo: se achica sin pisar las barras.
-- [ ] Otro jugador en F1 o recién entrando: su fila con barras vacías.
 
 **Marcador del auto del invitado** — interruptor `guest-car-blip-hide`
 - [ ] En Drive-By, Los Sepulcros o Just Business, cuando el invitado se sube a su auto, el ícono y la flecha encima desaparecen (para él y para el host); al bajarse vuelven.
 
 **Comandos /tpm y /fijar** — interruptor `chat-tpm-fijar`
-- [ ] `/tpm` con marcador en el mapa: a pie, manejando (te lleva con el auto) y desde un interior, aparecés en el marcador sobre el piso.
-- [ ] `/tpm` sin marcador: avisa.
-- [ ] `/fijar` arriba del techo de un auto que maneja el otro: arranca, dobla y frena y no te caés; girás con el auto y podés apuntar y disparar.
-- [ ] `/fijar` otra vez o saltar te suelta; si el auto explota o desaparece, también.
-- [ ] `/fijar` sin auto debajo: avisa.
 
 ## 3. Jugar libre (dos jugadores cerca)
 - [ ] Íconos propios (`own-static-blips`): el host carga una partida DISTINTA a la del invitado. Fuera de misión, el invitado sigue viendo SUS contactos (Sweet, Ryder, César...). En misión coop ve los de la misión y al terminar se van.
-- [ ] `/actualizar`: A muere o lo arrestan y se recupera, pero B lo ve tirado. B escribe `/actualizar` y A aparece de pie con vida y arma.
-- [ ] `/actualizar` con todos bien: avisa que no hay nadie. En cinemática no hace nada.
 - [ ] Sin escribir nada, el que se ve tirado se arregla solo a los 4 s.
-- [ ] Con 4 jugadores o con F1 individual, los NPC y las animaciones se ven igual que antes.
 - [ ] Sesión de 1 hora o más: mandar el `CoopAndreas_mirror.log` (sirve para ver por qué caen los FPS).
 
 ## 4. Misiones
@@ -220,13 +222,8 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Vertical Bird: si un guardia ve al invitado, suena la alarma.
 
 ## 5. Cinemáticas
-- [ ] Intro (partida nueva) a la vez o con segundos de diferencia: cada uno ve su aeropuerto completo; saltar en uno no salta en el otro.
 - [ ] Big Smoke, salida de casa: las copias van sentadas o escondidas; ninguna corre detrás.
-- [ ] Cleaning the Hood: nadie atravesado en la toma desde el piso; Ryder se ve desde el principio en el invitado.
-- [ ] Drive-Thru: entrando en auto, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final.
-- [ ] Escena de la puerta de casa ("El respeto hay que ganárselo..."): se ve una sola puerta.
-- [ ] Nines and AKs, despedida de Emmet: los invitados caminan normal, sin deslizarse.
-- [ ] Tagging Up Turf: Sweet se ve en la cinemática final.
+- [ ] Drive-Thru: entrando en auto, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final (el auto de después de la escena: ver 0c).
 - [ ] En todas: terminar, saltar, morir o desconectarse no deja copias ni autos congelados.
 
 ## 6. Mundo y extras

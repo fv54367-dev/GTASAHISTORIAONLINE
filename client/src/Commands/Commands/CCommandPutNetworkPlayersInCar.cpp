@@ -223,6 +223,13 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 				continue;
 		}
 
+		// mission-no-auto-board: the seat stays free, the guest gets in by himself
+		if (seat >= 0 && bMissionBoarding && CConfigLoader::ms_bMissionNoAutoBoard)
+		{
+			reservedSeats[seat] = true;
+			seats++;
+			continue;
+		}
 		if (seat >= 0)
 		{
 			reservedSeats[seat] = true;
@@ -255,7 +262,8 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 	for (auto script = CTheScripts::pActiveScripts; script && !mission; script = script->m_pNext)
 		if (script->m_bIsMission && COpCodeSync::IsScriptSynced(script))
 			mission = script;
-	if (!leftover.empty() && CConfigLoader::ms_bMissionBoardingSharedCar && mission && !HasParkedCopies())
+	if (!leftover.empty() && CConfigLoader::ms_bMissionBoardingSharedCar && mission && !HasParkedCopies() &&
+		!(CConfigLoader::ms_bMissionNoAutoBoard && MissionGuestCarMade()))
 	{
 		s_pOnlyGuests = &leftover;
 		ParkSharedGuestCar(pVehicle, mission, "boarding", 1);
@@ -408,8 +416,20 @@ struct SGuestBoarding
     bool waitForHost;
     CRunningScript* script;
     const bool* enabled;
+    bool mechanic = false;  // QueueGuestPassenger: part of the mission (Just Business escort), not a lift
 };
 static std::vector<SGuestBoarding> guestBoarding;
+static bool s_bMissionGuestCarMade = false;
+
+bool CCommandPutNetworkPlayersInCar::MissionGuestCarMade()
+{
+    return s_bMissionGuestCarMade;
+}
+
+void CCommandPutNetworkPlayersInCar::ResetMissionGuestCar()
+{
+    s_bMissionGuestCarMade = false;
+}
 
 void CCommandPutNetworkPlayersInCar::ProcessGuestVehicles()
 {
@@ -448,6 +468,13 @@ void CCommandPutNetworkPlayersInCar::ProcessGuestVehicles()
                 remove = true;
             }
         }
+        if (!remove && pending.ready && !guest->m_pPed->m_nPedFlags.bInVehicle && !pending.mechanic &&
+            CConfigLoader::ms_bMissionNoAutoBoard)
+        {
+            // the vehicle stays parked with its blip: he gets on it himself (testeo 13-11)
+            CMissionMirror::LogEventf("rule-guest-board skipped player=%u seat=%d", pending.player.value(), pending.seat);
+            remove = true;
+        }
         if (!remove && pending.ready && !guest->m_pPed->m_nPedFlags.bInVehicle)
         {
             CNetworkVehicle* network = CNetworkVehicleManager::GetVehicle(vehicle);
@@ -472,7 +499,7 @@ void CCommandPutNetworkPlayersInCar::QueueGuestPassenger(playerid_t player, CVeh
 {
     if (!vehicle || !script || !enabled || seat < 0) return;
     const int ref = CPools::GetVehicleRef(vehicle);
-    guestBoarding.push_back({player, ref, ref, seat, GetTickCount(), 0, false, script, enabled});
+    guestBoarding.push_back({player, ref, ref, seat, GetTickCount(), 0, false, script, enabled, true});
 }
 
 int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script,
@@ -580,6 +607,7 @@ int CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(CVehicle* vehicle, CRunni
         if (driveBy) Command<Commands::SET_CAR_HEALTH>(handle, 1450);
         AddParkedCopy(handle, script);
         ++vehicles;
+        s_bMissionGuestCarMade = true;
         // T98: parked with its blip; each guest gets on it by himself
         for (size_t seat = 0; !parkOnly && seat < (size_t)perVehicle && first + seat < guests.size(); ++seat)
         {

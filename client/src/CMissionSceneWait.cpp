@@ -261,7 +261,10 @@ bool HoldInteriorEntry(CRunningScript* script)
         return false;
     }
     // after the interior streamed in around the host; again every 10 s for the ones still outside
-    if (inOtherPlace && now - s_entryStart >= 1000 && (s_entryLastTeleport == 0 || now - s_entryLastTeleport >= 10000))
+    // a real door: they walk in by themselves (a teleport left them at another door on the way out, testeo 13-11)
+    const bool teleport = !CConfigLoader::ms_bMissionEntryNoTeleport || _strnicmp(script->m_szName, "GUNS1", 8) == 0;
+    if (teleport && inOtherPlace && now - s_entryStart >= 1000 &&
+        (s_entryLastTeleport == 0 || now - s_entryLastTeleport >= 10000))
     {
         s_entryLastTeleport = now;
         TeleportOutsiders(area);
@@ -308,6 +311,15 @@ bool CMissionSceneWait::ShouldHold(CRunningScript* script, unsigned short opcode
     {
         if (TheCamera.m_bWideScreenOn)
             s_passUntil = now + PASS_WINDOW_MS;
+        return false;
+    }
+    // SET_PLAYER_CONTROL off came first (CPad bPlayerSafe, replicated to the guests too): nobody can walk to the scene and
+    // a hold froze everybody until the give-up (SWEET1, Sweet arriving after the last tag). The far ones are gathered after it.
+    if (CConfigLoader::ms_bMissionSceneSkipNoControl && CPad::GetPad(0)->bPlayerSafe)
+    {
+        CMissionMirror::LogEventf("rule-wait-scene-skip opcode=%04X reason=no-control", opcode);
+        Reset();
+        s_passUntil = now + PASS_WINDOW_MS;
         return false;
     }
     CPlayerPed* host = FindPlayerPed(0);

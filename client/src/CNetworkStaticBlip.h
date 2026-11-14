@@ -19,6 +19,12 @@ public:
 	// own-static-blips: the handles this game made from the host's snapshot (only those are replaced by the next one)
 	static inline std::vector<int> ms_aSnapshotHandles;
 
+	// intro-follow-host: the intro counter raised to the host's (not saved: GenericSave_OwnProgress puts the own one back)
+	static inline int ms_nIntroOwnCounter = -1;
+	static inline int ms_nIntroCopiedCounter = -1;
+	// $flag_intro_mission_counter to `value` with the contact blip INT/INTROST leave for it (none at 2)
+	static void SetIntroCounter(int value);
+
 	static void Create(const Packets::Blips::StaticBlipsSnapshot& packet);
 	static void Send();
 

@@ -10,9 +10,10 @@
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
 **Pedidos de Lyrax (rama `peticiones-lyrax` unida a main el 13-11, protocolo 0.4.49)**
-- Pedidos de Lyrax: TAB nuevo `player-list-coopsa` (+ paquete `PLAYER_MONEY`), marcador del auto del invitado `guest-car-blip-hide`, comandos `/tpm` y `/fijar` `chat-tpm-fijar` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
+- Pedidos de Lyrax: TAB, `/tpm` y `/fijar` confirmados; falta el marcador del auto del invitado `guest-car-blip-hide` (`tareas/TANDA_2026-11-13_claude_lyrax.md`); rev falta (escrito por Claude, sin revisión cruzada).
 
 **Misiones de historia**
+- **Testeo del viernes (14-11):** `mission-no-auto-board`, `mission-entry-no-teleport`, `mission-wide-car-on-screen`, `mission-scene-skip-no-control`, `cutscene-table-fallback`, `intro-follow-host` (`TANDA_2026-11-14_claude_testeo_viernes.md`); rev falta. Sin probar.
 - **Misiones del campo (13-11):** contador de Catalina corregido (1956 -> 256), lanzadores CAT y TRU, `coop-countryside` (autos de invitados, cosechadora, plantas); `TANDA_2026-11-13_claude_campo.md` (ahí lo que falta: carreras de César del campo); rev falta. Sin probar.
 - **Badlands (13-11):** `coop-badlands` (testigo visto/perseguido por cualquiera) y `vehicle-damage-any-player` (genérico: daño del invitado a autos "solo daño del jugador"); `TANDA_2026-11-13_claude_badlands.md`; rev falta. Sin probar.
 - **Carrera VS y billar (13-11, Sonnet en worktrees, revisado por Claude):** VS arranca a un instante común del server (`vs-race-sync`), HUD en 640x448, 3-4 corredores; billar con snapshot robusto y logs `pool-view-*` (si sigue sin sincronizar, pasar esos logs de los dos). Sin probar.

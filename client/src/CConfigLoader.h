@@ -90,6 +90,12 @@ private:
 		{"mission-wait-scenes", "true"},
 		{"mission-scene-prelude", "true"},
 		{"mission-hold-on-entry", "true"},
+		{"mission-entry-no-teleport", "true"},
+		{"mission-no-auto-board", "true"},
+		{"mission-scene-skip-no-control", "true"},
+		{"cutscene-table-fallback", "true"},
+		{"intro-follow-host", "true"},
+		{"mission-wide-car-on-screen", "true"},
 		{"scene-guest-end-near-host", "true"},
 		{"mission-guest-train", "true"},
 		{"mission-player-equipment", "true"},
@@ -282,6 +288,16 @@ public:
 	static inline bool ms_bMissionScenePrelude = true;
 	// the authority's script stops while he is in an interior that the other players of the mission have not entered yet
 	static inline bool ms_bMissionHoldOnEntry = true;
+	// no guest is pulled into an interior that has a door (only Home Invasion's script-made entrance); testeo 13-11
+	static inline bool ms_bMissionEntryNoTeleport = true;
+	// story missions never put a guest in a vehicle (no walk-in, no warp) and park at most one guest car per mission
+	static inline bool ms_bMissionNoAutoBoard = true;
+	// a scene the script starts after taking the player's control away is not held (nobody can walk to it; SWEET1)
+	static inline bool ms_bMissionSceneSkipNoControl = true;
+	// a guest loads the cutscene's text table itself when its subtitle keys do not resolve
+	static inline bool ms_bCutsceneTableFallback = true;
+	// the intro chain (INT: Big Smoke, Ryder) follows the host's contact blips; it has no guest launcher
+	static inline bool ms_bIntroFollowHost = true;
 	// at the end of a scripted scene the local guest stays next to the authority (safe spot), not at his old position
 	static inline bool ms_bSceneGuestEndNearHost = true;
 	// Catalyst: guests are attached to the caboose beside the owner so that they also throw crates from the moving train
@@ -325,6 +341,8 @@ public:
 	static inline bool ms_bPlayerJackNative = true;
 	// nearby mission participants conservatively count as seeing an entity
 	static inline bool ms_bMissionSharedOnScreen = true;
+	// IS_CAR_ON_SCREEN of a mission car counts guests up to 250 m (INTRO1 Ballas car rubber band, testeo 13-11)
+	static inline bool ms_bMissionWideCarOnScreen = true;
 	static inline bool ms_bMissionScriptedBoarding = true;
 	static inline bool ms_bMissionOgLocBikes = true;
 	static inline bool ms_bMissionOgLocGuestCar = true;

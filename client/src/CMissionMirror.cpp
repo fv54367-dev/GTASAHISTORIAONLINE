@@ -753,6 +753,38 @@ bool CMissionMirror::OnReplayingCommand(const uint8_t* data, int size)
     return true;
 }
 
+void CMissionMirror::EnsureCutsceneTable()
+{
+    if (!CConfigLoader::ms_bCutsceneTableFallback || CCutsceneMgr::ms_numTextOutput == 0)
+        return;
+    const char* key = CCutsceneMgr::ms_cTextOutput[0];
+    bool found = false;
+    TheText.tkeyMain.GetTextByLabel(key, &found);
+    if (!found && TheText.missionTableLoaded)
+        TheText.tkeyMission.GetTextByLabel(key, &found);
+    if (found)
+        return;
+    // the host's table, else the cutscene's name, else the name without its last letter (INTRO2A -> INTRO2)
+    char name[8]{}, shortName[8]{};
+    strncpy_s(name, CCutsceneMgr::ms_cutsceneName, sizeof(name) - 1);
+    const size_t len = strlen(name);
+    if (len > 1)
+        memcpy(shortName, name, len - 1);
+    const char* candidates[] = {ms_szHostTable, name, shortName};
+    for (const char* table : candidates)
+    {
+        if (!table[0] || !IsKnownTable(table))
+            continue;
+        TheText.LoadMissionTable(table);
+        ++ms_counters.tableLoads;
+        found = false;
+        TheText.tkeyMission.GetTextByLabel(key, &found);
+        LogLine("event=table-load table=%.7s key=cutscene-start text=%.7s found=%d", table, key, found ? 1 : 0);
+        if (found)
+            return;
+    }
+}
+
 void CMissionMirror::PrepareTextKey(const char* key)
 {
     if (key == nullptr || key[0] == '\0' || ms_szHostTable[0] == '\0')
