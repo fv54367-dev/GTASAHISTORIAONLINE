@@ -51,7 +51,9 @@ python -I "E:\juegos\gtasacoopnuevo\tools\sb4_compile.py" <carpeta_capturas> --c
 - Después: `python -I "E:\juegos\gtasacoopnuevo\tools\check_main_layout.py"` tiene que decir **OK**. Si falla, las partidas guardadas se rompen: mover el cambio fuera de MAIN.
 - Si SB4 no conoce un opcode nuevo: `taskkill /IM sanny.exe /F` y recompilar. Manual de respaldo: abrir `scm\main.txt`, F6, capturar, cerrar.
 
-## Coopificar una misión
+## Coopificar una misión (MODO ARCHIVADO, no usar)
+> Desde el 2026-11-08 el mod va solo con scripts originales (`vanilla-scripts=true`, ver AGENTS.md). Esta sección y "Opcode `Coop.*` nuevo" quedan como historia: los arreglos de misión se hacen en C++ (`CMissionSyncRules`, `CSideMissionRules`, capa espejo), no coopificando scripts.
+
 Usá `coopify.py` (determinista, no LLM):
 ```
 python -I "E:\juegos\gtasacoopnuevo\tools\coopify.py" scm/scripts/X.txt
@@ -87,7 +89,7 @@ Con los GTA de prueba abiertos (`PROBAR_SOLO.bat`, cada uno con `sa_bridge.asi`,
 ## Parches antiguos
 `parches\<etapa>\*.patch` (en la raíz del proyecto, fuera del repo) es el histórico de las etapas A–G (ya no se usa: se hace push directo a `origin`).
 
-## Opcode `Coop.*` nuevo
+## Opcode `Coop.*` nuevo (modo archivado, no usar)
 1. Entrada en `sa_coop.json` **y** `sa_coop.db`.
 2. En `tools\sb4\data\sa_sbl_coopandreas\` **y** en `coopandreas-server\sdk\Sanny Builder 4\data\sa_sbl_coopandreas\`.
 3. El usuario reinicia SB4.
