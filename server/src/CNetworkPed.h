@@ -34,4 +34,11 @@ public:
     // paramedic coop: the player whose mission script owns the patient while another player simulates it
     CNetworkPlayer* m_pMissionOwner = nullptr;
     CNetworkPlayer* m_pRecruiter = nullptr;
+
+    // handover-proximity: the last PED_ONFOOT of its syncer (0 = in a vehicle)
+    uint32_t m_nOnFootAt = 0;
+    float m_fHeading = 0.0f;
+    uint8_t m_nMoveState = 0;
+    bool m_bAiming = false;
+    uint8_t m_nHealth = 100;
 };

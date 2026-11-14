@@ -39,6 +39,9 @@ public:
     static bool GetConfigHandover();
     static uint32_t GetConfigHandoverPedRadius();
     static uint32_t GetConfigHandoverVehicleRadius();
+    // a calm ambient ped on foot goes to the player standing next to it when its syncer is clearly farther (its
+    // reactions to that player run in his own game, without the network delay). Default 1
+    static bool GetConfigHandoverProximity();
     // E: the host leaving in the middle of a coop mission aborts it for everyone (MISSION_ABORTED). Default 1
     static bool GetConfigHostLeaveAbort();
     // E: minutes between automatic saves of all players (0 = off). Default 10

@@ -78,6 +78,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## B — Traspaso de NPCs y autos
 - Server: `handover = 1`, `handover-ped-radius = 100`, `handover-vehicle-radius = 200` (metros).
+- Server: `handover-proximity = 1` (2026-11-14, SIN PROBAR): cada 0,5 s un NPC común a pie, tranquilo (quieto o caminando, sin apuntar), en la calle (área 0), que no sea policía/médico/bombero, de misión, reclutado, paciente ni reclamado, pasa al jugador que está a menos de 25 m si su dueño está al menos 25 m más lejos (o en un interior). 10 s sin otro cambio de dueño; nunca se le saca al host durante una misión; máximo 4 por pasada. El nuevo dueño lo pone a pasear. Log del server `[handover] proximity`. Requiere `handover = 1`. `0`: como antes (solo se traspasa cuando el dueño lo suelta).
 - Cliente: `handover = true`.
 - Con cualquiera de los dos apagado, comportamiento anterior. Nunca se traspasan NPCs/autos de misión ni autos con un jugador adentro.
 

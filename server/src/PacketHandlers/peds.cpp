@@ -305,6 +305,11 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot, CN
         }
 
         pPed->m_vecPos = pPedOnFoot->pos;
+        pPed->m_nOnFootAt = g_serverTime;
+        pPed->m_fHeading = pPedOnFoot->currentRotation.m_angle;
+        pPed->m_nMoveState = (uint8_t)pPedOnFoot->moveState;
+        pPed->m_bAiming = pPedOnFoot->bAiming;
+        pPed->m_nHealth = pPedOnFoot->healthSnapshot.iHealth;
         GetPacketFactory().SendToAll(*pPedOnFoot, pNetworkPlayer);
     }
 }
@@ -333,6 +338,7 @@ PACKET_HANDLER(
     pNetworkVehicle->m_vecPosition = pPedDriverUpdate->pos;
     pNetworkVehicle->m_vecRotation = pPedDriverUpdate->rot;
     pNetworkPed->m_vecPos = pPedDriverUpdate->pos;  // B1: the ped is in the car, keep its position fresh
+    pNetworkPed->m_nOnFootAt = 0;
 
     GetPacketFactory().SendToAll(*pPedDriverUpdate, pNetworkPlayer);
 }
@@ -356,6 +362,7 @@ PACKET_HANDLER(ePacketType::PED_PASSENGER_UPDATE, Packets::Peds::PedPassengerSyn
     {
         pNetworkPed->m_vecPos = pNetworkVehicle->m_vecPosition;
     }
+    pNetworkPed->m_nOnFootAt = 0;
 
     GetPacketFactory().SendToAll(*pPedPassengerSync, pNetworkPlayer);
 }

@@ -4,6 +4,7 @@
 #include "network/packets/peds.h"
 #include "network/packets/vehicles.h"
 #include "network/packets/train.h"
+#include "CCoopMission.h"
 
 namespace
 {
@@ -395,5 +396,80 @@ void CHandover::ForgetPlayer(CNetworkPlayer* pPlayer)
     for (CNetworkVehicle* pVehicle : CNetworkVehicleManager::m_pVehicles)
     {
         ErasePointer(pVehicle->m_vTried, pPlayer);
+    }
+}
+
+namespace
+{
+// handover-proximity: the new player within this distance of the ped, its syncer at least this much farther than him
+constexpr float PROXIMITY_NEAR = 25.0f;
+constexpr float PROXIMITY_MARGIN = 25.0f;
+// a ped that changed syncer (any path) is left alone this long: no ping-pong between two players walking around
+constexpr uint32_t PROXIMITY_COOLDOWN_MS = 10000;
+constexpr uint32_t PROXIMITY_INTERVAL_MS = 500;
+// the syncer's last PED_ONFOOT is this recent: the ped is on foot (not in a vehicle, not streamed out)
+constexpr uint32_t PROXIMITY_ONFOOT_FRESH_MS = 1500;
+constexpr int PROXIMITY_MAX_PER_PASS = 4;
+
+bool IsClaimed(CNetworkPed* pPed)
+{
+    for (CNetworkPlayer* pPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        if (std::find(pPlayer->m_vPedClaims.begin(), pPlayer->m_vPedClaims.end(), pPed) != pPlayer->m_vPedClaims.end())
+            return true;
+    }
+    return false;
+}
+
+// a calm street ped nobody's script or mission holds: what the population would make again anyway. Its new owner
+// gives it the wander task (ASSIGN_PED takeover), so a ped running, fighting or aiming keeps its owner
+bool CanMoveByProximity(CNetworkPed* pPed)
+{
+    return pPed->m_pSyncer != nullptr && pPed->m_nCreatedBy != MISSION_CHAR && !pPed->m_bInteriorPopulation &&
+        pPed->m_nAreaCode == 0 && pPed->m_pMissionOwner == nullptr && pPed->m_pRecruiter == nullptr &&
+        pPed->m_nPedType != PED_TYPE_COP && pPed->m_nPedType != PED_TYPE_MEDIC && pPed->m_nPedType != PED_TYPE_FIREMAN &&
+        pPed->m_nOnFootAt != 0 && g_serverTime - pPed->m_nOnFootAt < PROXIMITY_ONFOOT_FRESH_MS &&
+        pPed->m_nMoveState <= PEDMOVE_WALK && !pPed->m_bAiming && pPed->m_nHealth > 0 &&
+        g_serverTime - pPed->m_nSyncerChangedAt >= PROXIMITY_COOLDOWN_MS &&
+        (pPed->m_nLastHandoverTime == 0 || g_serverTime - pPed->m_nLastHandoverTime >= PROXIMITY_COOLDOWN_MS) &&
+        // the mission script of the host may hold a handle to a street ped (GET_RANDOM_CHAR_IN_ZONE...)
+        !(CCoopMission::IsScriptAuthority(pPed->m_pSyncer) && CCoopMission::IsAuthorityOnMission()) && !IsClaimed(pPed);
+}
+}  // namespace
+
+void CHandover::ProcessProximity()
+{
+    static uint32_t lastPass = 0;
+    if (g_serverTime - lastPass < PROXIMITY_INTERVAL_MS)
+        return;
+    lastPass = g_serverTime;
+    if (!CConfigManager::GetConfigHandover() || !CConfigManager::GetConfigHandoverProximity() ||
+        CNetworkPlayerManager::m_pPlayers.size() < 2)
+        return;
+
+    int moved = 0;
+    for (CNetworkPed* pPed : CNetworkPedManager::m_pPeds)
+    {
+        if (moved >= PROXIMITY_MAX_PER_PASS)
+            break;
+        if (pPed == nullptr || !CanMoveByProximity(pPed))
+            continue;
+
+        CNetworkPlayer* pSyncer = pPed->m_pSyncer;
+        // a syncer inside an interior or without a fresh position is as good as far away
+        const float syncerDistSqr = pSyncer->m_nAreaCode == 0 && IsPositionFresh(pSyncer)
+            ? DistanceSqr(pSyncer->m_vecPos, pPed->m_vecPos) : 1e12f;
+        CNetworkPlayer* pCandidate = FindCandidate(pSyncer, pPed->m_vecPos, 0, PROXIMITY_NEAR, {});
+        if (pCandidate == nullptr)
+            continue;
+        const float candidateDist = std::sqrt(DistanceSqr(pCandidate->m_vecPos, pPed->m_vecPos));
+        const float farEnough = candidateDist + PROXIMITY_MARGIN;
+        if (syncerDistSqr < farEnough * farEnough)
+            continue;
+
+        CServerLog::Printf("[handover] proximity ped %s: %s -> %s (%.0f m)\n", to_string(pPed->m_pedId).c_str(),
+            pSyncer->GetName().c_str(), pCandidate->GetName().c_str(), candidateDist);
+        AssignPedTo(pPed, pCandidate, pPed->m_vecPos, pPed->m_fHeading);
+        moved++;
     }
 }

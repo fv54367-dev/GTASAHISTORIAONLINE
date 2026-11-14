@@ -39,6 +39,11 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Invitado que carga un guardado más adelantado (p. ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 - [ ] (de antes, pasó en todas) Invitado al volante del auto de la misión del host (Ryder, Sweet, etc.): la misión avanza. Si no avanza, pasar el `CoopAndreas_mirror.log` **del host** (busca `rule-guest-car-miss` o `rule-guest-car-near`).
 
+**NPC del jugador que está cerca** — interruptor del server `handover-proximity`
+- [ ] Separarse (uno a 100 m del otro) y acercarse a gente de la calle que generó el otro: al rato pasa a ser tuya (en la consola del server: `[handover] proximity`). Pegarle, empujarla o chocarla responde sin retraso.
+- [ ] Los dos juntos: los NPC no cambian de dueño a cada rato (nada de tirones ni gente que se da vuelta sola).
+- [ ] Durante una misión del host: los NPC de la misión siguen igual.
+
 **Policías** — interruptor `random-cops-cap`
 - [ ] Andar sin estrellas por Los Santos (cada uno por su lado y juntos): se ve como mucho un patrullero cerca, como en el juego normal. Con estrellas la persecución es igual que antes.
 

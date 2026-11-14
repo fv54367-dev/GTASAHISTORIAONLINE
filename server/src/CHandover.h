@@ -37,4 +37,7 @@ void HandoverVehiclesFrom(CNetworkPlayer* pPlayer);
 
 // the player is about to be deleted: drop every dangling reference to him
 void ForgetPlayer(CNetworkPlayer* pPlayer);
+
+// handover-proximity, every server loop: calm ambient peds on foot go to the player standing next to them
+void ProcessProximity();
 }  // namespace CHandover

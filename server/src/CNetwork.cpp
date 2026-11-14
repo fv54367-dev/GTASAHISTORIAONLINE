@@ -155,6 +155,7 @@ bool CNetwork::Init(unsigned short port)
         CServerConsole::Process();
         CSaveManager::Process();
         CCoopMission::Process();
+        CHandover::ProcessProximity();
         SimFlush();
 
         while (enet_host_service(pENetHost, &eNetEvent, 1) > 0)
