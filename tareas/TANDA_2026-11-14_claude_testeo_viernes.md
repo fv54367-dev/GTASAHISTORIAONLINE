@@ -12,6 +12,8 @@ Archivos: `client/src/CConfigLoader.{h,cpp}`, `CMissionSceneWait.cpp`, `CMission
 5. `cutscene-table-fallback`: antes de arrancar una cinemática en el invitado, si la clave del primer subtítulo del `.cut` no está en las tablas cargadas, carga la tabla del host, la del nombre de la escena o ese nombre sin la última letra (INTRO2A -> INTRO2). Log `table-load ... key=cutscene-start`.
 6. `intro-follow-host`: la cadena del intro (INT: Big Smoke, Ryder) no tiene lanzador de invitado; INT del invitado seguía con su contador en 0 y dejaba el ícono de CJ y el marcador rojo. Ahora sigue a los íconos de contacto del host (ícono en introX = 0, en ryderX = 1, ninguno = 2), sin guardarlo (como los lanzadores). Y un guardado propio que ya avanzó con Sweet pero quedó con el intro atrás se corrige a 2 (era el "Ryder" que aparecía al cargar el guardado de Cleaning the Hood).
 
+7. `random-cops-cap` (pedido aparte: demasiados patrulleros, aun con los jugadores lejos): `cop-watch` del host en PROBAR_SOLO daba 1-8 policías a 100 m sin estrellas. En el original los patrulleros al azar salen de `CCarCtrl::ChooseModel` (clase 13, proporción `CPopCycle::m_NumCops_Cars` de la zona) sin tope propio; el coop cuenta como tráfico solo los autos a 100 m (`NumRandomCars`), así que la calle se llena más. Ahora sin estrellas, con un vehículo policial a 150 m, el sorteo se repite como tráfico normal (hasta 4 veces, si no se aborta). Persecuciones (2+ estrellas, rama propia de `GenerateOneRandomCar`) sin cambios.
+
 ## Casos borde
 - 3-4 jugadores: el hold de interiores espera a todos; un solo auto compartido para todos los que no entran en el del host.
 - F1/abandono: `ShouldIncludeNetworkPlayer` en todo.

@@ -38,6 +38,7 @@ private:
 		{"zone-ped-budget", "25"},
 		{"mission-gather-skip-near", "20"},
 		{"police-per-player", "true"},
+		{"random-cops-cap", "true"},
 		{"coop-side-missions", "true"},
 		{"own-static-blips", "true"},
 		{"teleport-load-interior", "true"},
@@ -241,6 +242,9 @@ public:
 	// C2: a player with a wanted level always generates his own pursuit cars, even where another player generates
 	// the ambient traffic (and his NumLawEnforcerCars cap counts only the police cars he syncs)
 	static inline bool ms_bPolicePerPlayer = true;
+	// without stars, a random patrol car (popcycle cops) is not made when another police car is already around the local
+	// player (copies of the other players' included): the coop traffic kept 2-4 of them around (testeo 14-11)
+	static inline bool ms_bRandomCopsCap = true;
 	// F: side missions can be played cooperatively. Off = today's behaviour: the blips a mission script creates
 	// are treated as static world blips (the host sends them and a snapshot clears them)
 	static inline bool ms_bCoopSideMissions = true;

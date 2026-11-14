@@ -13,6 +13,7 @@
 #include <CCarAI.h>
 #include <CWanted.h>
 #include <CCoopMission.h>
+#include "CMissionMirror.h"
 
 // The game only runs CAutomobile::HydraulicControl for the local player's car: send the pad direction and the
 // hydraulic phase to the other clients, they replay it with the same function (see CVehicle__ProcessControl_Hook).
@@ -452,12 +453,43 @@ static bool __cdecl CCarCtrl__GenerateCarCreationCoors2_Hook(CVector posn, float
 
 // CCarCtrl::ChooseModel (0x424CE0) called from CCarCtrl::GenerateOneRandomCar (0x43022A): -1 aborts the generation
 // (0x430239), so with s_bPoliceOnly only the police branch of the original creates a car
+// random-cops-cap: ChooseModel puts the car class here, 13 = the popcycle cops (0x424E0E)
+static constexpr int CAR_CLASS_COPS = 13;
+static constexpr float RANDOM_COPS_RADIUS = 150.0f;
+
+static bool IsPoliceCarNear(const CVector& pos)
+{
+    for (auto vehicle : CPools::ms_pVehiclePool)
+    {
+        if (vehicle && vehicle->IsLawEnforcementVehicle() && vehicle->m_fHealth > 0.0f &&
+            DistanceBetweenPoints(vehicle->GetPosition(), pos) <= RANDOM_COPS_RADIUS)
+            return true;
+    }
+    return false;
+}
+
 static int __cdecl CCarCtrl__ChooseModel_Hook(int* pModelIndex)
 {
     if (s_bPoliceOnly)
         return -1;
 
-    return CCarCtrl::ChooseModel(pModelIndex);
+    int model = CCarCtrl::ChooseModel(pModelIndex);
+    CPlayerPed* player = FindPlayerPed(0);
+    CWanted* wanted = FindPlayerWanted(0);
+    if (!CConfigLoader::ms_bRandomCopsCap || model == -1 || *pModelIndex != CAR_CLASS_COPS || !player || !wanted ||
+        wanted->m_nWantedLevel > 0 || !IsPoliceCarNear(player->GetPosition()))
+        return model;
+
+    // the patrol is drawn again as the zone's other traffic, so the street keeps its density
+    for (int i = 0; i < 4 && model != -1 && *pModelIndex == CAR_CLASS_COPS; ++i)
+        model = CCarCtrl::ChooseModel(pModelIndex);
+    static DWORD nLastLog = 0;
+    if (GetTickCount() - nLastLog > 30000)
+    {
+        nLastLog = GetTickCount();
+        CMissionMirror::LogEventf("random-cops-cap redrawn=%d", *pModelIndex != CAR_CLASS_COPS ? 1 : 0);
+    }
+    return *pModelIndex == CAR_CLASS_COPS ? -1 : model;
 }
 
 // the game reads the counters of on-duty vehicles around the generation call: override NumRandomCars with the cars

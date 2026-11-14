@@ -39,6 +39,9 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Invitado que carga un guardado más adelantado (p. ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 - [ ] (de antes, pasó en todas) Invitado al volante del auto de la misión del host (Ryder, Sweet, etc.): la misión avanza. Si no avanza, pasar el `CoopAndreas_mirror.log` **del host** (busca `rule-guest-car-miss` o `rule-guest-car-near`).
 
+**Policías** — interruptor `random-cops-cap`
+- [ ] Andar sin estrellas por Los Santos (cada uno por su lado y juntos): se ve como mucho un patrullero cerca, como en el juego normal. Con estrellas la persecución es igual que antes.
+
 ## 0b. Misiones del campo (13-11) — interruptor `coop-countryside`
 - [ ] Después de Badlands, al invitado le aparece el marcador de Catalina y puede empezar sus misiones con el host.
 - [ ] Local Liquor Store: cuando el host se sube al quad, aparece un quad para el invitado al lado.

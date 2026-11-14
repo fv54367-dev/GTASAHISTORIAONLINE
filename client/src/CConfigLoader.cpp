@@ -113,6 +113,7 @@ void CConfigLoader::Load()
     ms_bHandover = readBool("handover");
     ms_bZonePopulation = readBool("zone-population");
     ms_bPolicePerPlayer = readBool("police-per-player");
+    ms_bRandomCopsCap = readBool("random-cops-cap");
     ms_bCoopSideMissions = readBool("coop-side-missions");
     ms_bOwnStaticBlips = readBool("own-static-blips");
     ms_bTeleportLoadInterior = readBool("teleport-load-interior");
@@ -328,6 +329,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "zone-ped-budget", std::to_string(ms_nZonePedBudget).c_str(), ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "police-per-player", ms_bPolicePerPlayer ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "random-cops-cap", ms_bRandomCopsCap ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "coop-side-missions", ms_bCoopSideMissions ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
