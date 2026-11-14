@@ -2517,7 +2517,10 @@ bool __cdecl GenericSave_OwnProgress(int arg)
             raised[i] = counter;
             counter = launcher.ownCounter;
         }
-        if (launcher.started && IsActiveScript(launcher.started) && _strnicmp(launcher.started->m_szName, launcher.name, 8) == 0)
+        // own progress past the chain's first mission: the launcher is his too. Taken out, a loaded save had no Sweet launcher
+        // at all and Cesar Vialpando never started for that host (testeo 14-11)
+        if (launcher.started && counter <= 0 && IsActiveScript(launcher.started) &&
+            _strnicmp(launcher.started->m_szName, launcher.name, 8) == 0)
         {
             launcher.started->RemoveScriptFromList(&CTheScripts::pActiveScripts);
             removed[i] = launcher.started;
@@ -2580,15 +2583,18 @@ static void ProcessGuestStoryLaunchers()
     CPlayerPed* player = FindPlayerPed(0);
     if (!CMissionSyncRules::IsEnabled() || !CConfigLoader::ms_bGuestStoryLaunchers ||
         !CConfigLoader::ms_bVanillaScripts || !CNetwork::m_bConnected || !CNetwork::m_bAuthenticated ||
-        COpCodeSync::bProcessingNetworkOpcode || CCoopMission::IsScriptAuthority() || !player ||
+        COpCodeSync::bProcessingNetworkOpcode || !player ||
         player->m_fHealth <= 0.0f || CWorld::Players[0].m_nPlayerState != PLAYERSTATE_PLAYING ||
         CCutsceneMgr::ms_running || TheCamera.m_bWideScreenOn || !CTheScripts::pActiveScripts ||
         *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
         return;
 
+    // the host follows no one: only his own launchers missing from a save are started again (below)
+    const bool authority = CCoopMission::IsScriptAuthority();
+
     // intro-follow-host: a save of this game went on with Sweet but its intro counter stayed behind (the guest played
     // Big Smoke/Ryder on the host's game, testeo 13-11): the old CJ/Ryder blip showed again after loading it
-    if (CConfigLoader::ms_bIntroFollowHost &&
+    if (!authority && CConfigLoader::ms_bIntroFollowHost &&
         CMissionSyncRules::OwnChainCounter(0, *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1808])) > 0 &&
         CNetworkStaticBlip::ms_nIntroOwnCounter < 0)
     {
@@ -2599,6 +2605,7 @@ static void ProcessGuestStoryLaunchers()
 
     // INT (Big Smoke / Ryder) gone while the intro is still pending: it terminated at a counter of 2 that came back down
     // (testeo 14-11: no "waiting" at Ryder's marker for the guest). Started again like the other guest launchers.
+    if (!authority)
     {
         static int intOffset = -2;
         static DWORD intLastStart = 0;
@@ -2645,13 +2652,23 @@ static void ProcessGuestStoryLaunchers()
             break;
         }
     }
-    if (!host)
+    if (!host && !authority)
         return;
     auto hostProgress = [&](int chain) {
         return chain == 0 ? host->m_nSweetProgress : static_cast<int>(host->m_anChainProgress[chain]);
     };
     for (auto& launcher : launchers)
     {
+        int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[launcher.counterOffset]);
+        if (authority)
+        {
+            // Sweet, Ryder, Smoke and Strap run from the intro to their chain's end: one gone mid-chain was lost by a save
+            // made before the 14-11 fix (see GenericSave_OwnProgress). Never raised: his progress is his own.
+            if (launcher.chain > 3 || counter <= 0 || counter >= launcher.endCounter)
+                continue;
+        }
+        else
+        {
         const int hostCounter = hostProgress(launcher.chain);
         const int prerequisite = hostProgress(launcher.prerequisiteChain);
         // the host's own launcher alive says it all; the counters only guess (a save had Ryder with Sweet at 2, 12.11)
@@ -2663,7 +2680,6 @@ static void ProcessGuestStoryLaunchers()
         // Preserve SWEET's existing completed-chain behavior.
         if (launcher.chain == 0 && hostCounter >= launcher.endCounter)
             continue;
-        int& counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[launcher.counterOffset]);
         if (counter < 0 || counter > launcher.endCounter)
             continue;
         if (counter < hostCounter)
@@ -2685,6 +2701,7 @@ static void ProcessGuestStoryLaunchers()
         }
         if (counter >= launcher.endCounter)
             continue;
+        }
         bool exists = false;
         for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
         {
@@ -2734,7 +2751,8 @@ static void ProcessGuestStoryLaunchers()
         // StartNewScript dereferences pIdleScripts (gta-reversed TheScripts.cpp, 0x464C20).
         launcher.started = CTheScripts::StartNewScript(reinterpret_cast<unsigned char*>(&CTheScripts::ScriptSpace[launcher.offset]));
         launcher.lastStart = GetTickCount();
-        CMissionMirror::LogEventf("guest-launcher start name=%s offset=%d counter=%d host=%d", launcher.name, launcher.offset, counter, hostCounter);
+        CMissionMirror::LogEventf("guest-launcher start name=%s offset=%d counter=%d authority=%d", launcher.name, launcher.offset, counter,
+            authority ? 1 : 0);
     }
 }
 

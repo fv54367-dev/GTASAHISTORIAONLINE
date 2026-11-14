@@ -24,6 +24,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Reuniting the Families, persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
 - [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
 
+- [ ] Cesar Vialpando con Lyrax de host: después de actualizar, cargar su partida; en Grove Street aparece el marcador de Sweet y la misión arranca en coop con los dos en el círculo. Guardar y volver a cargar: el marcador sigue estando.
 - [ ] Cesar Vialpando (y cualquier misión): el invitado parado en el marcador y el host al lado pero fuera del círculo: al invitado le sale "Esperando a <host> en el marcador" y al host que lo esperan; cuando el host pisa el círculo arranca para los dos.
 
 ## 0f. Helicópteros (14-11)
