@@ -544,6 +544,8 @@ bool CreateCopy(STrainMirror* pTrain)
         if (CStreaming::ms_aInfoForModel[modelid].m_nLoadState != LOADSTATE_LOADED)
         {
             TrainLog("train-sync: model %d not loaded, copy not built", modelid);
+            if (!(oldFlags & GAME_REQUIRED))
+                CStreaming::SetModelIsDeletable(modelid);
             return false;
         }
         if (!(oldFlags & GAME_REQUIRED))

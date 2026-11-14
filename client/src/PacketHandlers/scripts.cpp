@@ -106,6 +106,20 @@ PACKET_HANDLER(ePacketType::MISSION_SCRIPTED_EXIT, Packets::Scripts::MissionScri
     CMissionMirror::LogEventf("rx-scripted-exit opcode=%04X", packet->opcode);
 }
 
+// a model id from the network: only vehicle models reach CREATE_CAR (an unknown id writes out of ms_aInfoForModel)
+static bool IsVehicleModel(int model)
+{
+	return model >= 0 && model < 20000 && CModelInfo::ms_modelInfoPtrs[model] &&
+		CModelInfo::ms_modelInfoPtrs[model]->GetModelType() == MODEL_INFO_VEHICLE;
+}
+
+// like the scripts' MARK_MODEL_AS_NO_LONGER_NEEDED after CREATE_CAR: GAME_REQUIRED would keep it out of the streamer forever
+static void ReleaseModelIfWeRequested(int model, bool wasRequired)
+{
+	if (!wasRequired)
+		CStreaming::SetModelIsDeletable(model);
+}
+
 PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionPlayerEquipment* packet)
 {
     if (!CConfigLoader::ms_bMissionPlayerEquipment || packet->playerid != CNetworkPlayerManager::m_localPlayerId ||
@@ -152,6 +166,11 @@ PACKET_HANDLER(ePacketType::MISSION_PLAYER_EQUIPMENT, Packets::Scripts::MissionP
             }
         }
         localPlayer->GiveWeapon(weaponType, packet->ammo, false);
+        // the weapon keeps its own model reference (weapon-model-release does the same for the CUtil path)
+        if (CConfigLoader::ms_bWeaponModelRelease)
+            for (int model : {info->m_nModelId1, info->m_nModelId2})
+                if (model > 0 && !(CStreaming::ms_aInfoForModel[model].m_nFlags & (MISSION_REQUIRED | KEEP_IN_MEMORY)))
+                    CStreaming::SetModelIsDeletable(model);
     }
     CMissionMirror::LogEventf("rx-equipment weapon=%d ammo=%d equip=%d remove=%d setAmmo=%d", (int)packet->weaponType, packet->ammo,
         packet->equip ? 1 : 0, packet->remove ? 1 : 0, packet->setAmmo ? 1 : 0);
@@ -676,12 +695,16 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
 	if (pPutInVehicleScripted->seat == CCommandPutNetworkPlayersInCar::PARKED_COPY_SEAT)
 	{
 		const int model = pPutInVehicleScripted->model;
+		if (!IsVehicleModel(model))
+			return;
+		const bool wasRequired = CStreaming::ms_aInfoForModel[model].m_nFlags & GAME_REQUIRED;
 		CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
 		CStreaming::LoadAllRequestedModels(false);
 
 		const CVector pos = pPutInVehicleScripted->pos;
 		int vehicleHandle = 0;
 		Command<Commands::CREATE_CAR>(model, pos.x, pos.y, pos.z, &vehicleHandle);
+		ReleaseModelIfWeRequested(model, wasRequired);
 		if (vehicleHandle == 0)
 			return;
 		Command<Commands::SET_CAR_HEADING>(vehicleHandle, pPutInVehicleScripted->heading);
@@ -710,12 +733,16 @@ PACKET_HANDLER(ePacketType::PUT_IN_VEHICLE_SCRIPTED, Packets::Scripts::PutInVehi
 
 	// no free passenger seat (or no room to reach it): an equal car of our own
 	int model = pPutInVehicleScripted->model;
+	if (!IsVehicleModel(model))
+		return;
+	const bool wasRequired = CStreaming::ms_aInfoForModel[model].m_nFlags & GAME_REQUIRED;
 	CStreaming::RequestModel(model, eStreamingFlags::GAME_REQUIRED);
 	CStreaming::LoadAllRequestedModels(false);
 
 	const CVector pos = pPutInVehicleScripted->pos;
 	int vehicleHandle = 0;
 	Command<Commands::CREATE_CAR>(model, pos.x, pos.y, pos.z, &vehicleHandle);
+	ReleaseModelIfWeRequested(model, wasRequired);
 	if (vehicleHandle == 0)
 		return;
 
