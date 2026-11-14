@@ -482,8 +482,10 @@ PACKET_HANDLER(ePacketType::PED_DRIVER_UPDATE, Packets::Peds::PedDriverUpdate* p
         pPlane->m_fLandingGearStatus = pPedDriverUpdate->planeGearState;
     }
     else if (pVehicle->m_nVehicleSubType == VEHICLE_HELI)
+    {
         pNetworkVehicle->m_bRemoteRotorOn = pPedDriverUpdate->planeGearState > 0.0f;
         pNetworkVehicle->m_bRemoteSearchLight = pPedDriverUpdate->planeGearState >= 2.0f;
+    }
     if (pVehicle->m_nVehicleSubType == VEHICLE_BMX)
     {
         CBmx* pBmx = (CBmx*)pVehicle;

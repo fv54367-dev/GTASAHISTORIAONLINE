@@ -216,8 +216,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
         pPlane->m_fLandingGearStatus = pVehicleIdleUpdate->planeGearState;
     }
     else if (pNetworkVehicle->m_pVehicle->m_nVehicleSubType == VEHICLE_HELI)
+    {
         pNetworkVehicle->m_bRemoteRotorOn = pVehicleIdleUpdate->planeGearState > 0.0f;
         pNetworkVehicle->m_bRemoteSearchLight = pVehicleIdleUpdate->planeGearState >= 2.0f;
+    }
 
     pNetworkVehicle->m_pVehicle->m_eDoorLock = pVehicleIdleUpdate->locked;
 

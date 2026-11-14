@@ -334,18 +334,22 @@ private:
         {
             serialize_compressed_float(stream, controlPedaling, -5.0f, 5.0f, 0.01f);
         }
-        if (vehicleSubType == VEHICLE_PLANE)
+        if (vehicleSubType == VEHICLE_PLANE || vehicleSubType == VEHICLE_HELI)
         {
+            // a plane's gear, or a heli's rotor; a second bit for the heli's searchlight (planeGearState 2 / 3, 0.4.52)
             if (Stream::IsWriting)
             {
                 bool temp = planeGearState > 0.0f;
+                bool light = planeGearState >= 2.0f;
                 serialize_bool(stream, temp);
+                serialize_bool(stream, light);
             }
             else if (Stream::IsReading)
             {
-                bool temp;
+                bool temp, light;
                 serialize_bool(stream, temp);
-                planeGearState = temp ? 1.0f : 0.0f;
+                serialize_bool(stream, light);
+                planeGearState = (temp ? 1.0f : 0.0f) + (light ? 2.0f : 0.0f);
             }
         }
         if (vehicleSubType == VEHICLE_AUTOMOBILE || vehicleSubType == VEHICLE_MTRUCK || vehicleSubType == VEHICLE_PLANE)

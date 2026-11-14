@@ -25,7 +25,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
 
 ## 0f. Helicópteros (14-11)
-- [ ] De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
+- [ ] (protocolo 0.4.52: actualizar los dos) De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
 - [ ] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.
 - [ ] Con estrellas, el helicóptero de la policía (o de noticias) que ve uno: el otro también lo ve con hélices girando y luces prendidas.
 - [ ] Uno maneja un helicóptero (ej. Maverick) y despega: el otro ve las hélices girando (arrancan despacio y aceleran) y las luces; al bajarse se frenan. Si no, `mirror.log` del que miraba (líneas `heli-rotor`).
