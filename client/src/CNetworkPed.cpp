@@ -1070,9 +1070,6 @@ void CNetworkPed::ProcessAim()
             m_nShotAimUntil = 0;
     }
 
-    if (ped->m_nPedFlags.bInVehicle)
-        ProcessDriveBy();
-
     if (!bAim || !ped->IsAlive() || ped->m_fHealth < 1.0f || ped->m_nPedFlags.bInVehicle)
     {
         m_bFireRequested = false;

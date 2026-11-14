@@ -2,6 +2,7 @@
 #include "network/packet_types.h"
 #include "stdafx.h"
 #include "CHandover.h"
+#include <cmath>
 
 static float PopulationDistanceSqr(const CVector& a, const CVector& b)
 {
@@ -300,6 +301,11 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot, CN
     if (pPed)
     {
         if (RejectNotSyncer(pPed, pNetworkPlayer, "on foot"))
+        {
+            return;
+        }
+        // a NaN position would pass every distance check of handover-proximity and hand the ped to anyone
+        if (!std::isfinite(pPedOnFoot->pos.x) || !std::isfinite(pPedOnFoot->pos.y) || !std::isfinite(pPedOnFoot->pos.z))
         {
             return;
         }

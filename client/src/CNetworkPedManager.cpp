@@ -350,6 +350,9 @@ void CNetworkPedManager::Process()
         // npc-aim-sync: the gun task of a copy needs its command every frame
         if (CConfigLoader::ms_bNpcAimSync && !bTaskSync)
             networkPed->ProcessAim();
+        // npc-driveby-sync does not depend on npc-aim-sync
+        if (!bTaskSync && !networkPed->m_bSyncing && ped->m_nPedFlags.bInVehicle && ped->m_pIntelligence)
+            networkPed->ProcessDriveBy();
 
         if (networkPed->m_bHasPosError)
         {
