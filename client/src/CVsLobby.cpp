@@ -9,6 +9,9 @@
 #include "CServerTime.h"
 #include "CConfigLoader.h"
 #include "UI/CCheatMenu.h"
+#include "CMissionHints.h"
+#include <CFont.h>
+#include <CSprite2d.h>
 #include "network/packets/scripts.h"
 
 #include "imgui.h"
@@ -415,9 +418,67 @@ bool CVsLobby::ShouldDraw()
            ms_eRole == ROLE_OWNER_COUNTDOWN || ms_eRole == ROLE_GUEST_COUNTDOWN;
 }
 
+// the offer/wait text as the game's help box: top left, black box, 640x448 virtual screen (CHud::DrawHelpText layout)
+void CVsLobby::DrawHelpBox()
+{
+    if (!CConfigLoader::ms_bVsLobbyHelpBox || !ShouldDraw())
+        return;
+
+    std::string text;
+    switch (ms_eRole)
+    {
+    case ROLE_DECIDING:
+        text = "~p~Carrera~w~~n~Y: VS contra otros jugadores~n~N: correr solo";
+        break;
+    case ROLE_WAITING:
+        text = "~p~Carrera VS: esperando jugadores~w~";
+        for (const auto& guest : ms_vGuests)
+        {
+            const char* szState = guest.state == GUEST_INVITED    ? "pensando..."
+                                  : guest.state == GUEST_ACCEPTED ? "acepto, falta que entre al marcador"
+                                  : guest.state == GUEST_ARRIVED  ? "listo"
+                                                                  : "no viene";
+            text += "~n~" + CMissionHints::ToGameText(PlayerName(guest.id)) + ": " + szState;
+        }
+        break;
+    case ROLE_GUEST_INVITED:
+        text = "~p~" + CMissionHints::ToGameText(PlayerName(ms_ownerId)) + " te invita a una carrera VS~w~~n~Y: Si~n~N: No";
+        break;
+    case ROLE_GUEST_ACCEPTED:
+        text = "~p~Aceptaste la carrera VS de " + CMissionHints::ToGameText(PlayerName(ms_ownerId)) + "~w~~n~Entra al marcador de la carrera";
+        break;
+    case ROLE_GUEST_ARRIVED:
+        text = "~p~Esperando que " + CMissionHints::ToGameText(PlayerName(ms_ownerId)) + " arranque la carrera...";
+        break;
+    case ROLE_OWNER_COUNTDOWN:
+    case ROLE_GUEST_COUNTDOWN:
+        text = "~p~Carrera VS: todos listos~w~~n~Arranca en un instante...";
+        break;
+    default:
+        return;
+    }
+    const float sx = RsGlobal.maximumWidth / 640.0f, sy = RsGlobal.maximumHeight / 448.0f;
+    const float x1 = 20.0f * sx, y1 = 20.0f * sy, w = 200.0f * sx, pad = 8.0f * sx;
+
+    CFont::SetBackground(false, false);
+    CFont::SetProportional(true);
+    CFont::SetJustify(false);
+    CFont::SetOrientation(ALIGN_LEFT);
+    CFont::SetWrapx(x1 + w - pad);
+    CFont::SetEdge(0);
+    CFont::SetFontStyle(FONT_SUBTITLES);
+    CFont::SetScale(0.5f * sx, 1.0f * sy);
+    CFont::SetColor(CRGBA(225, 225, 225, 255));
+    const float lineH = 16.0f * sy;
+    const float h = CFont::GetNumberLines(x1 + pad, y1 + 6.0f * sy, const_cast<char*>(text.c_str())) * lineH + 12.0f * sy;
+    CSprite2d::DrawRect(CRect(x1, y1, x1 + w, y1 + h), CRGBA(0, 0, 0, 190));
+    CFont::PrintString(x1 + pad, y1 + 6.0f * sy, const_cast<char*>(text.c_str()));
+    CFont::RenderFontBuffer();
+}
+
 void CVsLobby::Draw()
 {
-    if (!ShouldDraw())
+    if (!ShouldDraw() || CConfigLoader::ms_bVsLobbyHelpBox)
         return;
 
     const float scale = (std::max)(1.0f, ImGui::GetIO().DisplaySize.y / 720.0f) * 1.1f;

@@ -29,6 +29,7 @@ public:
 
     static bool ShouldDraw();
     static void Draw();
+    static void DrawHelpBox();
 
 private:
     enum eRole : uint8_t
