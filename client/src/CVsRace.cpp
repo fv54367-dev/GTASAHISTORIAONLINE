@@ -339,6 +339,12 @@ void CVsRace::DrawHud()
 
     const ImVec2 size = ImGui::GetIO().DisplaySize;
     ImDrawList* dl = ImGui::GetForegroundDrawList();
+    if (CConfigLoader::ms_bVsRaceBoard)
+    {
+        // the old position/lap panel is replaced by the standings board (DrawBoard); only the final results stay
+        DrawResults(dl, ImGui::GetFont(), size);
+        return;
+    }
     const ImU32 black = IM_COL32(0, 0, 0, 255);
     const ImU32 frame = IM_COL32(134, 155, 184, 255);
     const ImU32 white = IM_COL32(255, 255, 255, 255);
@@ -423,8 +429,8 @@ void CVsRace::DrawBoard()
     const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 21.0f * sy, pad = 8.0f * sx;
     const float h = titleH + count * lineH + 6.0f * sy;
     const float x2 = RsGlobal.maximumWidth - 20.0f * sx, x1 = x2 - w;
-    // above the position panel (DrawHud: 101 high, 27 from the bottom)
-    const float y2 = RsGlobal.maximumHeight - 134.0f * sy, y1 = y2 - h;
+    // where the old position panel was (bottom right, 27 from the bottom)
+    const float y2 = RsGlobal.maximumHeight - 27.0f * sy, y1 = y2 - h;
     CSprite2d::DrawRect(CRect(x1, y1, x2, y2), CRGBA(0, 0, 0, 190));
     CFont::SetBackground(false, false);
     CFont::SetProportional(true);
