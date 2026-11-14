@@ -979,11 +979,12 @@ std::vector<uint8_t> COpCodeSync::SerializeOpcode(int idx, int& outSize)
 
 static void SkipDeathArrestTutorial(CRunningScript* script, uint16_t opcode)
 {
-    if (!script || !CConfigLoader::ms_bVanillaScripts || !CConfigLoader::ms_bSkipDeathArrestHelp ||
+    // the coop main.scm carries the same HELP bytes as the original one (checked below), so both script modes skip
+    if (!script || !CConfigLoader::ms_bSkipDeathArrestHelp ||
         COpCodeSync::bProcessingNetworkOpcode || _strnicmp(script->m_szName, "HELP", 8) != 0)
         return;
 
-    // Vanilla HELP uses PRINT_HELP_FOREVER (0512 + type 09 + eight-byte GXT key)
+    // HELP uses PRINT_HELP_FOREVER (0512 + type 09 + eight-byte GXT key)
     // directly followed by WAIT (0001 + type 05 + little-endian 8000).
     constexpr uint8_t print[] = {0x12, 0x05, 0x09};
     constexpr uint8_t wait[] = {0x01, 0x00, 0x05, 0x40, 0x1F};

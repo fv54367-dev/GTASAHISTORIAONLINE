@@ -243,9 +243,27 @@ void __fastcall CVehicle__ProcessControl_Hook()
         pPad->NewState.ShockButtonL = savedNewShockButtonL;
     }
 
+    // a copy is STATUS_ABANDONED: CHeli::ProcessFlyingCarStuff (0x6C4E60) then turns the engine off and slows the rotor
+    // down every frame, so the others saw it still and without lights. Spin it up like the player branch does
+    // (+0.001 per step, 0.003 for the RC helis, up to 0.22) while the driver says the engine is on
+    const bool applyHeliRotor = CConfigLoader::ms_bRemoteHeliRotorSync && vtbl == 0x871680 &&
+        pNetworkVehicle != nullptr && pNetworkVehicle->m_playerDriverSnapshot.vehicleid == pNetworkVehicle->m_vehicleId &&
+        pNetworkVehicle->m_playerDriverSnapshot.senderPlayerid.value == player->m_playerId &&
+        pNetworkVehicle->m_playerDriverSnapshot.planeGearState > 0.0f && vehicle->m_nStatus != STATUS_WRECKED;
+    float& heliRotorSpeed = *(float*)((uintptr_t)vehicle + 0x84C);  // CAutomobile::m_fHeliRotorSpeed
+    const float rotorSpeedBefore = heliRotorSpeed;
+
     CStatsSync::SaveLocalStats();
     plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
     CStatsSync::RestoreLocalStats();
+
+    if (applyHeliRotor)
+    {
+        const bool rcHeli = vehicle->m_nModelIndex == 465 || vehicle->m_nModelIndex == 501;  // RC Raider, RC Goblin
+        const float step = (rcHeli ? 0.003f : 0.001f) * CTimer::ms_fTimeStep;
+        heliRotorSpeed = std::min(0.22f, std::max(rotorSpeedBefore, 0.0f) + step);
+        vehicle->m_nVehicleFlags.bEngineOn = true;
+    }
 
     if (replayHydraulics)
         vehicle->m_nHandlingFlags.bHydraulicInst = savedHydraulicInst;

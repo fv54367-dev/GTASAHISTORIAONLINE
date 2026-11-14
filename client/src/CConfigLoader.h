@@ -20,6 +20,7 @@ private:
 		{"report-crashlogs", "false"},
 		{"smooth-vehicles", "true"},
 		{"remote-horn-sync", "true"},
+		{"remote-heli-rotor-sync", "true"},
 		{"smooth-onfoot", "true"},
 		{"settings-version", "1"},
 		{"cheat-menu-key", "F8"},
@@ -141,6 +142,8 @@ public:
 	static inline bool ms_bSmoothVehicles = true;
 	// Use the remote driver horn state when servicing vehicle audio.
 	static inline bool ms_bRemoteHornSync = true;
+	// a remote player's helicopter keeps its rotor spinning and its engine (lights) on
+	static inline bool ms_bRemoteHeliRotorSync = true;
 	// experimental: same for players and peds on foot
 	static inline bool ms_bSmoothOnFoot = true;
 	// remote players that look dead/fallen while the network says alive are rebuilt after a few seconds

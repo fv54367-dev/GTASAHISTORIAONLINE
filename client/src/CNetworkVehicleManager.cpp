@@ -132,6 +132,11 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 			CPlane* pPlane = (CPlane*)pVehicle;
 			vehicleDriverUpdate.planeGearState = pPlane->m_fLandingGearStatus;
 		}
+		else if (pVehicle->m_nVehicleSubType == VEHICLE_HELI)
+		{
+			// one bit on the wire: for a heli it says the engine is on (the others spin the rotor up, see VehicleHooks)
+			vehicleDriverUpdate.planeGearState = pVehicle->m_nVehicleFlags.bEngineOn ? 1.0f : 0.0f;
+		}
 
 		vehicleDriverUpdate.locked = pVehicle->m_eDoorLock;
 

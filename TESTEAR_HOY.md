@@ -21,6 +21,8 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Con SilentPatch instalado (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no la de Documentos: las partidas y el `gta_sa.set` son los de esa carpeta
 - [ ] SkyGFX Deferred (GTA_JUGADOR1) se nota en el juego (nubes, colores, luces) y Insert abre su menú; antes el coop le apagaba el arranque
 - [ ] Siguen abriendo dos GTA a la vez en la misma PC (con y sin SilentPatch)
+- [ ] Helicóptero de otro jugador: las hélices giran (arrancan despacio y aceleran) y tiene luces; cuando se baja, se frenan
+- [ ] Con "Saltar tutorial de muerte y arresto" (F1) y los scripts del coop (sin modo scripts originales): la primera muerte/arresto no muestra los textos del hospital/comisaría
 
 ## 0c. Testeo del viernes (14-11, lo más nuevo)
 **Autos en misiones** — interruptor `mission-no-auto-board`
