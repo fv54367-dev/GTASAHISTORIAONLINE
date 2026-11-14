@@ -24,6 +24,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Reuniting the Families, persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
 - [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
 
+- [ ] Cesar Vialpando (y cualquier misión): el invitado parado en el marcador y el host al lado pero fuera del círculo: al invitado le sale "Esperando a <host> en el marcador" y al host que lo esperan; cuando el host pisa el círculo arranca para los dos.
+
 ## 0f. Helicópteros (14-11)
 - [ ] (protocolo 0.4.52: actualizar los dos) De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
 - [ ] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.
@@ -108,7 +110,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Persecución final: cuando el host está arriba del auto con la AK, el invitado también aparece enganchado y puede disparar; al terminar se suelta solo.
 - [ ] The Green Sabre (`coop-green-sabre`): al subir el host al Bravura, un invitado va de acompañante y los demás en un auto compartido.
 - [ ] Al terminar, el invitado también queda en Badlands y le aparece el marcador de Badlands.
-- [ ] Sweet's Girl: cuando las chicas suben al auto del host, los invitados que no entran tienen UN auto compartido.
+- [x] Sweet's Girl: cuando las chicas suben al auto del host, los invitados que no entran tienen UN auto compartido.
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
 - [ ] César: el host llega al garaje Loco Low Co. y entra primero aunque haya un invitado al lado.
 - [ ] César: cuando aparece el lowrider del invitado sale "Subi a tu lowrider (icono azul)".
@@ -117,11 +119,11 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Los Sepulcros (y misiones con reloj): mientras el host espera a alguien en un marcador, el reloj se frena y después sigue.
 
 ## 2. Pedido de Lyrax
-- [ ] Marcador del auto del invitado (`guest-car-blip-hide`): en Drive-By, Los Sepulcros o Just Business, al subirse el invitado a su auto, el ícono y la flecha desaparecen (para él y el host); al bajarse vuelven.
+- [x] Marcador del auto del invitado (`guest-car-blip-hide`): en Drive-By, Los Sepulcros o Just Business, al subirse el invitado a su auto, el ícono y la flecha desaparecen (para él y el host); al bajarse vuelven.
 
 ## 3. Jugar libre
-- [ ] Íconos propios (`own-static-blips`): el host carga una partida DISTINTA. Fuera de misión el invitado sigue viendo SUS contactos; en misión coop ve los de la misión y al terminar se van.
-- [ ] Sin escribir nada, el que se ve tirado se arregla solo a los 4 s.
+- [x] Íconos propios (`own-static-blips`): el host carga una partida DISTINTA. Fuera de misión el invitado sigue viendo SUS contactos; en misión coop ve los de la misión y al terminar se van.
+- [x] Sin escribir nada, el que se ve tirado se arregla solo a los 4 s.
 - [ ] Sesión de 1 hora o más con 2-4 cambiando de zona: no se cierra; mandar el `mirror.log` (líneas `perf t=`, para ver por qué caen los FPS). Si se cierra, el `.log` y `.dmp`.
 
 ## 4. Misiones
@@ -159,9 +161,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 **Drive-By (SWEET4)** (`coop-drive-by`)
 - [ ] Cada invitado a pie recibe un auto cerca (no en una pared); el que ya tiene uno lo conserva. Tec9 con balas.
-- [ ] Invitados matan Ballas de los cuatro grupos: el contador baja una vez por cada uno.
-- [ ] El host repinta el auto sin meter todos los autos al taller. Las estrellas de cada uno son propias.
-- [ ] Si alguien muere o lo arrestan, falla para todos. Si uno se desconecta, los demás siguen.
+- [x] Invitados matan Ballas de los cuatro grupos: el contador baja una vez por cada uno.
+- [x] El host repinta el auto sin meter todos los autos al taller. Las estrellas de cada uno son propias.
+- [x] Si alguien muere o lo arrestan, falla para todos. Si uno se desconecta, los demás siguen.
 
 **Los Sepulcros (SWEET7)** (`coop-los-sepulcros`)
 - [ ] Invitados a pie reciben cada uno un Greenwood cerca y visible.
@@ -199,17 +201,17 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 ## 5. Cinemáticas
 - [ ] Big Smoke, salida de casa: las copias van sentadas o escondidas; ninguna corre detrás.
 - [ ] Drive-Thru: entrando en auto, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final.
-- [ ] En todas: terminar, saltar, morir o desconectarse no deja copias ni autos congelados.
+- [x] En todas: terminar, saltar, morir o desconectarse no deja copias ni autos congelados.
 
 ## 6. Mundo y extras
-- [ ] Carrera VS: aparece el cuadro "POSICIONES" con los jugadores en orden, la vuelta de cada uno y "META" al llegar; tu fila en celeste.
-- [ ] Carrera VS con 2: ambos entran al marcador, el dueño dice Y, y la cuenta 3-2-1 arranca a la vez en las dos pantallas (grabar o contar en voz alta).
+- [x] Carrera VS: aparece el cuadro "POSICIONES" con los jugadores en orden, la vuelta de cada uno y "META" al llegar; tu fila en celeste.
+- [x] Carrera VS con 2: ambos entran al marcador, el dueño dice Y, y la cuenta 3-2-1 arranca a la vez en las dos pantallas (grabar o contar en voz alta).
 - [ ] Carrera VS con 3-4: cada uno en su lugar de la parrilla, el puesto "N/total" es correcto y la tabla final muestra a todos en orden de llegada.
-- [ ] Carrera VS a 1280x720, 1920x1080 y pantalla ancha: el cuadro de puesto/tiempo/vuelta queda abajo a la derecha y la tabla de resultados arriba al centro, sin cortarse.
-- [ ] Carrera VS: uno abandona a mitad y desaparece de la tabla de los demás.
+- [x] Carrera VS a 1280x720, 1920x1080 y pantalla ancha: el cuadro de puesto/tiempo/vuelta queda abajo a la derecha y la tabla de resultados arriba al centro, sin cortarse.
+- [x] Carrera VS: uno abandona a mitad y desaparece de la tabla de los demás.
 - [ ] Trenes: los dos ven el mismo tren completo, sin copias quietas ni trenes de más; subirse, bajarse y descarrilar sin crash.
 - [ ] Desafíos de a dos (U ofrecer, Y aceptar, N rechazar): básquet, blackjack, ruleta, Kickstart, Blood Ring, triatlón.
-- [ ] Voz (mantener F4): más bajo cuanto más lejos, a 50 m nada. Sin micrófono: un aviso, sin crash.
+- [x] Voz (mantener F4): más bajo cuanto más lejos, a 50 m nada. Sin micrófono: un aviso, sin crash.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 - [ ] Billar (`pool-two-players`, F7): al unirse, ambos entran a la partida; el invitado no queda mirando al techo y ve las 16 bolas, la mesa y los tacos.
 - [ ] Billar: al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición.

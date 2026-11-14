@@ -201,7 +201,24 @@ static bool FilterMissionStart(CRunningScript* script)
     // he is in the marker himself: a guest here alone sees who he waits for.
     if (!CCoopMission::IsScriptAuthority())
     {
-        const bool bAllHere = AreMissionPlayersNear(FindPlayerCoors(0), 1.0f, 1.0f, true, missing, 4.0f);
+        bool bAllHere = AreMissionPlayersNear(FindPlayerCoors(0), 1.0f, 1.0f, true, missing, 4.0f);
+        // The host's own launcher only asks with him inside its small marker (1.2 m): 4 m from us is not enough. Next to
+        // the guest but off the marker, neither game said anything and the mission never started (Cesar Vialpando, 14-11).
+        if (bAllHere && !CCoopMission::IsRunning())
+        {
+            const CVector at = FindPlayerCoors(0);
+            for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+            {
+                if (!networkPlayer->m_bIsHost || !networkPlayer->m_pPed || !CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer))
+                    continue;
+                const CVector pos = networkPlayer->m_pPed->GetPosition();
+                if ((pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) > 2.0f * 2.0f)
+                {
+                    missing = networkPlayer->GetName();
+                    bAllHere = false;
+                }
+            }
+        }
         if (!bAllHere)
             CMissionHints::LocalStartWait(missing);
         static DWORD nLastGuestLog = 0;
