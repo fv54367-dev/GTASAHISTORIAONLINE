@@ -7,6 +7,7 @@
 #include <iostream>
 #include <chrono>
 #include "../resources.h"
+#include "../shared/build_label.h"
 #include <Psapi.h>
 #include <CCrashReporter.h>
 #include <csignal>

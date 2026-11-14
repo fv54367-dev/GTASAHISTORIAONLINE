@@ -28,6 +28,7 @@ const COL_GREEN: u32 = rgb(0x4C, 0xC3, 0x8A);
 
 // posted by update::start_check with the state in WPARAM
 const WM_UPDATE_STATE: u32 = WM_APP + 1;
+const UPDATE_TIMER: usize = 1;
 
 const CLIENT_W: i32 = 460;
 const CLIENT_H: i32 = 352;
@@ -363,6 +364,15 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: UINT, wp: WPARAM, lp: LPARAM)
             let y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
             SetWindowPos(hwnd, 0 as HWND, x, y, w, h, SWP_NOZORDER);
             update::start_check(hwnd, WM_UPDATE_STATE);
+            // look again while open: a friend's launcher shows a new package without reopening
+            SetTimer(hwnd, UPDATE_TIMER, 45_000, std::ptr::null());
+            0
+        }
+        WM_TIMER if wp == UPDATE_TIMER => {
+            let app = app_ptr(hwnd);
+            if !app.is_null() && !(*app).launching && (*app).upd_state != update::CHECKING {
+                update::start_check(hwnd, WM_UPDATE_STATE);
+            }
             0
         }
         WM_UPDATE_STATE => {

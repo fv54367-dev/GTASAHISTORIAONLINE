@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CServerConsole.h"
 #include "CInternet.h"
+#include "build_label.h"
 
 #if defined(_WIN32)
 #pragma comment(lib, "ws2_32.lib")

@@ -196,6 +196,7 @@ pub const ERROR_ACCESS_DENIED: u32 = 5;
 pub const ERROR_BAD_EXE_FORMAT: u32 = 193;
 pub const ERROR_ELEVATION_REQUIRED: u32 = 740;
 pub const WM_APP: u32 = 0x8000;
+pub const WM_TIMER: u32 = 0x0113;
 pub const NULL_BRUSH: i32 = 5;
 pub const PS_GEOMETRIC: DWORD = 0x0001_0000;
 pub const BS_SOLID: UINT = 0;
@@ -265,6 +266,7 @@ extern "system" {
     pub fn GetDC(hWnd: HWND) -> HDC;
     pub fn ReleaseDC(hWnd: HWND, hDC: HDC) -> i32;
     pub fn PostMessageW(hWnd: HWND, Msg: UINT, wParam: WPARAM, lParam: LPARAM) -> BOOL;
+    pub fn SetTimer(hWnd: HWND, nIDEvent: usize, uElapse: UINT, lpTimerFunc: *const core::ffi::c_void) -> usize;
 }
 
 #[link(name = "dwmapi")]

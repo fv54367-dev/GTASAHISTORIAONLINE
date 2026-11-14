@@ -1,4 +1,6 @@
 set_project("CoopAndreas")
+-- content-hashed object cache (build/.build_cache): the CI keeps it between runs
+set_policy("build.ccache", true)
 
 set_languages("cxx17")
 set_arch("x86")

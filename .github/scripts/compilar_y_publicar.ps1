@@ -28,10 +28,10 @@ $etiqueta = "$Prefijo-$sha"
 $tag = "canal-$Canal"
 
 # the build label comes from the commit, branches never bump it by hand
-$config = 'shared/config.h'
+$config = 'shared/build_label.h'
 $texto = [IO.File]::ReadAllText($config)
 $nuevo = $texto -replace '#define COOPANDREAS_BUILD "[^"]*"', "#define COOPANDREAS_BUILD `"$etiqueta`""
-if ($nuevo -eq $texto) { throw 'No se pudo poner la etiqueta en shared/config.h' }
+if ($nuevo -eq $texto) { throw 'No se pudo poner la etiqueta en shared/build_label.h' }
 [IO.File]::WriteAllText($config, $nuevo)
 
 foreach ($target in 'client', 'server', 'testbot', 'proxy', 'launcher') {
