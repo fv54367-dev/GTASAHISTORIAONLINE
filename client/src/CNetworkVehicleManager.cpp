@@ -134,10 +134,8 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 		}
 		else if (pVehicle->m_nVehicleSubType == VEHICLE_HELI)
 		{
-			// one bit on the wire: for a heli it says the rotor is turning (the others spin theirs up, see VehicleHooks).
-			// The rotor speed itself, not only bEngineOn: a flying heli's engine flag is not reliable (testeo 14-11)
-			const float rotorSpeed = *(float*)((uintptr_t)pVehicle + 0x84C);  // CAutomobile::m_fHeliRotorSpeed
-			vehicleDriverUpdate.planeGearState = pVehicle->m_nVehicleFlags.bEngineOn || rotorSpeed > 0.05f ? 1.0f : 0.0f;
+			// one bit on the wire: for a heli it says the rotor is turning (the others spin theirs up, see VehicleHooks)
+			vehicleDriverUpdate.planeGearState = CNetworkVehicle::IsHeliRotorTurning(pVehicle) ? 1.0f : 0.0f;
 		}
 
 		vehicleDriverUpdate.locked = pVehicle->m_eDoorLock;
@@ -227,6 +225,8 @@ void CNetworkVehicleManager::UpdateIdle()
 				CPlane* plane = (CPlane*)pVehicle;
 				packet.planeGearState = plane->m_fLandingGearStatus;
 			}
+			else if (pVehicle->m_nVehicleSubType == VEHICLE_HELI)
+				packet.planeGearState = CNetworkVehicle::IsHeliRotorTurning(pVehicle) ? 1.0f : 0.0f;
 
 			packet.locked = pVehicle->m_eDoorLock;
 

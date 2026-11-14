@@ -22,7 +22,8 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 2. - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, lo reinicia una vez y ya no vuelve a salir (el coop puso solo esas dos líneas en su ini).
 
 ## 0f. Helicóptero del otro jugador (14-11)
-1. - [ ] Uno maneja un helicóptero (Maverick, por ejemplo) y lo hace despegar: el otro ve las hélices girando y las luces prendidas. Si no anda, pasame el `CoopAndreas_mirror.log` del que miraba (líneas `heli-rotor`).
+1. - [ ] Con estrellas, el helicóptero de la policía (o uno de noticias) que ve uno: el otro también lo ve con las hélices girando y las luces prendidas.
+2. - [ ] Uno maneja un helicóptero (Maverick, por ejemplo) y lo hace despegar: el otro ve las hélices girando y las luces prendidas. Si no anda, pasame el `CoopAndreas_mirror.log` del que miraba (líneas `heli-rotor`).
 
 ## 0d. UserFiles con SilentPatch (14-11)
 - [ ] Con SilentPatch instalado (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no la de Documentos: las partidas y el `gta_sa.set` son los de esa carpeta

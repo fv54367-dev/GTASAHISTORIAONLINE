@@ -29,6 +29,14 @@ public:
 	unsigned char m_nCreatedBy;
 	int m_nBlipHandle = -1;
 	Packets::Vehicles::VehicleDriverUpdate m_playerDriverSnapshot{};
+	// a heli copy with an NPC driver or none (police, news): its owner says the rotor is turning (planeGearState bit
+	// of PED_DRIVER_UPDATE / VEHICLE_IDLE_UPDATE), see VehicleHooks
+	bool m_bRemoteRotorOn = false;
+	// the bit a heli's owner sends: the rotor speed, not only bEngineOn (unreliable while flying, testeo 14-11)
+	static bool IsHeliRotorTurning(CVehicle* pVehicle)
+	{
+		return pVehicle->m_nVehicleFlags.bEngineOn || *(float*)((uintptr_t)pVehicle + 0x84C) > 0.05f;  // m_fHeliRotorSpeed
+	}
 	CDamageManager m_oldDamageState{};
 
 	// smooth error correction for remote vehicles (see ApplyNetworkPosition / ProcessPositionError)

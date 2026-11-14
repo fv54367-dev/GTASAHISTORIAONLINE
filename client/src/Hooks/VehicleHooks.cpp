@@ -57,6 +57,16 @@ static void SendHydraulicState(CNetworkVehicle* pNetworkVehicle, CAutomobile* pA
     hasSent = true;
 }
 
+// a heli copy is STATUS_ABANDONED: CHeli::ProcessFlyingCarStuff (0x6C4E60) turns the engine off and slows the rotor
+// down every frame. Spin it up like the player branch does (+0.001 per step, 0.003 for the RC helis, up to 0.22)
+static void SpinUpHeliRotor(CVehicle* vehicle, float rotorSpeedBefore)
+{
+    const bool rcHeli = vehicle->m_nModelIndex == 465 || vehicle->m_nModelIndex == 501;  // RC Raider, RC Goblin
+    const float step = (rcHeli ? 0.003f : 0.001f) * CTimer::ms_fTimeStep;
+    *(float*)((uintptr_t)vehicle + 0x84C) = std::min(0.22f, std::max(rotorSpeedBefore, 0.0f) + step);  // m_fHeliRotorSpeed
+    vehicle->m_nVehicleFlags.bEngineOn = true;
+}
+
 void __fastcall CVehicle__ProcessControl_Hook()
 {
     CVehicle* vehicle = nullptr;
@@ -127,7 +137,15 @@ void __fastcall CVehicle__ProcessControl_Hook()
     if (player == nullptr || player->m_pPed == nullptr)
     {
         plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
+        const float npcRotorBefore = *(float*)((uintptr_t)vehicle + 0x84C);
         plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
+        // a police / news heli of another game (NPC driver or none): same spin-up as a player's heli below
+        if (vtbl == 0x871680 && CConfigLoader::ms_bRemoteHeliRotorSync && vehicle->m_nStatus != STATUS_WRECKED)
+        {
+            CNetworkVehicle* pCopy = CNetworkVehicleManager::GetVehicle(vehicle);
+            if (pCopy != nullptr && !pCopy->m_bSyncing && pCopy->m_bRemoteRotorOn)
+                SpinUpHeliRotor(vehicle, npcRotorBefore);
+        }
 
         // CNetworkPed* ped = CNetworkPedManager::GetPed(vehicle->m_pDriver);
         // if (ped && !ped->m_bSyncing)
@@ -274,12 +292,7 @@ void __fastcall CVehicle__ProcessControl_Hook()
     CStatsSync::RestoreLocalStats();
 
     if (applyHeliRotor)
-    {
-        const bool rcHeli = vehicle->m_nModelIndex == 465 || vehicle->m_nModelIndex == 501;  // RC Raider, RC Goblin
-        const float step = (rcHeli ? 0.003f : 0.001f) * CTimer::ms_fTimeStep;
-        heliRotorSpeed = std::min(0.22f, std::max(rotorSpeedBefore, 0.0f) + step);
-        vehicle->m_nVehicleFlags.bEngineOn = true;
-    }
+        SpinUpHeliRotor(vehicle, rotorSpeedBefore);
 
     if (replayHydraulics)
         vehicle->m_nHandlingFlags.bHydraulicInst = savedHydraulicInst;
