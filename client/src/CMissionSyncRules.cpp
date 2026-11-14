@@ -755,6 +755,21 @@ static void LogGuestCarMiss(CRunningScript* script, uint16_t opcode)
             continue;
         CVehicle* other = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle : nullptr;
         const CVector pos = other ? other->GetPosition() : ped->GetPosition();
+        // a guest in a car of the same model anywhere: the parked guest copy (same model and colours) taken for the
+        // mission car; the script asks about the original, which stays where it was
+        if (other && other != vehicle && other->m_nModelIndex == vehicle->m_nModelIndex)
+        {
+            static DWORD nLastTwin = 0;
+            const DWORD now = GetTickCount();
+            if (now - nLastTwin < 5000)
+                return;
+            nLastTwin = now;
+            CMissionMirror::LogEventf("rule-guest-car-twin script=%.8s opcode=%04X car=%d guest=%s other=%d other-created=%d "
+                "driver=%d dist=%.1f", script->m_szName, opcode, ScriptParams[1], networkPlayer->GetName().c_str(),
+                CPools::GetVehicleRef(other), (int)other->m_nCreatedBy, other->m_pDriver == ped ? 1 : 0,
+                (pos - carPos).Magnitude());
+            return;
+        }
         if ((pos - carPos).Magnitude() > 8.0f)
             continue;
         static DWORD nLastNear = 0;

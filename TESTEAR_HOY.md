@@ -31,7 +31,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Cleaning the Hood: al salir de la casa y subirse el host a un auto, al invitado no le aparece otro auto ni lo suben.
 - [ ] Drive-Thru: el auto del invitado aparece solo al empezar; después de la escena del Cluckin' Bell no aparece otro.
 - [ ] Si el invitado se sube él mismo a un asiento libre del auto del host, la misión sigue igual.
-- [ ] (pasó en todas) Invitado al volante del auto de la misión del host (Ryder, Sweet, etc.): la misión avanza. Si no, `mirror.log` **del host** (`rule-guest-car-miss` o `rule-guest-car-near`).
+- [ ] (pasó en todas) Invitado al volante del auto de la misión del host (Ryder, Sweet, etc.): la misión avanza. Si no, `mirror.log` **del host** (`rule-guest-car-miss`, `-near` o `-twin`; `-twin` = el invitado iba en su copia del auto, no en el de la misión). Anotar si el auto tenía ícono azul (el del invitado) o no.
 
 **Interiores** (`mission-entry-no-teleport`)
 - [ ] Ryder (barbería y pizzería), Cleaning the Hood (casa de los Ballas), Nines and AKs (tienda): el host entra y el invitado NO es teletransportado; la misión espera con "esperando a que X entre" hasta que entra por la puerta.
