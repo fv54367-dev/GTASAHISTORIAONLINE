@@ -19,7 +19,7 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 ## 0e. Mods de SkyGFX y Open Limit Adjuster (14-11)
 1. - [ ] Con `MAINsegmentSize = 0` y `MissionSize = 0` en `III.VC.SA.LimitAdjuster.ini` (los dos PC), Nines and AKs: el invitado aparece en las cinemáticas y no ve sus propios iconos ni marcadores durante la misión.
-2. - [ ] Sin esas dos líneas, al abrir el GTA aparece un cartel de CoopSA avisando que hay que agregarlas.
+2. - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, lo reinicia una vez y ya no vuelve a salir (el coop puso solo esas dos líneas en su ini).
 
 ## 0d. UserFiles con SilentPatch (14-11)
 - [ ] Con SilentPatch instalado (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no la de Documentos: las partidas y el `gta_sa.set` son los de esa carpeta
