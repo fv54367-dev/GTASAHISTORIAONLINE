@@ -15,6 +15,7 @@
 #include "CInteriorOwnership.h"
 #include <COpCodeSync.h>
 #include <CTaskComplexDie.h>
+#include <CTaskSimpleGangDriveBy.h>
 
 // npc-task-sync: games are 50 ms long
 static const uint32_t TASK_SYNC_DURATION = 5000;
@@ -778,11 +779,20 @@ static bool HasLastingFullBodyAnimation(RpClump* clump)
 // no task to do it: once its synced animation ended or was faded out its list was empty, and CPed::PlayFootSteps and
 // the RpAnimBlend callbacks read the first animation unchecked (the crashes guarded in CrashfixHooks). The copy gets its
 // move animation back the same way the game's tasks give it.
+static bool IsAssociationAlive(CPed* ped, CAnimBlendAssociation* target);
+
 void CNetworkPed::EnsureBaseAnimation()
 {
     CPed* ped = m_pPed;
     if (ped == nullptr || ped->m_pRwClump == nullptr || !ped->IsAlive() || ped->m_fHealth < 1.0f ||
         ped->m_nPedFlags.bInVehicle || HasLastingFullBodyAnimation(ped->m_pRwClump))
+        return;
+
+    // npc-synced-pose-keep: the pose its syncer sent is the full-body animation of the copy even when it stopped on
+    // its last frame (sitting, eating: the interiors keep those stopped). The idle blended over it faded the pose out,
+    // the next resend blended it back, and the ped stood on its chair in between
+    if (CConfigLoader::ms_bNpcSyncedPoseKeep && m_pSyncedAnim != nullptr && IsAssociationAlive(ped, m_pSyncedAnim) &&
+        !m_pSyncedAnim->m_bPartial && m_pSyncedAnim->m_fBlendAmount > 0.0f && m_pSyncedAnim->m_fBlendDelta >= 0.0f)
         return;
 
     ped->field_538 = PEDMOVE_NONE;
@@ -1060,6 +1070,9 @@ void CNetworkPed::ProcessAim()
             m_nShotAimUntil = 0;
     }
 
+    if (ped->m_nPedFlags.bInVehicle)
+        ProcessDriveBy();
+
     if (!bAim || !ped->IsAlive() || ped->m_fHealth < 1.0f || ped->m_nPedFlags.bInVehicle)
     {
         m_bFireRequested = false;
@@ -1089,6 +1102,76 @@ void CNetworkPed::ProcessAim()
     useGun->m_bIsInControl = true;
     if (useGun->m_nNextCommand < nCommand)
         useGun->m_nNextCommand = nCommand;
+}
+
+// interior-population-sync diagnosis, the copy's side of interior-anim-owner: the pose it got and what it shows
+void CNetworkPed::DiagnoseInteriorCopy()
+{
+    CPed* ped = m_pPed;
+    const uint32_t now = CConfigLoader::GetSyncTime();
+    if (!CConfigLoader::ms_bInteriorPopulationSync || !m_bInteriorPopulation || m_bSyncing || ped == nullptr ||
+        ped->m_pRwClump == nullptr || now - m_nInteriorDiagAt < 10000)
+        return;
+    m_nInteriorDiagAt = now;
+    CAnimBlendAssociation* top = nullptr;
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        if (!assoc->m_bPartial && (top == nullptr || assoc->m_fBlendAmount > top->m_fBlendAmount))
+            top = assoc;
+    }
+    const bool synced = m_pSyncedAnim != nullptr && IsAssociationAlive(ped, m_pSyncedAnim);
+    CMissionMirror::LogEventf("interior-anim-copy model=%d state=%d named=%d block=%.15s pending=%d synced=%d "
+        "synced-blend=%.2f top-is-synced=%d top-group=%d top-id=%d top-blend=%.2f",
+        ped->m_nModelIndex, m_bHasLastTaskState ? 1 : 0, m_bHasLastTaskState && m_lastTaskState.namedAnim ? 1 : 0,
+        m_bHasLastTaskState ? m_lastTaskState.animBlock : "", m_bPendingTaskState ? 1 : 0, synced ? 1 : 0,
+        synced ? m_pSyncedAnim->m_fBlendAmount : 0.0f, synced && top == m_pSyncedAnim ? 1 : 0,
+        top ? (int)top->m_nAnimGroup : -2, top ? (int)top->m_nAnimId : -2, top ? top->m_fBlendAmount : 0.0f);
+}
+
+// npc-driveby-sync. A copy in a vehicle got its shots (PED_SHOT_SYNC: bullets and sound out of the window) but no
+// animation: ProcessAim only drives the on-foot gun task. While its syncer fires from the vehicle the copy runs its
+// own CTaskSimpleGangDriveBy aimed at the last shot's target, in the temporary event response slot so the in-car task
+// under it stays and comes back when it is removed. Its own bullets are cut by CWeapon__Fire_Hook (the copy does not
+// sync): what hits is still decided by the syncer.
+void CNetworkPed::ProcessDriveBy()
+{
+    CPed* ped = m_pPed;
+    CTaskManager& tasks = ped->m_pIntelligence->m_TaskMgr;
+    CTask* temp = tasks.m_aPrimaryTasks[TASK_PRIMARY_EVENT_RESPONSE_TEMP];
+    const bool active = temp != nullptr && temp->GetTaskType() == TASK_SIMPLE_GANG_DRIVEBY;
+    if (!active)
+        m_bCopyDriveBy = false;
+
+    bool want = CConfigLoader::ms_bNpcDriveBySync && m_nDriveByUntil != 0 && ped->IsAlive() && ped->m_fHealth >= 1.0f &&
+        ped->m_pVehicle != nullptr;
+    if (want && (int32_t)(m_nDriveByUntil - CConfigLoader::GetSyncTime()) <= 0)
+    {
+        m_nDriveByUntil = 0;
+        want = false;
+    }
+
+    if (want)
+    {
+        if (active)
+        {
+            static_cast<CTaskSimpleGangDriveBy*>(temp)->m_vecCoords = m_vecAimTarget;
+        }
+        else if (temp == nullptr)
+        {
+            // the side of the car the ped sits on (passengers 1 and 3 are on the right)
+            const bool seatRHS = ped->m_pVehicle->m_pDriver != ped &&
+                (ped->m_pVehicle->m_apPassengers[0] == ped || ped->m_pVehicle->m_apPassengers[2] == ped);
+            tasks.SetTask(new CTaskSimpleGangDriveBy(nullptr, &m_vecAimTarget, 0.0f, 100, DRIVEBY_AI_ALL_DIRN, seatRHS),
+                TASK_PRIMARY_EVENT_RESPONSE_TEMP, false);
+            m_bCopyDriveBy = true;
+        }
+    }
+    else if (active && m_bCopyDriveBy)
+    {
+        temp->MakeAbortable(ped, ABORT_PRIORITY_URGENT, nullptr);
+        m_bCopyDriveBy = false;
+    }
 }
 
 // ped-damage-authority: the health of the syncer always goes to the record, but it must not heal a copy the local
@@ -1688,6 +1771,30 @@ void CNetworkPed::UpdateTaskSync()
     }
 
     uint32_t now = CConfigLoader::GetSyncTime();
+
+    // interior-population-sync diagnosis (testeo 14-11: the diners stood on their chairs for the players that came in
+    // after the owner): the strongest full-body animation of an interior ped next to another player, and what goes out
+    if (CConfigLoader::ms_bInteriorPopulationSync && m_bInteriorPopulation && now - m_nInteriorDiagAt >= 10000 &&
+        IsNearAnyNetworkPlayer(ped, 30.0f))
+    {
+        m_nInteriorDiagAt = now;
+        CAnimBlendAssociation* top = nullptr;
+        for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+             assoc = RpAnimBlendGetNextAssociation(assoc))
+        {
+            if (!assoc->m_bPartial && (top == nullptr || assoc->m_fBlendAmount > top->m_fBlendAmount))
+                top = assoc;
+        }
+        const char* topBlock = "";
+        if (top && top->m_pHierarchy && top->m_pHierarchy->m_nAnimBlockId >= 0 &&
+            top->m_pHierarchy->m_nAnimBlockId < CAnimManager::ms_numAnimBlocks)
+            topBlock = CAnimManager::ms_aAnimBlocks[top->m_pHierarchy->m_nAnimBlockId].szName;
+        CMissionMirror::LogEventf("interior-anim-owner model=%d task=%d has=%d named=%d group=%d id=%d block=%.15s "
+            "top-group=%d top-id=%d top-block=%.15s top-blend=%.2f top-playing=%d top-flags=%u",
+            ped->m_nModelIndex, (int)taskType, hasAnim ? 1 : 0, namedAnim ? 1 : 0, (int)animGroup, (int)animId,
+            animBlock, top ? (int)top->m_nAnimGroup : -2, top ? (int)top->m_nAnimId : -2, topBlock,
+            top ? top->m_fBlendAmount : 0.0f, top ? (int)top->m_bPlaying : 0, top ? (unsigned)top->m_nFlags : 0u);
+    }
 
     // D bug 3: while the ped has an animation, resend the whole state every 3 s; a copy that streamed in (or that
     // finished loading the block) after the last change would never receive it otherwise

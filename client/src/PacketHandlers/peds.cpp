@@ -575,6 +575,12 @@ PACKET_HANDLER(ePacketType::PED_SHOT_SYNC, Packets::Peds::PedShotSync* pPedShotS
             pNetworkPed->m_vecAimTarget = pPedShotSync->target;
             pNetworkPed->m_nShotAimUntil = (CConfigLoader::GetSyncTime() + 400) | 1;
         }
+        // npc-driveby-sync: the drive-by of a copy in a vehicle stays up between the shots of a burst
+        if (CConfigLoader::ms_bNpcDriveBySync && !pNetworkPed->m_bSyncing && pPed->m_nPedFlags.bInVehicle)
+        {
+            pNetworkPed->m_vecAimTarget = pPedShotSync->target;
+            pNetworkPed->m_nDriveByUntil = (CConfigLoader::GetSyncTime() + 1500) | 1;
+        }
 
         if (pPed->GetWeapon().m_eWeaponType != pPedShotSync->weaponType)
         {

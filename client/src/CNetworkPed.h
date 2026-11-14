@@ -67,6 +67,7 @@ public:
 	bool m_bLastSentNamedAnim = false;
 	uint32_t m_nLastSentAnimHash = 0;
 	uint32_t m_nLastTaskStateSentAt = 0;
+	uint32_t m_nInteriorDiagAt = 0;  // interior-population-sync: last pose diagnosis of this ped (both sides)
 	// remote copy: the association we blended ourselves (validated against the clump before touching it)
 	CAnimBlendAssociation* m_pSyncedAnim = nullptr;
 	uint16_t m_nSyncedAnimGroup = 0;
@@ -99,6 +100,8 @@ public:
 	bool m_bAiming = false;
 	CVector m_vecAimTarget{};
 	bool m_bFireRequested = false;  // a PED_SHOT_SYNC arrived: the gun task plays one shot
+	uint32_t m_nDriveByUntil = 0;  // npc-driveby-sync: a shot from a vehicle keeps the copy in its drive-by
+	bool m_bCopyDriveBy = false;  // npc-driveby-sync: the drive-by task of the copy is ours
 	uint32_t m_nShotAimUntil = 0;  // a shot keeps the copy aiming for a moment even if it was not
 	// npc-anim-mirror (remote copy): anim blocks referenced while the copy plays animations from them
 	std::vector<int> m_aMirrorAnimBlocks;
@@ -138,6 +141,8 @@ public:
 	void ApplyAuthorityHealth(float health);
 	// npc-aim-sync: every frame (CNetworkPedManager::Process)
 	void ProcessAim();
+	void DiagnoseInteriorCopy();
+	void ProcessDriveBy();
 	// npc-anim-mirror: hosted, send the animations playing now; copy, play exactly that set
 	void SendAnimSet();
 	void ApplyAnimSet(Packets::Peds::PedAnimSet& packet);

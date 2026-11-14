@@ -107,6 +107,7 @@ void CConfigLoader::Load()
     ms_bCameraMirror = readBool("camera-mirror");
     ms_bNpcTaskSync = readBool("npc-task-sync");
     ms_bNpcNamedAnimSync = readBool("npc-named-anim-sync");
+    ms_bNpcSyncedPoseKeep = readBool("npc-synced-pose-keep");
     ms_bInteriorHandover = readBool("interior-handover");
     ms_bInteriorPopulationSync = readBool("interior-population-sync");
     ms_bMissionInteriorSafety = readBool("mission-interior-safety");
@@ -205,6 +206,7 @@ void CConfigLoader::Load()
     ms_bPedDamageAuthority = readBool("ped-damage-authority");
     ms_bPedDamageAnyPlayer = readBool("ped-damage-any-player");
     ms_bNpcAimSync = readBool("npc-aim-sync");
+    ms_bNpcDriveBySync = readBool("npc-driveby-sync");
     ms_bNpcVelocitySync = readBool("npc-velocity-sync");
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
@@ -315,6 +317,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "npc-task-sync", ms_bNpcTaskSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-named-anim-sync",
         ms_bNpcNamedAnimSync ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-synced-pose-keep",
+        ms_bNpcSyncedPoseKeep ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-population-sync",
         ms_bInteriorPopulationSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-handover",
@@ -436,6 +440,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "remote-bullet-no-force", ms_bRemoteBulletNoForce ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "ped-damage-authority", ms_bPedDamageAuthority ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-driveby-sync", ms_bNpcDriveBySync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-aim-sync", ms_bNpcAimSync ? "true" : "false",
         ms_sDataPath.c_str());

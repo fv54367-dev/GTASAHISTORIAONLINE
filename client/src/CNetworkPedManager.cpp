@@ -343,6 +343,7 @@ void CNetworkPedManager::Process()
         // the enter / leave car tasks play their own animations
         if (!bTaskSync)
             networkPed->EnsureBaseAnimation();
+        networkPed->DiagnoseInteriorCopy();
 
         // npc-aim-sync: the gun task of a copy needs its command every frame
         if (CConfigLoader::ms_bNpcAimSync && !bTaskSync)

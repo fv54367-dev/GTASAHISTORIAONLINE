@@ -44,6 +44,12 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Los dos juntos: los NPC no cambian de dueño a cada rato (nada de tirones ni gente que se da vuelta sola).
 - [ ] Durante una misión del host: los NPC de la misión siguen igual.
 
+**NPC disparando desde un auto** — interruptor `npc-driveby-sync`
+- [ ] Un NPC hace drive-by (p. ej. a un jugador): los demás lo ven asomado por la ventanilla apuntando y disparando, no solo balas saliendo del auto. El daño sigue igual (una sola vez).
+
+**Gente sentada en interiores** — interruptor `npc-synced-pose-keep`
+- [ ] Entra uno a un restaurante/bar con gente sentada comiendo y después entra el otro: el segundo también los ve sentados (no parados encima de la silla). Si sigue mal, pasar el `CoopAndreas_mirror.log` de los dos (`interior-anim-owner` del primero, `interior-anim-copy` del segundo).
+
 **Policías** — interruptor `random-cops-cap`
 - [ ] Andar sin estrellas por Los Santos (cada uno por su lado y juntos): se ve como mucho un patrullero cerca, como en el juego normal. Con estrellas la persecución es igual que antes.
 

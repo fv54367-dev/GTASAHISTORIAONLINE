@@ -30,6 +30,7 @@ private:
 		{"camera-mirror", "true"},
 		{"npc-task-sync", "true"},
 		{"npc-named-anim-sync", "true"},
+		{"npc-synced-pose-keep", "true"},
 		{"interior-handover", "true"},
         {"interior-population-sync", "true"},
 		{"mission-interior-safety", "true"},
@@ -38,6 +39,7 @@ private:
 		{"zone-ped-budget", "25"},
 		{"mission-gather-skip-near", "20"},
 		{"police-per-player", "true"},
+		{"npc-driveby-sync", "true"},
 		{"random-cops-cap", "true"},
 		{"coop-side-missions", "true"},
 		{"own-static-blips", "true"},
@@ -222,6 +224,9 @@ public:
 	// D: animations of interiors with a name (dancing, bar, strip, casino, food...) plus the animation-block-by-name
 	// and the periodic resend fixes; it depends on npc-task-sync
 	static inline bool ms_bNpcNamedAnimSync = true;
+	// a copy whose synced pose finished on its last frame (sat down, eating) keeps it: the idle was put on top and
+	// the diners of an interior stood on their chairs for the players that came in after its owner (testeo 14-11)
+	static inline bool ms_bNpcSyncedPoseKeep = true;
 	// D: an interior handed over to us when its owner leaves waits 3 s for the take-overs before showing (and
 	// hosting) our own hidden population
 	static inline bool ms_bInteriorHandover = true;
@@ -325,6 +330,8 @@ public:
 	static inline bool ms_bPedDamageAnyPlayer = true;
 	// the copy of an NPC keeps its gun task under control every frame, so it aims and plays its shots
 	static inline bool ms_bNpcAimSync = true;
+	// the copy of an NPC shooting from a vehicle plays the drive-by (its shots only drew bullets out of the window)
+	static inline bool ms_bNpcDriveBySync = true;
 	// PED_ONFOOT carries the move speed and the copy of an NPC on foot aims at the position extrapolated by it
 	static inline bool ms_bNpcVelocitySync = true;
 	// the copy of an NPC on foot plays the same set of animations as in the game of its syncer (PED_ANIM_SET)
