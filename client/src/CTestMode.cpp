@@ -7,6 +7,7 @@
 
 // gta_sa.exe 1.0 US addresses (checked by disassembling gta_sa.exe, see INTERRUPTORES.md)
 static constexpr uintptr_t ADDR_GET_USER_FILES_FOLDER = 0x744FB0;  // char* psGetUserFilesFolder(): Shell Folders\Personal + "\GTA San Andreas User Files"
+static constexpr uintptr_t ADDR_CALL_WINMAIN = 0x8246EC;           // WinMainCRTStartup -> WinMain (0x748710)
 static constexpr uintptr_t ADDR_USER_DIR = 0xC92368;               // char[256], returned by the function above
 static constexpr uintptr_t ADDR_GALLERY_DIR = 0xC92268;            // char[256], <user dir>\Gallery
 static constexpr uintptr_t ADDR_USER_TRACKS_DIR = 0xC92168;        // char[256], <user dir>\User Tracks
@@ -61,6 +62,17 @@ static char* __cdecl GetUserFilesFolder_Hook()
     sprintf_s((char*)ADDR_USER_TRACKS_DIR, 256, "%s\\User Tracks", userDir);
     CreateDirectoryA((char*)ADDR_USER_TRACKS_DIR, nullptr);
     return userDir;
+}
+
+// SilentPatch puts its own jump on psGetUserFilesFolder from its DllMain, after ours: put ours back when WinMain starts,
+// once every plugin is loaded and before the game asks for the folder
+typedef int(__stdcall* WinMain_t)(HINSTANCE, HINSTANCE, LPSTR, int);
+static WinMain_t ms_pOrigWinMain = nullptr;
+
+static int __stdcall WinMain_Hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR cmdLine, int cmdShow)
+{
+    patch::RedirectJump(ADDR_GET_USER_FILES_FOLDER, GetUserFilesFolder_Hook);
+    return ms_pOrigWinMain(hInstance, hPrevInstance, cmdLine, cmdShow);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -310,6 +322,8 @@ void CTestMode::EarlyInit()
         {
             strcpy_s(ms_szUserDir, path.c_str());
             patch::RedirectJump(ADDR_GET_USER_FILES_FOLDER, GetUserFilesFolder_Hook);
+            ms_pOrigWinMain = (WinMain_t)injector::GetBranchDestination(ADDR_CALL_WINMAIN).as_int();
+            patch::RedirectCall(ADDR_CALL_WINMAIN, WinMain_Hook);
         }
         else
         {

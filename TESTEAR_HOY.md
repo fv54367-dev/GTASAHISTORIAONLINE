@@ -17,6 +17,9 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 
 ---
 
+## 0d. UserFiles con SilentPatch (14-11)
+- [ ] Con SilentPatch instalado (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no la de Documentos: las partidas y el `gta_sa.set` son los de esa carpeta
+
 ## 0c. Testeo del viernes (14-11, lo más nuevo)
 **Autos en misiones** — interruptor `mission-no-auto-board`
 - [ ] Ryder: cuando el host se sube al auto con Ryder, al invitado NO lo meten en ningún auto; aparece un Greenwood cerca con ícono azul y se sube solo.
