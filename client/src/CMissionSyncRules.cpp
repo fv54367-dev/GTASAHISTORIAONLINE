@@ -745,6 +745,30 @@ static void LogGuestCarMiss(CRunningScript* script, uint16_t opcode)
             vehicle->m_pDriver == ped ? 1 : 0);
         return;
     }
+    // testeo 13-11 (every mission): no guest in the asked car here. A guest seen in another car or on foot right by it
+    // means his entry did not reach this game as that same car
+    const CVector carPos = vehicle->GetPosition();
+    for (auto networkPlayer : CNetworkPlayerManager::m_pPlayers)
+    {
+        CPed* ped = networkPlayer->m_pPed;
+        if (!ped || ped->m_fHealth <= 0.0f)
+            continue;
+        CVehicle* other = ped->m_nPedFlags.bInVehicle ? ped->m_pVehicle : nullptr;
+        const CVector pos = other ? other->GetPosition() : ped->GetPosition();
+        if ((pos - carPos).Magnitude() > 8.0f)
+            continue;
+        static DWORD nLastNear = 0;
+        const DWORD now = GetTickCount();
+        if (now - nLastNear < 5000)
+            return;
+        nLastNear = now;
+        CMissionMirror::LogEventf("rule-guest-car-near script=%.8s opcode=%04X car=%d created=%d guest=%s in-vehicle=%d "
+            "other=%d other-created=%d dist=%.1f include=%d", script->m_szName, opcode, ScriptParams[1],
+            (int)vehicle->m_nCreatedBy, networkPlayer->GetName().c_str(), ped->m_nPedFlags.bInVehicle ? 1 : 0,
+            other ? CPools::GetVehicleRef(other) : -1, other ? (int)other->m_nCreatedBy : -1, (pos - carPos).Magnitude(),
+            CCoopMission::ShouldIncludeNetworkPlayer(networkPlayer) ? 1 : 0);
+        return;
+    }
 }
 
 // A marker of the mission on the authority's player that he has not reached yet while a guest already stands in it: the

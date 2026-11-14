@@ -37,7 +37,7 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 - [ ] Terminar Big Smoke: al invitado se le va el ícono de CJ y el marcador rojo (y le aparece el de Ryder).
 - [ ] Terminar Ryder: al invitado se le van los íconos del intro.
 - [ ] Invitado que carga un guardado más adelantado (p. ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
-- [ ] (de antes) Invitado al volante del auto de la misión del host: la misión avanza. Si no avanza, decir en qué misión y pasar el `mirror.log` del host.
+- [ ] (de antes, pasó en todas) Invitado al volante del auto de la misión del host (Ryder, Sweet, etc.): la misión avanza. Si no avanza, pasar el `CoopAndreas_mirror.log` **del host** (busca `rule-guest-car-miss` o `rule-guest-car-near`).
 
 ## 0b. Misiones del campo (13-11) — interruptor `coop-countryside`
 - [ ] Después de Badlands, al invitado le aparece el marcador de Catalina y puede empezar sus misiones con el host.

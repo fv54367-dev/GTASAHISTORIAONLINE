@@ -20,5 +20,5 @@ Archivos: `client/src/CConfigLoader.{h,cpp}`, `CMissionSceneWait.cpp`, `CMission
 - Interruptores apagados: comportamiento anterior.
 
 ## Sin hacer
-- "Varios 1" (invitado al volante del auto de misión no hace avanzar): sin evidencia en los logs (0 `rule-guest-car-miss`); falta saber en qué misión pasó. Con el punto 1 el invitado ya no es metido en otro auto, puede que eso lo destrabe.
+- "Varios 1" (invitado al volante del auto de misión no hace avanzar, según el dueño en todas): pasó en la PC del amigo, sin logs. La regla (`FilterGuestCar`) no cambió desde el 10-11, cuando andaba (Ryder: `rule-any-player-in-car`). Con el punto 1 el invitado ya no es metido en otro auto, puede que eso lo destrabe. Se agregó `rule-guest-car-near`: el host pregunta por su auto y no hay invitado adentro, pero hay uno a 8 m (en otro auto o a pie) = su entrada no llegó al host como ese mismo auto.
 - Subtítulos: si siguen sin verse, el log del invitado tiene que mostrar `table-load` o `tx-text ... dropped`.
