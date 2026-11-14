@@ -170,6 +170,10 @@ void CConfigLoader::Load()
     ms_bMissionHunters = readBool("mission-hunters", "false");
     ms_bMirrorBlips = readBool("mirror-blips");
     ms_bVoiceChat = readBool("voice-chat");
+    ms_nVoiceMicVolume = std::clamp<int>(GetPrivateProfileInt(CONFIG_SECTION.c_str(), "voice-mic-volume", 100, ms_sDataPath.c_str()), 0, 200);
+    ms_nVoiceOutVolume = std::clamp<int>(GetPrivateProfileInt(CONFIG_SECTION.c_str(), "voice-out-volume", 100, ms_sDataPath.c_str()), 0, 200);
+    ms_bVoiceToggle = readBool("voice-toggle", "false");
+    GetPrivateProfileString(CONFIG_SECTION.c_str(), "voice-mic-device", "", ms_szVoiceMic, sizeof(ms_szVoiceMic), ms_sDataPath.c_str());
     ms_bTrainSync = readBool("train-sync");
     ms_bTrainSyncRail = readBool("train-sync-rail");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
@@ -241,6 +245,7 @@ void CConfigLoader::Load()
     ms_bMissionWaitPauseTimer = readBool("mission-wait-pause-timer");
     ms_bCoopOgLocSpeed = readBool("coop-og-loc-speed");
     ms_bVsRaceBoard = readBool("vs-race-board");
+    ms_bVsLobbyHelpBox = readBool("vs-lobby-helpbox");
     ms_bCoopManagementIssues = readBool("coop-management-issues");
     ms_bMissionGuestCarCopies = readBool("mission-guest-car-copies", "false");
     ms_bMissionScriptedExit = readBool("mission-scripted-exit");
@@ -502,6 +507,11 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-pause-timer", ms_bMissionWaitPauseTimer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-og-loc-speed", ms_bCoopOgLocSpeed ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "vs-race-board", ms_bVsRaceBoard ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "vs-lobby-helpbox", ms_bVsLobbyHelpBox ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "voice-mic-volume", std::to_string(ms_nVoiceMicVolume).c_str(), ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "voice-out-volume", std::to_string(ms_nVoiceOutVolume).c_str(), ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "voice-toggle", ms_bVoiceToggle ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "voice-mic-device", ms_szVoiceMic, ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-management-issues", ms_bCoopManagementIssues ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-car-copies", ms_bMissionGuestCarCopies ? "true" : "false",
         ms_sDataPath.c_str());

@@ -12,6 +12,8 @@
 #include <atomic>
 #include <map>
 #include <deque>
+#include <algorithm>
+#include <cmath>
 
 namespace
 {
@@ -28,6 +30,35 @@ std::atomic<HWND> gameWindow{nullptr};
 bool allowed = false, warned = false;
 uint32_t configuredSession = 0;
 uint16_t sequence = 0;
+std::atomic<float> micLevel{0.0f};
+std::atomic<bool> toggledOn{false};
+
+// waveIn device id of the name saved by the voice menu (WAVE_MAPPER = Windows default when empty or not found)
+UINT ResolveMicDevice()
+{
+    if (!CConfigLoader::ms_szVoiceMic[0]) return WAVE_MAPPER;
+    const UINT count = waveInGetNumDevs();
+    for (UINT i = 0; i < count; ++i)
+    {
+        WAVEINCAPSA caps{};
+        if (waveInGetDevCapsA(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR && strcmp(caps.szPname, CConfigLoader::ms_szVoiceMic) == 0)
+            return i;
+    }
+    return WAVE_MAPPER;
+}
+
+// mic volume (menu percent) applied to a captured frame; also feeds the level meter of the menu
+void ApplyMicVolume(Pcm& pcm)
+{
+    const int gain = CConfigLoader::ms_nVoiceMicVolume;
+    int peak = 0;
+    for (auto& sample : pcm)
+    {
+        if (gain != 100) sample = static_cast<int16_t>(std::clamp<int>(sample * gain / 100, -32768, 32767));
+        peak = (std::max)(peak, std::abs(static_cast<int>(sample)));
+    }
+    micLevel = peak / 32768.0f;
+}
 
 WAVEFORMATEX Format()
 {
@@ -79,12 +110,12 @@ void AudioThread()
         // Check the physical key here too: the game may stop processing while alt-tabbed.
         bool record = active && wantMic && GetTickCount() - lastGameTick.load() < 250 &&
                       GetForegroundWindow() == gameWindow.load() &&
-                      (GetAsyncKeyState(VK_F4) & 0x8000) && !micFailed;
+                      (CConfigLoader::ms_bVoiceToggle ? toggledOn.load() : (GetAsyncKeyState(VK_F4) & 0x8000) != 0) && !micFailed;
         if (!record && input) closeInput();
         if (record && !input)
         {
             auto f = Format();
-            if (waveInOpen(&input, WAVE_MAPPER, &f, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
+            if (waveInOpen(&input, ResolveMicDevice(), &f, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR)
             {
                 input = nullptr;
                 micFailed = true;
@@ -116,6 +147,7 @@ void AudioThread()
                 if (!(h.dwFlags & WHDR_DONE)) continue;
                 if (h.dwBytesRecorded == sizeof(Pcm))
                 {
+                    ApplyMicVolume(inBuffers[i]);
                     std::lock_guard<std::mutex> lock(mutex);
                     if (captured.size() >= 4) captured.pop_front();
                     captured.push_back(inBuffers[i]);
@@ -216,9 +248,19 @@ void CVoice::Process()
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASDIED &&
         CWorld::Players[0].m_nPlayerState != PLAYERSTATE_HASBEENARRESTED;
     active = enabled;
-    wantMic = enabled && !CChat::m_bInputActive && !FrontEndMenuManager.m_bMenuActive &&
-        !CModeMenu::ms_bOpen && !CCheatMenu::ms_bOpen &&
-        CTestMode::IsGameWindowFocused() && (GetAsyncKeyState(VK_F4) & 0x8000);
+    const bool canTalk = enabled && !CChat::m_bInputActive && !FrontEndMenuManager.m_bMenuActive &&
+        !CModeMenu::ms_bOpen && !CCheatMenu::ms_bOpen && CTestMode::IsGameWindowFocused();
+    const bool keyDown = (GetAsyncKeyState(VK_F4) & 0x8000) != 0;
+    static bool keyWasDown = false;
+    if (CConfigLoader::ms_bVoiceToggle)
+    {
+        // toggle mode: F4 starts/stops talking
+        if (keyDown && !keyWasDown && canTalk) toggledOn = !toggledOn;
+        if (!enabled) toggledOn = false;
+    }
+    else toggledOn = false;
+    keyWasDown = keyDown;
+    wantMic = canTalk && (CConfigLoader::ms_bVoiceToggle ? toggledOn.load() : keyDown);
     if (enabled && !worker.joinable())
     {
         gameWindow = RsGlobal.ps->window;
@@ -277,11 +319,33 @@ void CVoice::Receive(const Packets::Voice::Frame& packet)
     entry.hasSequence = true;
     entry.time = GetTickCount();
     Pcm frame{};
-    for (int i = 0; i < 320; ++i) frame[i] = static_cast<int16_t>(pcm[i] * packet.volume / 255);
+    for (int i = 0; i < 320; ++i) frame[i] = static_cast<int16_t>(std::clamp<int>(pcm[i] * packet.volume / 255 * CConfigLoader::ms_nVoiceOutVolume / 100, -32768, 32767));
     std::lock_guard<std::mutex> lock(mutex);
     auto& queue = incoming[packet.playerid];
     if (queue.size() >= 6) queue.pop_front();
     queue.push_back(frame);
+}
+
+std::vector<std::string> CVoice::GetMicDevices()
+{
+    std::vector<std::string> names;
+    const UINT count = waveInGetNumDevs();
+    for (UINT i = 0; i < count; ++i)
+    {
+        WAVEINCAPSA caps{};
+        if (waveInGetDevCapsA(i, &caps, sizeof(caps)) == MMSYSERR_NOERROR) names.push_back(caps.szPname);
+    }
+    return names;
+}
+
+float CVoice::GetMicLevel()
+{
+    return micLevel.load();
+}
+
+bool CVoice::IsTalking()
+{
+    return wantMic && !micFailed;
 }
 
 bool CVoice::ShouldDraw()

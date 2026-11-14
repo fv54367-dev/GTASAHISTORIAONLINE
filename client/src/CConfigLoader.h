@@ -135,6 +135,11 @@ private:
 	
 public:
     inline static bool ms_bVoiceChat = true;
+    // voice menu (F1): mic/voices volume in percent (0-200), F4 as hold or toggle, input device by name ("" = Windows default)
+    inline static int ms_nVoiceMicVolume = 100;
+    inline static int ms_nVoiceOutVolume = 100;
+    inline static bool ms_bVoiceToggle = false;
+    inline static char ms_szVoiceMic[96] = "";
 	static inline const std::string CONFIG_SECTION = "config";
 	static inline const std::string CONFIG_FILE_NAME = "coopandreas.ini";
 
@@ -392,6 +397,8 @@ public:
 	static inline bool ms_bCoopOgLocSpeed = true;
 	// VS race: live standings box of the players (CVsRace::DrawBoard)
 	static inline bool ms_bVsRaceBoard = true;
+	// VS race lobby offer/wait text in the game's help box style (top left) instead of the ImGui window
+	static inline bool ms_bVsLobbyHelpBox = true;
 	// MUSIC3: guests take the Elegant's free front seat, the rest one shared car, when the band boards it
 	static inline bool ms_bCoopManagementIssues = true;
 	static inline bool ms_bMissionGuestCarCopies = false;

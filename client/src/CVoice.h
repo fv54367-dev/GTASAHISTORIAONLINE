@@ -1,5 +1,7 @@
 #pragma once
 #include "network/packets/voice.h"
+#include <vector>
+#include <string>
 class CVoice
 {
 public:
@@ -10,4 +12,8 @@ public:
     static void Receive(const Packets::Voice::Frame& frame);
     static bool ShouldDraw();
     static void Draw();
+    // voice menu helpers (CModeMenu): input devices by name, level of the last captured frame (0..1), F4 state
+    static std::vector<std::string> GetMicDevices();
+    static float GetMicLevel();
+    static bool IsTalking();
 };
