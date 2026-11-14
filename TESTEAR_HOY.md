@@ -24,6 +24,11 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Reuniting the Families, persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
 - [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
 
+## 0h. NPC agachados y girando (14-11) — `npc-crouch-turn-sync`
+- [ ] Con estrellas, los policías que le disparan agachados al invitado: en la pantalla del host se ven agachados quietos, sin subir y bajar. Lo mismo al revés.
+- [ ] Policías o NPC que giran (se dan vuelta, apuntan a otro lado): en la otra pantalla giran suave, sin saltitos ni animación repetida.
+- [ ] Just Business: los NPC agachados se ven bien en los dos juegos.
+
 ## 0f. Helicópteros (14-11)
 - [ ] (protocolo 0.4.52: actualizar los dos) De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
 - [ ] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.

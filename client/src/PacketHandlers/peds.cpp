@@ -322,8 +322,14 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
 
     if (!bTaskSync && !bJackInProgress)
     {
-        pNetworkPed->m_fCurrentRotation = pPed->m_fCurrentRotation = pPedOnFoot->currentRotation.m_angle;
-        pNetworkPed->m_fAimingRotation = pPed->m_fAimingRotation = pPedOnFoot->aimingRotation.m_angle;
+        // npc-crouch-turn-sync: only the target; CNetworkPedManager turns the copy toward it every frame
+        pNetworkPed->m_fCurrentRotation = pPedOnFoot->currentRotation.m_angle;
+        pNetworkPed->m_fAimingRotation = pPedOnFoot->aimingRotation.m_angle;
+        if (!CConfigLoader::ms_bNpcCrouchTurnSync)
+        {
+            pPed->m_fCurrentRotation = pNetworkPed->m_fCurrentRotation;
+            pPed->m_fAimingRotation = pNetworkPed->m_fAimingRotation;
+        }
         pNetworkPed->m_fLookDirection = pPed->m_fLookDirection = pPedOnFoot->lookDirection.m_angle;
     }
 
@@ -336,9 +342,21 @@ PACKET_HANDLER(ePacketType::PED_ONFOOT, Packets::Peds::PedOnFoot* pPedOnFoot)
 
     if (CUtil::IsDucked(pPed) != pPedOnFoot->bDucked)
     {
-        CTaskSimpleDuckToggle task = CTaskSimpleDuckToggle(pPedOnFoot->bDucked);
-        task.ProcessPed(pPed);
+        // every toggle clears the gun anim: a state flickering for a packet or two made the copy bob up and down
+        const uint32_t now = CTimer::m_snTimeInMilliseconds;
+        if (!pNetworkPed->m_nDuckMismatchSince)
+            pNetworkPed->m_nDuckMismatchSince = now;
+        if (!CConfigLoader::ms_bNpcCrouchTurnSync ||
+            (now - pNetworkPed->m_nDuckMismatchSince >= 200 && now - pNetworkPed->m_nLastDuckToggle >= 400))
+        {
+            CTaskSimpleDuckToggle task = CTaskSimpleDuckToggle(pPedOnFoot->bDucked);
+            task.ProcessPed(pPed);
+            pNetworkPed->m_nLastDuckToggle = now;
+            pNetworkPed->m_nDuckMismatchSince = 0;
+        }
     }
+    else
+        pNetworkPed->m_nDuckMismatchSince = 0;
 
     pNetworkPed->m_bAiming = pPedOnFoot->bAiming;
     if (pPedOnFoot->bAiming)
