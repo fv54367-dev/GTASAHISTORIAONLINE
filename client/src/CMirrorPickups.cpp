@@ -38,6 +38,7 @@ struct SOwnedWeapon
     int ammo = 0;
     bool guestCollected = false;
     bool removedByScript = false;  // REMOVE_PICKUP: nobody collected it
+    CVector pos{};
 };
 std::vector<SOwnedWeapon> ms_ownedWeapons;
 
@@ -240,7 +241,7 @@ void CMirrorPickups::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
         if (ms_ownedWeapons.size() >= MAX_PICKUPS)
             ms_ownedWeapons.erase(ms_ownedWeapons.begin());
         const int ammo = pickup.m_nAmmo ? static_cast<int>(std::min(pickup.m_nAmmo, 99999u)) : AMMO_ON_STREET[weaponType];
-        ms_ownedWeapons.push_back({handle, static_cast<eWeaponType>(weaponType), ammo, false});
+        ms_ownedWeapons.push_back({handle, static_cast<eWeaponType>(weaponType), ammo, false, false, pos});
     }
 }
 
@@ -279,7 +280,9 @@ void CMirrorPickups::Process()
                 // weapon of a pickup the script did not remove says the same
                 CPlayerPed* host = FindPlayerPed(0);
                 const auto info = CWeaponInfo::GetWeaponInfo(weapon->type, 1);
-                const bool hostHasIt = host && info && host->m_aWeapons[info->m_nSlot].m_eWeaponType == weapon->type;
+                // and standing on it: a mission-end sweep of a pickup the host walked past must not arm everyone
+                const bool hostHasIt = host && info && host->m_aWeapons[info->m_nSlot].m_eWeaponType == weapon->type &&
+                    (CVector2D(host->GetPosition()) - CVector2D(weapon->pos)).MagnitudeSqr() < 16.0f;
                 if (CConfigLoader::ms_bMissionPickupWeaponShare && !weapon->guestCollected &&
                     (IsInCollectedRing(*it) || (hostHasIt && !weapon->removedByScript)))
                     ShareWeaponWithGuests(*weapon);

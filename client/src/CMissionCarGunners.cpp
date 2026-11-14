@@ -11,6 +11,7 @@ namespace
 constexpr auto NO_SAVED_WEAPON = static_cast<eWeaponType>(55);
 bool attached = false;
 DWORD lastTry = 0;
+DWORD lastWant = 0;
 // the guest's own rounds of the gunner weapon when he already had it (AttachPedToEntity gives 30000, the detach empties it)
 eWeaponType ownWeapon = WEAPON_UNARMED;
 int ownAmmo = -1;
@@ -64,17 +65,24 @@ void CMissionCarGunners::Process()
         target->m_nType == ENTITY_TYPE_VEHICLE && static_cast<CVehicle*>(target)->m_nVehicleSubType != VEHICLE_TRAIN &&
         static_cast<CVehicle*>(target)->m_fHealth > 0.0f && me->m_nAreaCode == target->m_nAreaCode &&
         (me->m_pAttachedTo == target || DistanceBetweenPoints(me->GetPosition(), target->GetPosition()) < 150.0f);
+    const DWORD now = GetTickCount();
     if (!want)
     {
+        // the owner's copy can lose its attachment for a frame or two (sync gap): keep the guest on the car meanwhile
+        if (enabled && attached && me && me->m_pAttachedTo && me->m_fHealth > 0.0f && now - lastWant < 750)
+            return;
         Detach(me);
         return;
     }
+    lastWant = now;
     if (me->m_pAttachedTo == target)
         return;
+    // the owner moved to another car: leave the old one first
+    if (attached && me->m_pAttachedTo)
+        Detach(me);
     // the reference was nulled (the car was replaced): restore before attaching again
     if (attached && !me->m_pAttachedTo)
         Detach(me);
-    const DWORD now = GetTickCount();
     if (me->m_pAttachedTo || now - lastTry < 1000)
         return;
     lastTry = now;
