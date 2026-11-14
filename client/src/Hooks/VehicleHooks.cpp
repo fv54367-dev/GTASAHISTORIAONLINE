@@ -252,6 +252,22 @@ void __fastcall CVehicle__ProcessControl_Hook()
         pNetworkVehicle->m_playerDriverSnapshot.planeGearState > 0.0f && vehicle->m_nStatus != STATUS_WRECKED;
     float& heliRotorSpeed = *(float*)((uintptr_t)vehicle + 0x84C);  // CAutomobile::m_fHeliRotorSpeed
     const float rotorSpeedBefore = heliRotorSpeed;
+    if (vtbl == 0x871680)
+    {
+        // one line per change: tells whether the driver's "rotor on" bit arrives and the copy spins it (testeo 14-11)
+        static CVehicle* lastHeli = nullptr;
+        static int lastState = -1;
+        const int state = (applyHeliRotor ? 1 : 0) | (pNetworkVehicle != nullptr ? 2 : 0) |
+            (pNetworkVehicle != nullptr && pNetworkVehicle->m_playerDriverSnapshot.planeGearState > 0.0f ? 4 : 0);
+        if (vehicle != lastHeli || state != lastState)
+        {
+            lastHeli = vehicle;
+            lastState = state;
+            CMissionMirror::LogEventf("heli-rotor model=%d apply=%d synced=%d rotorBit=%d status=%d rotor=%.3f engine=%d",
+                vehicle->m_nModelIndex, state & 1, (state >> 1) & 1, (state >> 2) & 1, vehicle->m_nStatus, rotorSpeedBefore,
+                vehicle->m_nVehicleFlags.bEngineOn ? 1 : 0);
+        }
+    }
 
     CStatsSync::SaveLocalStats();
     plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);

@@ -21,6 +21,9 @@ Todo se prueba con los scripts originales. Las pruebas automáticas (`tools/prue
 1. - [ ] Con `MAINsegmentSize = 0` y `MissionSize = 0` en `III.VC.SA.LimitAdjuster.ini` (los dos PC), Nines and AKs: el invitado aparece en las cinemáticas y no ve sus propios iconos ni marcadores durante la misión.
 2. - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, lo reinicia una vez y ya no vuelve a salir (el coop puso solo esas dos líneas en su ini).
 
+## 0f. Helicóptero del otro jugador (14-11)
+1. - [ ] Uno maneja un helicóptero (Maverick, por ejemplo) y lo hace despegar: el otro ve las hélices girando y las luces prendidas. Si no anda, pasame el `CoopAndreas_mirror.log` del que miraba (líneas `heli-rotor`).
+
 ## 0d. UserFiles con SilentPatch (14-11)
 - [ ] Con SilentPatch instalado (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no la de Documentos: las partidas y el `gta_sa.set` son los de esa carpeta
 - [ ] SkyGFX Deferred (GTA_JUGADOR1) se nota en el juego (nubes, colores, luces) y Insert abre su menú; antes el coop le apagaba el arranque
