@@ -41,6 +41,8 @@ const SHourGate s_aGates[] = {
     {"HEIST", 2400, 4, 20, 6, "MTIME1", -1, 0, -1},    // Up, Up and Away!
 };
 
+bool IsHelpBoxUp();
+
 int ReadCounter(int offset)
 {
     return *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[offset]);
@@ -128,6 +130,14 @@ void CMissionHints::OnLauncherAsked(CRunningScript* pLauncher)
         char* szText = TheText.Get(gate.szKey);
         if (szText != nullptr)
             CMessages::AddMessageJumpQ(szText, 1000, 1, false);
+        // the 1 s text alone was missed: Ryder's R "did nothing" off its hours (testeo 14-11). In the help box too, unless
+        // another one is up (a wait notice or the mission's)
+        static DWORD nLastHelp = 0;
+        if (szText != nullptr && now - nLastHelp > 4000 && !IsHelpBoxUp())
+        {
+            nLastHelp = now;
+            CHud::SetHelpMessage(szText, true, false, false);
+        }
         return;
     }
 }
@@ -313,7 +323,11 @@ void CMissionHints::Process()
         s_timerPausedByUs = false;
         CMissionMirror::LogEventf("wait-timer resume");
     }
-    if (s_waitShown.empty() || GetTickCount() - s_waitRenewed < 2500)
+    // a start notice goes at once with the mission begun; otherwise a short gap in the asking (the player at the edge of
+    // the marker: its LOCATE false for a moment) made it blink on and off (testeo 14-11, the host at a marker)
+    const bool started = CTheScripts::OnAMissionFlag && CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag] &&
+        s_waitShown.find("empezar") != std::string::npos;
+    if (s_waitShown.empty() || (!started && GetTickCount() - s_waitRenewed < 4000))
         return;
     // nobody renews it: the wait is over (a mission title or another help box may have taken it away already)
     if (IsHelpBoxUp() && strncmp(CHud::m_pHelpMessageToPrint, s_waitShown.c_str(), 400) == 0)
