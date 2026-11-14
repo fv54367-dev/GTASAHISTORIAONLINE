@@ -44,6 +44,23 @@ static void FollowHostIntro(const Packets::Blips::StaticBlipsSnapshot& packet)
     const float* intro = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[INTRO_XYZ]);
     const float* ryder = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[RYDER_XYZ]);
     bool atIntro = false, atRyder = false, anyContact = false;
+    // inside INTRO1/INTRO2 the host's mission clears its own contact blip: he would look past Ryder (testeo 14-11, the
+    // guest's INT terminated at 2 and Ryder's marker never asked again). A coop mission or any mission blip of his: wait
+    static DWORD stableSince = 0;
+    static int lastSeen = -1;
+    if (CCoopMission::IsRunning())
+    {
+        lastSeen = -1;
+        return;
+    }
+    for (size_t i = 0; i < packet.countBlips; i++)
+    {
+        if (packet.blips[i].missionBlip)
+        {
+            lastSeen = -1;
+            return;
+        }
+    }
     for (size_t i = 0; i < packet.countBlips; i++)
     {
         const auto& blip = packet.blips[i];
@@ -55,6 +72,19 @@ static void FollowHostIntro(const Packets::Blips::StaticBlipsSnapshot& packet)
     }
     const int hostCounter = atIntro ? 0 : atRyder ? 1 : 2;
     if (!anyContact || hostCounter <= counter)
+    {
+        lastSeen = -1;
+        return;
+    }
+    // the same reading for 10 s: a mission start or end in between changes the blips for a moment
+    const DWORD now = GetTickCount();
+    if (hostCounter != lastSeen)
+    {
+        lastSeen = hostCounter;
+        stableSince = now;
+        return;
+    }
+    if (now - stableSince < 10000)
         return;
     if (CNetworkStaticBlip::ms_nIntroOwnCounter < 0)
         CNetworkStaticBlip::ms_nIntroOwnCounter = counter;
