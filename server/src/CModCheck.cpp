@@ -136,10 +136,10 @@ PACKET_HANDLER(ePacketType::MOD_MANIFEST, Packets::Mods::ModManifest* pManifest,
         return;
 
     SManifest& manifest = s_manifests[pNetworkPlayer];
-    if (pManifest->part == 0)
-        manifest = SManifest{};  // a reconnect sends it again
     if (manifest.complete)
-        return;
+        return;  // already compared: a resent manifest only spammed the log and the host's chat
+    if (pManifest->part == 0)
+        manifest = SManifest{};
 
     for (int i = 0; i < pManifest->count; i++)
     {

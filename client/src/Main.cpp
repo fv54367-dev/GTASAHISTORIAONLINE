@@ -115,11 +115,9 @@ static bool FixLimitAdjusterScriptSpace(bool& changed)
         {
             char value[32]{};
             GetPrivateProfileStringA("SALIMITS", key, "", value, sizeof(value), ini);
-            if (strcmp(value, "0") != 0)
-            {
-                WritePrivateProfileStringA("SALIMITS", key, "0", ini);
+            // "0 ; comment" already counts as 0; a failed write (read-only ini) must not ask for a restart forever
+            if ((value[0] != '0' || atoi(value) != 0) && WritePrivateProfileStringA("SALIMITS", key, "0", ini))
                 changed = true;
-            }
         }
     }
     return found;

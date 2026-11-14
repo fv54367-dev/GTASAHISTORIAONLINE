@@ -131,12 +131,12 @@ foreach ($viejo in @('LaunchCoopAndreas.exe', 'LaunchCoopAndreas.exe.manifest'))
 # Open Limit Adjuster moves the script memory unless these two are 0: the coop then misses every mission (14-11)
 foreach ($ola in @((Join-Path $gta 'III.VC.SA.LimitAdjuster.ini'), (Join-Path $gta 'scripts\III.VC.SA.LimitAdjuster.ini'))) {
     if (-not (Test-Path -LiteralPath $ola)) { continue }
-    $lineas = [System.Collections.Generic.List[string]](Get-Content -LiteralPath $ola)
+    $lineas = [System.Collections.Generic.List[string]]@(Get-Content -LiteralPath $ola)
     $lineas.RemoveAll([Predicate[string]]{ param($l) $l -match '^\s*(MAINsegmentSize|MissionSize)\s*=' }) | Out-Null
     $sec = $lineas.FindIndex([Predicate[string]]{ param($l) $l.Trim() -eq '[SALIMITS]' })
     if ($sec -lt 0) { $lineas.Add('[SALIMITS]'); $sec = $lineas.Count - 1 }
     $lineas.InsertRange($sec + 1, [string[]]@('MAINsegmentSize = 0', 'MissionSize = 0'))
-    Set-Content -LiteralPath $ola -Value $lineas -Encoding ascii
+    Set-Content -LiteralPath $ola -Value $lineas -Encoding Default
     Write-Host 'Open Limit Adjuster: memoria de scripts sin mover (MAINsegmentSize y MissionSize en 0).'
 }
 
