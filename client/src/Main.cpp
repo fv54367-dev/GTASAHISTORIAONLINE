@@ -743,5 +743,24 @@ public:
         CCore::Init();
         // after CCore::Init: PatchSCM redirects 0x748CFB, which would wipe an initGameEvent hook installed earlier
         Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
+        // Open Limit Adjuster without MAINsegmentSize/MissionSize = 0 moves ScriptSpace and MissionBlock (its default is
+        // unlimited): every main.scm global read from C++ and the mission detection (m_pBaseIP == MissionBlock) break
+        // silently (testeo 14-11: no guests in cutscenes, the guest's own markers during the host's mission)
+        Events::initGameEvent.after += [] {
+            static bool warned = false;
+            if (warned)
+                return;
+            warned = true;
+            if (*reinterpret_cast<uint32_t*>(0x469F34) != 0xA49960 || *reinterpret_cast<uint32_t*>(0x489A60) != 0xA7A6A0)
+            {
+                CMissionMirror::LogEventf("script-space-moved main=%08X mission=%08X", *reinterpret_cast<uint32_t*>(0x469F34),
+                    *reinterpret_cast<uint32_t*>(0x489A60));
+                MessageBoxA(NULL,
+                    "Otro mod (Open Limit Adjuster) movio la memoria de los scripts y el coop no va a andar bien en misiones.\n\n"
+                    "Abri III.VC.SA.LimitAdjuster.ini y en la seccion [SALIMITS] agrega:\n"
+                    "MAINsegmentSize = 0\nMissionSize = 0\n\nDespues reinicia el juego.",
+                    "CoopSA", MB_ICONWARNING);
+            }
+        };
     };
 } CoopAndreasPlugin;
