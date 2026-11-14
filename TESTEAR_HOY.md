@@ -14,6 +14,13 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Siguen abriendo dos GTA a la vez en la misma PC (con y sin SilentPatch).
 - [ ] Con "Saltar tutorial de muerte y arresto" (F1): la primera muerte/arresto no muestra los textos del hospital/comisaría (al amigo no le anduvo; si falla, `mirror.log`: buscar `death-help`, dice skip=0/1).
 
+## 0g. Revisión del 14-11 (arreglos chicos)
+- [ ] Home Invasion con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
+- [ ] Pizzería o peluquería: entrar y salir varias veces los dos; el que atiende sigue ahí y se puede comprar.
+- [ ] César: el host pone pausa (Esc) unos 5 s durante la preparación o el concurso; el lowrider del invitado no desaparece.
+- [ ] Reuniting the Families, persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
+- [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
+
 ## 0f. Helicópteros (14-11)
 - [ ] Con estrellas, el helicóptero de la policía (o de noticias) que ve uno: el otro también lo ve con hélices girando y luces prendidas.
 - [ ] Uno maneja un helicóptero (ej. Maverick) y despega: el otro ve las hélices girando (arrancan despacio y aceleran) y las luces; al bajarse se frenan. Si no, `mirror.log` del que miraba (líneas `heli-rotor`).
