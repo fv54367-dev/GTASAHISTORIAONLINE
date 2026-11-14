@@ -15,6 +15,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Con "Saltar tutorial de muerte y arresto" (F1): la primera muerte/arresto no muestra los textos del hospital/comisaría (al amigo no le anduvo; si falla, `mirror.log`: buscar `death-help`, dice skip=0/1).
 
 ## 0g. Revisión del 14-11 (arreglos chicos)
+- [ ] Ryder: el invitado solo en el marcador de Ryder (el host lejos): al invitado le sale que espera al host y al host que lo esperan.
+- [ ] Con Ryder pendiente (o ya hecho), pasar por la puerta de la casa de CJ: no sale "esperando a...".
+- [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
 - [ ] Home Invasion con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
 - [ ] Pizzería o peluquería: entrar y salir varias veces los dos; el que atiende sigue ahí y se puede comprar.
 - [ ] César: el host pone pausa (Esc) unos 5 s durante la preparación o el concurso; el lowrider del invitado no desaparece.
@@ -22,6 +25,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
 
 ## 0f. Helicópteros (14-11)
+- [ ] De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
+- [ ] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.
 - [ ] Con estrellas, el helicóptero de la policía (o de noticias) que ve uno: el otro también lo ve con hélices girando y luces prendidas.
 - [ ] Uno maneja un helicóptero (ej. Maverick) y despega: el otro ve las hélices girando (arrancan despacio y aceleran) y las luces; al bajarse se frenan. Si no, `mirror.log` del que miraba (líneas `heli-rotor`).
 
