@@ -88,11 +88,50 @@ bool bBeenConnected;
 bool lastOnMissionFlag;
 uint32_t startTime;
 
+// Open Limit Adjuster moves ScriptSpace and MissionBlock unless MAINsegmentSize/MissionSize are 0 (its default is
+// unlimited): every main.scm global read from C++ and the mission detection (m_pBaseIP == MissionBlock) break silently
+// (testeo 14-11: no guests in cutscenes, the guest's own markers during the host's mission). The ini is set here, at
+// load: if the adjuster already read it, the game start below asks for one restart. Returns false if no ini was found.
+static bool ms_bLimitIniChangedAtLoad = false;
+static bool FixLimitAdjusterScriptSpace(bool& changed)
+{
+    changed = false;
+    char gameDir[MAX_PATH];
+    if (!GetModuleFileNameA(NULL, gameDir, MAX_PATH))
+        return false;
+    char* lastSlash = strrchr(gameDir, '\\');
+    if (!lastSlash)
+        return false;
+    *lastSlash = '\0';
+    bool found = false;
+    for (const char* sub : {"", "\\scripts"})
+    {
+        char ini[MAX_PATH];
+        snprintf(ini, MAX_PATH, "%s%s\\III.VC.SA.LimitAdjuster.ini", gameDir, sub);
+        if (GetFileAttributesA(ini) == INVALID_FILE_ATTRIBUTES)
+            continue;
+        found = true;
+        for (const char* key : {"MAINsegmentSize", "MissionSize"})
+        {
+            char value[32]{};
+            GetPrivateProfileStringA("SALIMITS", key, "", value, sizeof(value), ini);
+            if (strcmp(value, "0") != 0)
+            {
+                WritePrivateProfileStringA("SALIMITS", key, "0", ini);
+                changed = true;
+            }
+        }
+    }
+    return found;
+}
+
 class CoopAndreas
 {
 public:
     CoopAndreas()
     {
+        FixLimitAdjusterScriptSpace(ms_bLimitIniChangedAtLoad);
+
         // a game command wrote past plugin-sdk's fake script (it zeroed CNetwork::m_bAuthenticated, 2026-10-25)
         plugin::scripting::ms_pfnGuardBroken = [](unsigned int commandId, unsigned int offset, int where)
         {
@@ -743,9 +782,7 @@ public:
         CCore::Init();
         // after CCore::Init: PatchSCM redirects 0x748CFB, which would wipe an initGameEvent hook installed earlier
         Events::initGameEvent.before += [] { CCutscenePartners::Reset(); };
-        // Open Limit Adjuster without MAINsegmentSize/MissionSize = 0 moves ScriptSpace and MissionBlock (its default is
-        // unlimited): every main.scm global read from C++ and the mission detection (m_pBaseIP == MissionBlock) break
-        // silently (testeo 14-11: no guests in cutscenes, the guest's own markers during the host's mission)
+        // the script space still moved (FixLimitAdjusterScriptSpace): the adjuster read its ini before it was set
         Events::initGameEvent.after += [] {
             static bool warned = false;
             if (warned)
@@ -755,11 +792,18 @@ public:
             {
                 CMissionMirror::LogEventf("script-space-moved main=%08X mission=%08X", *reinterpret_cast<uint32_t*>(0x469F34),
                     *reinterpret_cast<uint32_t*>(0x489A60));
-                MessageBoxA(NULL,
-                    "Otro mod (Open Limit Adjuster) movio la memoria de los scripts y el coop no va a andar bien en misiones.\n\n"
-                    "Abri III.VC.SA.LimitAdjuster.ini y en la seccion [SALIMITS] agrega:\n"
-                    "MAINsegmentSize = 0\nMissionSize = 0\n\nDespues reinicia el juego.",
-                    "CoopSA", MB_ICONWARNING);
+                // set at load: the adjuster had read the old values, one restart takes the new ones
+                if (ms_bLimitIniChangedAtLoad)
+                    MessageBoxA(NULL,
+                        "Open Limit Adjuster movio la memoria de los scripts y el coop no anda bien en misiones.\n\n"
+                        "Ya quedo corregida su configuracion: cerra el GTA y volve a abrirlo (una sola vez).",
+                        "CoopSA", MB_ICONWARNING);
+                else
+                    MessageBoxA(NULL,
+                        "Otro mod (Open Limit Adjuster) movio la memoria de los scripts y el coop no va a andar bien en misiones.\n\n"
+                        "Abri III.VC.SA.LimitAdjuster.ini y en la seccion [SALIMITS] agrega:\n"
+                        "MAINsegmentSize = 0\nMissionSize = 0\n\nDespues reinicia el juego.",
+                        "CoopSA", MB_ICONWARNING);
             }
         };
     };
