@@ -535,7 +535,8 @@ void CHomeInvasion::Process()
             NativeScope scope;
             float level = 0;
             auto pos = me->GetPosition();
-            plugin::Command<Commands::GET_SOUND_LEVEL_AT_COORDS>(-1, pos.x, pos.y, pos.z, &level);
+            // only the guest's own noise: with -1 the host's sample and every guest's would count the same shots again
+            plugin::Command<Commands::GET_SOUND_LEVEL_AT_COORDS>(CPools::GetPedRef(me), pos.x, pos.y, pos.z, &level);
             level = std::isfinite(level) ? level * 1.6f : 0.0f;
             if (level > 20) noiseTotal += static_cast<uint32_t>(std::min(level - 20, 1000.0f) * 1000.0f);
         }

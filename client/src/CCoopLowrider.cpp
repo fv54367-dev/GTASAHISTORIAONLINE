@@ -641,7 +641,8 @@ void ProcessPreparation() {
         if (keep) p.beat |= 4;
         GetPacketFactory().Send(p);
     } else {
-        if (!GuestEligible() || !g_prep.heard || !Authority(g_prep.state.owner) || NowMs() - g_prep.heard > 2000) {
+        if (!GuestEligible() || !g_prep.heard || !Authority(g_prep.state.owner) || NowMs() - g_prep.heard > 8000) {
+            // 8 s: a paused or alt-tabbed host must not delete the guest's lowrider (it is also the contest car)
             if (g_prep.state.session) ClearPreparation(false);
             return;
         }
@@ -824,6 +825,9 @@ void Packet(const PacketT& p) {
             (teamScore || p.value - score.total <= 500)) {
             if (!teamScore)
                 Var(Score) = std::min(10000000, Var(Score) + p.value - score.total);
+            score.total = p.value;
+        } else if (p.action == PacketT::POINTS && p.value >= score.total && p.value <= 1000000) {
+            // a jump after a lost packet: resync without counting it, or every later packet would be rejected too
             score.total = p.value;
         } else if (p.action == PacketT::DONE) score.done = true;
         return;
