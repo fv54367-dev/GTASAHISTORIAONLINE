@@ -1061,7 +1061,9 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     if (actionHandled) return actionState;
     state = CActivityChallenge::FilterCompare(script, opcode, state);
     state = CCoopLowrider::FilterDanceResult(script, opcode, state);
-    if (!CHighStakesRace::FilterStart(script, opcode, state)) return false;
+    // FilterStart only ever turns a true into false: with a false state it returned false too and this cut every rule
+    // below that turns a false into true (guest at the wheel, guest in the marker, Badlands, countryside...)
+    if (state && !CHighStakesRace::FilterStart(script, opcode, state)) return false;
     if (CCoopPool::Enabled())
         state = CCoopPool::FilterCompare(script, opcode, state);
     // T63 has an explicit allowlist; its spots must not enter the all-player wait below.
