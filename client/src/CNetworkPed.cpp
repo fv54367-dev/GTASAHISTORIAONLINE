@@ -442,7 +442,12 @@ void CNetworkPed::DestroyGamePed(const char* reason)
     m_nDeathRequestedAt = 0;
     ReleaseMirrorAnimBlocks();
 
-    if (m_pPed)
+    if (m_pPed && m_bAdoptedServicePed)
+    {
+        // the barber / cashier still belongs to BARB, JFUD, CLOTH...: the script keeps using its handle
+        m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
+    }
+    else if (m_pPed)
     {
         m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
 
@@ -466,6 +471,7 @@ void CNetworkPed::DestroyGamePed(const char* reason)
         }
     }
     m_pPed = nullptr;
+    m_bAdoptedServicePed = false;
 }
 
 void CNetworkPed::StreamOut()
@@ -532,6 +538,7 @@ void CNetworkPed::Release()
     m_pPed->CleanUpOldReference((CEntity**)&m_pPed);
 
     m_pPed = nullptr;
+    m_bAdoptedServicePed = false;
     m_bSyncing = false;
     m_bStreamedOut = true;
     m_bHasPosError = false;
@@ -584,6 +591,7 @@ CNetworkPed::~CNetworkPed()
         DestroyGamePed();
     }
     m_pPed = nullptr;
+    m_bAdoptedServicePed = false;
 }
 
 CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)

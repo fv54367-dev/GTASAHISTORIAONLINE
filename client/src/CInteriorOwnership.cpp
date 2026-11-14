@@ -62,6 +62,7 @@ bool CInteriorOwnership::AdoptServicePed(CNetworkPed* networkPed)
         // Keep the native service script's handle and tasks under the existing network identity.
         networkPed->DestroyGamePed("interior-adopt-service");
         networkPed->m_pPed = local;
+        networkPed->m_bAdoptedServicePed = true;
         local->RegisterReference((CEntity**)&networkPed->m_pPed);
         local->CleanUpOldReference((CEntity**)&*it);
         s_hiddenPeds.erase(it);

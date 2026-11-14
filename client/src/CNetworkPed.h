@@ -15,6 +15,7 @@ public:
 	ePedType m_nPedType = PED_TYPE_CIVMALE;
 	unsigned char m_nCreatedBy;
     bool m_bInteriorPopulation = false;
+    bool m_bAdoptedServicePed = false;  // m_pPed belongs to a native service script (CInteriorOwnership): never deleted here
 	CVector m_vecVelocity{0.0f, 0.0f, 0.0f};
 
 	// smooth on-foot error correction (smooth-onfoot)
