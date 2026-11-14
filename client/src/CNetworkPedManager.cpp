@@ -224,13 +224,6 @@ void CNetworkPedManager::Update()
             packet.moveState = (eMoveState)pPed->m_nMoveState;
 
             packet.bDucked = CUtil::IsDucked(pPed);
-            // cops crouch-shooting and the like duck by a primary task: the copy stood up and the mirrored anim crouched
-            // it again, up and down (testeo 14-11)
-            if (!packet.bDucked && CConfigLoader::ms_bNpcCrouchTurnSync)
-            {
-                CTaskSimpleDuck* duck = pPed->m_pIntelligence->GetTaskDuck(false);
-                packet.bDucked = duck && !duck->m_bIsFinished && !duck->m_bIsAborting;
-            }
 
             CTaskSimpleUseGun* useGun = pPed->m_pIntelligence->GetTaskUseGun();
 
@@ -371,28 +364,8 @@ void CNetworkPedManager::Process()
 
         if (!ped->m_nPedFlags.bInVehicle && !bTaskSync)
         {
-            if (CConfigLoader::ms_bNpcCrouchTurnSync && std::isfinite(ped->m_fCurrentRotation))
-            {
-                // toward the owner's heading at ~25%/frame (at 30 fps): no visible steps at the 20 Hz packet rate
-                const auto approach = [](float current, float target) {
-                    float diff = target - current;
-                    while (diff > 3.14159265f) diff -= 6.2831853f;
-                    while (diff < -3.14159265f) diff += 6.2831853f;
-                    if (fabsf(diff) > 1.5f)  // a big jump (spawn, teleport): take it at once
-                        return target;
-                    float next = current + diff * std::min(1.0f, 0.15f * CTimer::ms_fTimeStep);
-                    if (next > 3.14159265f) next -= 6.2831853f;
-                    if (next < -3.14159265f) next += 6.2831853f;
-                    return next;
-                };
-                ped->m_fCurrentRotation = approach(ped->m_fCurrentRotation, networkPed->m_fCurrentRotation);
-                ped->m_fAimingRotation = approach(ped->m_fAimingRotation, networkPed->m_fAimingRotation);
-            }
-            else
-            {
-                ped->m_fAimingRotation = networkPed->m_fAimingRotation;
-                ped->m_fCurrentRotation = networkPed->m_fCurrentRotation;
-            }
+            ped->m_fAimingRotation = networkPed->m_fAimingRotation;
+            ped->m_fCurrentRotation = networkPed->m_fCurrentRotation;
             ped->m_fLookDirection = networkPed->m_fLookDirection;
         }
     }

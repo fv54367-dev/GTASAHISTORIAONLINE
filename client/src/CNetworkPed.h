@@ -90,9 +90,6 @@ public:
 	int m_nHostedAnimBlock = -1;
 	// remote copy: while the enter / leave car task runs, the position sync must not move it (max 5 s)
 	uint32_t m_nSkipPosSyncUntil = 0;
-	// npc-crouch-turn-sync: since when the owner's duck state differs from the copy's, and the last toggle
-	uint32_t m_nDuckMismatchSince = 0;
-	uint32_t m_nLastDuckToggle = 0;
 	bool m_bTaskSyncExpectInside = false;
 	// ped-damage-authority (remote copy): the local player hurt it, its syncer has not answered yet
 	uint32_t m_nLocalDamageUntil = 0;

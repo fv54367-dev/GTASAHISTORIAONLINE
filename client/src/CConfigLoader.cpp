@@ -208,7 +208,6 @@ void CConfigLoader::Load()
     ms_bPedDamageAnyPlayer = readBool("ped-damage-any-player");
     ms_bNpcAimSync = readBool("npc-aim-sync");
     ms_bNpcDriveBySync = readBool("npc-driveby-sync");
-    ms_bNpcCrouchTurnSync = readBool("npc-crouch-turn-sync");
     ms_bNpcVelocitySync = readBool("npc-velocity-sync");
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
@@ -444,8 +443,6 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "ped-damage-authority", ms_bPedDamageAuthority ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-driveby-sync", ms_bNpcDriveBySync ? "true" : "false",
-        ms_sDataPath.c_str());
-    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-crouch-turn-sync", ms_bNpcCrouchTurnSync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-aim-sync", ms_bNpcAimSync ? "true" : "false",
         ms_sDataPath.c_str());

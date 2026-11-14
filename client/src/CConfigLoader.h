@@ -335,9 +335,6 @@ public:
 	static inline bool ms_bNpcAimSync = true;
 	// the copy of an NPC shooting from a vehicle plays the drive-by (its shots only drew bullets out of the window)
 	static inline bool ms_bNpcDriveBySync = true;
-	// npc-crouch-turn-sync: an NPC crouched by its own AI (a primary duck task) is sent as ducked, the copy toggles its duck
-	// only on a lasting change, and turns smoothly toward the owner's heading instead of stepping at the packet rate
-	static inline bool ms_bNpcCrouchTurnSync = true;
 	// PED_ONFOOT carries the move speed and the copy of an NPC on foot aims at the position extrapolated by it
 	static inline bool ms_bNpcVelocitySync = true;
 	// the copy of an NPC on foot plays the same set of animations as in the game of its syncer (PED_ANIM_SET)
