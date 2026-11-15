@@ -34,5 +34,9 @@ Pedido del dueño (15-11, con 2 videos en `E:\juegos\gtasacoopnuevo\videos`). To
 ## Casos borde (todos)
 3-4 jugadores; uno en individual (F1) no recibe nada; desconexión o muerte a mitad; interruptor apagado = como antes.
 
-## Hecho
-(se completa al integrar)
+## Hecho (compilado, sin probar; rev por Claude al integrar)
+- A: `mirror-blips-clear-on-end` (blips espejados se borran al terminar la misión del host), `mission-car-overlap-dedupe` (auto ambiente propio debajo de una copia de auto de misión se borra; Claude: borrar fuera del recorrido y sin traspaso), cinta transportadora: `CCutsceneHidden` 2 m -> 0,75 m. Voodoo de Big Smoke: sin causa, no se tocó (ya está `mission-wide-car-on-screen`).
+- B: `mission-drive-thru-first-car`, `mission-guest-car-board` (Drive-Thru 2.º auto y OG Loc con invitados adentro), `mission-trip-skip-guests` (`CGameLogic::SkipState` 0x96A8A0 / `SkipPosition` 0x96A8D4, gta-reversed), `mission-catalyst-guest-car` (Picador extra). Drive-Thru último marcador: sin causa (pide log).
+- C: Robbing Uncle Sam modelo de caja 1558, entrega del invitado suma 127@ (`coop-robbing-guest-deliver`; índices tomados del .txt, verificar), sin tp en entregas del host; Catalyst `object-moving-nocollide`. Caja fantasma: sin causa.
+- D: garaje simétrico, `lowrider-keep-car`, `high-stakes-hide-native-hud`.
+- E: `hud-hide-all-f2` (`UI/CHudHideAll`), `camera-mirror-interior-guard`.

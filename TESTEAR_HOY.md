@@ -6,6 +6,17 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ---
 
+## 0i. Testeo del sábado noche (15-11; abajo también Robbing Uncle Sam, Catalyst, Drive-Thru, OG Loc y saltear viaje)
+- [ ] F2: se oculta TODO (radar, vida, dinero, textos, contadores, nombres de jugadores, chat, tablas); F2 otra vez y vuelve todo. Con el chat abierto no hace nada.
+- [ ] Home Invasion: al entrar a la casa el invitado sigue con su propia cámara (no toma la del host).
+- [ ] César: con un invitado adentro del garaje, al host le sale "Garaje ocupado. Espera afuera tu turno" y no entra.
+- [ ] César: al terminar, el invitado conserva su lowrider.
+- [ ] High Stakes Lowrider: ya no aparece el cartel "4 /6" y el tiempo abajo; queda solo nuestra tabla (y la cuenta regresiva sigue saliendo).
+- [ ] Big Smoke y Ryder: al terminar, al invitado no le queda el marcador rojo sobre CJ ni el ícono en el radar.
+- [ ] Tagging Up Turf: después de la primera cinemática los dos ven un solo auto.
+- [ ] Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
+- [ ] Big Smoke: el Voodoo de los Ballas en la primera parte (NO se tocó: probar de nuevo y, si salta, pasar `CoopAndreas_mirror.log` del invitado).
+
 ## 0h. Pedidos del sábado (14-11)
 - [ ] 8-Track: el que ofrece elige con 1 (VS jugadores), 2 (VS con NPC y jugadores) o 3 (solo); el invitado responde 1 = sí, 2 = no.
 - [ ] 8-Track modo 2: el host corre con sus NPC; el invitado ve esos mismos NPC y arranca detrás de la grilla.
