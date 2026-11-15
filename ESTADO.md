@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**High Stakes 15-11 tarde:** HUD = solo la tabla POSICIONES (Pricedown, con reloj), ocultado del panel nativo más amplio (log `high-stakes-native-hud-hidden`); grilla del invitado con rumbo de un NPC si el host va de acompañante (antes rumbo 0 = auto de costado); `cutscene-keep-seat` general: el invitado vuelve a su asiento tras cualquier cinemática replicada. Sin probar.
+
 **Revisión cruzada del 14-11** (`tareas/REVISION_2026-11-14_claude.md`): 13 arreglos compilados sin probar, más la lista de lo encontrado y no arreglado (causas posibles de `rule-guest-car-miss`, memoria que queda fija).
 
 **Pedidos de Lyrax (rama `peticiones-lyrax` unida a main el 13-11, protocolo 0.4.49)**

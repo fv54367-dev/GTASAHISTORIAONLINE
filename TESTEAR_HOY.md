@@ -56,10 +56,10 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Cesar Vialpando (y cualquier misión): el invitado parado en el marcador y el host al lado pero fuera del círculo: al invitado le sale "Esperando a <host> en el marcador" y al host que lo esperan; cuando el host pisa el círculo arranca para los dos.
 
 ## 0f. Helicópteros (14-11)
-- [ ] (protocolo 0.4.52: actualizar los dos) De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
-- [ ] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.
-- [ ] Con estrellas, el helicóptero de la policía (o de noticias) que ve uno: el otro también lo ve con hélices girando y luces prendidas.
-- [ ] Uno maneja un helicóptero (ej. Maverick) y despega: el otro ve las hélices girando (arrancan despacio y aceleran) y las luces; al bajarse se frenan. Si no, `mirror.log` del que miraba (líneas `heli-rotor`).
+- [x] (protocolo 0.4.52: actualizar los dos) De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
+- [x] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.
+- [x] Con estrellas, el helicóptero de la policía (o de noticias) que ve uno: el otro también lo ve con hélices girando y luces prendidas.
+- [x] Uno maneja un helicóptero (ej. Maverick) y despega: el otro ve las hélices girando (arrancan despacio y aceleran) y las luces; al bajarse se frenan. Si no, `mirror.log` del que miraba (líneas `heli-rotor`).
 
 ## 0c. Testeo del viernes (14-11)
 **Autos en misiones** (`mission-no-auto-board`)
@@ -269,6 +269,13 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Saltear viaje (OG Loc: fracasar después del 2.º marcador, reintentar y aceptar el salto con D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre del auto o a un auto que aparece al lado.
 - [ ] Saltear viaje en cualquier otra misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): lo mismo.
 - [ ] Catalyst: aparece una camioneta igual a la de la misión para los invitados; uno la maneja y el otro va de acompañante. Las cajas que caen en ella no cuentan (es así a propósito).
+
+**High Stakes, Low-Rider (2026-11-15, tarde)**
+- [ ] Durante la carrera solo se ve la tabla grande "POSICIONES" (abajo a la derecha), sin el cuadrito "6/6 0:04"; en el que manda la carrera y en los invitados.
+- [ ] El título "POSICIONES" se lee bien (letra tipo GTA, no la gótica) y a su derecha hay un reloj que cuenta desde la largada y se congela (celeste) cuando llegás.
+- [ ] Invitados que ya estaban en un auto (manejando o de acompañante) siguen adentro después de la cinemática de César (si no: buscar `cutscene-keep-seat` en `CoopAndreas_mirror.log` del invitado).
+- [ ] Un invitado maneja y el host va de acompañante: al largar el auto queda derecho en la grilla, mirando como los demás.
+- [ ] Si el cuadrito chico vuelve a aparecer: buscar `high-stakes-native-hud-hidden` en el `CoopAndreas_mirror.log` del que manda la carrera.
 
 ---
 **Si crashea:** guardar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela 15 s queda un `hang_*.log`.
