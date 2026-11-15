@@ -148,6 +148,8 @@ public:
 	// npc-anim-mirror: hosted, send the animations playing now; copy, play exactly that set
 	void SendAnimSet();
 	void ApplyAnimSet(Packets::Peds::PedAnimSet& packet);
+	// npc-script-puppet: a copy of a mission NPC whose animation set arrives now (the mirror drives it alone)
+	bool IsScriptPuppet() const;
 	void ReleaseMirrorAnimBlocks();
 
 	static CNetworkPed* CreateHosted(CPed* ped);

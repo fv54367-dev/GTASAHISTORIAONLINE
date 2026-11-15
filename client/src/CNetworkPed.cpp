@@ -939,6 +939,18 @@ void CNetworkPed::SendAnimSet()
         GetPacketFactory().Send(packet);
 }
 
+// npc-script-puppet (PLAN_COOP F4). A mission NPC copy had three writers on its animations: the mission script of the
+// owner (through the sets), the gun task it commands itself every frame (npc-aim-sync: aim, fire and reload of its own,
+// crouch) and the anim mirror re-blending all that 10 times a second. Like the copies of the original netcode, which
+// run no AI of their own (sa_gtasrc gamenet.cpp:207 SetBasicTaskForPed), the copy only follows: the mirror is its one
+// writer and the shots stay PED_SHOT_SYNC. Without sets (out of range, mirror off) it is driven as before.
+bool CNetworkPed::IsScriptPuppet() const
+{
+    return CConfigLoader::ms_bNpcScriptPuppet && CConfigLoader::ms_bNpcAnimMirror && !m_bSyncing &&
+           m_nCreatedBy == MISSION_CHAR && m_nLastAnimSetAt != 0 &&
+           CTimer::m_snTimeInMilliseconds - m_nLastAnimSetAt < 1000;
+}
+
 void CNetworkPed::ReleaseMirrorAnimBlocks()
 {
     for (int blockIndex : m_aMirrorAnimBlocks)

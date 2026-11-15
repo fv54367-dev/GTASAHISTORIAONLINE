@@ -14,7 +14,7 @@ public:
     inline static const std::unordered_map<std::string, uint16_t> ms_umDefaultConfig = {
         {"upnp", 1}, {"voice-chat", 1}, {"voice-range", 50}, {"port", Config::DEFAULT_PORT}, {"maxplayers", Config::MAX_SERVER_PLAYERS}, {"persistence", 1}, {"tp-request", 1},
         {"handover", 1}, {"host-leave-abort", 1}, {"autosave-minutes", 10}, {"save-backups", 5},
-        {"coop-side-missions", 1}, {"mission-lock", 1}, {"server-log-file", 1}, {"packet-validation", 1}, {"clear-messages", 1}, {"divergence-check", 1}};
+        {"coop-side-missions", 1}, {"mission-lock", 1}, {"server-log-file", 1}, {"packet-validation", 1}, {"clear-messages", 1}, {"divergence-check", 1}, {"script-ped-keep-syncer", 1}};
 
     static bool GetUpnp();
     static bool GetVoiceChat();
@@ -49,6 +49,8 @@ public:
     static bool GetConfigHostLeaveAbort();
     // divergence-check: compare the copies of each client with the syncer's (logs\divergence.log). Default 1
     static bool GetConfigDivergenceCheck();
+    // PED_TAKE_HOST does not take a mission ped away from the game running its script. Default 1
+    static bool GetConfigScriptPedKeepSyncer();
     // E: minutes between automatic saves of all players (0 = off). Default 10
     static uint32_t GetConfigAutosaveMinutes();
     // E: how many backups (.1 ... .5) to keep of each save file before overwriting it (0 = none). Default 5

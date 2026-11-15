@@ -136,6 +136,11 @@ bool CConfigManager::GetConfigDivergenceCheck()
 	return ms_pReader->GetBoolean("", "divergence-check", ms_umDefaultConfig.at("divergence-check") != 0);
 }
 
+bool CConfigManager::GetConfigScriptPedKeepSyncer()
+{
+	return ms_pReader->GetBoolean("", "script-ped-keep-syncer", ms_umDefaultConfig.at("script-ped-keep-syncer") != 0);
+}
+
 bool CConfigManager::GetConfigCoopSideMissions()
 {
 	return ms_pReader->GetBoolean("", "coop-side-missions", ms_umDefaultConfig.at("coop-side-missions") != 0);

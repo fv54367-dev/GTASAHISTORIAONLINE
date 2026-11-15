@@ -373,7 +373,10 @@ void CNetworkPedManager::Process()
         networkPed->DiagnoseInteriorCopy();
 
         // npc-aim-sync: the gun task of a copy needs its command every frame
-        if (CConfigLoader::ms_bNpcAimSync && !bTaskSync)
+        // npc-script-puppet: a mission NPC copy fed by the mirror commands no gun task (its shots come with PED_SHOT_SYNC)
+        if (networkPed->IsScriptPuppet())
+            networkPed->m_bFireRequested = false;
+        else if (CConfigLoader::ms_bNpcAimSync && !bTaskSync)
             networkPed->ProcessAim();
         // npc-driveby-sync does not depend on npc-aim-sync
         if (!bTaskSync && !networkPed->m_bSyncing && ped->m_nPedFlags.bInVehicle && ped->m_pIntelligence)

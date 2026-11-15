@@ -2,6 +2,7 @@
 #include "network/packet_types.h"
 #include "stdafx.h"
 #include "CHandover.h"
+#include "CCoopMission.h"
 #include <cmath>
 
 static float PopulationDistanceSqr(const CVector& a, const CVector& b)
@@ -511,6 +512,13 @@ PACKET_HANDLER(ePacketType::PED_TAKE_HOST, Packets::Peds::PedTakeHost* pPedTakeH
 
     if (pNetworkPed)
     {
+        // script-ped-keep-syncer (PLAN_COOP F4): a mission ped stays with the game whose script drives it; the host
+        // taking it would run the ped's task without the script and drag a stale snapshot into the mission
+        if (CConfigManager::GetConfigScriptPedKeepSyncer() && pNetworkPed->m_nCreatedBy == MISSION_CHAR &&
+            pNetworkPed->m_pSyncer != nullptr && pNetworkPed->m_pSyncer != pNetworkPlayer &&
+            CCoopMission::IsScriptAuthority(pNetworkPed->m_pSyncer) && !CCoopMission::IsScriptAuthority(pNetworkPlayer))
+            return;
+
         if (pNetworkPed->m_pSyncer != pNetworkPlayer && pNetworkPlayer->m_bIsHost)
         {
             Packets::Peds::AssignPedSyncer assignPedPacket{};
