@@ -110,7 +110,9 @@ void HideExtras() {
         CEntity* entity = candidate;
         if (!entity->m_bIsVisible || IsDecor(entity)) return;
         for (const auto& r : requests) {
-            if (entity->m_nModelIndex != r.model || (entity->GetPosition() - r.pos).Magnitude() > 2.0f) continue;
+            // an exact twin of the requested object only: 2 m also took the next piece of repeated map models (the
+            // conveyor belt of the new game scene), which the cutscene does not redraw
+            if (entity->m_nModelIndex != r.model || (entity->GetPosition() - r.pos).Magnitude() > 0.75f) continue;
             for (const auto& h : hidden) if (h.entity == entity && Valid(h)) { entity->m_bIsVisible = false; return; }
             Describe("cutscene-hide-extra", entity);
             hidden.push_back({entity, static_cast<int>(entity->m_nType), handle});
