@@ -385,8 +385,33 @@ static void __declspec(naked) CEventGroup__Add_CloneNullGuard()
     }
 }
 
+// CEventVehicleHitAndRun::Clone (0x4B7100, vtable 0x85AFA8 slot 4) builds the copy with the constructor 0x4AE990, which
+// calls RegisterReference on the vehicle and the victim without a null check (gta-reversed EventVehicleHitAndRun.cpp:
+// "todo: possible nullptr"). The event sits in CEventGlobalGroup and CWorld::Process -> AddEventsToPed (0x4AB9C0) clones
+// it for every moving ped; when the car or the ped it points to was deleted meanwhile (a network ped copy destroyed,
+// "ped-copy-fail reason=destroy refs=4"), its reference was cleared to null and the clone crashed at 0x571B73
+// (2026-11-15 12:14, Jugador1). Such an event is not copied: a null clone is skipped by AddEventsToPed (test esi) and by
+// the CEventGroup::Add guards above.
+static void* s_pHitAndRunClone = reinterpret_cast<void*>(0x4B7100);
+static void __declspec(naked) CEventVehicleHitAndRun__Clone_NullGuard()
+{
+    __asm
+    {
+        cmp dword ptr [ecx + 0x0C], 0 // m_victim
+        je no_clone
+        cmp dword ptr [ecx + 0x10], 0 // m_vehicle
+        je no_clone
+        jmp dword ptr [s_pHitAndRunClone]
+
+        no_clone:
+        xor eax, eax
+        ret
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
+    patch::SetPointer(0x85AFA8 + 4 * 4, CEventVehicleHitAndRun__Clone_NullGuard);
     patch::RedirectCall(0x61CBD4, FightHitPed_GetActiveTask_Hook);
     patch::RedirectCall(0x533C5A, Fx_c__DestroyEntityFx_Hook);
     patch::RedirectCall(0x53C61B, Fx_c__Reset_Hook);
