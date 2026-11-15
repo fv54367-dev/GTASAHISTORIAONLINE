@@ -167,6 +167,7 @@ static void RemoveAmbientCarsUnderMissionCopies()
 
 	CPlayerPed* pLocalPlayer = FindPlayerPed(0);
 	CVehicle* pLocalVehicle = pLocalPlayer ? pLocalPlayer->m_pVehicle : nullptr;
+	std::vector<CVehicle*> twins;  // removed after the scan: removing erases from m_pVehicles
 	for (auto copy : CNetworkVehicleManager::m_pVehicles)
 	{
 		CVehicle* pCopy = copy->m_pVehicle;
@@ -186,10 +187,16 @@ static void RemoveAmbientCarsUnderMissionCopies()
 			if (delta.x * delta.x + delta.y * delta.y > 1.8f * 1.8f || fabsf(delta.z) > 2.0f)
 				continue;
 			CMissionMirror::LogEventf("rule-car-overlap-dedupe model=%d copy=%d", pOwn->m_nModelIndex, pCopy->m_nModelIndex);
-			CWorld::Remove(pOwn);
-			delete pOwn;  // RemoveHostedUnused sends the VEHICLE_REMOVE
+			if (std::find(twins.begin(), twins.end(), pOwn) == twins.end()) twins.push_back(pOwn);
 			break;
 		}
+	}
+	for (auto pOwn : twins)
+	{
+		// no health: the removal hook deletes it for everyone instead of handing the live ambient car to another player
+		pOwn->m_fHealth = 0.0f;
+		CWorld::Remove(pOwn);
+		delete pOwn;
 	}
 }
 
