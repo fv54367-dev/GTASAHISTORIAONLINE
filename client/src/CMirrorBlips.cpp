@@ -1028,6 +1028,30 @@ void CheckRestart()
 }
 }  // namespace
 
+void CMirrorBlips::OnHostMissionEnded()
+{
+    if (!CConfigLoader::ms_bMirrorBlipsClearOnEnd || !IsEnabled() || CCoopMission::IsScriptAuthority())
+        return;
+    int cleared = 0;
+    for (int i = ms_mirrored.Count() - 1; i >= 0; i--)
+    {
+        const SMirroredBlip& blip = ms_mirrored.At(i);
+        if (blip.host.bRemain)
+            continue;
+        int localHandle = -1;
+        const uint32_t hostHandle = blip.hostHandle;
+        ms_mirrored.Remove(hostHandle, localHandle);
+        if (localHandle != -1)
+            CRadar::ClearBlip(localHandle);
+        cleared++;
+    }
+    if (cleared > 0)
+    {
+        LogLine("mission-ended cleared=%d", cleared);
+        CountForms();
+    }
+}
+
 bool CMirrorBlips::IsEnabled()
 {
     return CConfigLoader::ms_bMirrorBlips;

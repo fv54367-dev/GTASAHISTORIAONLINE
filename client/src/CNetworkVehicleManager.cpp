@@ -6,6 +6,11 @@
 #include <COpCodeSync.h>
 #include "CJackSync.h"
 #include "CNetworkVehicleManager.h"
+#include "CConfigLoader.h"
+#include "CCoopMission.h"
+#include "CMissionMirror.h"
+#include "CSaveMenu.h"
+#include "CNetwork.h"
 
 // a mission vehicle owned by this client (created by its own SCM), not a remote copy
 static bool IsLocalMissionVehicle(CVehicle* vehicle)
@@ -149,9 +154,49 @@ void CNetworkVehicleManager::UpdateDriver(CVehicle* pVehicle)
 	}
 }
 
+// mission-car-overlap-dedupe: during the host's mission a remote mission car copy may land on an empty ambient car this
+// game made on its own (the host cleared his one with the script's CLEAR_AREA, this one stays): the twin goes
+static void RemoveAmbientCarsUnderMissionCopies()
+{
+	static DWORD nLastCheck = 0;
+	const DWORD now = GetTickCount();
+	if (!CConfigLoader::ms_bMissionCarOverlapDedupe || !CNetwork::m_bConnected || !CSaveMenu::ms_bHostOnMission ||
+		CCoopMission::IsScriptAuthority() || COpCodeSync::IsLocalMissionRunning() || now - nLastCheck < 500)
+		return;
+	nLastCheck = now;
+
+	CPlayerPed* pLocalPlayer = FindPlayerPed(0);
+	CVehicle* pLocalVehicle = pLocalPlayer ? pLocalPlayer->m_pVehicle : nullptr;
+	for (auto copy : CNetworkVehicleManager::m_pVehicles)
+	{
+		CVehicle* pCopy = copy->m_pVehicle;
+		if (copy->m_bSyncing || copy->m_nCreatedBy != MISSION_VEHICLE || pCopy == nullptr || !pCopy->IsVTableValid() ||
+			pCopy->m_matrix == nullptr)
+			continue;
+		for (auto own : CNetworkVehicleManager::m_pVehicles)
+		{
+			CVehicle* pOwn = own->m_pVehicle;
+			if (!own->m_bSyncing || pOwn == nullptr || pOwn == pLocalVehicle || !pOwn->IsVTableValid() ||
+				pOwn->m_matrix == nullptr || pOwn->m_fHealth <= 0.0f ||
+				(pOwn->m_nCreatedBy != RANDOM_VEHICLE && pOwn->m_nCreatedBy != PARKED_VEHICLE) ||
+				pOwn->m_pDriver || pOwn->m_nNumPassengers > 0 || pOwn->m_nVehicleFlags.bHasBeenOwnedByPlayer ||
+				pOwn->m_nAreaCode != pCopy->m_nAreaCode)
+				continue;
+			const CVector delta = pOwn->GetPosition() - pCopy->GetPosition();
+			if (delta.x * delta.x + delta.y * delta.y > 1.8f * 1.8f || fabsf(delta.z) > 2.0f)
+				continue;
+			CMissionMirror::LogEventf("rule-car-overlap-dedupe model=%d copy=%d", pOwn->m_nModelIndex, pCopy->m_nModelIndex);
+			CWorld::Remove(pOwn);
+			delete pOwn;  // RemoveHostedUnused sends the VEHICLE_REMOVE
+			break;
+		}
+	}
+}
+
 void CNetworkVehicleManager::UpdateIdle()
 {
 	CNetworkVehicleManager::RemoveHostedUnused();
+	RemoveAmbientCarsUnderMissionCopies();
 
 	// each player runs his own copy of an individual mission: a remote mission vehicle that overlaps (<4 m) one of our
 	// own mission vehicles is ghosted (no collision) until it is more than 6 m away (hysteresis)

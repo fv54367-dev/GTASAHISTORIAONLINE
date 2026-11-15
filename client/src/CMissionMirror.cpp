@@ -497,6 +497,7 @@ void CMissionMirror::OnHostMissionEnded(bool bHostLost)
     if (!CCoopMission::IsScriptAuthority())
     {
         COpCodeSync::ResetNetworkAudioZones();
+        CMirrorBlips::OnHostMissionEnded();
         CleanUpAfterHostMission(bHostLost);
     }
 }
