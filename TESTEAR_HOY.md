@@ -277,5 +277,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Un invitado maneja y el host va de acompañante: al largar el auto queda derecho en la grilla, mirando como los demás.
 - [ ] Si el cuadrito chico vuelve a aparecer: buscar `high-stakes-native-hud-hidden` en el `CoopAndreas_mirror.log` del que manda la carrera.
 
+**Carreras VS / 8-Track (2026-11-15, tarde)**
+- [ ] 8-Track: al entrar al marcador con la pantalla en negro aparece el cuadro con las opciones 1/2/3 (VS jugadores, VS con NPC y jugadores, solo) y se puede elegir.
+- [ ] Carrera VS (8-Track y cualquier otra): solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" del juego. La pantalla de resultados del final sigue saliendo.
+
 ---
 **Si crashea:** guardar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela 15 s queda un `hang_*.log`.
