@@ -7,6 +7,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 ---
 
 ## 0h. Pedidos del sábado (14-11)
+- [ ] 8-Track: el que ofrece elige con 1 (VS jugadores), 2 (VS con NPC y jugadores) o 3 (solo); el invitado responde 1 = sí, 2 = no.
+- [ ] 8-Track modo 2: el host corre con sus NPC; el invitado ve esos mismos NPC y arranca detrás de la grilla.
+- [ ] 8-Track: si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
 - [ ] Carrera VS: la oferta (Y aceptar / N solo) sale en una caja negra arriba a la izquierda, también para el invitado y con 3-4 jugadores.
 - [ ] Carrera VS: ya no aparece el cartel viejo de puesto/vueltas abajo a la derecha; la tabla POSICIONES y la de resultados sí.
 - [ ] F1 > Configurar chat de voz: elegir micrófono, volumen del micrófono, volumen de las voces y "F4 enciende y apaga"; se guarda al cerrar el juego.

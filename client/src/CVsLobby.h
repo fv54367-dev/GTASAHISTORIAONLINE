@@ -31,6 +31,10 @@ public:
     static void Draw();
     static void DrawHelpBox();
 
+    // the race goes on with the owner's NPC opponents (mode 2), and whether this game is that owner
+    static bool WithNpcs();
+    static bool IsOwnerLocal();
+
 private:
     enum eRole : uint8_t
     {
@@ -44,6 +48,7 @@ private:
         ROLE_GUEST_GO,       // guest: the race goes on
         ROLE_OWNER_COUNTDOWN, // owner: sent GO, waits for the common start instant
         ROLE_GUEST_COUNTDOWN, // guest: got GO, waits for the common start instant
+        ROLE_ABORT,           // nobody accepted / arrived, or the owner cancelled: the race does not start
     };
 
     enum eGuestState : uint8_t
@@ -61,6 +66,7 @@ private:
     };
 
     static void Process();
+    static void AbortScript(CRunningScript* pScript);
     static void Send(uint8_t action);
     static void Reset();
     static void StartOwnerRace(bool bWithGuests);
@@ -74,4 +80,6 @@ private:
     static inline uint32_t ms_nStartAt = 0;          // common start instant (server clock)
     static inline uint32_t ms_nArrivalDeadline = 0;  // owner: last moment to wait for the guests to arrive
     static inline std::vector<SGuest> ms_vGuests;
+    static inline uint8_t ms_nMode = 0;                  // RaceVsLobby::mode
+    static inline CRunningScript* ms_pAborted = nullptr;  // sent to its cleanup: never held again
 };

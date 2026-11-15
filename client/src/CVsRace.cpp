@@ -2,6 +2,8 @@
 #include "stdafx.h"
 #include "CVsRace.h"
 #include "CMissionMirror.h"
+#include "CVsLobby.h"
+#include "CNetworkVehicleManager.h"
 #include "network/packets/scripts.h"
 #include "imgui.h"
 #include "CMissionHints.h"
@@ -132,10 +134,45 @@ void CVsRace::HideNpcRacersAndSeparate()
         if (pVehicle->m_nCreatedBy != MISSION_VEHICLE || pDriver == nullptr || pDriver == pLocal)
             continue;
 
+        // VS with NPCs (lobby key 2): only the owner's racers are real; his game keeps its own, the others see his copies
+        if (CVsLobby::WithNpcs())
+        {
+            CNetworkVehicle* pNetwork = CNetworkVehicleManager::GetVehicle(pVehicle);
+            const bool bCopy = pNetwork != nullptr && !pNetwork->m_bSyncing;
+            if (CVsLobby::IsOwnerLocal() != bCopy)
+            {
+                pVehicle->m_bIsVisible = true;
+                pVehicle->m_bUsesCollision = true;
+                pDriver->m_bIsVisible = true;
+                pVehicle->m_nAreaCode = pLocal->m_nAreaCode;
+                pDriver->m_nAreaCode = pLocal->m_nAreaCode;
+                continue;
+            }
+        }
+
         pVehicle->m_bIsVisible = false;
         pVehicle->m_bUsesCollision = false;
         pDriver->m_bIsVisible = false;
         npcCars.push_back(pVehicle);
+    }
+
+    // with NPCs their cars hold the grid: the owner keeps his place, every other player starts behind it
+    if (CVsLobby::WithNpcs() && pMine != nullptr)
+    {
+        static CVehicle* placed = nullptr;
+        if (CVsLobby::IsOwnerLocal() || placed == pMine)
+            return;
+        placed = pMine;
+        int nBehind = 1;
+        for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
+            if (pNetworkPlayer && IsRaceMissionId(pNetworkPlayer->m_nRunningMission) && pNetworkPlayer->m_playerId.value() < myId)
+                nBehind++;
+        const CMatrix& m = *pMine->m_matrix;
+        CVector pos = pMine->GetPosition() - m.up * (7.0f * nBehind) + m.right * ((nBehind % 2) ? -3.0f : 3.0f);
+        pos.z += 0.5f;
+        pMine->Teleport(pos, false);
+        CMissionMirror::LogEventf("vs-race-npc-behind n=%d", nBehind);
+        return;
     }
 
     if (!bOverlap || pMine == nullptr)

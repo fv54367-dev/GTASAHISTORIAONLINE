@@ -10,6 +10,7 @@
 #include "CConfigLoader.h"
 #include "UI/CCheatMenu.h"
 #include "CMissionHints.h"
+#include "CTestMode.h"
 #include <CFont.h>
 #include <CSprite2d.h>
 #include "network/packets/scripts.h"
@@ -67,6 +68,17 @@ bool IsStillInPlayers(playerid_t id)
 {
     return CNetworkPlayerManager::GetPlayer(id) != nullptr;
 }
+
+// number row key pressed this frame: 1 / 2 / 3 choose (the user, 14-11: no Y / N)
+bool KeyJustDown(int key)
+{
+    static bool down[3]{};
+    bool& was = down[key - '1'];
+    const bool now = CTestMode::IsGameWindowFocused() && (GetAsyncKeyState(key) & 0x8000) != 0;
+    const bool pressed = now && !was;
+    was = now;
+    return pressed;
+}
 }  // namespace
 
 void CVsLobby::Init()
@@ -77,12 +89,40 @@ void CVsLobby::Init()
     };
 }
 
+// no race: the script returns from its body (a gosub) to its own cleanup, as when the race menu is left
+void CVsLobby::AbortScript(CRunningScript* pScript)
+{
+    if (pScript == nullptr || !IsScriptRunning(pScript))
+        return;
+    ms_pAborted = pScript;
+    if (pScript->m_nSP == 0)
+    {
+        CMissionMirror::LogEvent("vs-lobby-abort-failed reason=no-gosub");
+        return;
+    }
+    pScript->m_pCurrentIP = pScript->m_apStack[--pScript->m_nSP];
+    pScript->m_nWakeTime = 0;
+    CMissionMirror::LogEventf("vs-lobby-abort script=%.8s", pScript->m_szName);
+}
+
+bool CVsLobby::WithNpcs()
+{
+    return ms_nMode == 1 && (ms_eRole == ROLE_STARTED || ms_eRole == ROLE_GUEST_GO || ms_eRole == ROLE_OWNER_COUNTDOWN ||
+        ms_eRole == ROLE_GUEST_COUNTDOWN);
+}
+
+bool CVsLobby::IsOwnerLocal()
+{
+    return ms_ownerId == CNetworkPlayerManager::m_localPlayerId;
+}
+
 void CVsLobby::Send(uint8_t action)
 {
     Packets::Scripts::RaceVsLobby packet{};
     packet.action = action;
     if (action == Packets::Scripts::RaceVsLobby::GO)
         packet.startTime = ms_nStartAt;
+    packet.mode = ms_nMode;
     GetPacketFactory().Send(packet);
 }
 
@@ -91,6 +131,7 @@ void CVsLobby::Reset()
     ms_eRole = ROLE_NONE;
     ms_pScript = nullptr;
     ms_vGuests.clear();
+    ms_nMode = 0;
 }
 
 // busy in another mission (not the race itself), dead, in a cutscene: cannot take part
@@ -107,7 +148,7 @@ bool CVsLobby::CanAnswerInvite()
 
 bool CVsLobby::Choose(CRunningScript* pScript)
 {
-    if (pScript == nullptr || !CNetwork::m_bAuthenticated)
+    if (pScript == nullptr || !CNetwork::m_bAuthenticated || pScript == ms_pAborted)
         return true;
 
     // a guest that accepted walked into the marker: his race script waits for the owner
@@ -137,6 +178,7 @@ bool CVsLobby::Choose(CRunningScript* pScript)
 
         ms_pScript = pScript;
         ms_eRole = ROLE_DECIDING;
+        ms_ownerId = CNetworkPlayerManager::m_localPlayerId;
         ms_nDeadline = GetTickCount() + DECIDE_MS;
         return false;
     }
@@ -176,6 +218,13 @@ void CVsLobby::Process()
 
     const uint32_t now = GetTickCount();
 
+    if (ms_eRole == ROLE_ABORT)
+    {
+        AbortScript(ms_pScript);
+        Reset();
+        return;
+    }
+
     // the script that held the lobby ended (the owner died, left, the race finished)
     if (ms_pScript != nullptr && !IsScriptRunning(ms_pScript))
     {
@@ -204,8 +253,13 @@ void CVsLobby::Process()
         if (IsMenuOrChatOpen())
             break;
 
-        if (CPad::GetPad(0)->ConversationYesJustDown())
+        // 1: VS against the players, 2: the players and the owner's NPC racers, 3: alone
+        const bool bPlayers = KeyJustDown('1');
+        const bool bNpcs = KeyJustDown('2');
+        const bool bAlone = KeyJustDown('3');
+        if (bPlayers || bNpcs)
         {
+            ms_nMode = bNpcs ? 1 : 0;
             ms_vGuests.clear();
             for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
             {
@@ -221,9 +275,10 @@ void CVsLobby::Process()
             ms_eRole = ROLE_WAITING;
             ms_nDeadline = now + INVITE_MS;
             ms_nArrivalDeadline = now + ARRIVAL_MS;
-            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Invitaste a los demas jugadores a una carrera VS.");
+            CChat::AddMessage(ms_nMode ? "{c7a6ff}[Coop]{d6dce8} Invitaste a los demas jugadores a una carrera VS con NPC."
+                                       : "{c7a6ff}[Coop]{d6dce8} Invitaste a los demas jugadores a una carrera VS.");
         }
-        else if (CPad::GetPad(0)->ConversationNoJustDown())
+        else if (bAlone)
         {
             ms_eRole = ROLE_STARTED;  // alone
         }
@@ -255,8 +310,10 @@ void CVsLobby::Process()
         {
             if (nArrived == 0)
             {
-                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Nadie acepto: corres solo.");
-                StartOwnerRace(false);
+                // an offer nobody took starts no race at all (the user, 14-11: not one alone with the NPCs)
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Nadie acepto la carrera VS: no arranca.");
+                Send(Packets::Scripts::RaceVsLobby::CANCEL);
+                ms_eRole = ROLE_ABORT;
             }
             else
             {
@@ -267,8 +324,9 @@ void CVsLobby::Process()
         {
             if (nArrived == 0)
             {
-                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Nadie llego al marcador: corres solo.");
-                StartOwnerRace(false);
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Nadie llego al marcador: la carrera VS no arranca.");
+                Send(Packets::Scripts::RaceVsLobby::CANCEL);
+                ms_eRole = ROLE_ABORT;
             }
             else
             {
@@ -290,14 +348,16 @@ void CVsLobby::Process()
         if (IsMenuOrChatOpen())
             break;
 
-        if (CPad::GetPad(0)->ConversationYesJustDown())
+        const bool bYes = KeyJustDown('1');
+        const bool bNo = KeyJustDown('2');
+        if (bYes)
         {
             Send(Packets::Scripts::RaceVsLobby::ACCEPT);
             ms_eRole = ROLE_GUEST_ACCEPTED;
             ms_nDeadline = now + ARRIVAL_MS + INVITE_MS;
             CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Aceptaste la carrera VS: entra al marcador de la carrera.");
         }
-        else if (CPad::GetPad(0)->ConversationNoJustDown())
+        else if (bNo)
         {
             Send(Packets::Scripts::RaceVsLobby::DECLINE);
             Reset();
@@ -345,8 +405,9 @@ void CVsLobby::OnPacket(const Packets::Scripts::RaceVsLobby& packet)
         {
             ms_eRole = ROLE_GUEST_INVITED;
             ms_ownerId = sender;
+            ms_nMode = packet.mode;
             ms_nDeadline = GetTickCount() + INVITE_MS;
-            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(sender) + " te invita a una carrera VS (Y = si / N = no).");
+            CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(sender) + " te invita a una carrera VS" + std::string(packet.mode ? " con NPC" : "") + " (1 = si / 2 = no).");
         }
         else
         {
@@ -395,8 +456,8 @@ void CVsLobby::OnPacket(const Packets::Scripts::RaceVsLobby& packet)
         {
             if (ms_eRole == ROLE_GUEST_ARRIVED)
             {
-                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(sender) + " cancelo la carrera VS: corres solo.");
-                ms_eRole = ROLE_GUEST_GO;
+                CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} " + PlayerName(sender) + " cancelo la carrera VS: no arranca.");
+                ms_eRole = ROLE_ABORT;
             }
             else if (ms_eRole == ROLE_GUEST_ACCEPTED || ms_eRole == ROLE_GUEST_INVITED)
             {
@@ -428,7 +489,7 @@ void CVsLobby::DrawHelpBox()
     switch (ms_eRole)
     {
     case ROLE_DECIDING:
-        text = "~p~Carrera~w~~n~Y: VS contra otros jugadores~n~N: correr solo";
+        text = "~p~Carrera~w~~n~1: VS contra jugadores~n~2: VS con NPC y jugadores~n~3: correr solo";
         break;
     case ROLE_WAITING:
         text = "~p~Carrera VS: esperando jugadores~w~";
@@ -442,7 +503,8 @@ void CVsLobby::DrawHelpBox()
         }
         break;
     case ROLE_GUEST_INVITED:
-        text = "~p~" + CMissionHints::ToGameText(PlayerName(ms_ownerId)) + " te invita a una carrera VS~w~~n~Y: Si~n~N: No";
+        text = "~p~" + CMissionHints::ToGameText(PlayerName(ms_ownerId)) + " te invita a una carrera VS" +
+            (ms_nMode ? " con NPC" : "") + "~w~~n~1: Si~n~2: No";
         break;
     case ROLE_GUEST_ACCEPTED:
         text = "~p~Aceptaste la carrera VS de " + CMissionHints::ToGameText(PlayerName(ms_ownerId)) + "~w~~n~Entra al marcador de la carrera";
@@ -496,7 +558,7 @@ void CVsLobby::Draw()
     {
     case ROLE_DECIDING:
         ImGui::TextColored(accent, "Carrera");
-        ImGui::TextUnformatted("Y = VS contra otros jugadores / N = correr solo");
+        ImGui::TextUnformatted("1 = VS contra jugadores / 2 = VS con NPC y jugadores / 3 = correr solo");
         break;
 
     case ROLE_WAITING:
@@ -515,7 +577,7 @@ void CVsLobby::Draw()
 
     case ROLE_GUEST_INVITED:
         ImGui::TextColored(accent, "%s te invita a una carrera VS", PlayerName(ms_ownerId).c_str());
-        ImGui::TextUnformatted("Y (Si) / N (No)");
+        ImGui::TextUnformatted("1 (Si) / 2 (No)");
         break;
 
     case ROLE_GUEST_ACCEPTED:

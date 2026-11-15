@@ -557,6 +557,7 @@ public:
     playerid_t playerid{};  // filled by the server with the sender
     uint8_t action = 0;
     server_time_t startTime = 0;  // GO only: server-clock instant at which every client starts the race (0 = at once)
+    uint8_t mode = 0;             // INVITE / GO: 0 players only, 1 NPC opponents too (the owner's)
 
 private:
     template <typename Stream>
@@ -565,6 +566,7 @@ private:
         serialize_playerid(stream, playerid);
         serialize_uint8(stream, action);
         serialize_uint32(stream, startTime);
+        serialize_int(stream, mode, 0, 1);
         return true;
     }
 };
