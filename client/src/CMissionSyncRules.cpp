@@ -1962,6 +1962,16 @@ void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opco
     // Home Invasion: each player walks into (and out of) the house by himself (T91).
     if (CHomeInvasion::SuppressGather(pScript))
         return;
+    // Robbing Uncle Sam: every crate the host's forklift drops in the Mule warps CJ into the forklift (99@) for a short
+    // scene; that is not a move of the story, the guests keep working with their own forklifts (2026-11-15: they were
+    // gathered at the host after each delivery)
+    if (opcode == 0x036A && CConfigLoader::ms_bCoopRobbingUncleSam && CConfigLoader::ms_bVanillaScripts &&
+        !_strnicmp(pScript->m_szName, "RYDER2", 8))
+    {
+        CVehicle* lift = CPools::GetVehicle(ScriptParams[1]);
+        if (lift && lift->m_nModelIndex == 530)
+            return;
+    }
     // A passenger warp on Smoke's recorded bike must not eject guests from their own bikes.
     if (opcode == 0x0430 && CConfigLoader::ms_bCoopJustBusiness && CConfigLoader::ms_bVanillaScripts &&
         !_strnicmp(pScript->m_szName, "DRUGS1", 8) && localPlayer->m_nPedFlags.bInVehicle &&

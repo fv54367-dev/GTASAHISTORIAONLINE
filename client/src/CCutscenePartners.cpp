@@ -325,6 +325,11 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
         DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) < 30.0f &&
         !CoversCamera(Chest(me), Chest(principal)))
         return keep("principal-in-vehicle-near");
+    // Robbing Uncle Sam: the principal sits in the depot's forklift (530) for the crate scene, wherever the guests are in
+    // the depot: nobody is moved for it (the near test above left the ones farther than 30 m to be warped each crate)
+    if (!g.placed && CConfigLoader::ms_bCoopRobbingUncleSam && principal->m_nPedFlags.bInVehicle && principal->m_pVehicle &&
+        principal->m_pVehicle->m_nModelIndex == 530 && principal->m_pVehicle->m_nCreatedBy == MISSION_VEHICLE)
+        return keep("principal-in-forklift");
     CVector anchor = principal->m_nPedFlags.bInVehicle && principal->m_pVehicle ? principal->m_pVehicle->GetPosition() : principal->GetPosition();
     bool covers = CoversCamera(Chest(me), Chest(principal));
     CVector d = anchor - g.anchor;
