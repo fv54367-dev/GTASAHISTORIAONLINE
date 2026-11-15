@@ -427,6 +427,32 @@ void CVsRace::DrawHud()
     DrawResults(dl, font, size);
 }
 
+// The original CPRACE draws its position/time panel (DRAW_RECT + DISPLAY_TEXT ST/ND/RD/TH, NUMBER, OUT_OF, TIME, TIME_0,
+// RACES32 in RaceTour.sc's main loop, stages 11-12): with the standings board on screen it is dropped for the frame, as
+// CHighStakesRace does (8-Track and the other VS races, 2026-11-15). The results screen (stage 13) stays.
+void CVsRace::HideNativeHud()
+{
+    if (!CConfigLoader::ms_bVsRaceBoard || !ms_bActive || FindRaceScript() == nullptr)
+        return;
+    const int stage = ScriptLvar(49);
+    if (stage < 7 || stage >= 13)
+        return;
+    static const char* const keys[] = {"ST", "ND", "RD", "TH", "NUMBER", "OUT_OF", "TIME", "TIME_0", "RACES32"};
+    CTheScripts::NumberOfIntroRectanglesThisFrame = 0;
+    unsigned short kept = 0;
+    for (unsigned short i = 0; i < CTheScripts::NumberOfIntroTextLinesThisFrame; ++i)
+    {
+        bool hide = false;
+        char key[9] = {};
+        memcpy(key, CTheScripts::IntroTextLines[i].gxtEntry, 8);
+        for (auto k : keys)
+            if (!_stricmp(key, k)) { hide = true; break; }
+        if (!hide)
+            CTheScripts::IntroTextLines[kept++] = CTheScripts::IntroTextLines[i];
+    }
+    CTheScripts::NumberOfIntroTextLinesThisFrame = kept;
+}
+
 // the live standings, drawn like CHighStakesRace's board (CFont, 640x448 virtual screen) above the position panel
 void CVsRace::DrawBoard()
 {
@@ -480,6 +506,16 @@ void CVsRace::DrawBoard()
     CFont::SetScale(0.5f * sx, 1.05f * sy);
     CFont::SetColor(CRGBA(225, 225, 225, 255));
     CFont::PrintString(x1 + pad, y1 + 2.0f * sy, const_cast<char*>("POSICIONES"));
+    {
+        // race clock (the script's own seconds since GO), frozen when the local player crossed the line
+        const int seconds = (std::max)(0, ms_nLocalState == 1 ? ms_nLocalFinishSeconds : ms_nHudSeconds);
+        char clock[16];
+        sprintf_s(clock, "%d:%02d", seconds / 60, seconds % 60);
+        CFont::SetOrientation(ALIGN_RIGHT);
+        CFont::SetColor(ms_nLocalState == 1 ? CRGBA(172, 203, 241, 255) : CRGBA(255, 255, 255, 255));
+        CFont::PrintString(x2 - pad, y1 + 2.0f * sy, clock);
+        CFont::SetOrientation(ALIGN_LEFT);
+    }
     CFont::SetFontStyle(FONT_SUBTITLES);
     CFont::SetScale(0.5f * sx, 0.95f * sy);
     for (int i = 0; i < count; ++i)

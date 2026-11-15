@@ -464,6 +464,7 @@ public:
             CMissionAreaMarkers::Process();
             CNetworkCheckpoint::Process();
             CHighStakesRace::HideNativeHud();
+            CVsRace::HideNativeHud();
             CCutsceneKeepSeat::Process();
         };
         Events::drawBlipsEvent.before += [] { CGpsRoute::Draw(); };  // the route lies under the blips

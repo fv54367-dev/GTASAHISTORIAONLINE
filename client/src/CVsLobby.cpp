@@ -13,6 +13,7 @@
 #include "CTestMode.h"
 #include <CFont.h>
 #include <CSprite2d.h>
+#include <CCamera.h>
 #include "network/packets/scripts.h"
 
 #include "imgui.h"
@@ -472,6 +473,13 @@ void CVsLobby::OnPacket(const Packets::Scripts::RaceVsLobby& packet)
     }
 }
 
+// The help box is drawn with the HUD, under the screen fade. The stadium races (8-Track, Dirt Track...) ask while the
+// screen is still black from the entrance (2026-11-15: black screen, no options): then the ImGui box, drawn on top.
+static bool ScreenFaded()
+{
+    return TheCamera.m_fFadeAlpha > 10.0f;
+}
+
 bool CVsLobby::ShouldDraw()
 {
     return ms_eRole == ROLE_DECIDING || ms_eRole == ROLE_WAITING || ms_eRole == ROLE_GUEST_INVITED ||
@@ -482,7 +490,7 @@ bool CVsLobby::ShouldDraw()
 // the offer/wait text as the game's help box: top left, black box, 640x448 virtual screen (CHud::DrawHelpText layout)
 void CVsLobby::DrawHelpBox()
 {
-    if (!CConfigLoader::ms_bVsLobbyHelpBox || !ShouldDraw())
+    if (!CConfigLoader::ms_bVsLobbyHelpBox || !ShouldDraw() || ScreenFaded())
         return;
 
     std::string text;
@@ -540,7 +548,7 @@ void CVsLobby::DrawHelpBox()
 
 void CVsLobby::Draw()
 {
-    if (!ShouldDraw() || CConfigLoader::ms_bVsLobbyHelpBox)
+    if (!ShouldDraw() || (CConfigLoader::ms_bVsLobbyHelpBox && !ScreenFaded()))
         return;
 
     const float scale = (std::max)(1.0f, ImGui::GetIO().DisplaySize.y / 720.0f) * 1.1f;

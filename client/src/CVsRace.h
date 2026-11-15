@@ -26,6 +26,8 @@ public:
     static void DrawHud();
     // vs-race-board: the live standings box of the players (same look as High Stakes Lowrider's), game render
     static void DrawBoard();
+    // the race script's own position/time panel goes while the board is on screen (after CTheScripts::Process)
+    static void HideNativeHud();
 
 private:
     static void Process();
