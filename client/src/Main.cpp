@@ -6,6 +6,7 @@
 #include "CMissionWarTable.h"
 #include "CHighStakesRace.h"
 #include "CVsRace.h"
+#include "CVsLobby.h"
 #include "CCoopLowrider.h"
 #include "CLocalPlayer.h"
 #include "CNetworkPlayerManager.h"
