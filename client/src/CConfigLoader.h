@@ -101,6 +101,8 @@ private:
 		{"mission-scene-skip-no-control", "true"},
 		{"cutscene-table-fallback", "true"},
 		{"intro-follow-host", "true"},
+		{"mirror-blips-clear-on-end", "true"},
+		{"mission-car-overlap-dedupe", "true"},
 		{"mission-wide-car-on-screen", "true"},
 		{"scene-guest-end-near-host", "true"},
 		{"mission-guest-train", "true"},
@@ -333,6 +335,10 @@ public:
 	static inline bool ms_bCutsceneTableFallback = true;
 	// the intro chain (INT: Big Smoke, Ryder) follows the host's contact blips; it has no guest launcher
 	static inline bool ms_bIntroFollowHost = true;
+	// a guest drops every blip mirrored from the host when the host's mission ends (none stays on the radar or over CJ)
+	static inline bool ms_bMirrorBlipsClearOnEnd = true;
+	// a guest removes his own empty ambient car that sits inside a mission car copy of the host (Tagging Up Turf twin car)
+	static inline bool ms_bMissionCarOverlapDedupe = true;
 	// at the end of a scripted scene the local guest stays next to the authority (safe spot), not at his old position
 	static inline bool ms_bSceneGuestEndNearHost = true;
 	// Catalyst: guests are attached to the caboose beside the owner so that they also throw crates from the moving train

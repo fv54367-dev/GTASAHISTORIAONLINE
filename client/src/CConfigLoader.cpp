@@ -203,6 +203,8 @@ void CConfigLoader::Load()
     ms_bMissionSceneSkipNoControl = readBool("mission-scene-skip-no-control");
     ms_bCutsceneTableFallback = readBool("cutscene-table-fallback");
     ms_bIntroFollowHost = readBool("intro-follow-host");
+    ms_bMirrorBlipsClearOnEnd = readBool("mirror-blips-clear-on-end");
+    ms_bMissionCarOverlapDedupe = readBool("mission-car-overlap-dedupe");
     ms_bSceneGuestEndNearHost = readBool("scene-guest-end-near-host");
     ms_bMissionGuestTrain = readBool("mission-guest-train");
     ms_bMissionShopOneAtATime = readBool("mission-shop-one-at-a-time");
@@ -445,6 +447,10 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cutscene-table-fallback", ms_bCutsceneTableFallback ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "intro-follow-host", ms_bIntroFollowHost ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mirror-blips-clear-on-end", ms_bMirrorBlipsClearOnEnd ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-car-overlap-dedupe", ms_bMissionCarOverlapDedupe ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "scene-guest-end-near-host", ms_bSceneGuestEndNearHost ? "true" : "false",
         ms_sDataPath.c_str());

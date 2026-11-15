@@ -51,6 +51,9 @@ public:
     // the authority: a blip of its mission that each player gets on his own (the objective vehicle that every player of
     // the mission gets a copy of, CMissionSyncRules) stops being mirrored; the receivers that have it remove it
     static void Disown(uint32_t handle);
+    // a receiver: the host's mission ended, so every blip mirrored from it goes (`mirror-blips-clear-on-end`; the ones
+    // the host marked to remain stay)
+    static void OnHostMissionEnded();
     // the authority: a player joined or went back to coop, send him the whole owned set
     static void OnPlayerJoined(playerid_t playerId);
 
