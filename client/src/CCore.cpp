@@ -14,6 +14,7 @@
 #include <Debug/CImGui.h>
 #include <CGangSync.h>
 #include "CTestMode.h"
+#include "UI/CHudHideAll.h"
 
 semver_t CCore::Version;
 
@@ -79,6 +80,7 @@ void CCore::Init()
     CImGui::Init();
     CCheatMenu::Init();
     CModeMenu::Init();
+    CHudHideAll::Init();
     CSaveMenu::Init();
     CMissionMode::Init();
     CVsRace::Init();

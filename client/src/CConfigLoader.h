@@ -168,6 +168,7 @@ public:
 	static inline bool ms_bPreciseTimers = true;
 	// clients mirror the host's script camera during the scenes of a synced mission
 	static inline bool ms_bCameraMirror = true;
+	static inline bool ms_bCameraMirrorInteriorGuard = true;  // camera-mirror-interior-guard: no camera mirroring around interiors
     static inline bool ms_bCoopLowrider = true;
     // VS race: the owner sends a common start instant (server clock) and every client starts the race then
     static inline bool ms_bVsRaceSync = true;
@@ -214,6 +215,7 @@ public:
     static inline bool ms_bEmotes = true;
     static inline bool ms_bGpsRoute = true;
     static inline bool ms_bMenusEstiloSa = true;
+    static inline bool ms_bHudHideAllF2 = true;  // hud-hide-all-f2: F2 hides all the HUD (game + mod)
     static inline bool ms_bGarageSync = true;
     static inline bool ms_bCoopMissionMachines = true;
     static inline bool ms_bActivityChallenge = true;

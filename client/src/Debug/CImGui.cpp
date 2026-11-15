@@ -7,6 +7,7 @@
 #include "MissionRunner.h"
 #include "UI/CCheatMenu.h"
 #include "UI/CModeMenu.h"
+#include "UI/CHudHideAll.h"
 #include "CVoice.h"
 #include "CMinigameVs.h"
 #include "CVsLobby.h"
@@ -197,7 +198,7 @@ void CImGui::Init()
 
     Events::drawAfterFadeEvent += []
     {
-        const bool bDraw = (CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw() || CVsLobby::ShouldDraw() || CVsRace::ShouldDrawHud() || CVoice::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive;
+        const bool bDraw = (CImGui::ms_bActive || CCheatMenu::ms_bOpen || CModeMenu::ms_bOpen || CMinigameVs::ShouldDraw() || CCoopMission::ShouldDraw() || CVsLobby::ShouldDraw() || CVsRace::ShouldDrawHud() || CVoice::ShouldDraw()) && !FrontEndMenuManager.m_bMenuActive && !CHudHideAll::IsActive();
         if (bDraw && !ms_bFrameActive)
         {
             // drop whatever input arrived while no frame ran and start from the real cursor position, otherwise the
