@@ -26,6 +26,7 @@
 #include <CDiscordRPCMgr.h>
 #include <CEntryExitManager.h>
 #include <CEntryExitMarkerSync.h>
+#include <Hooks/MissionAudioHooks.h>
 #include <CEntryExitTransitionSync.h>
 #include <CFireManager.h>
 #include <CGeneral.h>
@@ -248,16 +249,7 @@ public:
 
                 if (!CCoopMission::IsScriptAuthority())
                 {
-                    for (uint8_t i = 0; i < 4; i++)
-                    {
-                        if (COpCodeSync::ms_abLoadingMissionAudio[i] &&
-                            plugin::CallMethodAndReturn<int8_t, 0x5072A0>(&AudioEngine, i) ==
-                                1)  // CAudioEngine__GetMissionAudioLoadingStatus
-                        {
-                            plugin::CallMethod<0x5072B0>(&AudioEngine, i);  // CAudioEngine__PlayLoadedMissionAudio
-                            COpCodeSync::ms_abLoadingMissionAudio[i] = false;
-                        }
-                    }
+                    MissionAudioHooks::ProcessNetwork();
                 }
 
                 if (CCoopMission::IsScriptAuthority() && CTheScripts::OnAMissionFlag)

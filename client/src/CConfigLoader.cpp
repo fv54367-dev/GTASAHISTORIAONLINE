@@ -208,6 +208,9 @@ void CConfigLoader::Load()
     ms_bMissionNinesAmmoRepair = readBool("mission-nines-ammo-repair");
     ms_bGuestStoryLaunchers = readBool("guest-story-launchers");
     ms_bMissionNinesFarBoarding = readBool("mission-nines-far-boarding");
+    ms_bMissionNinesBoardNear = readBool("mission-nines-board-near");
+    ms_bMissionEquipmentScriptAmmo = readBool("mission-equipment-script-ammo");
+    ms_bMissionAudioGuard = readBool("mission-audio-guard");
     ms_bMissionHoodDoorOpen = readBool("mission-hood-door-open");
     ms_bRemoteBulletNoForce = readBool("remote-bullet-no-force");
     ms_bPedDamageAuthority = readBool("ped-damage-authority");
@@ -477,6 +480,12 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "guest-story-launchers", ms_bGuestStoryLaunchers ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-nines-far-boarding", ms_bMissionNinesFarBoarding ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-nines-board-near", ms_bMissionNinesBoardNear ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-equipment-script-ammo", ms_bMissionEquipmentScriptAmmo ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-audio-guard", ms_bMissionAudioGuard ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-nines-ammo-repair", ms_bMissionNinesAmmoRepair ? "true" : "false",
         ms_sDataPath.c_str());

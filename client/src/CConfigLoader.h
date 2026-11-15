@@ -106,6 +106,9 @@ private:
 		{"mission-nines-ammo-repair", "true"},
 		{"guest-story-launchers", "true"},
 		{"mission-nines-far-boarding", "true"},
+		{"mission-nines-board-near", "true"},
+		{"mission-equipment-script-ammo", "true"},
+		{"mission-audio-guard", "true"},
 		{"mission-hood-door-open", "true"},
 		{"remote-bullet-no-force", "true"},
 		{"ped-damage-authority", "true"},
@@ -335,6 +338,9 @@ public:
 	static inline bool ms_bMissionNinesAmmoRepair = true;
 	static inline bool ms_bGuestStoryLaunchers = true;
 	static inline bool ms_bMissionNinesFarBoarding = true;
+	static inline bool ms_bMissionNinesBoardNear = true;
+	static inline bool ms_bMissionEquipmentScriptAmmo = true;
+	static inline bool ms_bMissionAudioGuard = true;
 	static inline bool ms_bMissionHoodDoorOpen = true;
 	static inline bool ms_bRemoteBulletNoForce = true;
 	// the syncer of an NPC decides its health, its death and its hits on players (see CPedDamageSync)
