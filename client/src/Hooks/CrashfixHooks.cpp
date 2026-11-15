@@ -385,6 +385,27 @@ static void __declspec(naked) CEventGroup__Add_CloneNullGuard()
     }
 }
 
+// 0x4F02CC, inside CAESoundManager::Service (0x4F0000): a looped sound that ran past its length goes on at
+// loopStart + playTime % length (CAESound::UpdatePlayTime, gta-reversed AESound.cpp). A length of 0 (a sound missing from
+// its bank, or a bank that is not loaded) divided by zero there (crash 2026-11-15 09:31, Jugador1: idiv at 0x4F02D3 with
+// bx = 0, right after local-player-ped-deleted). As gta-reversed and the Android port do: back to the loop start.
+static void __declspec(naked) CAESoundManager__Service_ZeroLengthLoopGuard()
+{
+    __asm
+    {
+        movsx eax, ax
+        movsx ecx, bx
+        xor edx, edx
+        test ecx, ecx
+        jz done
+        cdq
+        idiv ecx
+        done:
+        push 0x4F02D5  // add edx, ebp: playTime = loopStart + remainder
+        ret
+    }
+}
+
 void CrashfixHooks::InjectHooks()
 {
     patch::RedirectCall(0x61CBD4, FightHitPed_GetActiveTask_Hook);
@@ -402,6 +423,7 @@ void CrashfixHooks::InjectHooks()
     patch::RedirectJump(0x4AB420, CEventGroup__Add_NullEventGuard);
     patch::RedirectJump(0x4AB557, CEventGroup__Add_CloneNullGuard);
     patch::RedirectCall(0x47B15A, GetCharAreaVisible_GetAt_Hook);
+    patch::RedirectJump(0x4F02CC, CAESoundManager__Service_ZeroLengthLoopGuard);
 
     // CPools::Initialise (0x550F10) builds the ColModel pool with 10150 slots (gta-reversed Pools.cpp); the map alone keeps
     // ~10050 in use, so the few vehicle/object models with a collision inside their dff (CCollisionPlugin) fill it and
