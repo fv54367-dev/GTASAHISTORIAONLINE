@@ -121,6 +121,7 @@ void CConfigLoader::Load()
     ms_bOwnStaticBlips = readBool("own-static-blips");
     ms_bTeleportLoadInterior = readBool("teleport-load-interior");
     ms_bCoopLowrider = readBool("coop-lowrider");
+    ms_bLowriderKeepCar = readBool("lowrider-keep-car");
     ms_bVsRaceSync = readBool("vs-race-sync");
     ms_bCoopDance = readBool("coop-dance");
     ms_bDanceTeamScore = readBool("dance-team-score");

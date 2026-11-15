@@ -46,6 +46,7 @@ private:
 		{"own-static-blips", "true"},
 		{"teleport-load-interior", "true"},
         {"coop-lowrider", "true"},
+        {"lowrider-keep-car", "true"},
         {"coop-dance", "true"},
         {"dance-guest-story", "true"},
         {"dance-side-by-side", "true"},
@@ -169,6 +170,7 @@ public:
 	// clients mirror the host's script camera during the scenes of a synced mission
 	static inline bool ms_bCameraMirror = true;
     static inline bool ms_bCoopLowrider = true;
+    static inline bool ms_bLowriderKeepCar = true;
     // VS race: the owner sends a common start instant (server clock) and every client starts the race then
     static inline bool ms_bVsRaceSync = true;
     static inline bool ms_bCoopDance = true;
