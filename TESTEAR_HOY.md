@@ -250,5 +250,14 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
 - [ ] Pickups de misión: el invitado los ve; si los agarra él, avanza la misión y desaparecen para todos.
 
+**Autos de invitados y saltear viaje (2026-11-15, parte B)**
+- [ ] Drive-Thru: después de la primera cinemática el auto de invitados aparece al lado del Greenwood del host (con ícono azul).
+- [ ] Drive-Thru: después de la cinemática del Cluckin' Bell aparece un Greenwood detrás del del host con los invitados adentro (uno maneja, el resto de acompañantes); el de antes desaparece.
+- [ ] Drive-Thru: al llegar al último marcador nadie es bajado del auto (si pasa, mandar `CoopAndreas_mirror.log` del invitado: buscar `scene-guest-exit-vehicle` o `rx-scripted-exit`).
+- [ ] OG Loc: al sacarlo de la cárcel el auto de invitados aparece con los invitados adentro (uno maneja).
+- [ ] Saltear viaje (OG Loc: fracasar después del 2.º marcador, reintentar y aceptar el salto con D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre del auto o a un auto que aparece al lado.
+- [ ] Saltear viaje en cualquier otra misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): lo mismo.
+- [ ] Catalyst: aparece una camioneta igual a la de la misión para los invitados; uno la maneja y el otro va de acompañante. Las cajas que caen en ella no cuentan (es así a propósito).
+
 ---
 **Si crashea:** guardar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela 15 s queda un `hang_*.log`.

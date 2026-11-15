@@ -202,7 +202,9 @@ void AttachToTrain(CPlayerPed* me)
 {
     auto owner = CNetworkPlayerManager::GetPlayer(session.owner);
     CEntity* train = owner && owner->m_pPed ? owner->m_pPed->m_pAttachedTo : nullptr;
-    const bool want = CConfigLoader::ms_bMissionGuestTrain && !session.action && session.pressed && train &&
+    // mission-catalyst-guest-car: the guests drive an extra car of the mission's model instead of riding the train
+    const bool want = CConfigLoader::ms_bMissionGuestTrain && !CConfigLoader::ms_bMissionCatalystGuestCar && !session.action &&
+        session.pressed && train &&
         train->m_nType == ENTITY_TYPE_VEHICLE && static_cast<CVehicle*>(train)->m_nVehicleSubType == VEHICLE_TRAIN &&
         me->m_fHealth > 0.0f && !me->m_nPedFlags.bInVehicle && me->m_nAreaCode == train->m_nAreaCode;
     if (!want) { DetachFromTrain(); return; }
