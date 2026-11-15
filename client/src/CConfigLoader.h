@@ -134,15 +134,12 @@ private:
 		{"coop-running-dog", "true"},
 		{"coop-wrong-side-tracks", "true"},
 		{"coop-robbing-uncle-sam", "true"},
-<<<<<<< HEAD
 		{"coop-robbing-guest-deliver", "true"},
 		{"object-moving-nocollide", "true"},
-=======
 		{"mission-guest-car-board", "true"},
 		{"mission-drive-thru-first-car", "true"},
 		{"mission-trip-skip-guests", "true"},
 		{"mission-catalyst-guest-car", "true"},
->>>>>>> worktree-agent-a47ff9d659c411920
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
 		{"mirror-pickups", "true"},
@@ -407,10 +404,8 @@ public:
 	static inline bool ms_bCoopRunningDog = true;
 	static inline bool ms_bCoopWrongSideTracks = true;
 	static inline bool ms_bCoopRobbingUncleSam = true;
-<<<<<<< HEAD
 	static inline bool ms_bCoopRobbingGuestDeliver = true;
 	static inline bool ms_bObjectMovingNoCollide = true;
-=======
 	// OG Loc / Drive-Thru (2nd car): the guests are put inside the parked guest car (driver + passengers), even with mission-no-auto-board
 	static inline bool ms_bMissionGuestCarBoard = true;
 	// Drive-Thru: the guests' car is parked after the first cutscene (next to the mission Greenwood), not when the host drives off
@@ -419,7 +414,6 @@ public:
 	static inline bool ms_bMissionTripSkipGuests = true;
 	// Catalyst (RYDER3): one extra car of the mission's model for the guests to drive; off = the old train ride (mission-guest-train)
 	static inline bool ms_bMissionCatalystGuestCar = true;
->>>>>>> worktree-agent-a47ff9d659c411920
 	static inline bool ms_bCoopJustBusiness = true;
 	// MUSIC2: a bike for each guest for the escape from Madd Dogg's mansion
 	static inline bool ms_bCoopMaddDogg = true;
