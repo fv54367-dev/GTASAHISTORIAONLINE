@@ -35,6 +35,20 @@ Worktree: `E:\juegos\gtasacoopnuevo\wt-venice`. Un fix por commit, cada uno con 
 
 Lo que sí se verificó tal cual: S5 (`CNetworkPed.cpp:1019-1020`, 70 m, anim queue), `AssignHost` comentado, `TASK_SYNC_SEND_INTERVAL` 1 s, F1.1.
 
+## Segunda pasada (el dueño: "S6 y F5 no hagas lo incorrecto y seguí con lo demás")
+Salteados por decisión del dueño: F1.2-F1.6 y F5. Todo lo de abajo compilado (cliente, server, testbot), testbot TODO PASS, SIN PROBAR en juego.
+- **F2** `npc-anim-blend-smooth`: fundido al peso recibido en el hueco entre conjuntos (0,05-0,25 s); acciones de una vez que arrancan en la copia, secas; la cola de anim opcodes no duplica.
+- **F3A** `vehicle-copy-log`: líneas `veh-copy reason=...` en mirror.log (solo registra).
+- **F9** `divergence-check` (cliente y server, protocolo **0.4.56**): reporte cada 500 ms, comparación en el server contra el syncer, `server\logs\divergence.log`. Versión chica: sin replay ni grabación de controles (SA no es determinista), sin variables de misión (el invitado no corre el script: difieren por diseño), sin estado de tareas (la copia corre otras tareas por diseño).
+- **F4** `npc-script-puppet` (cliente) + `script-ped-keep-syncer` (server): copia de NPC de misión alimentada por el espejo sin tarea de arma propia; `PED_TAKE_HOST` no le saca un ped de misión a la autoridad del script. Digests: `_refs\digests\sa_gtasrc_autoridad.md`, `sa_gtasrc_ghosting.md`.
+- **Desvío de F4.2:** el plan pedía apagar también el espejo de animación en esas copias; así no queda ningún escritor de animación (vuelve a deslizarse, el problema que T49 arregló). Se dejó el espejo como único escritor, igual que el plan medido de `ESTADO.md` (bug 6). Lo que falta de ese plan (bloquear las animaciones de giro propias con un gancho en `BlendAnimation`) no se hizo.
+- **F4.3 no hecho:** `AssignHost` comentado le daba a TODOS los NPC una tarea de pasear (`GetWanderTaskByPedType`) al volverse host: rompería los NPC de misión, lo contrario de F4.
+- **F3B no hecho:** el modelo marcado borrable no deja invisible una copia viva (el streaming no descarga un DFF con `m_nRefCount > 0`, digest ghosting); no hay "ghost sin promover" en el código (ghost = copia sin colisión; las lejanas ya entran al acercarse). Esperar logs F3A.
+- **F6 no hecho:** lo de "barco anclado con gas y timón en 0" ya lo cubre `remote-boat-sync` (14-11, sin probar); el respaldo a `CAutomobile` solo toma `VEHICLE_AUTOMOBILE` (los tipos sin uso FHELI/FPLANE no aparecen). Pasar barcos/aviones a cinemáticos es rediseño sin evidencia: esperar la prueba de `remote-boat-sync` y F9.
+- **F7 no hecho:** las posiciones viajan con 1 mm; redondear el valor propio del emisor solo sirve en lockstep determinista, que esto no es (sección 3 del plan), y movería la física del dueño.
+- **F8 ya cumplido:** ningún handle de `CPools` viaja: los opcodes traducen a `entityid_t` (`COpCodeSync.cpp:766-819`), objetos con id propio (`CObjectSync`); `hostHandle` de blips/pickups es solo clave de identidad.
+- **F10 no hecho:** el plan lo condiciona a A y B probadas.
+
 ## Límite de esta tanda
 Las IAs no juegan (AGENTS.md) y el dueño pidió no abrir los GTA: los criterios de aceptación del plan (sección 10) quedan
 para que los corra el dueño. Fase B depende de que Fase A cumpla sus criterios (y del detector F9): no se arranca sin eso.
