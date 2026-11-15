@@ -4,6 +4,7 @@
 #include "CInteriorOwnership.h"
 #include "CNetworkVehicle.h"
 #include "CNetworkPed.h"
+#include "CMissionMirror.h"
 
 std::vector<CNetworkPed*> CNetworkPedManager::m_pPeds;
 
@@ -261,6 +262,28 @@ static bool IsEnterLeaveCarTaskRunning(CPed* ped)
 
 namespace
 {
+// recruit-all-players: the main script of a guest may leave "group stuff disabled" (no recruiting, no group
+// commands) switched on; outside of missions every player can recruit like the host
+void EnableLocalRecruiting()
+{
+    if (!CConfigLoader::ms_bRecruitAllPlayers || !CNetwork::m_bAuthenticated)
+        return;
+    auto* player = FindPlayerPed(0);
+    if (!player || !player->m_pPlayerData || player->m_fHealth <= 0.0f || CCutsceneMgr::ms_running)
+        return;
+    if (CTheScripts::OnAMissionFlag && CTheScripts::ScriptSpace[CTheScripts::OnAMissionFlag])
+        return;
+    if (!player->m_pPlayerData->m_bGroupStuffDisabled)
+        return;
+    player->m_pPlayerData->m_bGroupStuffDisabled = false;
+    static uint32_t lastLog = 0;
+    if (GetTickCount() - lastLog > 10000)
+    {
+        lastLog = GetTickCount();
+        CMissionMirror::LogEventf("recruit-all-enabled");
+    }
+}
+
 void SyncLocalRecruits()
 {
     static std::vector<pedid_t> previous;
@@ -312,6 +335,7 @@ void SyncLocalRecruits()
 
 void CNetworkPedManager::Process()
 {
+    EnableLocalRecruiting();
     SyncLocalRecruits();
     CInteriorOwnership::MaintainHiddenPeds();
     for (auto networkPed : m_pPeds)

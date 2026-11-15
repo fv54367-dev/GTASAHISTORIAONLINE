@@ -200,6 +200,9 @@ public:
     // weapon models asked for by GiveWeaponByPacket are released after use; false = pinned KEEP_IN_MEMORY as before
     static inline bool ms_bWeaponModelRelease = true;
     static inline bool ms_bRecruitDismissSync = true;
+    // recruit-all-players: every player may recruit Grove members (the vanilla "group stuff disabled" flag a script left
+    // on a guest is cleared while no mission is running); false = as before
+    static inline bool ms_bRecruitAllPlayers = true;
     static inline bool ms_bPoolTwoPlayers = true;
     static inline bool ms_bEmotes = true;
     static inline bool ms_bGpsRoute = true;

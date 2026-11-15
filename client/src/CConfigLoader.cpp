@@ -128,6 +128,7 @@ void CConfigLoader::Load()
     ms_bPerfTelemetry = readBool("perf-telemetry");
     ms_bWeaponModelRelease = readBool("weapon-model-release");
     ms_bRecruitDismissSync = readBool("recruit-dismiss-sync");
+    ms_bRecruitAllPlayers = readBool("recruit-all-players");
     ms_bDanceGuestStory = readBool("dance-guest-story");
     ms_bDanceSideBySide = readBool("dance-side-by-side");
     ms_bPlayerFullRebuild = readBool("player-full-rebuild");

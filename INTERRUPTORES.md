@@ -280,6 +280,8 @@ Cliente `UserFiles/coopandreas.ini`, todos `true` por defecto; `false` = comport
 
 - `dance-team-score=true` (cliente): para Life’s a Beach, contabiliza puntos al cierre con 2500 por bailarín. Apagado conserva la suma directa anterior en el HUD del dueño.
 
+- `recruit-all-players=true` (cliente, 2026-11-14, SIN PROBAR): cualquier jugador puede reclutar Grove, no solo el host: fuera de misión apaga la marca "grupo deshabilitado" que el script dejó en el invitado. `false`: como antes. Sin cambio de protocolo.
+
 - `recruit-dismiss-sync=true` (cliente): el servidor transfiere los reclutas de Grove al jugador que los reclutó para G y permite despedir las copias de población aleatoria con H.
 
 - `mission-wait-scenes=true` (cliente, 2026-11-12, SIN PROBAR): toda cinemática y escena de misión espera a los jugadores de la misión. La autoridad (dueño del script) retiene el script justo antes de `START_CUTSCENE` (02E7) o `SWITCH_WIDESCREEN` encendido (02A3) hasta que todos los incluidos (vivos, no individuales) estén en el mismo lugar (mismo interior o ambos afuera, a 35 m afuera / 80 m adentro; con auto cuenta el auto). El aviso de quién falta sale en la caja de ayuda de todos (`mission-wait-notices`; si no, chat). Sale solo a los 90 s. Logs `rule-wait-scene`, `rule-wait-scene-go`, `rule-wait-scene-giveup`. `false`: las escenas arrancan como antes. Sin cambio de protocolo.
