@@ -37,7 +37,14 @@ struct SMovingCopy
 };
 static std::unordered_map<uint32_t, SMovingCopy> ms_moving;
 constexpr uint32_t MOVING_QUIET_MS = 700;
-constexpr int MISSION_CATALYST = 25;  // RYDER3 (mission ids: Home Invasion 24, Catalyst 25, Robbing Uncle Sam 26)
+// Catalyst (RYDER3) is running here (the synced copy of the host's mission)
+static bool IsCatalystRunning()
+{
+    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+        if (script->m_bIsMission && !_strnicmp(script->m_szName, "RYDER3", 8))
+            return true;
+    return false;
+}
 
 // the open parachute and its collision object are owned by CParachuteSync (one per skydiving player), never by this sync
 static bool IsParachuteModel(int modelId)
@@ -332,7 +339,7 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
     {
         pObject->m_bIsVisible = pPacket->visible;
         pObject->m_bUsesCollision = pPacket->collision;
-        if (CConfigLoader::ms_bObjectMovingNoCollide && CMissionMirror::GetRunningMissionId() == MISSION_CATALYST)
+        if (CConfigLoader::ms_bObjectMovingNoCollide && IsCatalystRunning())
         {
             auto track = ms_moving.find(pPacket->objectid);
             if (movedNow && pPacket->collision && track == ms_moving.end())
