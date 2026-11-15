@@ -13,5 +13,6 @@ public:
     static void AfterCommand(CRunningScript* script, uint16_t opcode);
     static void Process();
     static void Draw();
+    static void HideNativeHud();
     static void OnPacket(const Packets::Scripts::StoryRace& packet);
 };

@@ -72,6 +72,7 @@ private:
         {"high-stakes-no-grid-wait", "true"},
         {"high-stakes-guest-blips", "true"},
         {"high-stakes-board", "true"},
+        {"high-stakes-hide-native-hud", "true"},
         {"high-stakes-finish-notice", "true"},
         {"high-stakes-end-cleanup", "true"},
         {"cutscene-hide-extras", "true"},
@@ -235,6 +236,7 @@ public:
     static inline bool ms_bHighStakesNoGridWait = true;
     static inline bool ms_bHighStakesGuestBlips = true;
     static inline bool ms_bHighStakesBoard = true;
+    static inline bool ms_bHighStakesHideNativeHud = true;
     static inline bool ms_bHighStakesFinishNotice = true;
     static inline bool ms_bHighStakesEndCleanup = true;
     static inline bool ms_bHighStakesPassenger = true;
