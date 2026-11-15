@@ -266,7 +266,8 @@ namespace
 // commands) switched on; outside of missions every player can recruit like the host
 void EnableLocalRecruiting()
 {
-    if (!CConfigLoader::ms_bRecruitAllPlayers || !CNetwork::m_bAuthenticated)
+    // the host's own main.scm decides when his recruiting opens; a guest's lags behind (his own progress)
+    if (!CConfigLoader::ms_bRecruitAllPlayers || !CNetwork::m_bAuthenticated || CLocalPlayer::m_bIsHost)
         return;
     auto* player = FindPlayerPed(0);
     if (!player || !player->m_pPlayerData || player->m_fHealth <= 0.0f || CCutsceneMgr::ms_running)
