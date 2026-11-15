@@ -43,7 +43,7 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 4. Para no pisarse: la tanda dice qué archivos toca; si un PR y una tanda local tocan lo mismo, gana el que llegó primero a `main` y el otro rebasea.
 
 ## Cómo trabajar
-0. **Usar MUCHO `_refs\gta-reversed`** (pedido del usuario): es el C++ reescrito del exe. Antes de parchear por dirección, de hookear o de inventar, buscar la función real (`grep -rn <dirección|nombre> _refs\gta-reversed\source`), su semántica e invariantes. Preferir copiar o llamar la función del propio juego antes que dibujar/simular algo nuestro. Citarlo en commits y en `ESTADO.md`.
+0. **Usar MUCHO `_refs\gta-reversed`** (pedido del usuario): es el C++ reescrito del exe. Antes de parchear por dirección, de hookear o de inventar, buscar la función real (`grep -rn <dirección|nombre> _refs\gta-reversed\source`), su semántica e invariantes. Preferir copiar o llamar la función del propio juego antes que dibujar/simular algo nuestro. Citarlo en commits y en `ESTADO.md`. **Para entender una misión**, leer primero su fuente original en `_refs\UndefinifiedGrove\main\` (`.sc` con nombres de variables y comentarios de Rockstar; buscar con `grep -rln -i "SCRIPT_NAME <nombre>"`) en vez del `scm/scripts/*.txt` descompilado; los offsets de MAIN siguen saliendo del binario.
 1. **Evidencia primero:** un crash se investiga con el log (`GTA_JUGADOR*\CoopAndreas_crashes\*.log`, backtrace y base de nuestra DLL), el desensamblado (`capstone`/`pefile`) y gta-reversed. Dos veces se nombró mal una función por no mirarlo.
 2. **Estado vivo:** con los GTA abiertos se lee su memoria (`ReadProcessMemory`; `tools\leer_memoria.py`, `tools\leer_estado_vivo.py`). Volcados `.dmp`: parsear Memory64List; EIP en `0x015xxxxx` es función protegida del exe: mirar la dirección de retorno del llamador.
 3. **Un cambio chico, una prueba:** bisecar con commits. No apilar tareas de Codex sin revisar entre medio.
@@ -127,5 +127,6 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 | `reagent` (Dryxio) | MIT | Agente de RE para reconstruir/validar funciones |
 | `sa-mcp` (dntAtMe) | MIT | MCP para N instancias: desync, screenshots, memoria |
 | `satk-gta` (qxlies) | MIT | Toolkit/MCP de análisis de crashes, opcodes |
+| `UndefinifiedGrove` (Sergeanur) | **Filtración: solo leer, no copiar ni compilar** | Fuente original de los scripts (`main/story_missions/<zona>/*.sc`, `oddjobs/`, `misc/`, `mutliplayer/` = modos 2P originales). Rama `master` = PC 1.00 (la nuestra); otras versiones por tag. Leer el `.sc` de la misión antes de armar reglas de sync en C++ |
 | `sacoop` (Parricidium) | **SIN LICENCIA: no copiar código** | Solo ideas |
 | `koltrbtw`, `mtasa`, `gtarev` | ver cada uno | Otro fork de CoopAndreas, MTA, reversing |
