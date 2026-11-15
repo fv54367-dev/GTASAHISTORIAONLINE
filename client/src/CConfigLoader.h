@@ -121,6 +121,7 @@ private:
 		{"npc-aim-sync", "true"},
 		{"npc-velocity-sync", "true"},
 		{"npc-anim-mirror", "true"},
+		{"npc-anim-blend-smooth", "true"},
 		{"player-anim-mirror", "true"},
 		{"emergency-dedupe", "true"},
 		{"spawn-watch", "true"},
@@ -380,6 +381,8 @@ public:
 	static inline bool ms_bNpcVelocitySync = true;
 	// the copy of an NPC on foot plays the same set of animations as in the game of its syncer (PED_ANIM_SET)
 	static inline bool ms_bNpcAnimMirror = true;
+	// npc-anim-mirror: the copy fades to the received weights instead of jumping to them (one-shot actions still cut)
+	static inline bool ms_bNpcAnimBlendSmooth = true;
 	// the copy of a player plays the action animations (scripts, shops, sitting...) of his CJ (PLAYER_ANIM_MIRROR)
 	static inline bool ms_bPlayerAnimMirror = true;
 	// a vehicle blip goes away for the player inside that vehicle (mirrored blips and the guests' parked copies)

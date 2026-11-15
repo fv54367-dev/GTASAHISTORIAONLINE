@@ -855,6 +855,10 @@ void CNetworkPed::ApplyRemoteDeath()
 static const float ANIM_MIRROR_RADIUS = 70.0f;
 // npc-anim-mirror: a playing animation is only moved in time when it drifted more than this (seconds)
 static const float ANIM_MIRROR_TIME_DRIFT = 0.15f;
+// npc-anim-blend-smooth: the fade to a received weight lasts the gap between two sets, within these bounds (seconds);
+// after a long gap (out of range, streamed back) it is the 0.25 s of CAnimManager::BlendAnimation(..., 4.0f)
+static const float ANIM_MIRROR_FADE_MIN = 0.05f;
+static const float ANIM_MIRROR_FADE_MAX = 0.25f;
 
 // npc-anim-mirror. The position sync and the move state only tell a copy "walking" or "standing": everything the
 // tasks of the real ped blend on top (fight stance and its steps forward and back, strafes, hits, turns, gestures)
@@ -964,6 +968,12 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
     int nKept = 0;
     bool bFullBody = false;
 
+    const uint32_t now = CTimer::m_snTimeInMilliseconds;
+    const float fadeTime = m_nLastAnimSetAt == 0 ? ANIM_MIRROR_FADE_MAX
+                                                 : std::clamp((now - m_nLastAnimSetAt) / 1000.0f, ANIM_MIRROR_FADE_MIN,
+                                                       ANIM_MIRROR_FADE_MAX);
+    m_nLastAnimSetAt = now;
+
     for (int i = 0; i < packet.count && i < Packets::Peds::PedAnimSet::MAX_ANIMS; i++)
     {
         const Packets::Peds::PedAnimSet::SAnim& anim = packet.anims[i];
@@ -1007,17 +1017,32 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
             }
         }
 
+        bool bCreated = false;
         if (assoc == nullptr)
         {
             assoc = CAnimManager::AddAnimation(ped->m_pRwClump, group, animId);
             if (assoc == nullptr)
                 continue;
+            bCreated = true;
         }
 
         // plugin-sdk names 0x4 "freeze last frame"; in the game it removes the association once faded out
         assoc->m_nFlags &= ~(unsigned short)ANIMATION_FREEZE_LAST_FRAME;
-        assoc->m_fBlendAmount = anim.blend / 255.0f;
-        assoc->m_fBlendDelta = 0.0f;
+        const float target = anim.blend / 255.0f;
+        // a one-shot action that starts here (hit, punch, fall) reads only with its first frames: it cuts in, as
+        // before; the rest fades toward the received weight over the gap to the next set (UpdateBlend 0x4D1490 adds
+        // m_fBlendDelta * seconds and clamps to 0..1)
+        if (!CConfigLoader::ms_bNpcAnimBlendSmooth || (bCreated && !assoc->m_bLooped))
+        {
+            assoc->m_fBlendAmount = target;
+            assoc->m_fBlendDelta = 0.0f;
+        }
+        else
+        {
+            if (bCreated)
+                assoc->m_fBlendAmount = 0.0f;
+            assoc->m_fBlendDelta = (target - assoc->m_fBlendAmount) / fadeTime;
+        }
         assoc->m_bPlaying = anim.playing ? 1 : 0;
         assoc->m_fSpeed = anim.speed / 50.0f;
 

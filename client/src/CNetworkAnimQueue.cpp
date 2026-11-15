@@ -7,8 +7,15 @@ void CNetworkAnimQueue::AddOpCode(const uint8_t* buffer, int bufferSize)
 {
 	//CChat::AddMessage("AddOpCode %x %d", buffer, bufferSize);
 
-	if (buffer && bufferSize > 0)
-		ms_vQueue.emplace_back(buffer, buffer + bufferSize);
+	if (buffer == nullptr || bufferSize <= 0)
+		return;
+	// the same command waiting twice (the owner sent it again while the block loads) would play it twice in a row
+	for (const auto& v : ms_vQueue)
+	{
+		if (v.size() == static_cast<size_t>(bufferSize) && std::equal(v.begin(), v.end(), buffer))
+			return;
+	}
+	ms_vQueue.emplace_back(buffer, buffer + bufferSize);
 }
 
 void CNetworkAnimQueue::Process()

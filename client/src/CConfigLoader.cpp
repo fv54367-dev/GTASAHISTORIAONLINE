@@ -228,6 +228,7 @@ void CConfigLoader::Load()
     ms_bNpcDriveBySync = readBool("npc-driveby-sync");
     ms_bNpcVelocitySync = readBool("npc-velocity-sync");
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
+    ms_bNpcAnimBlendSmooth = readBool("npc-anim-blend-smooth");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
     ms_bGuestCarBlipHide = readBool("guest-car-blip-hide");
     ms_bChatTpmFijar = readBool("chat-tpm-fijar");
@@ -488,6 +489,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-velocity-sync", ms_bNpcVelocitySync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-mirror", ms_bNpcAnimMirror ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-blend-smooth", ms_bNpcAnimBlendSmooth ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-mirror", ms_bPlayerAnimMirror ? "true" : "false",
         ms_sDataPath.c_str());

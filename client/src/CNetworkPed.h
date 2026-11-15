@@ -106,6 +106,7 @@ public:
 	uint32_t m_nShotAimUntil = 0;  // a shot keeps the copy aiming for a moment even if it was not
 	// npc-anim-mirror (remote copy): anim blocks referenced while the copy plays animations from them
 	std::vector<int> m_aMirrorAnimBlocks;
+	uint32_t m_nLastAnimSetAt = 0;  // npc-anim-blend-smooth: when the last set was applied (the fade spans the gap)
 
 	bool CreateGamePed(CVector pos);
 	void DestroyGamePed(const char* reason = "destroy");
