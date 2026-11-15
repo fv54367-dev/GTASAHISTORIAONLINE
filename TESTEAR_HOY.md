@@ -6,6 +6,20 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ---
 
+## 0h. Pedidos del sábado (14-11)
+- [ ] Carrera VS: la oferta (Y aceptar / N solo) sale en una caja negra arriba a la izquierda, también para el invitado y con 3-4 jugadores.
+- [ ] Carrera VS: ya no aparece el cartel viejo de puesto/vueltas abajo a la derecha; la tabla POSICIONES y la de resultados sí.
+- [ ] F1 > Configurar chat de voz: elegir micrófono, volumen del micrófono, volumen de las voces y "F4 enciende y apaga"; se guarda al cerrar el juego.
+- [ ] Nines and AK's: los diálogos suenan una sola vez en el invitado, sin cortes.
+- [ ] Nines and AK's: al terminar la práctica de tiro el invitado aparece junto a la puerta del auto de Smoke y sube caminando.
+- [ ] Drive-By y Wrong Side: el invitado recibe la Tec9 con unas 100 balas, no 1000.
+- [ ] Tienda de ropa en misión: si matan a la empleada (o al peluquero en la barbería), la misión falla para todos y nadie queda trabado.
+- [ ] Trucos: tecleado o con F8, todos ven en el chat "<nombre> activó <truco>" y vos "Vos activó ...".
+- [ ] F9 de a dos, a menos de 4 m, a pie y sin misión: ya no rechaza; si rechaza, el texto dice el motivo.
+- [ ] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos.
+- [ ] La R de Ryder fuera de horario (Home Invasion de 12 a 20): sale el aviso del horario en la caja de arriba a la izquierda.
+- [ ] Parado en el marcador esperando al otro: el "Esperando a..." ya no parpadea y se va apenas arranca la misión.
+
 ## 0e. SkyGFX, SilentPatch y Open Limit Adjuster (14-11)
 - [ ] Con `MAINsegmentSize = 0` y `MissionSize = 0` en `III.VC.SA.LimitAdjuster.ini` (los dos PC), Nines and AKs: el invitado aparece en las cinemáticas y no ve sus propios iconos ni marcadores durante la misión.
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir (el coop puso solo esas dos líneas en su ini).
