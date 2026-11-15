@@ -47,6 +47,8 @@ public:
     static uint32_t GetConfigModCheck();
     // E: the host leaving in the middle of a coop mission aborts it for everyone (MISSION_ABORTED). Default 1
     static bool GetConfigHostLeaveAbort();
+    // server-client-config: [clientes] section, switch = true/false of coopandreas.ini imposed on every player's game
+    static std::vector<std::pair<std::string, bool>> GetClientOverrides();
     // E: minutes between automatic saves of all players (0 = off). Default 10
     static uint32_t GetConfigAutosaveMinutes();
     // E: how many backups (.1 ... .5) to keep of each save file before overwriting it (0 = none). Default 5

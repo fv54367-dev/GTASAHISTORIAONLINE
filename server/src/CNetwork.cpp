@@ -10,6 +10,7 @@
 void SendGarageDoorsTo(CNetworkPlayer* pNewPlayer);  // PacketHandlers/world.cpp (T90)
 #include "CInternet.h"
 #include "network/packets/voice.h"
+#include "network/packets/client_config.h"
 #include <network/packets/vehicles.h>
 #include <network/packets/peds.h>
 #include <network/packets/scripts.h>
@@ -374,6 +375,20 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     voiceSettings.enabled = CConfigManager::GetVoiceChat();
     voiceSettings.range = CConfigManager::GetVoiceRange();
     GetPacketFactory().Send(voiceSettings, pNewNetworkPlayer);
+
+    // server-client-config: the [clientes] switches win over each player's own coopandreas.ini (empty clears them)
+    Packets::System::ClientConfigOverride clientConfig{};
+    for (const auto& [key, value] : CConfigManager::GetClientOverrides())
+    {
+        if (clientConfig.count == Packets::System::ClientConfigOverride::MAX_ENTRIES ||
+            key.size() >= Packets::System::ClientConfigOverride::KEY_SIZE)
+            continue;
+        strcpy_s(clientConfig.keys[clientConfig.count], key.c_str());
+        clientConfig.values[clientConfig.count++] = value;
+    }
+    GetPacketFactory().Send(clientConfig, pNewNetworkPlayer);
+    if (clientConfig.count > 0)
+        logger::info("[clientes] %d interruptores impuestos a %s", clientConfig.count, playerConnected.payload.name);
 
     // the missions that are being played right now
     CMissionLock::SendSnapshot(pNewNetworkPlayer);

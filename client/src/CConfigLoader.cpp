@@ -93,6 +93,10 @@ void CConfigLoader::Load()
 
     auto readBool = [](const char* key, const char* defaultValue = "true")
     {
+        // server-client-config: what the server imposes wins over the file
+        auto it = ms_umServerOverrides.find(key);
+        if (it != ms_umServerOverrides.end())
+            return it->second;
         char value[6];
         GetPrivateProfileString(CONFIG_SECTION.c_str(), key, defaultValue, value, sizeof(value), ms_sDataPath.c_str());
         value[5] = 0;
@@ -313,6 +317,29 @@ void CConfigLoader::Load()
     logger::info("CConfigLoader::Load - Name %s Address %s Port %d ReportCrashlogs %s\n", CLocalPlayer::m_Name,
         CNetwork::m_IpAddress, CNetwork::m_nPort, CCrashReporter::ms_bReportingEnabled ? "true" : "false");
 #endif
+}
+
+void CConfigLoader::ApplyServerOverrides(const std::vector<std::pair<std::string, bool>>& overrides)
+{
+    ms_umServerOverrides.clear();
+    for (const auto& [key, value] : overrides)
+    {
+        if (ms_umOverriddenFileValues.find(key) == ms_umOverriddenFileValues.end())
+        {
+            char fileValue[64];
+            GetPrivateProfileString(CONFIG_SECTION.c_str(), key.c_str(), "\x01", fileValue, sizeof(fileValue), ms_sDataPath.c_str());
+            ms_umOverriddenFileValues[key] = fileValue;
+        }
+        ms_umServerOverrides[key] = value;
+    }
+
+    // the connection in use stays as it is: the launcher may have given another address than the file's
+    const std::string ip = CNetwork::m_IpAddress, name = CLocalPlayer::m_Name;
+    const auto port = CNetwork::m_nPort;
+    Load();
+    strcpy_s(CNetwork::m_IpAddress, ip.c_str());
+    strcpy_s(CLocalPlayer::m_Name, name.c_str());
+    CNetwork::m_nPort = port;
 }
 
 void CConfigLoader::Save()
@@ -569,4 +596,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "settings-version", "1", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cheat-menu-key",
         ("F" + std::to_string(CCheatMenu::ms_nToggleKey - VK_F1 + 1)).c_str(), ms_sDataPath.c_str());
+    // server-client-config: an imposed switch is not this player's choice: the file keeps his own value
+    for (const auto& [key, fileValue] : ms_umOverriddenFileValues)
+        WritePrivateProfileString(CONFIG_SECTION.c_str(), key.c_str(), fileValue == "\x01" ? nullptr : fileValue.c_str(),
+            ms_sDataPath.c_str());
 }

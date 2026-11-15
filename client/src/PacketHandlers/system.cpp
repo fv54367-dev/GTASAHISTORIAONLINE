@@ -5,6 +5,8 @@
 #include "CMissionMode.h"
 #include "network/packet_types.h"
 #include "network/packets/system.h"
+#include "network/packets/client_config.h"
+#include "CMissionMirror.h"
 #include "stdafx.h"
 #include <CWeatherSync.h>
 #include <CMoonSync.h>
@@ -227,4 +229,20 @@ PACKET_HANDLER(ePacketType::PLAYER_CHAT_MESSAGE, Packets::System::ChatMessage* p
 PACKET_HANDLER(ePacketType::SERVER_CHAT, Packets::System::ServerChat* pServerChat)
 {
     CChat::AddMessageRich(std::wstring(L"{c7a6ff}[Server]{d6dce8} ") + pServerChat->message, true);
+}
+
+// server-client-config: the server's [clientes] switches win over this game's coopandreas.ini for the session
+PACKET_HANDLER(ePacketType::CLIENT_CONFIG_OVERRIDE, Packets::System::ClientConfigOverride* packet)
+{
+    std::vector<std::pair<std::string, bool>> overrides;
+    for (int i = 0; i < packet->count && i < Packets::System::ClientConfigOverride::MAX_ENTRIES; i++)
+    {
+        packet->keys[i][Packets::System::ClientConfigOverride::KEY_SIZE - 1] = '\0';
+        overrides.emplace_back(packet->keys[i], packet->values[i]);
+    }
+    CConfigLoader::ApplyServerOverrides(overrides);
+    CMissionMirror::LogEventf("server-client-config n=%d", static_cast<int>(overrides.size()));
+    if (!overrides.empty())
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} El server fija " + std::to_string(overrides.size()) +
+                          " opciones del mod para todos.");
 }

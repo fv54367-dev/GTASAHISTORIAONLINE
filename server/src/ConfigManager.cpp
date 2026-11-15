@@ -40,7 +40,7 @@ void CConfigManager::CreateConfig()
 	file << "handover = 1\n";
 	file << "handover-ped-radius = 100\n";
 	file << "handover-vehicle-radius = 200\n";
-	file << "handover-proximity = 1\n";
+	file << "handover-proximity = 0\n";
 	file << "mod-check = 2\n";
 	file << "host-leave-abort = 1\n";
 	file << "autosave-minutes = 10\n";
@@ -49,6 +49,8 @@ void CConfigManager::CreateConfig()
 	file << "server-log-file = 1\n";
 	file << "packet-validation = 1\n";
 	file << "clear-messages = 1\n";
+	file << "\n[clientes]\n";
+	file << "; interruptores de coopandreas.ini que este server impone a todos los jugadores, ej.: lowrider-keep-car = false\n";
 }
 
 uint16_t CConfigManager::GetConfigPort()
@@ -108,7 +110,8 @@ uint32_t CConfigManager::GetConfigHandoverVehicleRadius()
 
 bool CConfigManager::GetConfigHandoverProximity()
 {
-    return ms_pReader->GetBoolean("", "handover-proximity", true);
+    // off by default since 2026-11-15: suspected of the NPC/car jumps of High Stakes (testeo 15-11)
+    return ms_pReader->GetBoolean("", "handover-proximity", false);
 }
 
 uint32_t CConfigManager::GetConfigModCheck()
@@ -129,6 +132,14 @@ uint32_t CConfigManager::GetConfigAutosaveMinutes()
 uint32_t CConfigManager::GetConfigSaveBackups()
 {
 	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "save-backups", 5), 5);
+}
+
+std::vector<std::pair<std::string, bool>> CConfigManager::GetClientOverrides()
+{
+    std::vector<std::pair<std::string, bool>> overrides;
+    for (const std::string& key : ms_pReader->Keys("clientes"))
+        overrides.emplace_back(key, ms_pReader->GetBoolean("clientes", key, false));
+    return overrides;
 }
 
 bool CConfigManager::GetConfigCoopSideMissions()

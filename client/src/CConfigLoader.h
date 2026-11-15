@@ -465,4 +465,12 @@ public:
 
 	static void Init();
 	static void Save();
+	// server-client-config: the switches the server imposes for this session (its [clientes] section). They win over
+	// the file when read; Save keeps the player's own values in the file. An empty list goes back to the file.
+	static void ApplyServerOverrides(const std::vector<std::pair<std::string, bool>>& overrides);
+
+private:
+	static inline std::unordered_map<std::string, bool> ms_umServerOverrides;
+	// the file's own value of each imposed switch ("\x01" = not in the file), written back by Save
+	static inline std::unordered_map<std::string, std::string> ms_umOverriddenFileValues;
 };
