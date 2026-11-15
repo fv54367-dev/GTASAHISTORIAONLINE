@@ -111,6 +111,10 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Home Invasion (`teleport-load-interior`, `mission-hold-on-entry`): el host entra y en ~1 s el invitado aparece ADENTRO y ve la casa normal.
 - [ ] Catalyst con ~100 de ping: el invitado arriba del vagón trasero va fluido.
 - [ ] Robbing Uncle Sam (`coop-robbing-uncle-sam`): el invitado recibe SU montacargas al lado del del host.
+- [ ] Robbing Uncle Sam (`coop-robbing-guest-deliver`): el invitado lleva una caja con su montacargas al fondo de la Mule: la caja se va y el contador CAJAS sube (una sola vez).
+- [ ] Robbing Uncle Sam: cada jugador de la misión (hasta 4) tiene su montacargas, aunque siga dentro del auto al llegar.
+- [ ] Robbing Uncle Sam: cuando el host entrega una caja, los invitados no se teletransportan ni les sale una caja propia (si sale, anotar cuándo y dónde).
+- [ ] Catalyst (`object-moving-nocollide`): las cajas que caen en la camioneta en marcha y las del tren se mueven sin chocar ni empujar al invitado.
 - [ ] Al acercar las paletas a una caja, se mueve (no es una pared) y al dejarla en el carrito cuenta.
 - [ ] Cuando el host deja una caja en el camión, el invitado NO se teletransporta.
 - [ ] Al salir de Grove hay un Greenwood para los invitados al lado de la Mule.

@@ -130,6 +130,8 @@ private:
 		{"coop-running-dog", "true"},
 		{"coop-wrong-side-tracks", "true"},
 		{"coop-robbing-uncle-sam", "true"},
+		{"coop-robbing-guest-deliver", "true"},
+		{"object-moving-nocollide", "true"},
 		{"mission-guest-car-copies", "false"},
 		{"mission-scripted-exit", "true"},
 		{"mirror-pickups", "true"},
@@ -386,6 +388,8 @@ public:
 	static inline bool ms_bCoopRunningDog = true;
 	static inline bool ms_bCoopWrongSideTracks = true;
 	static inline bool ms_bCoopRobbingUncleSam = true;
+	static inline bool ms_bCoopRobbingGuestDeliver = true;
+	static inline bool ms_bObjectMovingNoCollide = true;
 	static inline bool ms_bCoopJustBusiness = true;
 	// MUSIC2: a bike for each guest for the escape from Madd Dogg's mansion
 	static inline bool ms_bCoopMaddDogg = true;

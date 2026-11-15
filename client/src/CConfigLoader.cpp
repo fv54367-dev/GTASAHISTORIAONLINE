@@ -239,6 +239,8 @@ void CConfigLoader::Load()
     ms_bCoopRunningDog = readBool("coop-running-dog");
     ms_bCoopWrongSideTracks = readBool("coop-wrong-side-tracks");
     ms_bCoopRobbingUncleSam = readBool("coop-robbing-uncle-sam");
+    ms_bCoopRobbingGuestDeliver = readBool("coop-robbing-guest-deliver");
+    ms_bObjectMovingNoCollide = readBool("object-moving-nocollide");
     ms_bCoopJustBusiness = readBool("coop-just-business");
     ms_bCoopMaddDogg = readBool("coop-madd-dogg");
     ms_bCoopGrayImports = readBool("coop-gray-imports");
@@ -508,6 +510,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-running-dog", ms_bCoopRunningDog ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-wrong-side-tracks", ms_bCoopWrongSideTracks ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-robbing-uncle-sam", ms_bCoopRobbingUncleSam ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-robbing-guest-deliver", ms_bCoopRobbingGuestDeliver ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "object-moving-nocollide", ms_bObjectMovingNoCollide ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-just-business", ms_bCoopJustBusiness ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-madd-dogg", ms_bCoopMaddDogg ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-gray-imports", ms_bCoopGrayImports ? "true" : "false", ms_sDataPath.c_str());
