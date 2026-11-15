@@ -106,6 +106,45 @@ static void ApplyRemoteSearchLight(CVehicle* vehicle, bool on)
     intensity = 1.0f;
 }
 
+// remote-boat-sync: CBoat's constructor anchors the boat (m_nBoatFlags.bAnchored) and only STATUS_PLAYER / SIMPLE /
+// PHYSICS clear it (gta-reversed Boat.cpp, ProcessControl). A copy is STATUS_ABANDONED, so it kept zeroing its x/y speed
+// and turning back to its first heading: no velocity, no wake, jerky turns. Free it while somebody drives it or it moves
+static void FreeRemoteBoat(CVehicle* vehicle)
+{
+    CBoat* boat = static_cast<CBoat*>(vehicle);
+    const bool moving = vehicle->m_vecMoveSpeed.x * vehicle->m_vecMoveSpeed.x + vehicle->m_vecMoveSpeed.y * vehicle->m_vecMoveSpeed.y > 0.0004f;
+    if (vehicle->m_pDriver != nullptr || moving)
+    {
+        boat->m_nBoatFlags.bAnchored = false;
+        boat->m_fAnchoredAngle = -10000.0f;
+    }
+}
+
+// a boat copy is STATUS_ABANDONED: ProcessControl zeroes steering and gas and lets the propeller wind down. Replay the
+// driver's inputs through the game's own CBoat::ProcessControlInputs (0x6F0A10, pad 0 holds the remote controller state)
+// and the propeller speed law of ProcessControl, after the physics, so the rudder and the propeller show what he does
+static void ApplyRemoteBoatInputs(CVehicle* vehicle)
+{
+    CBoat* boat = static_cast<CBoat*>(vehicle);
+    plugin::CallMethodDyn<CVehicle*, unsigned char>(0x6F0A10, vehicle, 0);
+
+    const float gas = vehicle->m_fGasPedal;
+    const float stdSpeed = *(float*)0x8D33D0;
+    const float maxSpeed = *(float*)0x8D33D4;
+    const float rocSpeed = *(float*)0x8D33D8;
+    float target = stdSpeed;
+    float roc = rocSpeed;
+    if (gas < 0.0f)
+        target = (stdSpeed - 0.05f) * gas + stdSpeed;
+    else if (gas > 0.0f)
+    {
+        target = (maxSpeed - stdSpeed) * gas + stdSpeed;
+        roc *= 5.0f;
+    }
+    boat->m_fPropSpeed += (target - boat->m_fPropSpeed) * CTimer::ms_fTimeStep * roc;
+    vehicle->m_nVehicleFlags.bEngineOn = true;
+}
+
 void __fastcall CVehicle__ProcessControl_Hook()
 {
     CVehicle* vehicle = nullptr;
@@ -177,6 +216,13 @@ void __fastcall CVehicle__ProcessControl_Hook()
     {
         plugin::CallMethod<0x502280, CAEVehicleAudioEntity*>(&vehicle->m_vehicleAudio);
         const float npcRotorBefore = *(float*)((uintptr_t)vehicle + 0x84C);
+        const bool freeNpcBoat = CConfigLoader::ms_bRemoteBoatSync && vtbl == 0x8721A0;
+        if (freeNpcBoat)
+        {
+            CNetworkVehicle* pBoatCopy = CNetworkVehicleManager::GetVehicle(vehicle);
+            if (pBoatCopy != nullptr && !pBoatCopy->m_bSyncing)
+                FreeRemoteBoat(vehicle);
+        }
         plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
         // a police / news heli of another game (NPC driver or none): same spin-up as a player's heli below
         if (vtbl == 0x871680 && CConfigLoader::ms_bRemoteHeliRotorSync && vehicle->m_nStatus != STATUS_WRECKED)
@@ -328,9 +374,17 @@ void __fastcall CVehicle__ProcessControl_Hook()
         }
     }
 
+    const bool remoteBoat = CConfigLoader::ms_bRemoteBoatSync && vtbl == 0x8721A0 && pNetworkVehicle != nullptr &&
+        !pNetworkVehicle->m_bSyncing && vehicle->m_nStatus != STATUS_WRECKED;
+    if (remoteBoat)
+        FreeRemoteBoat(vehicle);
+
     CStatsSync::SaveLocalStats();
     plugin::CallMethodDyn<CVehicle*>(call_addr, vehicle);
     CStatsSync::RestoreLocalStats();
+
+    if (remoteBoat)
+        ApplyRemoteBoatInputs(vehicle);
 
     if (applyHeliRotor)
         SpinUpHeliRotor(vehicle, rotorSpeedBefore);

@@ -100,6 +100,7 @@ void CConfigLoader::Load()
     };
     ms_bRemoteHornSync = readBool("remote-horn-sync");
     ms_bRemoteHeliRotorSync = readBool("remote-heli-rotor-sync");
+    ms_bRemoteBoatSync = readBool("remote-boat-sync");
     ms_bRemoteReviveAuto = readBool("remote-revive-auto");
     ms_bHighSyncRate = readBool("high-sync-rate");
     ms_bAdaptiveJitterBuffer = readBool("adaptive-jitter-buffer");

@@ -149,6 +149,8 @@ public:
 	static inline bool ms_bRemoteHornSync = true;
 	// a remote player's helicopter keeps its rotor spinning and its engine (lights) on
 	static inline bool ms_bRemoteHeliRotorSync = true;
+	// a remote boat is not anchored, shows its rudder and spins its propeller like the driver's one
+	static inline bool ms_bRemoteBoatSync = true;
 	// experimental: same for players and peds on foot
 	static inline bool ms_bSmoothOnFoot = true;
 	// remote players that look dead/fallen while the network says alive are rebuilt after a few seconds
