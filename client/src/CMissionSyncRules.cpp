@@ -2202,6 +2202,23 @@ static void ProcessCountrysideGuestVehicles()
     }
 }
 
+// the ammo a guest gets with a weapon the rules hand out (Drive-By, Wrong Side of the Tracks): what the script gave the
+// player. These scripts give CJ no Tec9 (only their allies, 30000 / 99999 each), so a guest gets what the host holds of
+// that weapon, or two clips when he holds none, not a made-up 1000 (the user, 2026-11-14). mission-equipment-script-ammo
+static int GuestRuleAmmo(eWeaponType type, int legacyAmmo)
+{
+    if (!CConfigLoader::ms_bMissionEquipmentScriptAmmo)
+        return legacyAmmo;
+    const auto info = CWeaponInfo::GetWeaponInfo(type, 1);
+    if (!info)
+        return legacyAmmo;
+    CPlayerPed* host = FindPlayerPed(0);
+    if (host && info->m_nSlot >= 0 && info->m_nSlot < 13 && host->m_aWeapons[info->m_nSlot].m_eWeaponType == type &&
+        host->m_aWeapons[info->m_nSlot].m_nTotalAmmo > 0)
+        return (std::min)(static_cast<int>(host->m_aWeapons[info->m_nSlot].m_nTotalAmmo), legacyAmmo);
+    return (std::max)(1, 2 * static_cast<int>(info->m_nAmmoClip));
+}
+
 // SWEET4 needs all three passenger seats for its scripted allies.
 static void ProcessDriveByGuestCars()
 {
@@ -2237,7 +2254,7 @@ static void ProcessDriveByGuestCars()
         Packets::Scripts::MissionPlayerEquipment equipment{};
         equipment.playerid = guest->m_playerId;
         equipment.weaponType = WEAPON_TEC9;
-        equipment.ammo = 1000;
+        equipment.ammo = GuestRuleAmmo(WEAPON_TEC9, 1000);
         GetPacketFactory().Send(equipment);
     }
     // parked when the mission made the Greenwood (no free seat in the host's: the three allies)
@@ -2377,7 +2394,7 @@ static void ProcessWrongSideTracksGuestCars()
             Packets::Scripts::MissionPlayerEquipment equipment{};
             equipment.playerid = guest->m_playerId;
             equipment.weaponType = WEAPON_TEC9;
-            equipment.ammo = 1000;
+            equipment.ammo = GuestRuleAmmo(WEAPON_TEC9, 1000);
             GetPacketFactory().Send(equipment);
         }
     // the bikes were parked when the mission made Smoke's Sanchez; the 466 keeps its free seats for the guests
