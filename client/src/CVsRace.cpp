@@ -9,6 +9,7 @@
 #include "CMissionHints.h"
 #include <CFont.h>
 #include <CSprite2d.h>
+#include <CWorld.h>
 #include <mission_ids.h>
 #include <algorithm>
 #include <vector>
@@ -28,6 +29,7 @@ void CVsRace::Enter()
     ms_bActive = true;
     ms_nLastClearTick = 0;
     ms_vRacers.clear();
+    ms_vNpcs.clear();
     ms_bHudActive = false;
     ms_nLocalState = 0;
     ms_nLastSendTick = 0;
@@ -59,6 +61,7 @@ void CVsRace::Exit()
     ms_bActive = false;
     ms_bHudActive = false;
     ms_vRacers.clear();
+    ms_vNpcs.clear();
 
     CPopulation::PedDensityMultiplier = ms_fPedDensity;
     *reinterpret_cast<float*>(ADDR_CAR_DENSITY) = ms_fCarDensity;
@@ -89,6 +92,93 @@ void CVsRace::Reassert()
     const CVector pos = pPlayer->GetPosition();
     Command<Commands::CLEAR_AREA_OF_CARS>(pos.x - 250.0f, pos.y - 250.0f, pos.z - 100.0f, pos.x + 250.0f, pos.y + 250.0f, pos.z + 100.0f);
     Command<Commands::CLEAR_AREA_OF_CHARS>(pos.x - 250.0f, pos.y - 250.0f, pos.z - 100.0f, pos.x + 250.0f, pos.y + 250.0f, pos.z + 100.0f);
+}
+
+// VS with NPCs, a guest: his own grid slot is the owner's (the owner's car sits there), the NPC cars hold the others. He goes
+// behind the rearmost car of the grid, row by row and column by column (the grid's own spacing), on a spot with ground under it,
+// no car within 4.5 m and nothing built between it and the grid: the old "7 m straight back" put the second guest inside the
+// stadium's structures (8-Track, 2026-11-15).
+bool CVsRace::FindGuestGridSpot(CVehicle* pMine, int nBehind, CVector& out)
+{
+    if (pMine == nullptr || pMine->m_matrix == nullptr)
+        return false;
+    const CVector origin = pMine->GetPosition();
+    CVector fwd = pMine->m_matrix->up, right = pMine->m_matrix->right;
+    fwd.z = 0.0f; right.z = 0.0f;
+    fwd.Normalise(); right.Normalise();
+
+    // the grid: every racer car (NPCs, hidden or copies, and the players') near the start
+    std::vector<CVehicle*> grid;
+    for (auto pVehicle : CPools::ms_pVehiclePool)
+    {
+        if (pVehicle == nullptr || pVehicle == pMine || pVehicle->m_matrix == nullptr || pVehicle->m_pDriver == nullptr)
+            continue;
+        if ((pVehicle->GetPosition() - origin).Magnitude() > 70.0f)
+            continue;
+        if (pVehicle->m_nCreatedBy != MISSION_VEHICLE && CNetworkPlayerManager::GetPlayer(pVehicle->m_pDriver) == nullptr)
+            continue;
+        grid.push_back(pVehicle);
+    }
+    // rows (along the start direction) and columns (across it) of the grid
+    std::vector<float> rows, cols;
+    auto addUnique = [](std::vector<float>& v, float x, float tol)
+    {
+        for (float y : v)
+            if (fabsf(x - y) < tol) return;
+        v.push_back(x);
+    };
+    addUnique(rows, 0.0f, 2.5f);
+    addUnique(cols, 0.0f, 2.0f);
+    CVehicle* pRear = pMine;
+    float rearProj = 0.0f;
+    for (CVehicle* pCar : grid)
+    {
+        const CVector d = pCar->GetPosition() - origin;
+        const float p = d.x * fwd.x + d.y * fwd.y, l = d.x * right.x + d.y * right.y;
+        addUnique(rows, p, 2.5f);
+        if (fabsf(l) < 12.0f)
+            addUnique(cols, l, 2.0f);
+        if (p < rearProj) { rearProj = p; pRear = pCar; }
+    }
+    std::sort(rows.begin(), rows.end());
+    float spacing = 0.0f; int gaps = 0;
+    for (size_t i = 1; i < rows.size(); ++i)
+        if (rows[i] - rows[i - 1] < 15.0f) { spacing += rows[i] - rows[i - 1]; ++gaps; }
+    spacing = gaps ? (std::clamp)(spacing / gaps, 5.0f, 12.0f) : 7.0f;
+    std::sort(cols.begin(), cols.end(), [](float a, float b) { return fabsf(a) < fabsf(b); });
+
+    const CVector rearPos = pRear->GetPosition();
+    int found = 0;
+    for (int k = 1; k <= 8; ++k)
+    {
+        for (float lat : cols)
+        {
+            CVector spot = origin + fwd * (rearProj - k * spacing) + right * lat;
+            bool ground = false;
+            const float z = CWorld::FindGroundZFor3DCoord(spot.x, spot.y, rearPos.z + 3.0f, &ground, nullptr);
+            if (!ground || fabsf(z - rearPos.z) > 3.0f)
+                continue;
+            spot.z = z + 1.0f;
+            bool clear = true;
+            for (auto pVehicle : CPools::ms_pVehiclePool)
+                if (pVehicle && pVehicle != pMine && pVehicle->m_matrix && (pVehicle->GetPosition() - spot).Magnitude() < 4.5f)
+                    clear = false;
+            const CVector from = rearPos + CVector(0.0f, 0.0f, 1.0f);
+            if (!clear || !CWorld::GetIsLineOfSightClear(from, spot, true, false, false, true, false, false, false))
+                continue;
+            // the spot and both sides of the car (half a car wide, half a car long) free of buildings
+            const CVector side = right * 1.4f, ahead = fwd * 2.6f;
+            if (!CWorld::GetIsLineOfSightClear(spot - side, spot + side, true, false, false, true, false, false, false) ||
+                !CWorld::GetIsLineOfSightClear(spot - ahead, spot + ahead, true, false, false, true, false, false, false))
+                continue;
+            if (++found >= nBehind)
+            {
+                out = spot;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // the racers' cars of the script (mission vehicles with a driver that is not a player) are the NPC opponents: every game runs its
@@ -167,11 +257,25 @@ void CVsRace::HideNpcRacersAndSeparate()
         for (auto pNetworkPlayer : CNetworkPlayerManager::m_pPlayers)
             if (pNetworkPlayer && IsRaceMissionId(pNetworkPlayer->m_nRunningMission) && pNetworkPlayer->m_playerId.value() < myId)
                 nBehind++;
-        const CMatrix& m = *pMine->m_matrix;
-        CVector pos = pMine->GetPosition() - m.up * (7.0f * nBehind) + m.right * ((nBehind % 2) ? -3.0f : 3.0f);
-        pos.z += 0.5f;
-        pMine->Teleport(pos, false);
-        CMissionMirror::LogEventf("vs-race-npc-behind n=%d", nBehind);
+        CVector pos;
+        if (FindGuestGridSpot(pMine, nBehind, pos))
+        {
+            const float heading = pMine->GetHeading();
+            pMine->Teleport(pos, false);
+            pMine->SetHeading(heading);
+            pMine->m_vecMoveSpeed = {};
+            pMine->m_vecTurnSpeed = {};
+            CMissionMirror::LogEventf("vs-race-npc-behind n=%d pos=%.1f,%.1f,%.1f", nBehind, pos.x, pos.y, pos.z);
+        }
+        else
+        {
+            // no checked spot: the old one (straight behind his own grid slot)
+            const CMatrix& m = *pMine->m_matrix;
+            pos = pMine->GetPosition() - m.up * (7.0f * nBehind) + m.right * ((nBehind % 2) ? -3.0f : 3.0f);
+            pos.z += 0.5f;
+            pMine->Teleport(pos, false);
+            CMissionMirror::LogEventf("vs-race-npc-behind n=%d fallback", nBehind);
+        }
         return;
     }
 
@@ -306,6 +410,35 @@ void CVsRace::UpdateProgress()
         packet.score = ms_nLocalState == 1 ? FINISH_SCORE_BASE + ms_nLocalFinishSeconds : ms_nLocalScore;
         packet.state = ms_nLocalState;
         GetPacketFactory().Send(packet);
+
+        // VS with NPCs: the owner's NPC racers, for everybody's board (and his own)
+        if (CVsLobby::WithNpcs() && CVsLobby::IsOwnerLocal())
+        {
+            const int racers = (std::min)(ScriptLvar(256), (int)NPC_SLOTS);
+            for (int i = 0; i < racers; ++i)
+            {
+                if (i == slot)
+                    continue;
+                CPed* pNpc = CPools::GetPed(ScriptLvar(395 + i));
+                if (pNpc == nullptr || pNpc->m_fHealth <= 0.0f)
+                    continue;
+                const int nLap = ScriptLvar(273 + i), nCp = ScriptLvar(257 + i);
+                if (nLap < 0 || nLap > 60 || nCp < 0 || nCp > 200)
+                    continue;
+                const float nz = ScriptLvarFloat(363 + i);
+                const bool bDone = nLap >= laps || nz == 99999.0f;
+                float d = bDone ? 0.0f : (pNpc->GetPosition() - CVector(ScriptLvarFloat(331 + i), ScriptLvarFloat(347 + i), nz)).Magnitude();
+                if (!(d >= 0.0f) || d > 9998.0f)
+                    d = 9998.0f;
+                const int score = (nLap * 100 + nCp) * 10000 + (9999 - static_cast<int>(d));
+                NoteNpc(CNetworkPlayerManager::m_localPlayerId.value(), i, score, bDone ? 1 : 0);
+                Packets::Scripts::MinigameVsScore npcPacket{};
+                npcPacket.gameId = static_cast<uint8_t>(NPC_GAME_ID + i);
+                npcPacket.score = score;
+                npcPacket.state = bDone ? 1 : 0;
+                GetPacketFactory().Send(npcPacket);
+            }
+        }
     }
 
     // my place among the players
@@ -361,6 +494,38 @@ void CVsRace::OnProgress(const Packets::Scripts::MinigameVsScore& packet)
     racer.finishTick = packet.state == 1 ? now : 0;
     racer.finishSeconds = packet.state == 1 ? packet.score - FINISH_SCORE_BASE : 0;
     ms_vRacers.push_back(racer);
+}
+
+void CVsRace::NoteNpc(uint32_t owner, int slot, int score, uint8_t state)
+{
+    const uint32_t now = GetTickCount();
+    for (SNpc& npc : ms_vNpcs)
+    {
+        if (npc.owner != owner || npc.slot != slot)
+            continue;
+        if (state == 1 && npc.state != 1)
+            npc.finishTick = now;
+        npc.score = score;
+        npc.state = state;
+        npc.lastTick = now;
+        return;
+    }
+    SNpc npc;
+    npc.owner = owner;
+    npc.slot = slot;
+    npc.score = score;
+    npc.state = state;
+    npc.lastTick = now;
+    npc.finishTick = state == 1 ? now : 0;
+    ms_vNpcs.push_back(npc);
+}
+
+void CVsRace::OnNpcProgress(const Packets::Scripts::MinigameVsScore& packet)
+{
+    const int slot = packet.gameId - NPC_GAME_ID;
+    if (!ms_bActive || slot < 0 || slot >= NPC_SLOTS)
+        return;
+    NoteNpc(packet.playerid.value(), slot, packet.score, packet.state);
 }
 
 bool CVsRace::ShouldDrawHud()
@@ -437,20 +602,46 @@ void CVsRace::HideNativeHud()
     const int stage = ScriptLvar(49);
     if (stage < 7 || stage >= 13)
         return;
-    static const char* const keys[] = {"ST", "ND", "RD", "TH", "NUMBER", "OUT_OF", "TIME", "TIME_0", "RACES32"};
-    CTheScripts::NumberOfIntroRectanglesThisFrame = 0;
-    unsigned short kept = 0;
-    for (unsigned short i = 0; i < CTheScripts::NumberOfIntroTextLinesThisFrame; ++i)
+    static bool logged = false;
+    const int dropped = DropScriptRacePanel();
+    if (dropped && !logged)
     {
-        bool hide = false;
+        logged = true;
+        CMissionMirror::LogEventf("vs-race-native-hud-hidden entries=%d stage=%d", dropped, stage);
+    }
+}
+
+int CVsRace::DropScriptRacePanel()
+{
+    static const char* const keys[] = {"ST", "ND", "RD", "TH", "NUMBER", "OUT_OF", "TIME", "TIME_0", "RACES32"};
+    int dropped = 0;
+    // the rectangles of this frame are the panel's frame and backdrops (DRAW_RECT); type 0 = not drawn
+    const int rects = (std::min)(static_cast<int>(CTheScripts::NumberOfIntroRectanglesThisFrame), 128);
+    for (int i = 0; i < rects; ++i)
+    {
+        if (CTheScripts::IntroRectangles[i].type != 0)
+        {
+            CTheScripts::IntroRectangles[i].type = 0;
+            ++dropped;
+        }
+    }
+    // the panel's texts: an entry with an empty key is skipped
+    const int texts = (std::min)(static_cast<int>(CTheScripts::NumberOfIntroTextLinesThisFrame), 96);
+    for (int i = 0; i < texts; ++i)
+    {
         char key[9] = {};
         memcpy(key, CTheScripts::IntroTextLines[i].gxtEntry, 8);
         for (auto k : keys)
-            if (!_stricmp(key, k)) { hide = true; break; }
-        if (!hide)
-            CTheScripts::IntroTextLines[kept++] = CTheScripts::IntroTextLines[i];
+        {
+            if (!_stricmp(key, k))
+            {
+                CTheScripts::IntroTextLines[i].gxtEntry[0] = '\0';
+                ++dropped;
+                break;
+            }
+        }
     }
-    CTheScripts::NumberOfIntroTextLinesThisFrame = kept;
+    return dropped;
 }
 
 // the live standings, drawn like CHighStakesRace's board (CFont, 640x448 virtual screen) above the position panel
@@ -466,6 +657,7 @@ void CVsRace::DrawBoard()
         uint32_t tick;
         int score;
         bool local;
+        bool npc = false;
     };
     std::vector<SRow> rows;
     rows.push_back({CLocalPlayer::m_Name, ms_nLocalState == 1, ms_nLocalFinishTick, ms_nLocalScore, true});
@@ -480,13 +672,28 @@ void CVsRace::DrawBoard()
                 name = pNetworkPlayer->GetName();
         rows.push_back({name, racer.state == 1, racer.finishTick, racer.score, false});
     }
+    // VS with NPCs: the owner's NPC racers ("Corredor N" by their slot, like High Stakes' board)
+    if (CVsLobby::WithNpcs())
+    {
+        std::vector<const SNpc*> npcs;
+        for (const SNpc& npc : ms_vNpcs)
+            if (now - npc.lastTick < 5000)
+                npcs.push_back(&npc);
+        std::sort(npcs.begin(), npcs.end(), [](const SNpc* a, const SNpc* b) { return a->slot < b->slot; });
+        for (size_t i = 0; i < npcs.size(); ++i)
+        {
+            SRow row{"Corredor " + std::to_string(i + 1), npcs[i]->state == 1, npcs[i]->finishTick, npcs[i]->score, false};
+            row.npc = true;
+            rows.push_back(row);
+        }
+    }
     std::stable_sort(rows.begin(), rows.end(), [](const SRow& a, const SRow& b)
         {
             if (a.finished != b.finished)
                 return a.finished;
             return a.finished ? a.tick < b.tick : a.score > b.score;
         });
-    const int count = (std::min)(static_cast<int>(rows.size()), 8);
+    const int count = (std::min)(static_cast<int>(rows.size()), 12);
 
     const float sx = RsGlobal.maximumWidth / 640.0f, sy = RsGlobal.maximumHeight / 448.0f;
     const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 24.0f * sy, pad = 8.0f * sx;
@@ -526,7 +733,7 @@ void CVsRace::DrawBoard()
         // progress = (lap * 100 + checkpoint) * 10000 + ... (UpdateProgress)
         if (r.finished) sprintf_s(right, "META");
         else sprintf_s(right, "V%d", (std::min)(r.score / 1000000 + 1, (std::max)(ms_nHudLaps, 1)));
-        CFont::SetColor(r.local ? CRGBA(172, 203, 241, 255) : CRGBA(225, 225, 225, 255));
+        CFont::SetColor(r.local ? CRGBA(172, 203, 241, 255) : r.npc ? CRGBA(160, 160, 160, 255) : CRGBA(225, 225, 225, 255));
         const float y = y1 + titleH + i * lineH;
         CFont::PrintString(x1 + pad, y, left);
         CFont::PrintString(x2 - 38.0f * sx, y, right);

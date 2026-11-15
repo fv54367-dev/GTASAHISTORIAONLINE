@@ -966,6 +966,11 @@ PACKET_HANDLER(ePacketType::MINIGAME_VS_SCORE, Packets::Scripts::MinigameVsScore
 		CVsRace::OnProgress(*pMinigameVsScore);
 		return;
 	}
+	if (pMinigameVsScore->gameId >= CVsRace::NPC_GAME_ID && pMinigameVsScore->gameId < CVsRace::NPC_GAME_ID + CVsRace::NPC_SLOTS)
+	{
+		CVsRace::OnNpcProgress(*pMinigameVsScore);
+		return;
+	}
 	CMinigameVs::OnPacket(*pMinigameVsScore);
 }
 

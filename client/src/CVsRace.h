@@ -21,7 +21,14 @@ public:
     // the position HUD of a VS race: the game's one counts the NPC racers, this one only the players. Progress comes from the
     // race script's own variables (lap, checkpoint, distance to the next one) and travels in MINIGAME_VS_SCORE
     static constexpr int PROGRESS_GAME_ID = 200;
+    // VS with NPCs: the owner sends the progress of each NPC racer of his race script as game id NPC_GAME_ID + slot
+    static constexpr int NPC_GAME_ID = 201, NPC_SLOTS = 16;
     static void OnProgress(const Packets::Scripts::MinigameVsScore& packet);
+    static void OnNpcProgress(const Packets::Scripts::MinigameVsScore& packet);
+    // drops the race script's own position/time panel (RaceTour.sc main loop) from this frame's script draws. The game draws
+    // every non-empty entry of IntroRectangles/IntroTextLines whatever the counters say (gta-reversed CHud::DrawScriptText
+    // 0x58C080, CTheScripts::DrawScriptSpritesAndRectangles): the entries themselves are emptied
+    static int DropScriptRacePanel();
     static bool ShouldDrawHud();
     static void DrawHud();
     // vs-race-board: the live standings box of the players (same look as High Stakes Lowrider's), game render
@@ -48,6 +55,18 @@ private:
         int finishSeconds = 0;
     };
     static inline std::vector<SRacer> ms_vRacers;
+    struct SNpc
+    {
+        uint32_t owner = 0;
+        int slot = 0;
+        int score = 0;
+        uint8_t state = 0;
+        uint32_t lastTick = 0;
+        uint32_t finishTick = 0;
+    };
+    static inline std::vector<SNpc> ms_vNpcs;
+    static void NoteNpc(uint32_t owner, int slot, int score, uint8_t state);
+    static bool FindGuestGridSpot(class CVehicle* pMine, int nBehind, class CVector& out);
     static inline bool ms_bHudActive = false;
     static inline int ms_nHudPosition = 1;
     static inline int ms_nHudPlayers = 1;

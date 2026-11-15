@@ -2,6 +2,7 @@
 // Native locals verified against the original main.scm, not the archived coop scripts.
 #include "stdafx.h"
 #include "CHighStakesRace.h"
+#include "CVsRace.h"
 #include "CConfigLoader.h"
 #include "CCoopMission.h"
 #include "CMissionMirror.h"
@@ -737,23 +738,12 @@ static void DrawBoard() {
 void CHighStakesRace::HideNativeHud() {
     if (!CConfigLoader::ms_bHighStakesHideNativeHud || !CConfigLoader::ms_bHighStakesBoard || !owning || !race ||
         !ActiveScript(race) || Local(STAGE) < 7 || Local(STAGE) >= 13) return;
-    static const char* const keys[] = {"ST", "ND", "RD", "TH", "NUMBER", "OUT_OF", "TIME", "TIME_0", "RACES32"};
-    const unsigned short rects = CTheScripts::NumberOfIntroRectanglesThisFrame;
-    CTheScripts::NumberOfIntroRectanglesThisFrame = 0;
-    unsigned short kept = 0;
-    for (unsigned short i = 0; i < CTheScripts::NumberOfIntroTextLinesThisFrame; ++i) {
-        bool hide = false;
-        char key[9] = {};
-        memcpy(key, CTheScripts::IntroTextLines[i].gxtEntry, 8);
-        for (auto k : keys) if (!_stricmp(key, k)) { hide = true; break; }
-        if (!hide) CTheScripts::IntroTextLines[kept++] = CTheScripts::IntroTextLines[i];
-    }
-    if (!nativeHudLogged && (rects || kept != CTheScripts::NumberOfIntroTextLinesThisFrame)) {
+    // emptying the entries (lowering the counters alone hid nothing: the game draws every non-empty entry, 2026-11-15)
+    const int dropped = CVsRace::DropScriptRacePanel();
+    if (!nativeHudLogged && dropped) {
         nativeHudLogged = true;
-        CMissionMirror::LogEventf("high-stakes-native-hud-hidden rects=%u texts=%u stage=%d shared=%d", rects,
-            unsigned(CTheScripts::NumberOfIntroTextLinesThisFrame - kept), Local(STAGE), shared ? 1 : 0);
+        CMissionMirror::LogEventf("high-stakes-native-hud-hidden entries=%d stage=%d shared=%d", dropped, Local(STAGE), shared ? 1 : 0);
     }
-    CTheScripts::NumberOfIntroTextLinesThisFrame = kept;
 }
 
 void CHighStakesRace::Draw() {
