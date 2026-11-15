@@ -271,15 +271,17 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Catalyst: aparece una camioneta igual a la de la misión para los invitados; uno la maneja y el otro va de acompañante. Las cajas que caen en ella no cuentan (es así a propósito).
 
 **High Stakes, Low-Rider (2026-11-15, tarde)**
-- [ ] Durante la carrera solo se ve la tabla grande "POSICIONES" (abajo a la derecha), sin el cuadrito "6/6 0:04"; en el que manda la carrera y en los invitados.
+- [ ] Durante la carrera solo se ve la tabla grande "POSICIONES" (abajo a la derecha), sin el cuadrito "6/6 0:04", TAMBIEN en la pantalla del host (arreglo del 15-11 a la tarde: antes solo bajaba el contador y el juego lo seguia dibujando).
 - [ ] El título "POSICIONES" se lee bien (letra tipo GTA, no la gótica) y a su derecha hay un reloj que cuenta desde la largada y se congela (celeste) cuando llegás.
 - [ ] Invitados que ya estaban en un auto (manejando o de acompañante) siguen adentro después de la cinemática de César (si no: buscar `cutscene-keep-seat` en `CoopAndreas_mirror.log` del invitado).
 - [ ] Un invitado maneja y el host va de acompañante: al largar el auto queda derecho en la grilla, mirando como los demás.
 - [ ] Si el cuadrito chico vuelve a aparecer: buscar `high-stakes-native-hud-hidden` en el `CoopAndreas_mirror.log` del que manda la carrera.
 
 **Carreras VS / 8-Track (2026-11-15, tarde)**
-- [ ] 8-Track: al entrar al marcador con la pantalla en negro aparece el cuadro con las opciones 1/2/3 (VS jugadores, VS con NPC y jugadores, solo) y se puede elegir.
-- [ ] Carrera VS (8-Track y cualquier otra): solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" del juego. La pantalla de resultados del final sigue saliendo.
+- [ ] 8-Track y cualquier carrera: al entrar al marcador aparece el menu viejo (ventana arriba al centro, tambien con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso.
+- [ ] VS con NPC (tecla 1) en 8-Track: el segundo jugador aparece detras de la grilla, sobre la pista, no metido en una estructura (si falla: buscar `vs-race-npc-behind` en el `CoopAndreas_mirror.log` de ese jugador).
+- [ ] VS con NPC: la tabla POSICIONES muestra tambien a los NPC ("Corredor N", en gris) en su orden real, en la pantalla de todos.
+- [ ] Carrera VS (8-Track y cualquier otra): solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" del juego, tampoco en la pantalla del que crea la carrera (si sigue: buscar `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 
 ---
 **Si crashea:** guardar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela 15 s queda un `hang_*.log`.
