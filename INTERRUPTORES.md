@@ -346,3 +346,7 @@ Cliente `[config]` de `UserFiles\coopandreas.ini` (cada cliente), todos `true` p
 - `cheat-announce=true` (cliente): todo truco usado (tecleado o por menu F8, sincronizado o no) se anuncia en el chat propio y de los demas ("<jugador> activo: <truco>"); paquete nuevo CHEAT_ANNOUNCE. `false`: como antes.
 - `mission-shop-clerk-fail=true` (cliente, requiere `vanilla-scripts`): si muere la empleada de la tienda de ropa (script CLOTH) o el peluquero (BARB) durante una mision, fracasa para todos. `false`: como antes.
 - Animaciones F9 de a dos: sin interruptor (arreglo del server: controles bloqueados por defecto); el rechazo ahora dice el motivo.
+
+## Tanda 2026-11-15 sabado (parte E)
+- `hud-hide-all-f2=true` (cliente): F2 oculta TODO el HUD (el del juego: radar, arma, vida, dinero, reloj, estrellas, ayudas, subtitulos, contadores, nombre de zona; y el del mod: chat tras 2,5 s, nombres/barras de otros jugadores, lista de jugadores, tablas de carrera, menus ImGui F1/F8/F9 que se cierran). F2 otra vez lo devuelve. El HUD del juego se apaga poniendo un `ret` en sus funciones 2D (se restaura el byte original). `false`: F2 no hace nada. SIN PROBAR.
+- `camera-mirror-interior-guard=true` (cliente, Home Invasion/GUNS1): el anfitrion no manda su camara fija cuando esta dentro de un interior o cruzando una puerta (a menos que haya barras de escena), y un invitado dentro de un interior no toma la camara espejo salvo escena con barras. `false`: como antes. SIN PROBAR.

@@ -107,6 +107,7 @@ void CConfigLoader::Load()
     ms_bNpcDistanceRate = readBool("npc-distance-rate");
     ms_bPreciseTimers = readBool("precise-timers");
     ms_bCameraMirror = readBool("camera-mirror");
+    ms_bCameraMirrorInteriorGuard = readBool("camera-mirror-interior-guard");
     ms_bNpcTaskSync = readBool("npc-task-sync");
     ms_bNpcNamedAnimSync = readBool("npc-named-anim-sync");
     ms_bNpcSyncedPoseKeep = readBool("npc-synced-pose-keep");
@@ -149,6 +150,7 @@ void CConfigLoader::Load()
     ms_bEmotes = readBool("emotes");
     ms_bGpsRoute = readBool("gps-route");
     ms_bMenusEstiloSa = readBool("menus-estilo-sa");
+    ms_bHudHideAllF2 = readBool("hud-hide-all-f2");
     ms_bGarageSync = readBool("garage-sync");
     ms_bCoopMissionMachines = readBool("coop-mission-machines");
     ms_bCutscenePartners = readBool("cutscene-partners");
@@ -284,8 +286,8 @@ void CConfigLoader::Load()
     szCheatKey[7] = 0;
     CCheatMenu::ms_nToggleKey = ParseFunctionKey(szCheatKey);
     bool bSaveCheatKey = cheatKeyLength == 0;  // bind it in the file the first time
-    // Voice (F4), chat (F6) and debug views (F9, F10) already use these.
-    if (CCheatMenu::ms_nToggleKey == VK_F4 || CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
+    // HUD hide (F2), voice (F4), chat (F6) and debug views (F9, F10) already use these.
+    if (CCheatMenu::ms_nToggleKey == VK_F2 || CCheatMenu::ms_nToggleKey == VK_F4 || CCheatMenu::ms_nToggleKey == VK_F6 || CCheatMenu::ms_nToggleKey == VK_F9 || CCheatMenu::ms_nToggleKey == VK_F10)
         CCheatMenu::ms_nToggleKey = VK_F8;
 
     if (bSaveCheatKey)
@@ -359,6 +361,10 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "clear-messages", ms_bClearMessages ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "gps-route", ms_bGpsRoute ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "hud-hide-all-f2", ms_bHudHideAllF2 ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "camera-mirror-interior-guard",
+        ms_bCameraMirrorInteriorGuard ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "skip-death-arrest-help", ms_bSkipDeathArrestHelp ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

@@ -19,6 +19,7 @@
 #include "CSpawnWatch.h"
 #include "CCutsceneMgr.h"
 #include "UI/CDXFont.h"
+#include "UI/CHudHideAll.h"
 
 #include "network/packets/players.h"
 #include "network/packet.h"
@@ -471,10 +472,14 @@ public:
         };
         Events::drawingEvent += []
         {
-            CHighStakesRace::Draw();
-            CVsRace::DrawBoard();
-            CVsLobby::DrawHelpBox();
-            CCoopLowrider::DrawDanceTeam();
+            const bool hudHidden = CHudHideAll::IsActive();  // F2: nothing of the mod is drawn
+            if (!hudHidden)
+            {
+                CHighStakesRace::Draw();
+                CVsRace::DrawBoard();
+                CVsLobby::DrawHelpBox();
+                CCoopLowrider::DrawDanceTeam();
+            }
             if (CEntryExitMarkerSync::ms_bUpdateAfterProcessingThisFrame && CLocalPlayer::m_bIsHost &&
                 CEntryExitMarkerSync::ms_nLastUpdate + 5000 < GetTickCount())
             {
@@ -494,28 +499,32 @@ public:
                 CEntryExitMarkerSync::Send();
             }*/
 
-            CNetworkPlayerNameTag::Process();
-            CChat::Draw();
-            CChat::DrawInput();
+            if (!hudHidden)
+                CNetworkPlayerNameTag::Process();
+            if (!CHudHideAll::IsChatHidden())
+            {
+                CChat::Draw();
+                CChat::DrawInput();
+            }
 
-            if (FrontEndMenuManager.m_bPrefsShowHud)
+            if (FrontEndMenuManager.m_bPrefsShowHud && !hudHidden)
             {
                 CNetworkPlayerList::Draw();
             }
 
-            if (FrontEndMenuManager.m_bPrefsShowHud && CCore::Version.stage != SEMVER_STAGE_RELEASE)
+            if (FrontEndMenuManager.m_bPrefsShowHud && !hudHidden && CCore::Version.stage != SEMVER_STAGE_RELEASE)
             {
                 CDXFont::Draw(0, RsGlobal.maximumHeight - CDXFont::m_fFontSize,
                     std::string("CoopAndreas " + std::string(COOPANDREAS_VERSION)).c_str(),
                     D3DCOLOR_ARGB(255, 160, 160, 160));
             }
 
-            if (/*CNetwork::m_bConnected && */ GetAsyncKeyState(VK_F10))
+            if (!hudHidden && /*CNetwork::m_bConnected && */ GetAsyncKeyState(VK_F10))
             {
                 CDebugPedTasks::Draw();
             }
 
-            if (/*CNetwork::m_bConnected && */ GetAsyncKeyState(VK_F9))
+            if (!hudHidden && /*CNetwork::m_bConnected && */ GetAsyncKeyState(VK_F9))
             {
                 char buffer[270];
                 sprintf(buffer,
