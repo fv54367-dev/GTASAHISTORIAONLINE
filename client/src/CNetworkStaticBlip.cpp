@@ -39,9 +39,23 @@ static void FollowHostIntro(const Packets::Blips::StaticBlipsSnapshot& packet)
         *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[1636]) != 0)
         return;
     const int counter = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[INTRO_COUNTER]);
+    const float* intro = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[INTRO_XYZ]);
+    // story-contact-blips: past Big Smoke the CJ contact never stays at introX (INTRO1's passed block removes it,
+    // intro1.sc:2454; INTROST later puts Ryder's in the same var). A save of a guest who passed it in coop before the
+    // blips travelled kept it with its red marker (testeo 15-11): it goes
+    if (CConfigLoader::ms_bStoryContactBlips && counter >= 1)
+    {
+        int& handle = *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[INTRO_BLIP]);
+        const int index = CRadar::GetActualBlipArrayIndex(handle);
+        if (index >= 0 && fabsf(CRadar::ms_RadarTrace[index].m_vecPos.x - intro[0]) < 3.0f &&
+            fabsf(CRadar::ms_RadarTrace[index].m_vecPos.y - intro[1]) < 3.0f)
+        {
+            CRadar::ClearBlip(handle);
+            CMissionMirror::LogEventf("story-contact-blip intro-stale counter=%d removed", counter);
+        }
+    }
     if (counter < 0 || counter >= 2)
         return;
-    const float* intro = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[INTRO_XYZ]);
     const float* ryder = reinterpret_cast<const float*>(&CTheScripts::ScriptSpace[RYDER_XYZ]);
     bool atIntro = false, atRyder = false, anyContact = false;
     // inside INTRO1/INTRO2 the host's mission clears its own contact blip: he would look past Ryder (testeo 14-11, the
