@@ -7,6 +7,7 @@
 #include <CCoopMission.h>
 #include <CMissionMirror.h>
 #include <CMissionMode.h>
+#include <CEntryExitManager.h>
 
 static constexpr uint32_t CAMERA_MIRROR_SEND_INTERVAL = 33;   // ~30 Hz
 static constexpr uint32_t CAMERA_MIRROR_PACKET_TIMEOUT = 500;  // no packets for this long: give the camera back
@@ -27,6 +28,14 @@ static bool IsScriptControlledCamMode(eCamMode mode)
     default:
         return false;
     }
+}
+
+// entering or leaving an interior (the enex fade) or standing inside one: the camera there is the player's own, a mission's
+// leftover fixed camera / lost player control must not be taken for a scene (Home Invasion: the guests copied the host's
+// camera when he went into the house). Real scenes keep the widescreen bars (or a cutscene) and are not affected.
+static bool IsInteriorMoment()
+{
+    return CConfigLoader::ms_bCameraMirrorInteriorGuard && (CGame::currArea != 0 || CEntryExitManager::ms_exitEnterState != 0);
 }
 
 bool CCameraMirror::IsScriptCameraActive(bool bCountWide)
@@ -210,7 +219,7 @@ void CCameraMirror::SendHost()
     // only what the mission script set: a garage, a shop script or an entry/exit also puts bars or a fixed camera on the
     // host, and that is his own moment (the guests kept getting his camera there)
     const bool bWide = bMissionScene && ms_bScriptWide && TheCamera.m_bWideScreenOn;
-    bool active = bMissionScene && !CCutsceneMgr::ms_running && (bWide || (ms_bScriptCamera && IsScriptCameraActive(false)));
+    bool active = bMissionScene && !CCutsceneMgr::ms_running && (bWide || (ms_bScriptCamera && !IsInteriorMoment() && IsScriptCameraActive(false)));
 
     if (!active)
     {
@@ -319,7 +328,8 @@ void CCameraMirror::UpdateClient()
     // every client runs its own copy of the synced mission script, so `IsLocalMissionRunning` alone would always be
     // true here: only an individual mission (a mission script that is not the synced one) must keep the camera
     bool localOnlyMission = COpCodeSync::IsLocalMissionRunning() && !COpCodeSync::IsSyncedMissionRunning();
-    bool blocked = localOnlyMission || CCutsceneMgr::ms_running;
+    // a guest in an interior (or crossing a door) keeps his own camera unless the host's scene has the bars on
+    bool blocked = localOnlyMission || CCutsceneMgr::ms_running || (!ms_bHostWide && IsInteriorMoment());
 
     if (!fresh || blocked)
     {
