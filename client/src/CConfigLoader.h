@@ -46,6 +46,7 @@ private:
 		{"own-static-blips", "true"},
 		{"teleport-load-interior", "true"},
         {"coop-lowrider", "true"},
+        {"lowrider-keep-car", "true"},
         {"coop-dance", "true"},
         {"dance-guest-story", "true"},
         {"dance-side-by-side", "true"},
@@ -71,6 +72,7 @@ private:
         {"high-stakes-no-grid-wait", "true"},
         {"high-stakes-guest-blips", "true"},
         {"high-stakes-board", "true"},
+        {"high-stakes-hide-native-hud", "true"},
         {"high-stakes-finish-notice", "true"},
         {"high-stakes-end-cleanup", "true"},
         {"cutscene-hide-extras", "true"},
@@ -169,6 +171,7 @@ public:
 	// clients mirror the host's script camera during the scenes of a synced mission
 	static inline bool ms_bCameraMirror = true;
     static inline bool ms_bCoopLowrider = true;
+    static inline bool ms_bLowriderKeepCar = true;
     // VS race: the owner sends a common start instant (server clock) and every client starts the race then
     static inline bool ms_bVsRaceSync = true;
     static inline bool ms_bCoopDance = true;
@@ -233,6 +236,7 @@ public:
     static inline bool ms_bHighStakesNoGridWait = true;
     static inline bool ms_bHighStakesGuestBlips = true;
     static inline bool ms_bHighStakesBoard = true;
+    static inline bool ms_bHighStakesHideNativeHud = true;
     static inline bool ms_bHighStakesFinishNotice = true;
     static inline bool ms_bHighStakesEndCleanup = true;
     static inline bool ms_bHighStakesPassenger = true;

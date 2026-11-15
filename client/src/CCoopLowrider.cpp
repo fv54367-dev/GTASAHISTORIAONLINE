@@ -231,17 +231,23 @@ bool FreeCarSpot(const PacketT& p, CVector& at, CVehicle* ignore = nullptr) {
     }
     return false;
 }
+// Guest's lowrider: keep it like the host keeps his (no longer needed), else delete it
+void ReleaseCar(int car) {
+    auto veh = GetVehicle(car);
+    if (CConfigLoader::ms_bLowriderKeepCar && veh && veh->m_fHealth > 0) Cmd(0x01C3).I(car).Run();  // MARK_CAR_AS_NO_LONGER_NEEDED
+    else Cmd(0x00A6).I(car).Run();
+}
 void ClearPreparation(bool restarted) {
     if (!restarted) {
         if (g_prep.blip >= 0) Cmd(0x0164).I(g_prep.blip).Run();
         if (GetPed(g_prep.girl)) Cmd(0x009B).I(g_prep.girl).Run();
         if (auto car = GetVehicle(g_prep.car)) {
             auto me = FindPlayerPed(0);
-            if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle == car) {
+            if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle == car && !CConfigLoader::ms_bLowriderKeepCar) {
                 auto at = me->GetPosition();
                 Cmd(0x0362).I(GetPedRef(me)).F(at.x + 3.f).F(at.y).F(at.z + 1.f).Run();
             }
-            Cmd(0x00A6).I(g_prep.car).Run();
+            ReleaseCar(g_prep.car);
         }
         if (g_prep.garageManaged && !g_prep.garageAllowed) Cmd(0x0299).S8("MODLAST").Run();
     }
@@ -463,11 +469,12 @@ void FinishLowrider() {
         Cmd(0x020A).I(g_part.car).I(g_part.doorLock).Run();
         if (g_part.loaner) {
             auto me = FindPlayerPed(0);
-            if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle == GetVehicle(g_part.car)) {
+            if (me && me->m_nPedFlags.bInVehicle && me->m_pVehicle == GetVehicle(g_part.car) &&
+                !CConfigLoader::ms_bLowriderKeepCar) {
                 auto pos = me->GetPosition();
                 Cmd(0x0362).I(GetPedRef(me)).F(pos.x + 3).F(pos.y).F(pos.z + 1).Run();
             }
-            Cmd(0x00A6).I(g_part.car).Run();
+            ReleaseCar(g_part.car);
         }
     }
     SendScore(SCORE_DONE, 0, 0);
@@ -626,8 +633,12 @@ void ProcessPreparation() {
             if (CCoopMission::ShouldIncludeNetworkPlayer(other) && other->m_pPed && other->m_pPed->m_nAreaCode == 0 &&
                 other->m_pPed->m_fHealth > 0) nearby.emplace_back(other->m_playerId, other->m_pPed->GetPosition());
         bool keep = false;
+        // a guest already inside keeps the garage (the host waits outside his turn too)
+        if (p.garageOwner != p.owner)
+            for (auto& entry : nearby)
+                if (entry.first == p.garageOwner && (entry.second - garage).Magnitude() < 28.f) keep = true;
         // the owner's mission sends him into the garage: he goes first whenever he is at its door
-        if (me->m_nAreaCode == 0 && (me->GetPosition() - garage).Magnitude() < 23.f) {
+        if (!keep && me->m_nAreaCode == 0 && (me->GetPosition() - garage).Magnitude() < 23.f) {
             p.garageOwner = p.owner; keep = true;
         }
         for (auto& entry : nearby)

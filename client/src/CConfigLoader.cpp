@@ -121,6 +121,7 @@ void CConfigLoader::Load()
     ms_bOwnStaticBlips = readBool("own-static-blips");
     ms_bTeleportLoadInterior = readBool("teleport-load-interior");
     ms_bCoopLowrider = readBool("coop-lowrider");
+    ms_bLowriderKeepCar = readBool("lowrider-keep-car");
     ms_bVsRaceSync = readBool("vs-race-sync");
     ms_bCoopDance = readBool("coop-dance");
     ms_bDanceTeamScore = readBool("dance-team-score");
@@ -161,6 +162,7 @@ void CConfigLoader::Load()
     ms_bHighStakesNoGridWait = readBool("high-stakes-no-grid-wait");
     ms_bHighStakesGuestBlips = readBool("high-stakes-guest-blips");
     ms_bHighStakesBoard = readBool("high-stakes-board");
+    ms_bHighStakesHideNativeHud = readBool("high-stakes-hide-native-hud");
     ms_bHighStakesFinishNotice = readBool("high-stakes-finish-notice");
     ms_bHighStakesEndCleanup = readBool("high-stakes-end-cleanup");
     ms_bHighStakesPassenger = readBool("high-stakes-passenger");
@@ -380,6 +382,9 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-board", ms_bHighStakesBoard ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "high-stakes-hide-native-hud", ms_bHighStakesHideNativeHud ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-finish-notice", ms_bHighStakesFinishNotice ? "true" : "false",

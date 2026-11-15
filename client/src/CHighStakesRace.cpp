@@ -705,6 +705,24 @@ static void DrawBoard() {
     CFont::RenderFontBuffer();
 }
 
+// The original CPRACE draws its own position/time panel (script rects + text) on top of our board: drop those draws
+// for the frame (they are only the queue the scripts filled this frame).
+void CHighStakesRace::HideNativeHud() {
+    if (!CConfigLoader::ms_bHighStakesHideNativeHud || !CConfigLoader::ms_bHighStakesBoard || !owning || !shared ||
+        !race || Local(STAGE) < 11 || Local(STAGE) >= 13) return;
+    static const char* const keys[] = {"ST", "ND", "RD", "TH", "NUMBER", "OUT_OF", "TIME", "TIME_0", "RACES32"};
+    CTheScripts::NumberOfIntroRectanglesThisFrame = 0;
+    unsigned short kept = 0;
+    for (unsigned short i = 0; i < CTheScripts::NumberOfIntroTextLinesThisFrame; ++i) {
+        bool hide = false;
+        char key[9] = {};
+        memcpy(key, CTheScripts::IntroTextLines[i].gxtEntry, 8);
+        for (auto k : keys) if (!_stricmp(key, k)) { hide = true; break; }
+        if (!hide) CTheScripts::IntroTextLines[kept++] = CTheScripts::IntroTextLines[i];
+    }
+    CTheScripts::NumberOfIntroTextLinesThisFrame = kept;
+}
+
 void CHighStakesRace::Draw() {
     if (CConfigLoader::ms_bHighStakesBoard && boardCount > 0 && GetTickCount() - boardAt < 2500 &&
         ((owning && shared && Local(STAGE) >= 11 && Local(STAGE) < 13) || (OwnMarkers() && gridPlaced))) {
