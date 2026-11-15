@@ -71,6 +71,7 @@
 #include <CJackSync.h>
 #include "CMissionMirror.h"
 #include "CPerfWatch.h"
+#include "CDivergenceCheck.h"
 
 unsigned int lastOnFootSyncTickRate = 0;
 unsigned int lastDriverSyncTickRate = 0;
@@ -430,6 +431,7 @@ public:
                 CAimSync::ProcessSyncing();
 
                 CNetworkPedManager::Process();
+                CDivergenceCheck::Process();
 
                 CMinigameVs::Process();
                 CCoopMission::Process();

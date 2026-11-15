@@ -17,6 +17,7 @@ void SendGarageDoorsTo(CNetworkPlayer* pNewPlayer);  // PacketHandlers/world.cpp
 #include "CStorySave.h"
 #include "CHandover.h"
 #include "CModCheck.h"
+#include "CDivergenceCheck.h"
 #include "CCoopMission.h"
 #include "CMissionLock.h"
 #include "CSaveManager.h"
@@ -250,6 +251,7 @@ void CNetwork::HandlePlayerDisconnected(ENetEvent& event)
     // no ped/vehicle may keep pointing at the player while it is deleted below
     CHandover::ForgetPlayer(pNetworkPlayer);
     CModCheck::ForgetPlayer(pNetworkPlayer);
+    CDivergenceCheck::ForgetPlayer(pNetworkPlayer);
 
     CNetworkPlayerManager::Remove(pNetworkPlayer);
 

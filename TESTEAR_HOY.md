@@ -10,6 +10,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] F1 blips: hacé una misión con blips (Big Smoke, Ryder o cualquiera con auto o persona marcada); al terminarla, al invitado no le queda ningún ícono ni flecha en el radar ni en el mapa. Repetilo 3 veces seguidas sin reconectar. Interruptor `mirror-blips-clear-remain`.
 - [ ] F2 animaciones: parate a unos 20 m de NPC que caminan, pelean o disparan (policías agachados) unos 5 minutos: se mueven fluido, sin saltos ni animaciones que se repiten. Si querés medir: `tools/anim_grabar.py` antes y después. Interruptor `npc-anim-blend-smooth`.
 - [ ] F3A autos invisibles (solo registro): jugá 20 minutos con tráfico normal; si ves un auto invisible o que falta, anotá la hora y pasá `CoopAndreas_mirror.log` de los dos GTA (líneas `veh-copy`). Interruptor `vehicle-copy-log`.
+- [ ] F9 detector: con 2 GTA y el server de la rama, jugá 3 minutos normal y después forzá un desync (escribí el nombre de un auto como si fuera un truco, ej. INFERNUS, o poné `sim-loss-percent = 20` en `server-config.ini`); pasá `server\logs\divergence.log`: tiene que aparecer el auto o NPC con su instante de inicio. Interruptor `divergence-check`.
 
 ## 0i. Testeo del sábado noche (15-11; abajo también Robbing Uncle Sam, Catalyst, Drive-Thru, OG Loc y saltear viaje)
 - [ ] F2: se oculta TODO (radar, vida, dinero, textos, contadores, nombres de jugadores, chat, tablas); F2 otra vez y vuelve todo. Con el chat abierto no hace nada.

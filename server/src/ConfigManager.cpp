@@ -131,6 +131,11 @@ uint32_t CConfigManager::GetConfigSaveBackups()
 	return (uint32_t)std::min<unsigned long>(ms_pReader->GetUnsigned("", "save-backups", 5), 5);
 }
 
+bool CConfigManager::GetConfigDivergenceCheck()
+{
+	return ms_pReader->GetBoolean("", "divergence-check", ms_umDefaultConfig.at("divergence-check") != 0);
+}
+
 bool CConfigManager::GetConfigCoopSideMissions()
 {
 	return ms_pReader->GetBoolean("", "coop-side-missions", ms_umDefaultConfig.at("coop-side-missions") != 0);
