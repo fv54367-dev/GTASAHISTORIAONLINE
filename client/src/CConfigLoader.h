@@ -102,6 +102,7 @@ private:
 		{"cutscene-table-fallback", "true"},
 		{"intro-follow-host", "true"},
 		{"mirror-blips-clear-on-end", "true"},
+		{"mirror-blips-clear-remain", "true"},
 		{"mission-car-overlap-dedupe", "true"},
 		{"mission-wide-car-on-screen", "true"},
 		{"scene-guest-end-near-host", "true"},
@@ -343,6 +344,8 @@ public:
 	static inline bool ms_bIntroFollowHost = true;
 	// a guest drops every blip mirrored from the host when the host's mission ends (none stays on the radar or over CJ)
 	static inline bool ms_bMirrorBlipsClearOnEnd = true;
+	// ... also the ones shown always on the zoomed radar (m_bBlipRemain is SET_BLIP_ALWAYS_DISPLAY_IN_ZOOM, not "kept")
+	static inline bool ms_bMirrorBlipsClearRemain = true;
 	// a guest removes his own empty ambient car that sits inside a mission car copy of the host (Tagging Up Turf twin car)
 	static inline bool ms_bMissionCarOverlapDedupe = true;
 	// at the end of a scripted scene the local guest stays next to the authority (safe spot), not at his old position

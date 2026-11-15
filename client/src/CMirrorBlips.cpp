@@ -1036,7 +1036,9 @@ void CMirrorBlips::OnHostMissionEnded()
     for (int i = ms_mirrored.Count() - 1; i >= 0; i--)
     {
         const SMirroredBlip& blip = ms_mirrored.At(i);
-        if (blip.host.bRemain)
+        // m_bBlipRemain only means "always shown on the zoomed radar" (CRadar::SetBlipAlwaysDisplayInZoom 0x583DB0,
+        // gta-reversed Radar.cpp:745): it is no reason for a mission blip to outlive the mission
+        if (blip.host.bRemain && !CConfigLoader::ms_bMirrorBlipsClearRemain)
             continue;
         int localHandle = -1;
         const uint32_t hostHandle = blip.hostHandle;
