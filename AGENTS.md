@@ -58,6 +58,7 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 - Commits: la atribución `Co-Authored-By:` es de la IA que realmente escribió el cambio (nunca poner una que no participó).
 - Hooks de plugin-sdk: preferir call-site hooks (no pisar otros plugins).
 - Licencias: **SACoop (Parricidium) NO tiene licencia: NUNCA copiar código, solo ideas.** `project_gta_sa_coop` (GPL-3.0) sí se puede portar citando (`NOTICE.md`). Si se reutiliza código GPL, citar origen en el commit.
+- **Copia desde `_refs\` (política, 2026-11-15):** solo fragmentos chicos (≤ 60 líneas), citando `archivo:línea` de origen en el código o el commit, y reescritos a la API de SA (plugin-sdk / gta-reversed). Prohibido portar archivos completos. Mapa de referencias: `_refs\INDICE_REF.md`; resultados de consultas: `_refs\digests\`.
 - Opcode `Coop.*` nuevo: entrada en `sa_coop.json` **y** `sa_coop.db`, en `tools\sb4\data\sa_sbl_coopandreas\` **y** en `coopandreas-server\sdk\Sanny Builder 4\data\sa_sbl_coopandreas\`; reiniciar SB4 (`taskkill /IM sanny.exe /F`). Implementación en `client/src/Commands/Commands/` y registro en `CCustomCommandRegistrar.h`.
 
 ## Decisiones fijas (no volver a preguntar)
