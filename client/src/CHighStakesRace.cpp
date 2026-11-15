@@ -96,6 +96,9 @@ bool gridPlaced = false, lockedControls = false;
 int chainAtStart = 0;
 uint32_t lastBlipSweep = 0;
 int hudPlace = 0, hudTotal = 0, hudLap = 0, hudLaps = 0;
+// Race clock of the board: from GO (authority: CPRACE stage 11; guest: first RACING snapshot) until this player finishes.
+uint32_t clockStart = 0, clockStop = 0;
+bool nativeHudLogged = false;
 // Standings table: the authority builds it from the CPRACE tables and the guests' progress; guests receive it.
 using Row = P::BoardRow;
 Row board[P::BOARD_MAX]; int boardCount = 0; uint32_t boardAt = 0;
@@ -126,7 +129,7 @@ void Unlock() {
 }
 void GuestEnd() {
     Unmark(); Unlock(); retired = guestSession; guestSession = 0; boardCount = 0;
-    guestSequence = 0; heard = 0; guestOwner = {}; gridPlaced = false;
+    guestSequence = 0; heard = 0; guestOwner = {}; gridPlaced = false; clockStart = clockStop = 0;
 }
 bool ValidRoute() {
     if (Local(COUNT) < 1 || Local(COUNT) > ROUTE_MAX || Local(LAPS) < 1 || Local(LAPS) > 20 ||
@@ -294,7 +297,15 @@ void SendState(playerid_t id, Progress& t, int rank) {
         uint8_t((std::clamp)(Local(205), 0, 8));
     p.size = (std::clamp)(Float(325), 1.0f, 15.0f);
     auto me = FindPlayerPed(0);
-    auto v = DriverCar(me);
+    // The grid is laid out behind a car that faces the start: the host's own car when he drives. When the host rides along
+    // (high-stakes-seat-presence: a guest drives and the host is his passenger) he has no car of his own and the heading went
+    // out as 0 (north), so the guest's car stood sideways on the grid (2026-11-15): use a native racer's car then.
+    CVehicle* v = DriverCar(me);
+    if (!v) for (int i = 0; i < Local(RACERS) && !v; ++i) {
+        if (i == Local(PLAYER)) continue;
+        auto car = CPools::GetVehicle(Local(379+i));
+        if (car && car->m_fHealth > 0.0f) v = car;
+    }
     CVector grid = me->GetPosition();
     if (v) {
         grid = v->GetPosition() - v->GetForward() * (12.0f + rank * 7.0f) + v->GetRight() * (rank % 2 ? -5.0f : 5.0f);
@@ -482,6 +493,7 @@ bool CHighStakesRace::StartRace(CRunningScript* s) {
     race = s; owning = true; armed = false; shared = CCoopMission::IsScriptAuthority();
     holding = released = false; session = GetTickCount() | 1u; sequence = 0; guests.clear();
     doneOrder.clear(); doneSeq = 0; boardCount = 0; chainAtStart = Global(CESAR_CHAIN);
+    clockStart = clockStop = 0; nativeHudLogged = false;
     if (shared) {
         if (CConfigLoader::ms_bHighStakesNoGridWait) {
             entrants.clear();
@@ -526,7 +538,7 @@ void CHighStakesRace::Process() {
         // The game has already recreated pools and script slots; never delete old handles in the new world.
         race = nullptr; guests.clear(); entrants.clear(); owning = shared = holding = armed = false;
         checkpoint = blip = frozenCar = -1; lockedControls = gridPlaced = false;
-        retired = guestSession; guestSession = guestSequence = heard = 0; guestOwner = {};
+        retired = guestSession; guestSession = guestSequence = heard = 0; guestOwner = {}; clockStart = clockStop = 0;
     }
     frame = currentFrame;
     // The story race (counter $flag_cesar_mission_counter >= 1, original CPRACE removes $cesar_contact_blip and adds 1) is done:
@@ -553,6 +565,8 @@ void CHighStakesRace::Process() {
         return;
     }
     const CVector finish = Route(Local(COUNT)-1);
+    if (Local(STAGE) >= 11 && !clockStart) clockStart = now;
+    if (clockStart && !clockStop && (holding || released || Local(STAGE) >= 13)) clockStop = now;
     if (CConfigLoader::ms_bHighStakesBoard && shared && Local(STAGE) >= 11) BuildBoard();
     bool all = true; int rank = 0;
     for (auto it = guests.begin(); it != guests.end();) {
@@ -660,8 +674,9 @@ void CHighStakesRace::OnPacket(const P& p) {
         // SET_PLAYER_CONTROL off may have arrived before our first snapshot; GO owns this transition too.
         Command<Commands::SET_PLAYER_CONTROL>(0, true);
     }
-    if (p.phase == P::FINISHED) { Unmark(); return; }
+    if (p.phase == P::FINISHED) { if (clockStart && !clockStop) clockStop = GetTickCount(); Unmark(); return; }
     if (p.phase != P::RACING) return;
+    if (!clockStart) clockStart = GetTickCount();
     const CVector next{p.next[0],p.next[1],p.next[2]};
     if (markedType != p.type || (next-marked).Magnitude() > 0.1f) {
         Unmark(); marked = next; markedType = p.type;
@@ -672,11 +687,13 @@ void CHighStakesRace::OnPacket(const P& p) {
 }
 
 static void DrawBoard() {
+    // The big standings box is the only race HUD (2026-11-15: the small position/time panel goes). The title and the clock use
+    // Pricedown, the game's own big-text font (easier to read than the gothic one); the rows stay in the subtitles font.
     const float sx = RsGlobal.maximumWidth / 640.0f, sy = RsGlobal.maximumHeight / 448.0f;
-    const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 21.0f * sy, pad = 8.0f * sx;
+    const float w = 190.0f * sx, lineH = 15.0f * sy, titleH = 24.0f * sy, pad = 8.0f * sx;
     const float h = titleH + boardCount * lineH + 6.0f * sy;
     const float x2 = RsGlobal.maximumWidth - 20.0f * sx, x1 = x2 - w;
-    const float y2 = RsGlobal.maximumHeight - 78.0f * sy, y1 = y2 - h;
+    const float y2 = RsGlobal.maximumHeight - 40.0f * sy, y1 = y2 - h;
     CSprite2d::DrawRect(CRect(x1, y1, x2, y2), CRGBA(0, 0, 0, 190));
     CFont::SetBackground(false, false);
     CFont::SetProportional(true);
@@ -685,10 +702,19 @@ static void DrawBoard() {
     CFont::SetWrapx(RsGlobal.maximumWidth);
     CFont::SetEdge(1);
     CFont::SetDropColor(CRGBA(0, 0, 0, 255));
-    CFont::SetFontStyle(FONT_GOTHIC);
-    CFont::SetScale(0.55f * sx, 1.0f * sy);
+    CFont::SetFontStyle(FONT_PRICEDOWN);
+    CFont::SetScale(0.5f * sx, 1.05f * sy);
     CFont::SetColor(CRGBA(225, 225, 225, 255));
     CFont::PrintString(x1 + pad, y1 + 2.0f * sy, const_cast<char*>("POSICIONES"));
+    if (clockStart) {
+        const uint32_t ms = (clockStop ? clockStop : GetTickCount()) - clockStart;
+        char clock[16];
+        sprintf_s(clock, "%u:%02u", ms / 60000, ms / 1000 % 60);
+        CFont::SetOrientation(ALIGN_RIGHT);
+        CFont::SetColor(clockStop ? CRGBA(172, 203, 241, 255) : CRGBA(255, 255, 255, 255));
+        CFont::PrintString(x2 - pad, y1 + 2.0f * sy, clock);
+        CFont::SetOrientation(ALIGN_LEFT);
+    }
     CFont::SetFontStyle(FONT_SUBTITLES);
     CFont::SetScale(0.5f * sx, 0.95f * sy);
     for (int i = 0; i < boardCount; ++i) {
@@ -706,11 +732,13 @@ static void DrawBoard() {
 }
 
 // The original CPRACE draws its own position/time panel (script rects + text) on top of our board: drop those draws
-// for the frame (they are only the queue the scripts filled this frame).
+// for the frame (they are only the queue the scripts filled this frame). From the countdown to the result, whoever runs the
+// race script with the board on screen (no longer tied to the stage the board starts at).
 void CHighStakesRace::HideNativeHud() {
-    if (!CConfigLoader::ms_bHighStakesHideNativeHud || !CConfigLoader::ms_bHighStakesBoard || !owning || !shared ||
-        !race || Local(STAGE) < 11 || Local(STAGE) >= 13) return;
+    if (!CConfigLoader::ms_bHighStakesHideNativeHud || !CConfigLoader::ms_bHighStakesBoard || !owning || !race ||
+        !ActiveScript(race) || Local(STAGE) < 7 || Local(STAGE) >= 13) return;
     static const char* const keys[] = {"ST", "ND", "RD", "TH", "NUMBER", "OUT_OF", "TIME", "TIME_0", "RACES32"};
+    const unsigned short rects = CTheScripts::NumberOfIntroRectanglesThisFrame;
     CTheScripts::NumberOfIntroRectanglesThisFrame = 0;
     unsigned short kept = 0;
     for (unsigned short i = 0; i < CTheScripts::NumberOfIntroTextLinesThisFrame; ++i) {
@@ -720,17 +748,17 @@ void CHighStakesRace::HideNativeHud() {
         for (auto k : keys) if (!_stricmp(key, k)) { hide = true; break; }
         if (!hide) CTheScripts::IntroTextLines[kept++] = CTheScripts::IntroTextLines[i];
     }
+    if (!nativeHudLogged && (rects || kept != CTheScripts::NumberOfIntroTextLinesThisFrame)) {
+        nativeHudLogged = true;
+        CMissionMirror::LogEventf("high-stakes-native-hud-hidden rects=%u texts=%u stage=%d shared=%d", rects,
+            unsigned(CTheScripts::NumberOfIntroTextLinesThisFrame - kept), Local(STAGE), shared ? 1 : 0);
+    }
     CTheScripts::NumberOfIntroTextLinesThisFrame = kept;
 }
 
 void CHighStakesRace::Draw() {
+    // Only the big board: the small "High Stakes: N/M Vuelta" line is gone (2026-11-15).
     if (CConfigLoader::ms_bHighStakesBoard && boardCount > 0 && GetTickCount() - boardAt < 2500 &&
-        ((owning && shared && Local(STAGE) >= 11 && Local(STAGE) < 13) || (OwnMarkers() && gridPlaced))) {
+        ((owning && shared && Local(STAGE) >= 11 && Local(STAGE) < 13) || (OwnMarkers() && gridPlaced)))
         DrawBoard();
-        return;
-    }
-    if (!OwnMarkers() || !gridPlaced) return;
-    char text[96];
-    sprintf_s(text, "High Stakes: %d/%d  Vuelta %d/%d", hudPlace, hudTotal, hudLap, hudLaps);
-    CDXFont::Draw(20, 160, text, D3DCOLOR_ARGB(255, 255, 255, 255));
 }

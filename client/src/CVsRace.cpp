@@ -463,7 +463,7 @@ void CVsRace::DrawBoard()
     const int count = (std::min)(static_cast<int>(rows.size()), 8);
 
     const float sx = RsGlobal.maximumWidth / 640.0f, sy = RsGlobal.maximumHeight / 448.0f;
-    const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 21.0f * sy, pad = 8.0f * sx;
+    const float w = 176.0f * sx, lineH = 15.0f * sy, titleH = 24.0f * sy, pad = 8.0f * sx;
     const float h = titleH + count * lineH + 6.0f * sy;
     const float x2 = RsGlobal.maximumWidth - 20.0f * sx, x1 = x2 - w;
     // where the old position panel was (bottom right, 27 from the bottom)
@@ -476,8 +476,8 @@ void CVsRace::DrawBoard()
     CFont::SetWrapx(RsGlobal.maximumWidth);
     CFont::SetEdge(1);
     CFont::SetDropColor(CRGBA(0, 0, 0, 255));
-    CFont::SetFontStyle(FONT_GOTHIC);
-    CFont::SetScale(0.55f * sx, 1.0f * sy);
+    CFont::SetFontStyle(FONT_PRICEDOWN);
+    CFont::SetScale(0.5f * sx, 1.05f * sy);
     CFont::SetColor(CRGBA(225, 225, 225, 255));
     CFont::PrintString(x1 + pad, y1 + 2.0f * sy, const_cast<char*>("POSICIONES"));
     CFont::SetFontStyle(FONT_SUBTITLES);
