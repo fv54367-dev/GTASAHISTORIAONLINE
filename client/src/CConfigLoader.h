@@ -252,6 +252,7 @@ public:
     static inline bool ms_bHighStakesPassenger = true;
     static inline bool ms_bHighStakesSeatPresence = true;
     static inline bool ms_bHighStakesRestoreSeat = true;
+    static inline bool ms_bCutsceneKeepSeat = true;
     static inline bool ms_bHighStakesTeamResult = true;
 	// NPC root tasks and the animations that the position sync can't reproduce (falls, cower, phone, sitting...)
 	static inline bool ms_bNpcTaskSync = true;

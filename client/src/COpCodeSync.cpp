@@ -40,6 +40,7 @@
 #include "CMissionMode.h"
 #include "CMissionSyncRules.h"
 #include "COpCodeSync.h"
+#include "CCutsceneKeepSeat.h"
 #include <CUserDisplay.h>
 #include <Commands/CCustomCommandMgr.h>
 #include "CEntryExitMarkerSync.h"
@@ -1573,6 +1574,7 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
     else if (lastOpCodeProcessed == 0x02E4)  // load_cutscene
     {
         CutLog("rx load_cutscene name=%.8s status=%d", textParamBuffer[0], CCutsceneMgr::ms_cutsceneLoadStatus);
+        CCutsceneKeepSeat::BeforeNetworkLoad();  // loading the scene takes this player out of his car
         CCutsceneSkipVote::ms_bNetworkCutscene = true;
     }
     else if (lastOpCodeProcessed == 0x02EA)  // clear_cutscene

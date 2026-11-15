@@ -5,6 +5,7 @@
 #include "CMissionObjectMoves.h"
 #include "CMissionWarTable.h"
 #include "CHighStakesRace.h"
+#include "CCutsceneKeepSeat.h"
 #include "CVsRace.h"
 #include "CVsLobby.h"
 #include "CCoopLowrider.h"
@@ -463,6 +464,7 @@ public:
             CMissionAreaMarkers::Process();
             CNetworkCheckpoint::Process();
             CHighStakesRace::HideNativeHud();
+            CCutsceneKeepSeat::Process();
         };
         Events::drawBlipsEvent.before += [] { CGpsRoute::Draw(); };  // the route lies under the blips
         Events::drawBlipsEvent += []

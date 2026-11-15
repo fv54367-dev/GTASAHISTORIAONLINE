@@ -174,6 +174,7 @@ void CConfigLoader::Load()
     ms_bHighStakesPassenger = readBool("high-stakes-passenger");
     ms_bHighStakesSeatPresence = readBool("high-stakes-seat-presence");
     ms_bHighStakesRestoreSeat = readBool("high-stakes-restore-seat");
+    ms_bCutsceneKeepSeat = readBool("cutscene-keep-seat");
     ms_bHighStakesTeamResult = readBool("high-stakes-team-result");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
     ms_bAutoReconnect = readBool("auto-reconnect");
@@ -441,6 +442,9 @@ void CConfigLoader::Save()
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-restore-seat", ms_bHighStakesRestoreSeat ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "cutscene-keep-seat", ms_bCutsceneKeepSeat ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "high-stakes-team-result", ms_bHighStakesTeamResult ? "true" : "false",
