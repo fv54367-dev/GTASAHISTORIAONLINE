@@ -3,6 +3,8 @@
 #include "CMissionObjectMoves.h"
 #include "CHomeInvasion.h"
 #include "COpCodeSync.h"
+#include "CConfigLoader.h"
+#include "CMissionMirror.h"
 #include <CObject.h>
 #include <CCoopMission.h>
 #include <unordered_set>
@@ -26,6 +28,16 @@ static bool ms_bResendAll = false;
 
 static std::unordered_map<uint32_t, CObject*> ms_copies;  // the others: objectid -> local copy
 static std::unordered_set<uint32_t> ms_brokenCopies;  // the others: objectids whose copy was already broken
+// the others: a copy that is being moved by the owner (a crate on a moving truck bed, a thrown one) has no collision
+// until it stood still for a while: a solid copy that jumps with every packet pushes cars and CJ around (Catalyst)
+struct SMovingCopy
+{
+    uint32_t lastMove = 0;
+    bool collision = true;  // what the owner's packet said
+};
+static std::unordered_map<uint32_t, SMovingCopy> ms_moving;
+constexpr uint32_t MOVING_QUIET_MS = 700;
+constexpr int MISSION_CATALYST = 25;  // RYDER3 (mission ids: Home Invasion 24, Catalyst 25, Robbing Uncle Sam 26)
 
 // the open parachute and its collision object are owned by CParachuteSync (one per skydiving player), never by this sync
 static bool IsParachuteModel(int modelId)
@@ -53,6 +65,7 @@ static void RemoveAllCopies()
         DestroyCopy(pObject);
     ms_copies.clear();
     ms_brokenCopies.clear();
+    ms_moving.clear();
 }
 
 uint32_t CObjectSync::GetNetworkId(int handle)
@@ -112,6 +125,27 @@ void CObjectSync::Process()
     if (!CCoopMission::IsScriptAuthority())
     {
         ms_sent.clear();
+        if (!ms_moving.empty())
+        {
+            // copies that stood still again get the collision the owner's object has
+            const uint32_t now = GetTickCount();
+            for (auto it = ms_moving.begin(); it != ms_moving.end();)
+            {
+                const auto copy = ms_copies.find(it->first);
+                if (copy == ms_copies.end() || !copy->second || !copy->second->IsVTableValid())
+                {
+                    it = ms_moving.erase(it);
+                    continue;
+                }
+                if (now - it->second.lastMove > MOVING_QUIET_MS)
+                {
+                    if (!ms_brokenCopies.count(it->first)) copy->second->m_bUsesCollision = it->second.collision;
+                    it = ms_moving.erase(it);
+                    continue;
+                }
+                ++it;
+            }
+        }
         return;
     }
 
@@ -259,6 +293,7 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
     }
 
     CMatrixLink* pMatrix = pObject->m_matrix;
+    const bool movedNow = !created && pMatrix && (pMatrix->pos - pPacket->pos).Magnitude() > 0.03f;
     if (!pMatrix)
     {
         pObject->AllocateMatrix();
@@ -297,6 +332,18 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
     {
         pObject->m_bIsVisible = pPacket->visible;
         pObject->m_bUsesCollision = pPacket->collision;
+        if (CConfigLoader::ms_bObjectMovingNoCollide && CMissionMirror::GetRunningMissionId() == MISSION_CATALYST)
+        {
+            auto track = ms_moving.find(pPacket->objectid);
+            if (movedNow && pPacket->collision && track == ms_moving.end())
+                track = ms_moving.emplace(pPacket->objectid, SMovingCopy{}).first;
+            if (track != ms_moving.end())
+            {
+                if (movedNow) track->second.lastMove = GetTickCount();
+                track->second.collision = pPacket->collision;
+                pObject->m_bUsesCollision = false;
+            }
+        }
     }
 
     pObject->UpdateRwMatrix();
@@ -320,6 +367,7 @@ void CObjectSync::HandleSync(Packets::World::ObjectSync* pPacket)
 void CObjectSync::HandleRemove(Packets::World::ObjectRemove* pPacket)
 {
     ms_brokenCopies.erase(pPacket->objectid);
+    ms_moving.erase(pPacket->objectid);
 
     auto it = ms_copies.find(pPacket->objectid);
     if (it == ms_copies.end())

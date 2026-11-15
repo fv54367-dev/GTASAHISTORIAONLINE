@@ -7,6 +7,7 @@
 #include "CCoopMission.h"
 #include "CObjectSync.h"
 #include "CMissionMirror.h"
+#include "COpCodeSync.h"
 #include "network/packets/mission_machines.h"
 
 #include <map>
@@ -89,6 +90,38 @@ bool ApplyToOwned(uint32_t objectid, const D& p)
         return true;
     }
     return false;
+}
+
+// RYDER2 "Robbing Uncle Sam": the script counts a crate only while ITS player sits in the forklift 99@ and the crate is
+// at the truck's back (RYDER2.txt 16562-16947: Object.Locate3D(crate, Mule +0/-2.61/+1.04, 0.71/1.0/1.12) and
+// IS_CHAR_IN_CAR($scplayer, 99@)). A guest drives his own forklift, so the owner's check never holds for him: the crate
+// he brings is counted here the way the script does (the crate goes away, 127@ "loaded" +1; the HUD counter and the
+// end of the part read 127@ every frame). Locals are the mission's (LocalVariablesForCurrentMission).
+int& MissionLocal(int n) { return reinterpret_cast<int*>(CTheScripts::LocalVariablesForCurrentMission)[n]; }
+
+bool DeliverRobbingCrate(CObject* object, unsigned who)
+{
+    if (!CConfigLoader::ms_bCoopRobbingGuestDeliver || !CConfigLoader::ms_bVanillaScripts) return false;
+    bool running = false;
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (s->m_bIsMission && !_strnicmp(s->m_szName, "RYDER2", 8) && COpCodeSync::IsScriptSynced(s)) running = true;
+    if (!running || !object || !object->IsVTableValid() || !object->m_matrix) return false;
+    const int handle = CPools::GetObjectRef(object);
+    bool isCrate = false;
+    for (int i = 0; i < 25 && !isCrate; ++i) isCrate = MissionLocal(62 + i) == handle;  // 62@(i,25i): the depot crates
+    if (!isCrate) return false;
+    auto* mule = CPools::GetVehicle(MissionLocal(95));  // 95@: the Mule
+    if (!mule || !mule->IsVTableValid() || !mule->m_matrix || mule->m_fHealth <= 0.0f || mule->m_nModelIndex != 414)
+        return false;
+    if (MissionLocal(127) >= MissionLocal(200)) return false;  // 127@ of 200@: all loaded already
+    const CMatrix& m = *mule->m_matrix;
+    const CVector zone = m.pos + m.up * -2.61f + m.at * 1.04f;
+    const CVector d = object->m_matrix->pos - zone;
+    if (std::fabs(d.x) > 0.71f * 1.3f || std::fabs(d.y) > 1.0f * 1.3f || std::fabs(d.z) > 1.12f * 1.3f) return false;
+    Command<Commands::DELETE_OBJECT>(handle);
+    MissionLocal(127) += 1;
+    CMissionMirror::LogEventf("guest-crate-delivered player=%u loaded=%d of %d", who, MissionLocal(127), MissionLocal(200));
+    return true;
 }
 }  // namespace
 
@@ -216,6 +249,10 @@ void CMissionObjectMoves::Receive(const D& p)
     else
         movers[p.objectid] = {sender->m_playerId, now};
     if (ApplyToOwned(p.objectid, p))
+    {
         CMissionMirror::LogEventf("object-move id=%u player=%u%s", p.objectid, p.senderPlayerid.value.value(),
                                   p.released ? " released" : "");
+        if (DeliverRobbingCrate(Owned(p.objectid), p.senderPlayerid.value.value()))
+            movers.erase(p.objectid);
+    }
 }

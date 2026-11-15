@@ -33,7 +33,7 @@ constexpr int kMinigunModel = 362;  // the model of the weapon the turret carrie
 constexpr int kGun = 38;            // WEAPON_MINIGUN: the machines' guns (their hits must count as minigun ones)
 constexpr int kTurretBase = 1485;   // #MINIGUN_BASE: what CJ is fixed to, out of sight (ZERO1's own is the mission's)
 constexpr int kForklift = 530;      // the forklift of the depot (RYDER2 "Robbing Uncle Sam", T70)
-constexpr int kCrate = 1224;        // #WOODENBOX: the crates the forklift carries to the carts
+constexpr int kCrate = 1558;        // #CJ_CARDBRD_PICKUP: the crates the forklift carries to the Mule (62@..86@; 1224 was wrong)
 constexpr int kCopBike = 523, kPacker = 443;  // HEIST4 "Cop Wheels" (D): the bikes and the truck they are loaded on
 // Zero's roof, where ZERO2 gives its player the RC Baron (ZERO2.txt 107-109, heading 40.09 at its line 196)
 const CVector kRoof{-2205.44f, 128.99f, 57.33f};
@@ -569,8 +569,8 @@ void GuestForklift(CPed* me, int rank)
             own.forkliftGoneMs = now;  // it just died or the part ended: a pause before the next one
         }
         if (now - phaseAt > 5000 || now - own.forkliftGoneMs < 8000) return;
-        if (me->m_nPedFlags.bInVehicle || me->m_nAreaCode != 0 || me->m_fHealth <= 0.0f ||
-            CCutsceneMgr::ms_running || CCutsceneMgr::ms_cutsceneLoadStatus)
+        // a guest still in the Greenwood gets his forklift too (it stands beside; he walks to it): one per player
+        if (me->m_nAreaCode != 0 || me->m_fHealth <= 0.0f || CCutsceneMgr::ms_running || CCutsceneMgr::ms_cutsceneLoadStatus)
             return;
         if (CStreaming::ms_aInfoForModel[kForklift].m_nLoadState != LOADSTATE_LOADED)
         {
