@@ -66,6 +66,18 @@ public:
 	float m_fLastHealth = 1000.0f;
 	bool m_bHasDamageState = false;
 	std::vector<int> m_aComponents;
+
+	// vehicle-copy-log: one mirror.log line per copy and reason (VEHICLE_COPY_LOG_* bits already written)
+	uint32_t m_nCopyLogMask = 0;
+	const char* m_szCreateFail = nullptr;  // why the last CreateVehicle gave no game vehicle
+	void LogCopy(const char* reason, uint32_t bit);
+	static constexpr uint32_t VEHICLE_COPY_LOG_DEFERRED = 1 << 0;     // spawn received far away: only the record
+	static constexpr uint32_t VEHICLE_COPY_LOG_GHOST = 1 << 1;        // created without collision
+	static constexpr uint32_t VEHICLE_COPY_LOG_STREAMIN_FAIL = 1 << 2;
+	static constexpr uint32_t VEHICLE_COPY_LOG_NEAR_MISSING = 1 << 3; // close to us and still no game vehicle
+	static constexpr uint32_t VEHICLE_COPY_LOG_NO_RW = 1 << 4;        // game vehicle without a model instance
+	static constexpr uint32_t VEHICLE_COPY_LOG_HIDDEN = 1 << 5;       // game vehicle with m_bIsVisible off
+	static constexpr uint32_t VEHICLE_COPY_LOG_AREA = 1 << 6;         // game vehicle in another interior than us
 	void DestroyGameVehicle();
 	void StreamOut();
 	bool StreamIn();

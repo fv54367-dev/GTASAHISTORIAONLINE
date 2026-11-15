@@ -85,6 +85,9 @@ static bool IsSpotTakenByVehicle(const CVector& pos)
     return false;
 }
 
+// vehicle-copy-log: a copy this close should be on screen
+static const float VEHICLE_COPY_LOG_RADIUS = 60.0f;
+
 static float DistanceToLocalPlayer(const CVector& pos)
 {
     // during loading / respawn there may be a frame without a local ped (FindPlayerCoors would crash)
@@ -239,8 +242,28 @@ void CStreamingSync::Process()
             if (mustExist || (networkVehicle->m_fLastHealth > 0.0f &&
                                  DistanceToLocalPlayer(networkVehicle->m_vecLastPos) < streamIn &&
                                  !IsSpotTakenByVehicle(networkVehicle->m_vecLastPos)))
-                networkVehicle->StreamIn();
+            {
+                if (!networkVehicle->StreamIn())
+                    networkVehicle->LogCopy("streamin-fail", CNetworkVehicle::VEHICLE_COPY_LOG_STREAMIN_FAIL);
+            }
+            // vehicle-copy-log: close enough to be seen and still only a record (wreck, spot taken, failed)
+            if (networkVehicle->m_bStreamedOut && !networkVehicle->m_bSyncing &&
+                DistanceToLocalPlayer(networkVehicle->m_vecLastPos) < VEHICLE_COPY_LOG_RADIUS)
+                networkVehicle->LogCopy("near-missing", CNetworkVehicle::VEHICLE_COPY_LOG_NEAR_MISSING);
             continue;
+        }
+
+        // vehicle-copy-log: a game vehicle we should see that has no model instance, is hidden or is in another area
+        if (!networkVehicle->m_bSyncing && networkVehicle->m_pVehicle && networkVehicle->m_pVehicle->m_matrix &&
+            DistanceToLocalPlayer(networkVehicle->m_pVehicle->m_matrix->pos) < VEHICLE_COPY_LOG_RADIUS)
+        {
+            CVehicle* copy = networkVehicle->m_pVehicle;
+            if (copy->m_pRwObject == nullptr)
+                networkVehicle->LogCopy("no-rwobject", CNetworkVehicle::VEHICLE_COPY_LOG_NO_RW);
+            else if (!copy->m_bIsVisible)
+                networkVehicle->LogCopy("hidden", CNetworkVehicle::VEHICLE_COPY_LOG_HIDDEN);
+            if (copy->m_nAreaCode != localPlayer->m_nAreaCode)
+                networkVehicle->LogCopy("area-mismatch", CNetworkVehicle::VEHICLE_COPY_LOG_AREA);
         }
 
         if (networkVehicle->m_bSyncing || !IsAmbientVehicle(networkVehicle->m_nCreatedBy))

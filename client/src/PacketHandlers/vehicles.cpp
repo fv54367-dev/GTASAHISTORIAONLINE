@@ -3,6 +3,7 @@
 #include "stdafx.h"
 #include <CTrainSync.h>
 #include "CJackSync.h"
+#include "CMissionMirror.h"
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
 #include <COpCodeSync.h>
@@ -108,10 +109,35 @@ static bool ResolveAmbientVehicleOverlap(Packets::Vehicles::VehicleSpawn* pVehic
     return false;
 }
 
+// vehicle-copy-log: a spawn that leaves no record here, or an update for a vehicle this game has no record of
+static void LogVehicleCopyDrop(const char* reason, const vehicleid_t& vehicleid, int modelid, const CVector& pos)
+{
+    static unsigned int nLogged = 0;
+    if (!CConfigLoader::ms_bVehicleCopyLog || nLogged >= 200)
+        return;
+    nLogged++;
+    CPlayerPed* local = FindPlayerPed(0);
+    CMissionMirror::LogEventf("veh-copy reason=%s model=%d veh=%s dist=%.1f pos=%.1f,%.1f,%.1f", reason, modelid,
+        to_string(vehicleid).c_str(), local ? (local->GetPosition() - pos).Magnitude() : -1.0f, pos.x, pos.y, pos.z);
+}
+
+static void LogUnknownVehicleUpdate(const vehicleid_t& vehicleid, const CVector& pos)
+{
+    static std::vector<vehicleid_t> seen;
+    if (!CConfigLoader::ms_bVehicleCopyLog || seen.size() >= 100 ||
+        std::find(seen.begin(), seen.end(), vehicleid) != seen.end())
+        return;
+    seen.push_back(vehicleid);
+    LogVehicleCopyDrop("update-unknown", vehicleid, -1, pos);
+}
+
 PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVehicleSpawn)
 {
     if (ResolveAmbientVehicleOverlap(pVehicleSpawn))
+    {
+        LogVehicleCopyDrop("spawn-overlap-dedupe", pVehicleSpawn->vehicleid, pVehicleSpawn->modelid, pVehicleSpawn->pos);
         return;
+    }
 
 #ifdef PACKET_DEBUG_MESSAGES
     CChat::AddMessage("VEHICLE SPAWN %s %d %.1f %.1f %.1f %.1f", to_string(pVehicleSpawn->vehicleid).c_str(),
@@ -143,12 +169,18 @@ PACKET_HANDLER(ePacketType::VEHICLE_SPAWN, Packets::Vehicles::VehicleSpawn* pVeh
             return;
         }
 
+        LogVehicleCopyDrop(pNetworkVehicle->m_szCreateFail ? pNetworkVehicle->m_szCreateFail : "spawn-create-fail",
+            pVehicleSpawn->vehicleid, pVehicleSpawn->modelid, pVehicleSpawn->pos);
         delete pNetworkVehicle;
         return;
     }
 
     pNetworkVehicle->m_bGhost = bGhost;
     CNetworkVehicleManager::Add(pNetworkVehicle);
+    if (!createNow)
+        pNetworkVehicle->LogCopy("spawn-deferred", CNetworkVehicle::VEHICLE_COPY_LOG_DEFERRED);
+    if (bGhost)
+        pNetworkVehicle->LogCopy("spawn-ghost", CNetworkVehicle::VEHICLE_COPY_LOG_GHOST);
 
     if (bGhost && pNetworkVehicle->m_pVehicle)
         pNetworkVehicle->m_pVehicle->m_bUsesCollision = false;
@@ -176,7 +208,10 @@ PACKET_HANDLER(ePacketType::VEHICLE_IDLE_UPDATE, Packets::Vehicles::VehicleIdleU
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleIdleUpdate->vehicleid);
 
     if (pNetworkVehicle == nullptr)
+    {
+        LogUnknownVehicleUpdate(pVehicleIdleUpdate->vehicleid, pVehicleIdleUpdate->pos);
         return;
+    }
 
     if (pNetworkVehicle->m_bStreamedOut)
     {
@@ -257,6 +292,8 @@ PACKET_HANDLER(ePacketType::VEHICLE_DRIVER_UPDATE, Packets::Vehicles::VehicleDri
     CNetworkVehicle* pNetworkVehicle = CNetworkVehicleManager::GetVehicle(pVehicleDriverUpdate->vehicleid);
     CNetworkPlayer* pNetworkPlayer = CNetworkPlayerManager::GetPlayer(pVehicleDriverUpdate->senderPlayerid);
 
+    if (pNetworkVehicle == nullptr)
+        LogUnknownVehicleUpdate(pVehicleDriverUpdate->vehicleid, pVehicleDriverUpdate->pos);
     if (pNetworkVehicle == nullptr || pNetworkPlayer == nullptr)
         return;
 

@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "CNetworkVehicle.h"
 #include "CConfigLoader.h"
+#include "CMissionMirror.h"
 
 CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2, unsigned char createdBy, bool createNow)
 {
@@ -32,11 +33,35 @@ CNetworkVehicle::CNetworkVehicle(vehicleid_t vehicleid, int modelid, CVector pos
 
 }
 
+// vehicle-copy-log (PLAN_COOP F3A): what became of a remote copy, as ped-copy-fail does for peds. Only observes
+void CNetworkVehicle::LogCopy(const char* reason, uint32_t bit)
+{
+    static unsigned int nLogged = 0;
+    if (!CConfigLoader::ms_bVehicleCopyLog || m_bSyncing || (m_nCopyLogMask & bit) || nLogged >= 400)
+        return;
+    m_nCopyLogMask |= bit;
+    nLogged++;
+
+    CVehicle* vehicle = m_pVehicle;
+    const CVector pos = vehicle && vehicle->m_matrix ? vehicle->m_matrix->pos : m_vecLastPos;
+    CPlayerPed* local = FindPlayerPed(0);
+    const float dist = local ? (local->GetPosition() - pos).Magnitude() : -1.0f;
+    CMissionMirror::LogEventf("veh-copy reason=%s model=%d veh=%s created-by=%u exists=%d streamed-out=%d ghost=%d "
+                              "rw=%d visible=%d area=%d local-area=%d dist=%.1f fail=%s pos=%.1f,%.1f,%.1f",
+        reason, m_nModelId, to_string(m_vehicleId).c_str(), m_nCreatedBy, vehicle != nullptr, m_bStreamedOut, m_bGhost,
+        vehicle && vehicle->m_pRwObject != nullptr, vehicle ? vehicle->m_bIsVisible : 0,
+        vehicle ? vehicle->m_nAreaCode : -1, local ? local->m_nAreaCode : -1, dist,
+        m_szCreateFail ? m_szCreateFail : "-", pos.x, pos.y, pos.z);
+}
+
 bool CNetworkVehicle::CreateVehicle(vehicleid_t vehicleid, int modelid, CVector pos, float rotation, unsigned char color1, unsigned char color2)
 {
     if (modelid < 400 || modelid > 611 || !CModelInfo::ms_modelInfoPtrs[modelid]
         || CModelInfo::ms_modelInfoPtrs[modelid]->GetModelType() != MODEL_INFO_VEHICLE)
+    {
+        m_szCreateFail = "bad-model";
         return false;
+    }
 
     unsigned char oldFlags = CStreaming::ms_aInfoForModel[modelid].m_nFlags;
     CStreaming::RequestModel(modelid, GAME_REQUIRED);
@@ -49,7 +74,10 @@ bool CNetworkVehicle::CreateVehicle(vehicleid_t vehicleid, int modelid, CVector 
     }
 
     if (CStreaming::ms_aInfoForModel[modelid].m_nLoadState != LOADSTATE_LOADED)
+    {
+        m_szCreateFail = "model-not-loaded";
         return false;
+    }
 
     switch (((CVehicleModelInfo*)CModelInfo::ms_modelInfoPtrs[modelid])->m_nVehicleType)
     {
@@ -80,6 +108,7 @@ bool CNetworkVehicle::CreateVehicle(vehicleid_t vehicleid, int modelid, CVector 
         m_pVehicle = new CBoat(modelid, MISSION_VEHICLE); break;
 
     case VEHICLE_TRAIN:
+        m_szCreateFail = "train";
         return false;
 
     default:
@@ -87,7 +116,11 @@ bool CNetworkVehicle::CreateVehicle(vehicleid_t vehicleid, int modelid, CVector 
     }
 
     if (!m_pVehicle)
+    {
+        m_szCreateFail = "pool-full";
         return false;
+    }
+    m_szCreateFail = nullptr;
 
     m_pVehicle->RegisterReference((CEntity**)&m_pVehicle);
 
