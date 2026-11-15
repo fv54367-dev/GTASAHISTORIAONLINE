@@ -21,9 +21,20 @@ public:
     static constexpr int GUEST_PARK_ALL = 0;
     static constexpr int GUEST_PARK_ONLY = 1;
     static constexpr int GUEST_HOST_SEATS_ONLY = 2;
+    // GUEST_PARK_BOARD: park the car and put the guests inside it (driver + passengers) even with mission-no-auto-board; the
+    // guests of the mission are counted wherever they are (a trip skip, the second Drive-Thru car after the cutscene)
+    static constexpr int GUEST_PARK_BOARD = 3;
     static int ParkSharedGuestCar(CVehicle* vehicle, CRunningScript* script, const char* rule = "drive-thru", int perVehicle = 3,
         bool waitForHost = false, int phase = GUEST_PARK_ALL);
     static void ProcessParkedCopies();
+    // the parked guest vehicles made so far; the oldest `count` lose their blip and are released (a newer car replaces them)
+    static size_t ParkedCopyCount();
+    static void ReleaseParkedCopies(size_t count);
+    // trip skip: guest vehicles left farther than `radius` from `at` are released and the pending boardings of `players` dropped
+    static void ReleaseParkedCopiesFar(const CVector& at, float radius, const std::vector<playerid_t>& players);
+    // trip skip: the host (in `hostVehicle`) was moved; each guest takes a free seat of it or, when none is left, one shared
+    // 4-door car parked beside it (the fewest vehicles). Returns the guests sent to a seat.
+    static int BoardGuestsAfterTripSkip(CVehicle* hostVehicle, CRunningScript* script, const std::vector<playerid_t>& guests);
     // mission-no-auto-board: a guest car was already parked in this mission (reset when no story mission runs)
     static bool MissionGuestCarMade();
     static void ResetMissionGuestCar();

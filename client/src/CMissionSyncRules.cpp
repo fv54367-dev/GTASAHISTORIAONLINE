@@ -1797,7 +1797,10 @@ static void ProcessOgLocGuestCar()
         ogLocHeadingSince = GetTickCount();
     }
     if (GetTickCount() - ogLocHeadingSince < 100) return;
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, ogLocCarScript, "og-loc-car");
+    // mission-guest-car-board: the guests are put inside (one drives, the rest ride along), not left to walk to it
+    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, ogLocCarScript, "og-loc-car", 3, false,
+        CConfigLoader::ms_bMissionGuestCarBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_BOARD
+                                                : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
     ogLocCarRef = -1;
 }
 
@@ -1836,6 +1839,18 @@ static void OnDriveThruCarHeadingSet(CRunningScript* script)
         cosf(vehicle->GetHeading() - 267.3f * 0.01745329252f))) < 0.01f))
         return;
     bDriveThruGuestCarTriggered = true;
+    // After the Cluckin' Bell cutscene the mission makes its Greenwood again: the guests' car (the one parked at the start
+    // is released) appears behind it with the guests inside, one driving and the rest beside him (board off: parked only)
+    if (CConfigLoader::ms_bMissionDriveThruFirstCar && CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
+    {
+        const size_t before = CCommandPutNetworkPlayersInCar::ParkedCopyCount();
+        const int made = CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script, "drive-thru", 1, false,
+            CConfigLoader::ms_bMissionGuestCarBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_BOARD
+                                                    : CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY);
+        if (made > 0)
+            CCommandPutNetworkPlayersInCar::ReleaseParkedCopies(before);
+        return;
+    }
     if (CConfigLoader::ms_bMissionNoAutoBoard && CCommandPutNetworkPlayersInCar::MissionGuestCarMade())
     {
         CMissionMirror::LogEventf("rule-guest-vehicle case=drive-thru skipped=already-made");
@@ -2323,6 +2338,43 @@ static void ProcessRobbingUncleSamGuestCars()
     ParkGuestVehiclesWhenCreated(active, parked, 414, CVector(2475.9f, -1679.6f, 12.3f), "robbing-uncle-sam");
 }
 
+// SWEET3 "Drive-Thru" (mission-drive-thru-first-car): the Greenwood of the first leg (Grove to the Cluckin' Bell) is made
+// before the opening cutscene; the guests' car is parked next to it as soon as the cutscene is over, like Drive-By
+// (the second car, after the Cluckin' Bell cutscene, is made by OnDriveThruCarHeadingSet)
+static void ProcessDriveThruGuestCars()
+{
+    static CRunningScript* attempt = nullptr;
+    static bool parked = false;
+    CRunningScript* active = nullptr;
+    if (CConfigLoader::ms_bMissionDriveThruFirstCar && CConfigLoader::ms_bMissionDriveThruGuestCar &&
+        CConfigLoader::ms_bVanillaScripts && CMissionSyncRules::IsEnabled() && CNetwork::m_bConnected &&
+        !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority())
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && !_strnicmp(script->m_szName, "SWEET3", 8) &&
+                COpCodeSync::IsScriptSynced(script)) active = script;
+    if (!active || active != attempt) parked = false;
+    attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parked, 492, CVector(2508.7f, -1671.7f, 12.3f), "drive-thru");
+}
+
+// RYDER3 "Catalyst" (mission-catalyst-guest-car): the host drives the mission's Picador (600) beside the train; ONE extra car of
+// the same model is parked next to it for the guests to drive (the second guest rides along). Crates dropped into it are not
+// counted: the script only counts what Ryder catches. With the switch off the guests ride the train (mission-guest-train).
+static void ProcessCatalystGuestCars()
+{
+    static CRunningScript* attempt = nullptr;
+    static bool parked = false;
+    CRunningScript* active = nullptr;
+    if (CConfigLoader::ms_bMissionCatalystGuestCar && CConfigLoader::ms_bVanillaScripts && CMissionSyncRules::IsEnabled() &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority())
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && !_strnicmp(script->m_szName, "RYDER3", 8) &&
+                COpCodeSync::IsScriptSynced(script)) active = script;
+    if (!active || active != attempt) parked = false;
+    attempt = active;
+    ParkGuestVehiclesWhenCreated(active, parked, 600, CVector(2476.035f, -1678.379f, 12.3457f), "catalyst", 1, 100.0f);
+}
+
 static void ProcessRunningDogGuestCars()
 {
     static CRunningScript* attempt = nullptr;
@@ -2435,6 +2487,90 @@ static void ProcessJustBusinessGuestCars()
                                                          : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
 }
 
+// Trip skip (CGameLogic::SetUpSkip / UpdateSkip, gta-reversed GameLogic.cpp 0x4423C0 / 0x442480): the scripts offer it with the
+// SKIP opcodes and only the authority's game runs it (DPad right: fade, then the player and his vehicle are moved to
+// SkipPosition). Nothing moves the guests, so each one far from the host is moved to him and, once the skip is over, put in
+// a free seat of his vehicle or in the one shared car beside it (mission-trip-skip-guests). Any mission that offers the skip.
+static void ProcessTripSkip()
+{
+    constexpr uintptr_t SKIP_STATE_ADDR = 0x96A8A0, SKIP_POSITION_ADDR = 0x96A8D4;
+    constexpr int SKIP_IN_PROGRESS = 2, SKIP_FADING_OUT = 3, SKIP_WAITING_SCRIPT = 5;
+    static int previousState = 0;
+    static bool pending = false;
+    static DWORD movedAt = 0;
+    static std::vector<playerid_t> moved;
+    const int state = *reinterpret_cast<const int*>(SKIP_STATE_ADDR);
+    CPlayerPed* host = FindPlayerPed(0);
+    CRunningScript* mission = nullptr;
+    if (CConfigLoader::ms_bMissionTripSkipGuests && CConfigLoader::ms_bVanillaScripts && CMissionSyncRules::IsEnabled() &&
+        CNetwork::m_bConnected && !COpCodeSync::bProcessingNetworkOpcode && CCoopMission::IsScriptAuthority() && host &&
+        host->m_fHealth > 0.0f)
+        for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+            if (script->m_bIsMission && CMissionSyncRules::IsStoryScript(script) && COpCodeSync::IsScriptSynced(script))
+                mission = script;
+    const int wasState = previousState;
+    previousState = state;
+    if (!mission)
+    {
+        pending = false;
+        moved.clear();
+        return;
+    }
+    const DWORD now = GetTickCount();
+    // the frame the game moved the host: the state left IN_PROGRESS and he stands at the skip position
+    if (!pending && wasState == SKIP_IN_PROGRESS && state != SKIP_IN_PROGRESS)
+    {
+        const CVector skip = *reinterpret_cast<const CVector*>(SKIP_POSITION_ADDR);
+        const CVector at = FindPlayerCoors(0);
+        if ((at.x - skip.x) * (at.x - skip.x) + (at.y - skip.y) * (at.y - skip.y) < 40.0f * 40.0f)
+        {
+            moved.clear();
+            CNetworkPlayer* players[3];
+            int count = 0;
+            CVehicle* car = host->m_nPedFlags.bInVehicle ? host->m_pVehicle : nullptr;
+            for (auto guest : CNetworkPlayerManager::m_pPlayers)
+            {
+                CPed* ped = guest->m_pPed;
+                if (count >= 3 || !ped || guest->m_bDead || ped->m_fHealth <= 0.0f || !CCoopMission::ShouldIncludeNetworkPlayer(guest) ||
+                    (car && ped->m_nPedFlags.bInVehicle && ped->m_pVehicle == car))
+                    continue;
+                const CVector pos = ped->m_nPedFlags.bInVehicle && ped->m_pVehicle ? ped->m_pVehicle->GetPosition() : ped->GetPosition();
+                if (ped->m_nAreaCode == host->m_nAreaCode && (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) <= 30.0f * 30.0f)
+                    continue;
+                // out of his car first (the same order as a scripted warp of the host), then next to the host
+                if (ped->m_nPedFlags.bInVehicle)
+                {
+                    Packets::Scripts::MissionScriptedExit exitPacket{};
+                    exitPacket.playerid = guest->m_playerId;
+                    exitPacket.opcode = 0x0362;
+                    GetPacketFactory().Send(exitPacket);
+                }
+                players[count++] = guest;
+                moved.push_back(guest->m_playerId);
+            }
+            CCommandTeleportPlayersToHostSafely::TeleportToHost(players, count);
+            pending = count > 0;
+            movedAt = now;
+            CMissionMirror::LogEventf("rule-trip-skip players=%d state=%d host-in-car=%d", count, state, car ? 1 : 0);
+        }
+    }
+    if (!pending)
+        return;
+    // the skip is over (a script-finished one clears it later) and the scene around the host has settled
+    const bool over = state != SKIP_IN_PROGRESS && state != SKIP_FADING_OUT && state != SKIP_WAITING_SCRIPT;
+    if (!(over && now - movedAt >= 3000) && now - movedAt < 20000)
+        return;
+    pending = false;
+    CVehicle* car = host->m_nPedFlags.bInVehicle ? host->m_pVehicle : nullptr;
+    if (car && CNetworkVehicleManager::GetVehicle(car))
+    {
+        // the guests' car of the first part stays behind: the new one appears here
+        CCommandPutNetworkPlayersInCar::ReleaseParkedCopiesFar(car->GetPosition(), 80.0f, moved);
+        CCommandPutNetworkPlayersInCar::BoardGuestsAfterTripSkip(car, mission, moved);
+    }
+    moved.clear();
+}
+
 static void ProcessMissionBoarding()
 {
     static int vehicleRef = -1;
@@ -2455,7 +2591,10 @@ static void ProcessMissionBoarding()
         (CConfigLoader::ms_bCoopRunningDog && CMissionMirror::GetRunningMissionId() == 28) ||
         (CConfigLoader::ms_bCoopWrongSideTracks && CMissionMirror::GetRunningMissionId() == 29) ||
         (CConfigLoader::ms_bCoopJustBusiness && CMissionMirror::GetRunningMissionId() == 30) ||
-        (CConfigLoader::ms_bCoopManagementIssues && CMissionMirror::GetRunningMissionId() == 33)) return;
+        (CConfigLoader::ms_bCoopManagementIssues && CMissionMirror::GetRunningMissionId() == 33) ||
+        (CConfigLoader::ms_bMissionDriveThruFirstCar && CConfigLoader::ms_bMissionDriveThruGuestCar &&
+         CConfigLoader::ms_bMissionGuestVehiclesSelfBoard && CMissionMirror::GetRunningMissionId() == 15) ||
+        (CConfigLoader::ms_bMissionCatalystGuestCar && CMissionMirror::GetRunningMissionId() == 25)) return;
     CVehicle* vehicle = player->m_pVehicle;
     const int currentRef = CPools::GetVehicleRef(vehicle);
     if (vehicleRef != currentRef)
@@ -2856,12 +2995,15 @@ void CMissionSyncRules::Process()
     ProcessLosSepulcrosGuestCars();
     ProcessManagementPier();
     ProcessRobbingUncleSamGuestCars();
+    ProcessDriveThruGuestCars();
+    ProcessCatalystGuestCars();
     ProcessRunningDogGuestCars();
     ProcessWrongSideTracksGuestCars();
     ProcessBeachArrival();
     ProcessJustBusinessGuestCars();
     ProcessCountrysideGuestVehicles();
     CJustBusinessEscort::Process();
+    ProcessTripSkip();
     ProcessMissionBoarding();
     ProcessOgLocGuestCar();
     CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();
