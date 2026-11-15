@@ -254,9 +254,10 @@ void CVsLobby::Process()
         if (IsMenuOrChatOpen())
             break;
 
-        // 1: VS against the players, 2: the players and the owner's NPC racers, 3: alone
-        const bool bPlayers = KeyJustDown('1');
-        const bool bNpcs = KeyJustDown('2');
+        // 1: the players and the owner's NPC racers, 2: VS against the players only, 3: alone against the NPCs
+        // (order asked by the players, 2026-11-15)
+        const bool bNpcs = KeyJustDown('1');
+        const bool bPlayers = KeyJustDown('2');
         const bool bAlone = KeyJustDown('3');
         if (bPlayers || bNpcs)
         {
@@ -490,14 +491,14 @@ bool CVsLobby::ShouldDraw()
 // the offer/wait text as the game's help box: top left, black box, 640x448 virtual screen (CHud::DrawHelpText layout)
 void CVsLobby::DrawHelpBox()
 {
-    if (!CConfigLoader::ms_bVsLobbyHelpBox || !ShouldDraw() || ScreenFaded())
-        return;
+    // retired 2026-11-15: the players want the old centred window back (CVsLobby::Draw); vs-lobby-helpbox is ignored
+    return;
 
     std::string text;
     switch (ms_eRole)
     {
     case ROLE_DECIDING:
-        text = "~p~Carrera~w~~n~1: VS contra jugadores~n~2: VS con NPC y jugadores~n~3: correr solo";
+        text = "~p~Carrera~w~~n~1: VS contra jugadores y NPC~n~2: VS solo contra jugadores~n~3: solo contra NPC";
         break;
     case ROLE_WAITING:
         text = "~p~Carrera VS: esperando jugadores~w~";
@@ -548,7 +549,7 @@ void CVsLobby::DrawHelpBox()
 
 void CVsLobby::Draw()
 {
-    if (!ShouldDraw() || (CConfigLoader::ms_bVsLobbyHelpBox && !ScreenFaded()))
+    if (!ShouldDraw())
         return;
 
     const float scale = (std::max)(1.0f, ImGui::GetIO().DisplaySize.y / 720.0f) * 1.1f;
@@ -566,7 +567,9 @@ void CVsLobby::Draw()
     {
     case ROLE_DECIDING:
         ImGui::TextColored(accent, "Carrera");
-        ImGui::TextUnformatted("1 = VS contra jugadores / 2 = VS con NPC y jugadores / 3 = correr solo");
+        ImGui::TextUnformatted("1 = VS contra jugadores y NPC");
+        ImGui::TextUnformatted("2 = VS solo contra jugadores");
+        ImGui::TextUnformatted("3 = solo contra NPC");
         break;
 
     case ROLE_WAITING:
