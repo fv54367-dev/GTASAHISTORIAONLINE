@@ -478,6 +478,7 @@ class StoryProgressSync : public Packet
 
 public:
     static constexpr int MAX_ENTRIES = 256;
+    static constexpr int MAX_BLIPS = 32;
 
     struct SEntry
     {
@@ -486,8 +487,24 @@ public:
         uint8_t newValue = 0;
     };
 
+    // story-contact-blips: a contact / coordinate blip held by a global var that the passed mission removed or made
+    // (INTRO1 removes $intro_contact_blip, SWEET4 adds Ryder's contact...); each game holds its own handle in that var
+    struct SBlip
+    {
+        int32_t offset = 0;
+        bool bAdded = false;  // false: removed
+        uint8_t type = 4;     // eBlipType (BLIP_COORD 4, BLIP_CONTACTPOINT 5)
+        uint8_t sprite = 0;
+        uint8_t display = 0;
+        bool bShortRange = false;
+        uint32_t colour = 0;
+        WorldPositionCompressed pos{};
+    };
+
     uint16_t count = 0;
     SEntry entries[MAX_ENTRIES]{};
+    uint8_t blipCount = 0;
+    SBlip blips[MAX_BLIPS]{};
 
 private:
     template <typename Stream>
@@ -499,6 +516,22 @@ private:
             serialize_int(stream, entries[i].offset, 0, 200000);
             serialize_int(stream, entries[i].oldValue, 0, 255);
             serialize_int(stream, entries[i].newValue, 0, 255);
+        }
+        serialize_int(stream, blipCount, 0, MAX_BLIPS);
+        for (int i = 0; i < blipCount; i++)
+        {
+            SBlip& blip = blips[i];
+            serialize_int(stream, blip.offset, 0, 200000);
+            serialize_bool(stream, blip.bAdded);
+            if (blip.bAdded)
+            {
+                serialize_int(stream, blip.type, 4, 5);
+                serialize_uint8(stream, blip.sprite);
+                serialize_int(stream, blip.display, 0, 3);
+                serialize_bool(stream, blip.bShortRange);
+                serialize_uint32(stream, blip.colour);
+                serialize_object(stream, blip.pos);
+            }
         }
         return true;
     }

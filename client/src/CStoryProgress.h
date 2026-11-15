@@ -24,7 +24,14 @@ private:
     // end of the global var area: main.scm starts with a goto past it (same on every client)
     static int GetGlobalsEnd();
 
+    // story-contact-blips: the active contact / coordinate blip in that global var, if any (its trace index)
+    static int ContactBlipIndex(int handle);
+    static void CollectBlips(Packets::Scripts::StoryProgressSync& packet);
+    static void ApplyBlips(const Packets::Scripts::StoryProgressSync& packet);
+
     static inline std::vector<uint8_t> ms_base;
+    // story-contact-blips: global vars holding a contact / coordinate blip when the mission was launched
+    static inline std::vector<std::pair<int, int>> ms_baseBlips;
     static inline bool ms_bTracking = false;
     static inline bool ms_bPassed = false;
 };

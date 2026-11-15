@@ -125,6 +125,7 @@ private:
 		{"vehicle-copy-log", "true"},
 		{"divergence-check", "true"},
 		{"npc-script-puppet", "true"},
+		{"story-contact-blips", "true"},
 		{"player-anim-mirror", "true"},
 		{"emergency-dedupe", "true"},
 		{"spawn-watch", "true"},
@@ -392,6 +393,8 @@ public:
 	static inline bool ms_bDivergenceCheck = true;
 	// the copy of a mission NPC runs no gun task of its own while npc-anim-mirror feeds it: the mirror is its only writer
 	static inline bool ms_bNpcScriptPuppet = true;
+	// a coop story mission passed together also removes / makes on the guests the contact blips its passed block changed
+	static inline bool ms_bStoryContactBlips = true;
 	// the copy of a player plays the action animations (scripts, shops, sitting...) of his CJ (PLAYER_ANIM_MIRROR)
 	static inline bool ms_bPlayerAnimMirror = true;
 	// a vehicle blip goes away for the player inside that vehicle (mirrored blips and the guests' parked copies)

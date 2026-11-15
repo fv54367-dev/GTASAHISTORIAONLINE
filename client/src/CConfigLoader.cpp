@@ -232,6 +232,7 @@ void CConfigLoader::Load()
     ms_bVehicleCopyLog = readBool("vehicle-copy-log");
     ms_bDivergenceCheck = readBool("divergence-check");
     ms_bNpcScriptPuppet = readBool("npc-script-puppet");
+    ms_bStoryContactBlips = readBool("story-contact-blips");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
     ms_bGuestCarBlipHide = readBool("guest-car-blip-hide");
     ms_bChatTpmFijar = readBool("chat-tpm-fijar");
@@ -500,6 +501,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "divergence-check", ms_bDivergenceCheck ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-script-puppet", ms_bNpcScriptPuppet ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "story-contact-blips", ms_bStoryContactBlips ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-mirror", ms_bPlayerAnimMirror ? "true" : "false",
         ms_sDataPath.c_str());
