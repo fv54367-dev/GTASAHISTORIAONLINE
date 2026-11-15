@@ -24,6 +24,6 @@
 - [ ] Cerrar y abrir el juego: la configuracion de voz se mantiene
 
 ## Sin hacer / dudas
-- Solo compilado, nada probado en juego. El tamano/posicion de la caja es una aproximacion de `CHud::DrawHelpText` (no esta reversado en gta-reversed), puede requerir ajuste fino.
+- Client compila (build ok, `xmake build client`); server/testbot no se tocaron. Nada probado en juego. El tamano/posicion de la caja es una aproximacion de `CHud::DrawHelpText` (no esta reversado en gta-reversed), puede requerir ajuste fino.
 - No se uso `CHud::SetHelpMessage` (lo usa el sistema de esperas de CMissionHints y se pisarian).
 - No se elige dispositivo de salida; no hay cambio de protocolo.
