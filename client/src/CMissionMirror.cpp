@@ -2,6 +2,7 @@
 #include "CHighStakesRace.h"
 #include "stdafx.h"
 #include "CHomeInvasion.h"
+#include "CShopClerkFail.h"
 #include "CCoopPool.h"
 #include "CActivityChallenge.h"
 #include "CCoopLowrider.h"
@@ -676,6 +677,7 @@ void CMissionMirror::OnScriptsProcessed()
     CMissionHints::Process();  // clears a wait notice nobody renews
     CHomeInvasion::Process();  // Also restores clothes after a network disconnect.
     CHighStakesRace::Process();
+    CShopClerkFail::Process();
     CMirrorBlips::Process();  // M2: the owned blips' differences, the mirrored blips' reconciliation
     CMirrorPickups::Process();
     CMissionSyncRules::Process();
