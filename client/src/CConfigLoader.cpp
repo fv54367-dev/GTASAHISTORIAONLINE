@@ -254,6 +254,7 @@ void CConfigLoader::Load()
     ms_bMirrorPickups = readBool("mirror-pickups");
     ms_bMissionPickupWeaponShare = readBool("mission-pickup-weapon-share");
     ms_bPatientHandover = readBool("patient-handover");
+    ms_bAmbulanceGuestPatients = readBool("ambulance-guest-patients");
     ms_nZonePedBudget = GetPrivateProfileInt(CONFIG_SECTION.c_str(), "zone-ped-budget", 25, ms_sDataPath.c_str());
     if (ms_nZonePedBudget < 0)
         ms_nZonePedBudget = 0;

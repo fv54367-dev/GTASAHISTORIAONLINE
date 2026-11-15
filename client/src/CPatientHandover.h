@@ -15,4 +15,7 @@ public:
     static void OnCommandExecuted(CRunningScript* pScript, uint16_t opcode);
     static void HandlePacket(const Packets::Peds::PedPatientTask& packet);
     static void Process();
+    // CRunningScript::UpdateCompareFlag: in AMBULAN the "is the player's ambulance next to the patient / at the hospital"
+    // checks look at the owner only; here a guest's ambulance can satisfy them (ambulance-guest-patients)
+    static bool FilterCompare(CRunningScript* pScript, uint16_t opcode, bool state);
 };

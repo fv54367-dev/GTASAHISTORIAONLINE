@@ -184,6 +184,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] En los saltos cada uno con su auto y chica; los dos suman contra el rival.
 
 **Reclutas de Grove**
+- [ ] (2026-11-14) El invitado (no el host) recluta un Grove apuntando y con el botón de reclutar; lo sigue; el host lo ve seguir al invitado; H lo despide.
 - [ ] Reclutar, G para que te siga y alejarse: sigue. H lo despide (se va el ícono).
 - [ ] Con 3-4, dos reclutando a la vez no se pisan.
 
@@ -223,6 +224,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Puertas de misión (CAT4, DESERT9, HEIST2, CASINO6): se cierran también para el que sigue afuera.
 - [ ] Vigilante en coop: el chaleco de premio también llega a los demás, una vez por misión.
 - [ ] Misiones de más adelante (casino, Madd Dogg's...): arrancan solo con todos en el marcador. Anotar cuáles andan.
+- [ ] (2026-11-14) Paramédico coop: el dueño lejos del herido y el invitado llega con SU ambulancia: el herido sube (animación normal), cuenta como pasajero y al llegar al hospital el invitado cuenta la entrega.
 - [ ] Secundarias en coop (Paramédico, Vigilante, Bombero, Mensajero BMX): el invitado juega; en el Mensajero ve los checkpoints.
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
 - [ ] Pickups de misión: el invitado los ve; si los agarra él, avanza la misión y desaparecen para todos.

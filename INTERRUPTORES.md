@@ -135,6 +135,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## Paramédico coop: pacientes al jugador con ambulancia (`CPatientHandover`, 2026-10-25)
 - Cliente: `patient-handover = true`. Apagado: el paciente es siempre del dueño de la misión y la subida a la ambulancia de un invitado corre en el juego del dueño (lo de antes: con el dueño lejos no sube).
+- Cliente: `ambulance-guest-patients = true` (2026-11-14, SIN PROBAR; necesita `patient-handover`): en AMBULAN, la ambulancia de un invitado (al volante, a 10 m del herido o lo que pida el script) vale como "el jugador está junto al herido" (LOCATE 0106), el herido vuelve a contar como en la ambulancia (00F4, 20 m) y la entrega en el hospital (0103) la hace el invitado aunque el dueño esté lejos. El traspaso `CPatientHandover` manda al herido a la ambulancia del invitado. Log `rule-ambulance-guest`. `false`: como antes.
 - `mission-hunters = false` también apaga que los enemigos ociosos vayan por el invitado cercano.
 
 ## Fase 4: reglas de misión en C++ (`CMissionSyncRules`, 2026-10-25)

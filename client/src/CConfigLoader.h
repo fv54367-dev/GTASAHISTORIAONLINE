@@ -418,6 +418,9 @@ public:
 	static inline bool ms_bMissionPickupWeaponShare = true;
 	// paramedic coop: a patient boards the ambulance of whichever player of the mission gets it (CPatientHandover)
 	static inline bool ms_bPatientHandover = true;
+	// paramedic coop: a guest's ambulance next to a patient counts for AMBULAN although the owner is far away (the
+	// original script only looks at the owner); needs patient-handover
+	static inline bool ms_bAmbulanceGuestPatients = true;
 
 	// sync clock, see ms_bPreciseTimers
 	static uint32_t GetSyncTime();

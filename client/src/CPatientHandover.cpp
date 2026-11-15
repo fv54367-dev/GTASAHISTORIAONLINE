@@ -58,10 +58,122 @@ static void Send(PatientTask& packet)
     CMissionMirror::LogEventf("patient tx action=%d ped=%s", packet.action, to_string(packet.pedid).c_str());
 }
 
+// ambulance-guest-patients: the guest whose ambulance took over each patient of the owner's script (patient ped handle)
+struct SGuestMedic
+{
+    int pedHandle = 0;
+    playerid_t player{};
+};
+static std::vector<SGuestMedic> ms_vGuestMedics;
+
+static int& AmbulanLvar(int idx)
+{
+    return CTheScripts::LocalVariablesForCurrentMission[idx].iParam;
+}
+
+static SGuestMedic* FindGuestMedic(int pedHandle)
+{
+    for (SGuestMedic& medic : ms_vGuestMedics)
+        if (medic.pedHandle == pedHandle)
+            return &medic;
+    return nullptr;
+}
+
+static CPed* GuestMedicPed(const SGuestMedic* medic, CVehicle** outVehicle = nullptr)
+{
+    CNetworkPlayer* player = medic ? CNetworkPlayerManager::GetPlayer(medic->player) : nullptr;
+    CPed* ped = player ? player->m_pPed : nullptr;
+    if (!ped || !ped->IsVTableValid() || ped->m_fHealth <= 0.0f || player->m_bDead || !ped->m_nPedFlags.bInVehicle ||
+        !ped->m_pVehicle || ped->m_pVehicle->m_nModelIndex != 416 || ped->m_pVehicle->m_pDriver != ped ||
+        !CCoopMission::ShouldIncludeNetworkPlayer(player))
+        return nullptr;
+    if (outVehicle)
+        *outVehicle = ped->m_pVehicle;
+    return ped;
+}
+
+static bool InBox(const CVector& a, const CVector& b, float rx, float ry, float rz, bool flat)
+{
+    return fabsf(a.x - b.x) <= rx && fabsf(a.y - b.y) <= ry && (flat || fabsf(a.z - b.z) <= rz);
+}
+
+bool CPatientHandover::FilterCompare(CRunningScript* pScript, uint16_t opcode, bool state)
+{
+    if (state || !CConfigLoader::ms_bAmbulanceGuestPatients || !CConfigLoader::ms_bPatientHandover || !pScript ||
+        !pScript->m_bIsMission || COpCodeSync::bProcessingNetworkOpcode || !CCoopMission::IsActive() ||
+        !CCoopMission::IsScriptAuthority() || strnicmp(pScript->m_szName, "ambulan", 7) != 0)
+        return state;
+    if (opcode != 0x0106 && opcode != 0x00F4 && opcode != 0x0103)
+        return state;
+
+    // 77@ = the patient this pass of the script works on, 80@ = its phase (1 look for an ambulance, 2 boarding,
+    // 3 drive to the hospital)
+    const int patientHandle = AmbulanLvar(77);
+    const int phase = AmbulanLvar(80);
+    CPed* owner = FindPlayerPed(0);
+    if (!owner || ScriptParams[0] != CPools::GetPedRef(owner))
+        return state;
+    const bool locatePatient = opcode != 0x0103;
+    if (locatePatient ? ScriptParams[1] != patientHandle : phase != 3)
+        return state;
+    CPed* patient = CPools::GetPed(patientHandle);
+    if (!patient)
+        return state;
+
+    const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
+    if (opcode == 0x0106 && phase == 1)
+    {
+        // an ambulance of a guest (driver) next to the patient: it is the one that takes him
+        for (CNetworkPlayer* player : CNetworkPlayerManager::m_pPlayers)
+        {
+            if (!player || player->m_playerId == CNetworkPlayerManager::m_localPlayerId)
+                continue;
+            SGuestMedic candidate{patientHandle, player->m_playerId};
+            CPed* medic = GuestMedicPed(&candidate);
+            if (!medic || medic->m_nAreaCode != patient->m_nAreaCode ||
+                !InBox(medic->GetPosition(), patient->GetPosition(), f[2], f[3], f[4], false))
+                continue;
+            if (SGuestMedic* old = FindGuestMedic(patientHandle))
+                old->player = player->m_playerId;
+            else
+                ms_vGuestMedics.push_back(candidate);
+            CMissionMirror::LogEventf("rule-ambulance-guest phase=1 player=%u patient=%d", player->m_playerId.value(),
+                patientHandle);
+            return true;
+        }
+        return state;
+    }
+    SGuestMedic* medic = FindGuestMedic(patientHandle);
+    CVehicle* vehicle = nullptr;
+    CPed* medicPed = GuestMedicPed(medic, &vehicle);
+    if (!medicPed || medicPed->m_nAreaCode != patient->m_nAreaCode)
+        return state;
+    if (opcode == 0x00F4 && phase == 2)
+        return InBox(medicPed->GetPosition(), patient->GetPosition(), f[2], f[3], 0.0f, true);
+    if (opcode == 0x0103 && phase == 3 && patient->m_nPedFlags.bInVehicle && patient->m_pVehicle == vehicle)
+    {
+        // LOCATE_STOPPED_CHAR_IN_CAR_3D: ped, x, y, z, radii, draw
+        const bool stopped = vehicle->m_vecMoveSpeed.Magnitude() < 0.02f;
+        if (stopped && InBox(medicPed->GetPosition(), CVector(f[1], f[2], f[3]), f[4], f[5], f[6], false))
+        {
+            CMissionMirror::LogEventf("rule-ambulance-guest phase=3 player=%u patient=%d", medic->player.value(), patientHandle);
+            return true;
+        }
+    }
+    return state;
+}
+
 static void OnEnterCar(int pedHandle, int vehicleHandle, int seat)
 {
     CPed* ped = CPools::GetPed(pedHandle);
     CVehicle* vehicle = CPools::GetVehicle(vehicleHandle);
+    // the script boards the patient in the owner's ambulance, but a guest's ambulance took him (FilterCompare)
+    if (CConfigLoader::ms_bAmbulanceGuestPatients && ped && FindGuestMedic(pedHandle))
+    {
+        CVehicle* guestVehicle = nullptr;
+        if (GuestMedicPed(FindGuestMedic(pedHandle), &guestVehicle))
+            vehicle = guestVehicle;
+    }
     if (!ped || !vehicle || !vehicle->m_pDriver)
         return;
 
@@ -210,6 +322,8 @@ void CPatientHandover::Process()
     }
 
     // the mission ended without releasing them (failed, abandoned): they become ordinary peds again
+    if (!CCoopMission::IsActive())
+        ms_vGuestMedics.clear();
     if (!ms_vTaken.empty() && !CCoopMission::IsActive())
     {
         for (const pedid_t& pedid : ms_vTaken)

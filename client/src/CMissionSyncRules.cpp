@@ -4,6 +4,7 @@
 #include <CFireManager.h>
 #include "CJustBusinessEscort.h"
 #include "CActivityChallenge.h"
+#include "CPatientHandover.h"
 #include "CCoopPool.h"
 #include "CCoopLowrider.h"
 #include "CMissionSyncRules.h"
@@ -1089,6 +1090,7 @@ static bool __cdecl FilterCompareFlag(CRunningScript* script, bool state)
     const bool actionState = CMissionGuestActions::FilterCompare(script, opcode, state, actionHandled);
     if (actionHandled) return actionState;
     state = CActivityChallenge::FilterCompare(script, opcode, state);
+    state = CPatientHandover::FilterCompare(script, opcode, state);
     state = CCoopLowrider::FilterDanceResult(script, opcode, state);
     // FilterStart only ever turns a true into false: with a false state it returned false too and this cut every rule
     // below that turns a false into true (guest at the wheel, guest in the marker, Badlands, countryside...)
