@@ -27,6 +27,7 @@
 #include <CMissionMode.h>
 #include <CSaveMenu.h>
 #include <CConfigLoader.h>
+#include <CCarEnterExit.h>
 #include <CMissionSyncRules.h>
 #include <CMissionHints.h>
 #include <CPedIntelligence.h>
@@ -647,6 +648,43 @@ void CCommandPutNetworkPlayersInCar::ProcessPendingBoarding()
     if (vehicle->m_fHealth <= 0.0f || vehicle->m_nAreaCode != player->m_nAreaCode ||
         seat < 0 || seat >= vehicle->m_nMaxPassengers || seat >= 8 || vehicle->m_apPassengers[seat])
         return;
+    // mission-nines-board-near: still far from the car, we first appear at its door (on the ground, facing it) and walk in
+    if (CConfigLoader::ms_bMissionNinesBoardNear && CMissionMirror::GetRunningMissionId() == 16 &&
+        DistanceBetweenPoints(player->GetPosition(), vehicle->GetPosition()) > 6.0f)
+    {
+        const int door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(vehicle, seat);
+        CVector doorPos{};
+        if (door >= 0)
+            CCarEnterExit::GetPositionToOpenCarDoor(&doorPos, vehicle, door);
+        const CVector center = vehicle->GetPosition();
+        CVector outward = doorPos - center;
+        outward.z = 0.0f;
+        if (door < 0 || outward.Magnitude() < 0.1f)
+            outward = vehicle->GetRight() * ((seat % 2) ? -1.0f : 1.0f);
+        outward.Normalise();
+        bool placed = false;
+        for (const float extra : {0.8f, 1.6f, 2.4f})
+        {
+            CVector spot = (door >= 0 ? doorPos : center) + outward * extra;
+            bool foundGround = false;
+            const float groundZ = CWorld::FindGroundZFor3DCoord(spot.x, spot.y, center.z + 2.0f, &foundGround, nullptr);
+            if (!foundGround || fabsf(groundZ - center.z) > 2.0f ||
+                CWorld::TestSphereAgainstWorld(CVector(spot.x, spot.y, groundZ + 0.9f), 0.5f, vehicle, true, true, true, true, false, false))
+                continue;
+            spot.z = groundZ + 1.0f;
+            player->Teleport(spot, false);
+            const float heading = atan2f(-(center.x - spot.x), center.y - spot.y);
+            player->m_fCurrentRotation = heading;
+            player->m_fAimingRotation = heading;
+            player->SetHeading(heading);
+            player->UpdateRwMatrix();
+            placed = true;
+            break;
+        }
+        CMissionMirror::LogEventf("rx-boarding near-door seat=%d door=%d placed=%d", seat, door, placed ? 1 : 0);
+        if (!placed)
+            return;  // no free ground at the car: the rule of the other guests stays (nobody warped in)
+    }
     // 05CA accepts a passenger index; the game converts it to a door (0x4903AB -> 0x64F190).
     CMissionMirror::LogEventf("rx-boarding walk=1 seat=%d", seat);
     Command<Commands::TASK_ENTER_CAR_AS_PASSENGER>(CPools::GetPedRef(player), CPools::GetVehicleRef(vehicle), 10000, seat);

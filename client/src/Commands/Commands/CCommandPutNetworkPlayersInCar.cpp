@@ -178,6 +178,9 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 	int seats = 0, copies = 0, farPlayers = 0;
 	const bool ninesFarBoarding = bMissionBoarding && CConfigLoader::ms_bMissionNinesFarBoarding &&
 		CMissionMirror::GetRunningMissionId() == 16;
+	// Nines and AK's, end of the practice: the guests come to the host's car and get in with the normal entry animation
+	// (mission-nines-board-near), even with mission-no-auto-board and from far away
+	const bool ninesBoardNear = ninesFarBoarding && CConfigLoader::ms_bMissionNinesBoardNear;
 	if (bMissionBoarding)
 		ReserveMissionPassengers(pVehicle, reservedSeats);
 
@@ -224,7 +227,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		}
 
 		// mission-no-auto-board: the seat stays free, the guest gets in by himself
-		if (seat >= 0 && bMissionBoarding && CConfigLoader::ms_bMissionNoAutoBoard)
+		if (seat >= 0 && bMissionBoarding && CConfigLoader::ms_bMissionNoAutoBoard && !ninesBoardNear)
 		{
 			reservedSeats[seat] = true;
 			seats++;
@@ -234,7 +237,7 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		{
 			reservedSeats[seat] = true;
 			packet.seat = (int8_t)seat;
-			packet.walk = bMissionBoarding && !distant;
+			packet.walk = bMissionBoarding && (!distant || ninesBoardNear);
 			packet.pos = pVehicle->GetPosition();
 			seats++;
 		}
