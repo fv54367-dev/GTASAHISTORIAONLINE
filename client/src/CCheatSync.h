@@ -10,4 +10,5 @@ public:
     static void Process();
     static void SyncCurrentState();
     static void HandlePacket(Packets::World::CheatSync* pCheatSync);
+    static void HandleAnnounce(Packets::World::CheatAnnounce* pAnnounce);
 };

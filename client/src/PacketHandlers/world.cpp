@@ -18,6 +18,11 @@ PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync)
     CCheatSync::HandlePacket(pCheatSync);
 }
 
+PACKET_HANDLER(ePacketType::CHEAT_ANNOUNCE, Packets::World::CheatAnnounce* pAnnounce)
+{
+    CCheatSync::HandleAnnounce(pAnnounce);
+}
+
 PACKET_HANDLER(ePacketType::OBJECT_SYNC, Packets::World::ObjectSync* pObjectSync)
 {
     CObjectSync::HandleSync(pObjectSync);

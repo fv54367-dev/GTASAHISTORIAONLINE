@@ -139,6 +139,16 @@ static bool NameHasFilter(const char* name)
     return lowerName.find(lowerFilter) != std::string::npos;
 }
 
+const char* CCheatMenu::GetCheatName(int index)
+{
+    for (const CheatEntry& entry : ms_aCheats)
+    {
+        if (entry.index == index)
+            return entry.name;
+    }
+    return nullptr;
+}
+
 static void ApplyCheatSlot(int index)
 {
     if (index < 0 || index >= 92)

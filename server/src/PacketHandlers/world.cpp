@@ -91,6 +91,12 @@ PACKET_HANDLER(ePacketType::CHEAT_SYNC, Packets::World::CheatSync* pCheatSync, C
 	GetPacketFactory().SendToAll(*pCheatSync, pNetworkPlayer);
 }
 
+PACKET_HANDLER(ePacketType::CHEAT_ANNOUNCE, Packets::World::CheatAnnounce* pAnnounce, CNetworkPlayer* pNetworkPlayer)
+{
+	pAnnounce->senderPlayerid = pNetworkPlayer->m_playerId;
+	GetPacketFactory().SendToAll(*pAnnounce, pNetworkPlayer);
+}
+
 // Last state of each garage, replayed to late joiners. Individual clients show mission doors without applying their script state.
 static std::map<uint8_t, Packets::World::GarageDoor> s_garageDoors;
 

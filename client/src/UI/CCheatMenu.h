@@ -12,4 +12,5 @@ public:
     static void Init();
     static void SetOpen(bool open);
     static void Draw();  // inside an ImGui frame
+    static const char* GetCheatName(int index);  // nullptr when the menu does not list the slot
 };

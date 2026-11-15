@@ -1,5 +1,9 @@
 #include "CCheatSync.h"
 #include "CCheat.h"
+#include "CConfigLoader.h"
+#include "UI/CCheatMenu.h"
+#include "UI/CChat.h"
+#include "CNetworkPlayerManager.h"
 
 // Indices into CCheat::m_aCheatsActive[92] / m_aCheatFunctions (0x8A5B58) / m_aCheatHashKeys (0x8A5CC8), GTA SA 1.0.
 // Source: read both tables from gta_sa.exe and matched every hash key against CRC32 (final xor 0xFFFFFFFF) of the
@@ -65,6 +69,69 @@ constexpr int CHEAT_COUNT = 92;
 bool s_abLastState[CHEAT_COUNT]{};
 bool s_bInitialized = false;
 
+// Cheat announce: the slots of CCheat::m_aCheatFunctions are wrapped, so a cheat used by typing the code (the game applies it
+// through the table, also the ones that keep no slot) or from the F8 menu is announced. Remote cheats (HandlePacket) are not.
+void (*s_apfnOriginal[CHEAT_COUNT])(){};
+bool s_bAnnounceInstalled = false;
+bool s_bSuppressAnnounce = false;
+
+std::string CheatName(int index)
+{
+    const char* name = CCheatMenu::GetCheatName(index);
+    if (!name)
+        return "truco " + std::to_string(index);
+    std::string text = name;
+    auto cut = text.find(" (");
+    if (cut != std::string::npos)
+        text.erase(cut);
+    return text;
+}
+
+void Announce(const char* who, int index, bool active)
+{
+    CChat::AddMessage("{c7a6ff}[Trucos]{d6dce8} %s %s: %s", who, active ? "activo" : "desactivo", CheatName(index).c_str());
+}
+
+template <int I>
+void CheatThunk()
+{
+    const bool before = CCheat::m_aCheatsActive[I];
+    if (s_apfnOriginal[I])
+        s_apfnOriginal[I]();
+    else
+        CCheat::m_aCheatsActive[I] = !CCheat::m_aCheatsActive[I];  // no function: the game only toggles the slot
+    if (s_bSuppressAnnounce || !CConfigLoader::ms_bCheatAnnounce)
+        return;
+    const bool active = !(before && !CCheat::m_aCheatsActive[I]);  // a slot that turned off = off; one-shot cheats = on
+    Announce("Vos", I, active);
+    if (CNetwork::m_bAuthenticated)
+    {
+        Packets::World::CheatAnnounce packet{};
+        packet.index = I;
+        packet.active = active;
+        GetPacketFactory().Send(packet);
+    }
+}
+
+template <int... Is>
+void InstallThunks(std::integer_sequence<int, Is...>)
+{
+    void (*thunks[])() = {&CheatThunk<Is>...};
+    for (int i = 0; i < CHEAT_COUNT; i++)
+    {
+        s_apfnOriginal[i] = CCheat::m_aCheatFunctions[i];
+        CCheat::m_aCheatFunctions[i] = thunks[i];
+    }
+}
+
+void InstallAnnounce()
+{
+    if (s_bAnnounceInstalled || !CConfigLoader::ms_bCheatAnnounce)
+        return;
+    s_bAnnounceInstalled = true;
+    InstallThunks(std::make_integer_sequence<int, CHEAT_COUNT>{});
+}
+
 bool IsSynced(uint8_t index)
 {
     for (uint8_t synced : SYNCED_CHEATS)
@@ -96,6 +163,7 @@ void SendState(uint8_t index, bool active)
 
 void CCheatSync::Process()
 {
+    InstallAnnounce();
     if (!CNetwork::m_bAuthenticated || !s_bInitialized)
     {
         Snapshot();
@@ -143,7 +211,9 @@ void CCheatSync::HandlePacket(Packets::World::CheatSync* pCheatSync)
         // Keep native side effects, but do not toggle other slots a second time on receipt.
         if (auto pfnToggle = CCheat::m_aCheatFunctions[index])
         {
+            s_bSuppressAnnounce = true;  // a remote cheat: its owner announces it
             pfnToggle();
+            s_bSuppressAnnounce = false;
             for (uint8_t synced : SYNCED_CHEATS)
             {
                 if (synced != index)
@@ -159,4 +229,12 @@ void CCheatSync::HandlePacket(Packets::World::CheatSync* pCheatSync)
 
     // Acknowledge only this slot; unrelated local changes still need to be sent.
     s_abLastState[index] = CCheat::m_aCheatsActive[index];
+}
+
+void CCheatSync::HandleAnnounce(Packets::World::CheatAnnounce* pAnnounce)
+{
+    if (!CConfigLoader::ms_bCheatAnnounce || pAnnounce->index >= CHEAT_COUNT)
+        return;
+    CNetworkPlayer* pPlayer = CNetworkPlayerManager::GetPlayer(pAnnounce->senderPlayerid);
+    Announce(pPlayer ? pPlayer->GetName().c_str() : "Un jugador", pAnnounce->index, pAnnounce->active);
 }

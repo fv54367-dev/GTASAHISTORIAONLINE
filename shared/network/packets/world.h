@@ -400,6 +400,27 @@ private:
     }
 };
 
+// a player used a cheat (typed or from the F8 menu): everybody shows "<name> used <cheat>" (any cheat, synced or not)
+class CheatAnnounce : public Packet
+{
+    DEFINE_PACKET_TYPE(CheatAnnounce, ePacketType::CHEAT_ANNOUNCE, ePacketChannel::EVENT);
+
+public:
+    SenderPlayerId senderPlayerid{};
+    uint8_t index{};
+    bool active{};
+
+private:
+    template <typename Stream>
+    bool Serialize(Stream& stream)
+    {
+        serialize_object(stream, senderPlayerid);
+        serialize_int(stream, index, 0, 91);
+        serialize_bool(stream, active);
+        return true;
+    }
+};
+
 // The name hash guards against a different garage list. Service doors are visual only.
 class GarageDoor : public Packet
 {
