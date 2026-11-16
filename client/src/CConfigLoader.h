@@ -363,6 +363,8 @@ public:
 	static inline bool ms_bMissionNinesFarBoarding = true;
 	static inline bool ms_bMissionNinesBoardNear = true;
 	static inline bool ms_bMissionEquipmentScriptAmmo = true;
+	static inline bool ms_bMissionGuestWeaponParity = true;
+	static inline bool ms_bRecruitBoardPassenger = true;
 	static inline bool ms_bMissionAudioGuard = true;
 	static inline bool ms_bMissionHoodDoorOpen = true;
 	static inline bool ms_bRemoteBulletNoForce = true;

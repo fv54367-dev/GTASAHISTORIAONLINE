@@ -223,6 +223,8 @@ void CConfigLoader::Load()
     ms_bMissionNinesFarBoarding = readBool("mission-nines-far-boarding");
     ms_bMissionNinesBoardNear = readBool("mission-nines-board-near");
     ms_bMissionEquipmentScriptAmmo = readBool("mission-equipment-script-ammo");
+    ms_bMissionGuestWeaponParity = readBool("mission-guest-weapon-parity");
+    ms_bRecruitBoardPassenger = readBool("recruit-board-passenger");
     ms_bMissionAudioGuard = readBool("mission-audio-guard");
     ms_bMissionHoodDoorOpen = readBool("mission-hood-door-open");
     ms_bRemoteBulletNoForce = readBool("remote-bullet-no-force");
@@ -540,6 +542,10 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-nines-board-near", ms_bMissionNinesBoardNear ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-equipment-script-ammo", ms_bMissionEquipmentScriptAmmo ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-guest-weapon-parity", ms_bMissionGuestWeaponParity ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "recruit-board-passenger", ms_bRecruitBoardPassenger ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-audio-guard", ms_bMissionAudioGuard ? "true" : "false",
         ms_sDataPath.c_str());

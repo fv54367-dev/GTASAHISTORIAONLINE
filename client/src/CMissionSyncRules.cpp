@@ -1912,9 +1912,45 @@ void CMissionSyncRules::SendHoodDoorCorrection()
     CEntryExitMarkerSync::Send();
 }
 
+// What the story script gives the player (GIVE_WEAPON_TO_CHAR / SET_CHAR_AMMO / REMOVE_WEAPON_FROM_CHAR scplayer) reaches
+// the guests too, same weapon and ammo: opcode sync only replays it on the host's remote ped. Nothing more: where vanilla
+// gives CJ no weapon (Drive-By, Wrong Side) the guests get none either (the user, 15-11). mission-guest-weapon-parity
+static void MirrorPlayerWeapon(CRunningScript* pScript, uint16_t opcode)
+{
+    if (opcode != 0x01B2 && opcode != 0x017B && opcode != 0x0555)
+        return;
+    if (!CConfigLoader::ms_bMissionGuestWeaponParity || !CConfigLoader::ms_bMissionPlayerEquipment ||
+        !CMissionSyncRules::IsEnabled() || COpCodeSync::bProcessingNetworkOpcode || !pScript || !pScript->m_bIsMission ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(pScript) ||
+        !CMissionSyncRules::IsStoryScript(pScript))
+        return;
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!host || ScriptParams[0] != CPools::GetPedRef(host))
+        return;
+    const int weapon = ScriptParams[1];
+    const int ammo = opcode == 0x0555 ? 0 : ScriptParams[2];
+    if (weapon <= 0 || weapon > 46)
+        return;
+    for (auto guest : CNetworkPlayerManager::m_pPlayers)
+    {
+        // every player of the mission, wherever he is (a late or far one must get it too)
+        if (!CCoopMission::ShouldIncludeNetworkPlayer(guest))
+            continue;
+        Packets::Scripts::MissionPlayerEquipment equipment{};
+        equipment.playerid = guest->m_playerId;
+        equipment.weaponType = static_cast<uint8_t>(weapon);
+        equipment.ammo = ammo;
+        equipment.remove = opcode == 0x0555;
+        equipment.setAmmo = opcode == 0x017B;
+        GetPacketFactory().Send(equipment);
+    }
+    CMissionMirror::LogEventf("rule-guest-weapon script=%.8s op=%04X weapon=%d ammo=%d", pScript->m_szName, opcode, weapon, ammo);
+}
+
 void CMissionSyncRules::OnCommandExecuted(CRunningScript* pScript, uint16_t opcode)
 {
     opcode &= 0x7FFF;
+    MirrorPlayerWeapon(pScript, opcode);
     CJustBusinessEscort::OnCommandExecuted(pScript, opcode);
     if (!COpCodeSync::bProcessingNetworkOpcode && pScript && pScript->m_bIsMission &&
         _strnicmp(pScript->m_szName, "SWEET1B", 8) == 0)
@@ -2274,7 +2310,7 @@ static void ProcessDriveByGuestCars()
     {
         if (!CCoopMission::ShouldIncludeNetworkPlayer(guest) || !guest->m_pPed ||
             guest->m_bDead || guest->m_pPed->m_fHealth <= 0.0f ||
-            !CConfigLoader::ms_bMissionPlayerEquipment) continue;
+            !CConfigLoader::ms_bMissionPlayerEquipment || CConfigLoader::ms_bMissionGuestWeaponParity) continue;
         // every player of the mission, wherever he is (a late one would never get it otherwise)
         Packets::Scripts::MissionPlayerEquipment equipment{};
         equipment.playerid = guest->m_playerId;
@@ -2447,7 +2483,7 @@ static void ProcessWrongSideTracksGuestCars()
     if (!distributed || *distributed) return;
     *distributed = true;
     bTeleportPending = false;
-    if (car->m_nModelIndex == 468 && CConfigLoader::ms_bMissionPlayerEquipment)
+    if (car->m_nModelIndex == 468 && CConfigLoader::ms_bMissionPlayerEquipment && !CConfigLoader::ms_bMissionGuestWeaponParity)
         for (auto guest : CNetworkPlayerManager::m_pPlayers)
         {
             if (!CCoopMission::ShouldIncludeNetworkPlayer(guest) || !guest->m_pPed || guest->m_bDead ||

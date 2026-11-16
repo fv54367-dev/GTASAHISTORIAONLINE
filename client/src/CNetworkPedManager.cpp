@@ -1,4 +1,7 @@
 #include <CPedGroups.h>
+#include <CCarEnterExit.h>
+#include <CTaskComplexEnterCarAsPassenger.h>
+#include <CTaskComplexLeaveCar.h>
 #include "stdafx.h"
 #include "CPedDamageSync.h"
 #include "CInteriorOwnership.h"
@@ -332,12 +335,107 @@ void SyncLocalRecruits()
     }
     previous.swap(current);
 }
+
+// recruit-board-passenger: the game only boards a group when its leader drives (EVENT_LEADER_ENTERED_CAR_AS_DRIVER,
+// gta-reversed TaskComplexEnterCar.cpp). A player riding as passenger (the host or a guest, each one his own recruits)
+// left them on foot (the user, 15-11): they take the free seats like CPedGroupDefaultTaskAllocatorSitInLeaderCar does
+// (CTaskComplexEnterCarAsPassenger + ComputeTargetDoorToEnterAsPassenger) and get out with him.
+void BoardRecruitsAsPassenger()
+{
+    static int carHandle = -1;
+    static std::vector<std::pair<int, int>> boarded;  // ped handle and seat sent to, in that car
+    static uint32_t lastCheck = 0;
+    const uint32_t now = GetTickCount();
+    if (now - lastCheck < 250)
+        return;
+    lastCheck = now;
+
+    auto* player = FindPlayerPed(0);
+    auto* group = player && CConfigLoader::ms_bRecruitBoardPassenger ? CPedGroups::GetPedsGroup(player) : nullptr;
+    const bool leader = group && group->m_groupMembership.IsLeader(player) && player->m_fHealth > 0.0f;
+    CVehicle* car = player && player->m_nPedFlags.bInVehicle ? player->m_pVehicle : nullptr;
+    const bool passenger = leader && car && car->m_pDriver != player;
+    CVehicle* previous = carHandle >= 0 ? CPools::GetVehicle(carHandle) : nullptr;
+
+    // he got out of (or now drives) the car his recruits rode in as passengers: they get out with him
+    if (previous && (!passenger || car != previous))
+    {
+        if (leader && (!car || car != previous))
+        {
+            for (int slot = 0; slot < 7; ++slot)
+            {
+                auto* ped = group->m_groupMembership.GetMember(slot);
+                if (!ped || ped == player || ped->m_fHealth <= 0.0f || !ped->m_nPedFlags.bInVehicle || ped->m_pVehicle != previous)
+                    continue;
+                const int handle = CPools::GetPedRef(ped);
+                if (std::none_of(boarded.begin(), boarded.end(), [handle](const auto& b) { return b.first == handle; }))
+                    continue;
+                ped->m_pIntelligence->m_TaskMgr.SetTask(new CTaskComplexLeaveCar(previous, 0, 0, true, false), TASK_PRIMARY_PRIMARY, false);
+            }
+            CMissionMirror::LogEventf("recruit-passenger-exit");
+        }
+        carHandle = -1;
+        boarded.clear();
+        previous = nullptr;
+    }
+    if (!passenger)
+    {
+        if (!previous)
+        {
+            carHandle = -1;
+            boarded.clear();
+        }
+        return;
+    }
+    if (carHandle != CPools::GetVehicleRef(car))
+    {
+        carHandle = CPools::GetVehicleRef(car);
+        boarded.clear();
+    }
+
+    // seats promised to recruits still on their way stay promised
+    bool reserved[8]{};
+    for (const auto& b : boarded)
+        if (b.second >= 0 && b.second < 8)
+            reserved[b.second] = true;
+    for (int slot = 0; slot < 7; ++slot)
+    {
+        auto* ped = group->m_groupMembership.GetMember(slot);
+        if (!ped || ped == player || ped->m_fHealth <= 0.0f || ped->m_nPedFlags.bInVehicle)
+            continue;
+        // only the recruits this game runs (a copy follows its owner's tasks)
+        auto* networkPed = CNetworkPedManager::GetPed(ped);
+        if (networkPed && !networkPed->m_bSyncing)
+            continue;
+        const int handle = CPools::GetPedRef(ped);
+        if (std::any_of(boarded.begin(), boarded.end(), [handle](const auto& b) { return b.first == handle; }) ||
+            DistanceBetweenPoints(ped->GetPosition(), car->GetPosition()) > 30.0f)
+            continue;
+        int seat = -1;
+        for (int i = 0; i < car->m_nMaxPassengers && i < 8; ++i)
+            if (car->m_apPassengers[i] == nullptr && !reserved[i])
+            {
+                seat = i;
+                break;
+            }
+        if (seat < 0)
+            break;
+        const int door = CCarEnterExit::ComputeTargetDoorToEnterAsPassenger(car, seat);
+        if (door < 0)
+            continue;
+        reserved[seat] = true;
+        boarded.emplace_back(handle, seat);
+        ped->m_pIntelligence->m_TaskMgr.SetTask(new CTaskComplexEnterCarAsPassenger(car, door, false), TASK_PRIMARY_PRIMARY, false);
+        CMissionMirror::LogEventf("recruit-passenger-board seat=%d", seat);
+    }
+}
 }
 
 void CNetworkPedManager::Process()
 {
     EnableLocalRecruiting();
     SyncLocalRecruits();
+    BoardRecruitsAsPassenger();
     CInteriorOwnership::MaintainHiddenPeds();
     for (auto networkPed : m_pPeds)
     {
