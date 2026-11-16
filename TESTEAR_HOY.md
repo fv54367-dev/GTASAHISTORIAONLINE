@@ -247,6 +247,11 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
+- [ ] *(nuevo)* Launcher nuevo: campos TU NOMBRE, IP O CÓDIGO y PUERTO. Abajo dice en vivo "Servidor abierto: nombre (jugadores/máximo)" en verde, "No hay ningún servidor abierto" en rojo o "otra versión" en amarillo. Cambiar la IP lo actualiza en un segundo.
+- [ ] *(nuevo)* ABRIR SERVIDOR: abre `SERVIDOR\server.exe` en su ventana y pone 127.0.0.1 y el puerto. Apretarlo de nuevo con el server abierto avisa "ya estaba abierto" (no abre otro).
+- [ ] *(nuevo)* JUGAR con el server abierto: el juego entra ya conectado con tu nombre, sin escribir la IP adentro del juego. El amigo con la IP (o el código) del host, igual.
+- [ ] *(nuevo)* JUGAR sin server abierto: avisa "No hay ningún servidor abierto en ..." y no abre el juego. Con versiones distintas: avisa las dos versiones y no abre. Con un mod de la lista "no andan con el coop": no deja jugar (los "pueden dar problemas" siguen preguntando).
+- [ ] *(nuevo)* El nombre, la IP y el puerto quedan guardados para la próxima (archivo `CoopSA.ini` junto al juego).
 - [ ] *(nuevo)* Nombre nuevo: la consola del server dice "COOP San Andreas Server" y en Discord sale "COOP San Andreas". Todo lo demás anda igual que antes.
 - [ ] *(nuevo)* Actualizar sin token: el botón de arriba a la derecha de CoopSA dice "Al día (main-97276af)". Ya baja del repo público COOP-SanAndreas, sin `token.txt`. (Tus GTA de prueba ya tienen esta versión; tu amigo todavía no.)
 - [ ] *(nuevo)* El juego abre con CoopSA como siempre: el cargador `eax.dll` ahora lo instala el actualizador.

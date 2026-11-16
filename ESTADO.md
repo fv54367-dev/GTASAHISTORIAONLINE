@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Launcher tanda 1, 16-11** (rama `launcher-conexion`): nombre/IP o código/puerto en el launcher, estado del server en vivo (consulta UDP `COOPSA?1` que el server contesta por el mismo puerto con `ENetHost::intercept`, `LauncherQuery`), JUGAR entra conectado (`-connect -nick`, CLaunchManager ya existía), bloqueos: sin server, otra versión, lleno, mods rotos; ABRIR SERVIDOR abre `SERVIDOR\server.exe`. Un server viejo no contesta la consulta: hay que actualizar los dos. Pruebas del launcher con `cargo test` OK; sin probar en juego.
+
 **Tanda domingo 16-11** (`tareas/TANDA_domingo_2026-11-16.md`, rama `tanda-domingo`): F1 cinemáticas con un solo CJ o varios (`cutscene-show-others`, local); carreras: tecla 4 sale del marcador, la tabla POSICIONES sigue aunque descalifiquen al otro (tachado en rojo, "DQ") y sale en todas las carreras, también solo contra NPC (`vs-race-board`); Home Invasion: un Greenwood para los invitados que no entran en la camioneta (`coop-home-invasion`). Compilado en el CI público; sin probar.
 
 **Íconos de contacto 15-11 noche:** `contacts-follow-host`: el invitado en coop ve los contactos (ícono + marcador amarillo) del host; arregla el ícono que quedaba de una misión ya pasada en coop y los contactos adelantados; al guardar quedan solo los propios (`TANDA_2026-11-15_claude_contactos_host.md`). Rev falta. Sin probar.
