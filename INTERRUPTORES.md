@@ -72,7 +72,7 @@ Archivo aparte: `<carpeta del GTA>\CoopAndreas\coopandreas.ini` (se lee antes de
 | Clave | Default | Qué hace |
 |---|---|---|
 | `test-mode` | `false` | User Files propia, entrada solo en la ventana con foco, `/traer /ir /tp /caminar`, la ventana sin foco no se frena. |
-| `user-dir` | `UserFiles` con test-mode | Carpeta de partidas, `gta_sa.set` y `coopandreas.ini` (relativa o absoluta, máx. 200 letras). |
+| `user-dir` | `UserFiles` con test-mode | Carpeta de partidas, `gta_sa.set` y `coopandreas.ini` (relativa o absoluta, máx. 200 letras, sin ñ ni tildes). La elige el botón carpeta de PARTIDAS en CoopSA. |
 | `windowed` | igual a `test-mode` | Modo ventana (D3D9). El tamaño es la resolución elegida en el menú. |
 | `window-pos` | `center` | `left`, `right`, `center` o `x,y`. |
 

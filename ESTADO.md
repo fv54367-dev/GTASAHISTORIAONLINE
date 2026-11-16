@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Launcher: carpeta de partidas (16-11)** (`tareas/TANDA_2026-11-16_claude_carpeta_partidas.md`): botón carpeta en PARTIDAS; escribe `user-dir` del ini local (la clave que ya leía el cliente), copia `gta_sa.set`/`coopandreas.ini` si faltan. Sin probar.
+
 **Launcher: servidores en tu red (16-11)** (`tareas/TANDA_2026-11-16_claude_launcher_servidores.md`): pantalla SERVIDORES con los servers de la red local; tocar uno conecta. Sin probar con otra PC.
 
 **Launcher: actualizador propio (16-11)** (`tareas/TANDA_2026-11-16_claude_launcher_actualizador.md`): la flecha de CoopSA baja el canal, verifica el sha256, respalda en `_backup_mod`, reemplaza (CoopSA.exe en uso → `.old`) y se reabre; si falla ofrece ACTUALIZAR.bat. Instalación probada contra una carpeta falsa (`cargo test -- --ignored install_main`); sin probar desde la ventana.
