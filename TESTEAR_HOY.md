@@ -13,6 +13,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, mandar `CoopAndreas_mirror.log` de los dos (buscar `vs-lobby`).
 - [ ] Drive-By y Wrong Side: el invitado ya NO recibe Tec9 (el host tampoco la recibe en el juego original).
 - [ ] Just Business: el invitado recibe la Micro SMG al empezar el asalto, y munición infinita en la huida en moto, igual que el host (log `rule-guest-weapon`).
+- [ ] Reclutas (host e invitado): con Grove reclutados, subite de ACOMPAÑANTE a un auto (G): los reclutas a menos de 30 m suben a los asientos libres; al bajarte se bajan. Manejando sigue como siempre. Si falla: `recruit-passenger` en `CoopAndreas_mirror.log`.
 - [ ] Badlands y The Green Sabre: el invitado recibe la cámara; Tagging Up Turf: el aerosol; Small Town Bank: la escopeta con 48; Are You Going To San Fierro?: lanzallamas y después el RPG.
 
 ## 0i. Testeo del sábado noche (15-11; abajo también Robbing Uncle Sam, Catalyst, Drive-Thru, OG Loc y saltear viaje)
