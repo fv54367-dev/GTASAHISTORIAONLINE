@@ -13,3 +13,11 @@ Home Invasion:
 Aclaraciones del usuario (2026-11-16):
 - Cinemáticas, opción "un solo CJ": cada jugador se ve a sí mismo como el CJ de la cinemática (opción a). Es local: cada uno según su propia opción de F1, aunque estén en la misma misión.
 - Home Invasion: el Greenwood encaja con la regla general de autos de invitados (asientos libres del host primero, después 1 auto de 4 puertas).
+
+---
+Hecho (Claude, rama `tanda-domingo`, sin probar):
+1. Cinemáticas: F1 "Un solo CJ / Varios CJ" (`cutscene-show-others`, CCutscenePartners esconde las copias en esta pantalla).
+2. 8-Track/VS: tecla 4 sale del marcador (CVsLobby); la tabla sigue hasta el fin de la carrera local; descalificado tachado en rojo (CVsRace).
+3. Carreras: tabla en todas, solo contra NPC incluido (CVsRace::ms_bSoloBoard).
+4. Home Invasion: Greenwood compartido si los invitados no entran en la BOXBURG (CMissionSyncRules + regla "home-invasion").
+Duda: "descalificado → no vuelve al viejo menú" se interpretó como el panel viejo de puesto/vueltas que volvía al quedar uno solo corriendo.

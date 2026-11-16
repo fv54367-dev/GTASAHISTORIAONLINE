@@ -80,6 +80,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
 
 ## Home Invasion
+- [ ] *(nuevo)* Con 4 jugadores (3 invitados): al aparecer la camioneta de la misión hay un Greenwood al lado para los invitados. Con 2 o 3 jugadores NO aparece (entran en la camioneta). Log `rule-guest-vehicle case=home-invasion`.
 - [ ] *(nuevo)* El host entra a la casa y el invitado que está afuera NO es teletransportado ni toma la cámara del host (sigue con la suya, sin barras negras). Al host le sale "esperando a que X entre".
 - [ ] *(nuevo)* El invitado entra caminando por la misma puerta de atrás y aparece adentro con la casa normal; puede llevar cajas. Para salir usa la puerta.
 - [ ] Con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
@@ -191,6 +192,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 ---
 
 # 2. EN TODAS LAS MISIONES
+- [ ] *(nuevo)* F1 → "Cinemáticas": con "Un solo CJ" en las cinemáticas te ves solo a vos (los otros CJ no aparecen en tu pantalla); con "Varios CJ" como siempre. Probar los dos eligiendo distinto: cada uno ve lo suyo y la cinemática termina normal para los dos.
 - [ ] *(nuevo)* (`contacts-follow-host`) Íconos y marcadores amarillos de misión: después de terminar una misión en coop, al invitado ya no le queda el ícono ni el marcador de esa misión; ve los mismos contactos que el host (ni atrasados ni adelantados). Probar también con el invitado con una partida más avanzada que el host: ve los contactos del host mientras juegan juntos, y al pasar a individual (F1) o desconectarse vuelven los suyos. Guardar como invitado y cargar esa partida solo: tiene sus propios íconos, sin repetidos ni íconos que no hacen nada. Log del invitado `contacts-follow-host own= hidden= made=`.
 - [ ] *(nuevo)* (`mission-guest-weapon-parity`) Cualquier arma que el juego le da al host en una misión, el invitado la recibe igual (misma arma y balas), aunque esté lejos; si al host no le dan nada, al invitado tampoco. Log `rule-guest-weapon`.
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
@@ -203,6 +205,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 3. SECUNDARIAS Y MINIJUEGOS
 
 ## Carreras: 8-Track y carreras VS
+- [ ] *(nuevo)* Al entrar al marcador, el menú dice "4 = salir del marcador": con 4 salís y la carrera no arranca. También sirve esperando jugadores (cancela) y como invitado que ya entró (el host lo cuenta como que no viene).
+- [ ] *(nuevo)* Carrera VS: si descalifican a uno (o se va), los demás siguen viendo la tabla POSICIONES (no vuelve el panel viejo) y el descalificado aparece al final tachado en rojo con "DQ"; en Resultados dice "descalificado".
+- [ ] *(nuevo)* Carrera solo contra NPC (sin otro jugador): sale nuestra tabla POSICIONES con vos y los NPC, sin el panel viejo del juego. VS solo jugadores: solo jugadores. VS con NPC: todos.
 - [ ] *(nuevo)* 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, `mirror.log` de los dos (buscar `vs-lobby`).
 - [ ] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no.
 - [ ] La oferta sale también para el invitado y con 3-4 jugadores.
