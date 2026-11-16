@@ -1,4 +1,4 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-15)
+# TESTEAR_HOY — qué probar (actualizado 2026-11-16)
 
 **Cómo marcar:** cambiá la cajita de cada línea: `[x]` anda bien · `[N]` no anda · `[I]` anda pero con algo raro · `[ ]` sin probar. Al lado de `[N]`/`[I]` escribí qué pasó (ej. `- [N] El invitado queda afuera en el vacío`).
 En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja las `[ ]`. Si algo falla, pasá `CoopAndreas_mirror.log` de los dos GTA (al lado de `gta_sa.exe`).
@@ -242,6 +242,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
+- [ ] *(nuevo)* Nombre nuevo: la consola del server dice "COOP San Andreas Server" y en Discord sale "COOP San Andreas". Todo lo demás anda igual que antes.
+- [ ] *(nuevo)* Actualizar sin token: el botón de arriba a la derecha de CoopSA dice "Al día (main-b0d1f58)". Ya baja del repo público COOP-SanAndreas, sin `token.txt`. (Tus GTA de prueba ya tienen esta versión; tu amigo todavía no.)
+- [ ] *(nuevo)* El juego abre con CoopSA como siempre: el cargador `eax.dll` ahora lo instala el actualizador.
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 
