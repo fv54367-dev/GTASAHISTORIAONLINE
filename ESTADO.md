@@ -1,6 +1,6 @@
 # ESTADO — gtasacoopnuevo
 
-> **2026-11-15 · protocolo 0.4.54-alpha (`shared/config.h`) · último tag `probada-2026-11-13`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
+> **2026-11-16 · protocolo 0.4.56-alpha (`shared/config.h`) · último tag `probada-2026-11-16`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
 
 ## Cómo se prueba
 - `PROBAR_SOLO.bat`: server + `GTA_JUGADOR1` (host, izquierda) + `GTA_JUGADOR2` (derecha); `JUGADORES=3` abre el tercero. Chat: T o F6 (`/mision /igualar <jugador> /guardar /guardarsv /municion /actualizar /ayuda`); F1 modo coop/individual; F8 trucos.
@@ -8,6 +8,8 @@
 
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
+
+**Launcher: actualizador propio (16-11)** (`tareas/TANDA_2026-11-16_claude_launcher_actualizador.md`): la flecha de CoopSA baja el canal, verifica el sha256, respalda en `_backup_mod`, reemplaza (CoopSA.exe en uso → `.old`) y se reabre; si falla ofrece ACTUALIZAR.bat. Instalación probada contra una carpeta falsa (`cargo test -- --ignored install_main`); sin probar desde la ventana.
 
 **Tanda domingo 16-11** (`tareas/TANDA_domingo_2026-11-16.md`, rama `tanda-domingo`): F1 cinemáticas con un solo CJ o varios (`cutscene-show-others`, local); carreras: tecla 4 sale del marcador, la tabla POSICIONES sigue aunque descalifiquen al otro (tachado en rojo, "DQ") y sale en todas las carreras, también solo contra NPC (`vs-race-board`); Home Invasion: un Greenwood para los invitados que no entran en la camioneta (`coop-home-invasion`). Compilado en el CI público; sin probar.
 
@@ -54,9 +56,6 @@
 **Mundo y extras**
 - Trenes `train-sync` (T62/T76/T80; el invitado aún no conduce), billar F7 `pool-two-players` (T55 + corrección 14-11; compilado, sin probar en juego), desafíos U/Y `activity-challenge` (T56), voz F4 `voice-chat` (T59), UPnP/código `upnp` (T61). Tandas `TANDA_2026-11-10_codex_t55.md`..`t62.md`; rev falta salvo T76-T79 y 11-12.
 
-**Herramientas / launcher**
-- Launcher CoopSA en Rust (`launcher/`: Jugar, identidad COOP SA, botón de actualización `update.rs` que corre ACTUALIZAR.bat con `CANAL`/`COOPSA_LANZADOR=1`): `TANDA_2026-11-11_glm_launcher_rust.md`, `..._codex_launcher_identidad.md`. Probado completo (13-11), incluida la flecha de actualización.
-
 > Revisión pendiente de propuestas sin aprobar: `tareas/AUDIT_2026-11-10_sync_glm_informe.md`, `tareas/REVISION_GLM_2026-11-10.md` (hallazgos 14/19/22-24).
 
 ## Bugs abiertos (en este orden)
@@ -66,13 +65,13 @@
 3. Otras escenas con ventanas de tiempo como la del teléfono (misiones de Sweet): si algo se traba, muestrear las variables del script.
 4. Ped de interior entregado con `interior-handover` apagado queda de pie o atraviesa paredes.
 5. Sync de NPC: (a) policías/peatones duplicados: sin evidencia coop (los `dup-ped` eran del mismo cliente); (b) la vida de los NPC viaja en un byte (máx 255); (c) ocupantes de vehículo muertos en la copia y vivos en el dueño no se rearman; el interruptor `ped-damage-authority` no se negocia al conectar. **Aceptado, no retomar:** la copia del NPC que mata el dueño a veces tarda 1-2 s en caer.
-6. **Animaciones de NPC copiados (testeo 14-11, medido):** policías agachados disparando "suben y bajan", giran a saltos, la animación "se repite". Medido con `tools/anim_grabar.py <pid> <segundos> <salida.jsonl>` en los dos juegos a la vez, `tools/anim_resumen.py` y `tools/anim_linea.py` (capturas en `build/logs_2026-11-14_anim/`, j = versión de main, k = experimento). En la copia (J1) la animación principal cambia 2-6 veces más que en el dueño (J2). Causa: la copia anima por su cuenta y `npc-anim-mirror` le pisa cada 0,1 s lo que no viene del dueño: la tarea del arma (`npc-aim-sync`) congela el disparo (COLT_COP 225) en 0,20 y lo reinicia contra el disparo y la recarga (227) del dueño; los giros de rumbo disparan TURN_R/L (DEFAULT 138) propios; el agacharse propio (WEAPON_CROUCH 55 / GUNCROUCHFWD 56). Probados y descartados el 14-11: suavizar el rumbo y mandar el agacharse de la IA (`npc-crouch-turn-sync`, revertido: peor la huida), y apagar la tarea del arma mientras llegan animaciones del arma (no subido: quedaron solos los giros y se veía peor). **Plan:** modo "títere" para copias con set reciente: que no se creen animaciones propias en la copia fuera de `ApplyAnimSet` (gancho en `CAnimManager::BlendAnimation` / `AddAnimation` que devuelva una asociación a peso 0 en vez de crearla, sin devolver nulo porque las tareas la usan), con los fogonazos por `PED_SHOT_SYNC` como hoy. Medir antes y después con las mismas herramientas.
+6. **Animaciones de NPC copiados (testeo 14-11, medido):** policías agachados "suben y bajan", giran a saltos. Causa: la copia anima por su cuenta y `npc-anim-mirror` le pisa cada 0,1 s lo que no viene del dueño. Plan: modo "títere" (gancho en `CAnimManager::BlendAnimation`/`AddAnimation`). Medición, lo descartado y el plan: `tareas/BUG_2026-11-14_animaciones_npc_copia.md`.
 6. Cierre sin log al empezar partida nueva con el otro en la cinemática del prólogo (2026-11-10 16:47 y 16:56; WER `abort()` en la DLL): ahora `abort/terminate` dejan crash log; repetir y mirar.
 
 ## Qué sigue
 > Actualizado 2026-11-16 (sesión larga: repo público, marca, launcher). Lo de antes de esa fecha quedó en git.
 
-1. **Launcher tanda 3: actualizador automático completo.** Hoy el botón de arriba a la derecha avisa y le pasa el trabajo a `ACTUALIZAR.bat` (PowerShell). Hacerlo en el launcher (Rust): bajar `coopandreas.zip` + `manifest.json` del release público, verificar el sha256, reemplazar los archivos (el `CoopSA.exe` en uso: renombrar a `.old` y reiniciarse), respaldo en `_backup_mod`. Ahí mismo migrar los nombres viejos de archivos/carpetas (`CoopAndreas\`, `coopandreas.ini`, `CoopAndreasSA.dll`, `CoopAndreas_crashes`, `CoopAndreas_version.txt`, `coopandreas.zip`) a nombres COOP San Andreas, con compatibilidad hacia atrás en el cliente/proxy.
+1. **Migrar los nombres viejos** (`CoopAndreas\`, `coopandreas.ini`, `CoopAndreasSA.dll`, `CoopAndreas_crashes`, `CoopAndreas_version.txt`, `coopandreas.zip`) a nombres COOP San Andreas: cliente y proxy leen los dos (nuevo primero), y el actualizador del launcher (`update.rs::install`) renombra lo del jugador. Toca cliente, proxy, CI y ACTUALIZAR.bat.
 2. **Launcher tanda 4: lista de servers.** La consulta `COOPSA?1` ya existe (server `LauncherQuery`, launcher `server::query`): lista desde un archivo en el repo público (los servers que se anotan) + detección en la red local (broadcast). Mostrar nombre, jugadores, ping, versión; doble clic conecta.
 3. **Unificar `server\` (config de prueba de PROBAR_SOLO) con `GTA_JUGADORx\SERVIDOR\`** (el que usa el launcher y tiene los saves de jugadores, ej. `Lyrax.bin`). Las dos configs difieren (`[clientes]`, `handover-proximity`): unir con cuidado.
 4. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).

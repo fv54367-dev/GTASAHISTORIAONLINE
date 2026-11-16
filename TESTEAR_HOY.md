@@ -1,4 +1,4 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-16)
+# TESTEAR_HOY — qué probar (actualizado 2026-11-16, tarde)
 
 **Cómo marcar:** cambiá la cajita de cada línea: `[x]` anda bien · `[N]` no anda · `[I]` anda pero con algo raro · `[ ]` sin probar. Al lado de `[N]`/`[I]` escribí qué pasó (ej. `- [N] El invitado queda afuera en el vacío`).
 En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja las `[ ]`. Si algo falla, pasá `CoopAndreas_mirror.log` de los dos GTA (al lado de `gta_sa.exe`).
@@ -6,16 +6,13 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 **Orden:** 1) Misiones de historia, una por una en el orden del juego · 2) Cosas que valen para todas las misiones · 3) Secundarias y minijuegos · 4) Mundo y jugar libre. Lo más nuevo de cada misión va primero y lleva *(nuevo)*.
 
----
-
 # 1. MISIONES DE HISTORIA
 
 ## Partida nueva / intro
 - [N] Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
 
 ## Big Smoke
-- [ ] Al terminar, al invitado no le queda el marcador rojo sobre CJ ni el ícono en el radar.
-- [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo (y le aparece el de Ryder).
+- [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
 - [ ] (`mission-wide-car-on-screen`) Con el host adelantado, el auto de los Ballas ya no se teletransporta delante del invitado.
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
 
@@ -178,18 +175,14 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] New Model Army (ZERO4): el invitado recibe su helicóptero con imán y puede levantar barriles y tablas; cuentan.
 - [ ] Amphibious Assault (WUZI2): el invitado usa el micrófono del barco y cambia el objetivo.
 - [ ] Dam and Blast (HEIST2): el invitado pone una carga en su marca y el contador sube una vez.
-- [ ] Cop Wheels (HEIST4): el invitado puede subirse a una moto de la misión y la carga en la rampa del camión: queda en el camión, el contador (uno solo) sube y el CJ del host no se mueve.
-- [ ] Cop Wheels: la moto cargada se ve también en el invitado.
-- [ ] Cop Wheels con 3-4: dos motos distintas cuentan las dos. Invitado en F1 o muerto no cuenta.
-- [ ] Cop Wheels: si el invitado se desconecta o muere con la moto sin cargar, la misión la vuelve a pedir.
+- [ ] Cop Wheels (HEIST4): el invitado sube a una moto de la misión y la carga en la rampa: queda en el camión (también en su pantalla), el contador (uno solo) sube y el CJ del host no se mueve.
+- [ ] Cop Wheels con 3-4: dos motos distintas cuentan las dos; invitado en F1 o muerto no cuenta; si se desconecta o muere con la moto sin cargar, la misión la vuelve a pedir.
 - [ ] Up Up and Away (HEIST5): el invitado cerca recibe su minigun; los Hunter que derriba cuentan.
 - [ ] Black Project: el invitado abre la compuerta desde el interruptor.
 - [ ] Green Goo: el invitado agarra el frasco y el contador sube.
 - [ ] Vertical Bird: si un guardia ve al invitado, suena la alarma.
 - [ ] Puertas de misión (CAT4, DESERT9, HEIST2, CASINO6): se cierran también para el que sigue afuera.
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
-
----
 
 # 2. EN TODAS LAS MISIONES
 - [ ] *(nuevo)* F1 → "Cinemáticas": con "Un solo CJ" en las cinemáticas te ves solo a vos (los otros CJ no aparecen en tu pantalla); con "Varios CJ" como siempre. Probar los dos eligiendo distinto: cada uno ve lo suyo y la cinemática termina normal para los dos.
@@ -200,8 +193,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
 - [ ] Pickups de misión: el invitado los ve; si los agarra él, avanza la misión y desaparecen para todos.
 
----
-
 # 3. SECUNDARIAS Y MINIJUEGOS
 
 ## Carreras: 8-Track y carreras VS
@@ -209,8 +200,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] *(nuevo)* Carrera VS: si descalifican a uno (o se va), los demás siguen viendo la tabla POSICIONES (no vuelve el panel viejo) y el descalificado aparece al final tachado en rojo con "DQ"; en Resultados dice "descalificado".
 - [ ] *(nuevo)* Carrera solo contra NPC (sin otro jugador): sale nuestra tabla POSICIONES con vos y los NPC, sin el panel viejo del juego. VS solo jugadores: solo jugadores. VS con NPC: todos.
 - [ ] *(nuevo)* 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, `mirror.log` de los dos (buscar `vs-lobby`).
-- [ ] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no.
-- [ ] La oferta sale también para el invitado y con 3-4 jugadores.
+- [ ] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no. La oferta sale también para el invitado y con 3-4 jugadores.
 - [ ] Si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
 - [ ] VS con NPC (tecla 1): el host corre con sus NPC; el invitado ve esos mismos NPC y arranca detrás de la grilla, sobre la pista, no metido en una estructura (si falla: `vs-race-npc-behind` en el `mirror.log` de ese jugador).
 - [ ] VS con NPC: la tabla POSICIONES muestra también a los NPC ("Corredor N", en gris) en su orden real, en la pantalla de todos.
@@ -231,8 +221,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Vigilante en coop: el chaleco de premio también llega a los demás, una vez por misión.
 - [ ] Secundarias en coop (Paramédico, Vigilante, Bombero, Mensajero BMX): el invitado juega; en el Mensajero ve los checkpoints.
 
----
-
 # 4. MUNDO Y JUGAR LIBRE
 
 ## Reclutas de Grove
@@ -248,7 +236,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ## Conexión y actualizar
 - [ ] *(nuevo)* Nombre nuevo: la consola del server dice "COOP San Andreas Server", el launcher muestra "Servidor COOP San Andreas" (también con un `server-config.ini` viejo que decía "Servidor CoopAndreas") y en Discord sale "COOP San Andreas".
-- [ ] *(nuevo)* Actualizar sin token: el botón de arriba a la derecha de CoopSA dice "Al día (main-9cf327b)". Ya baja del repo público COOP-SanAndreas, sin `token.txt`. (Tus GTA de prueba ya tienen esta versión; tu amigo todavía no.)
+- [ ] *(nuevo)* Actualizar desde CoopSA sin ventana negra: cuando el botón de arriba a la derecha muestre la flecha amarilla (la próxima versión que se publique), apretala: al lado dice "Descargando... / Verificando... / Instalando...", sale el cartel "Listo: instalado main-..." y CoopSA se vuelve a abrir solo con "Al día". Mientras instala no se puede cerrar. Con el GTA o el server abiertos tiene que decir que los cierres y no tocar nada. Si falla, ofrece probar con ACTUALIZAR.bat. (Esta primera vez la flecha la instala todavía el ACTUALIZAR.bat; desde la siguiente lo hace CoopSA.)
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 
