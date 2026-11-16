@@ -9,10 +9,6 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
-**Launcher tanda 2, 16-11** (rama `launcher-partidas`): pantalla PARTIDAS después de JUGAR (nueva / cargar slot / borrar), lee las cabeceras `GTASAsf1-8.b` (nombre +4, fecha real SYSTEMTIME +286) de la misma carpeta que el juego (`user-dir`/`test-mode` como `CTestMode::EarlyInit`, si no Documentos) y arranca con `-autoload new|slotN` (CLaunchManager ya existía). `cargo test` OK; sin probar en juego.
-
-**Launcher tanda 1, 16-11** (rama `launcher-conexion`): nombre/IP o código/puerto en el launcher, estado del server en vivo (consulta UDP `COOPSA?1` que el server contesta por el mismo puerto con `ENetHost::intercept`, `LauncherQuery`), JUGAR entra conectado (`-connect -nick`, CLaunchManager ya existía), bloqueos: sin server, otra versión, lleno, mods rotos; ABRIR SERVIDOR abre `SERVIDOR\server.exe`. Un server viejo no contesta la consulta: hay que actualizar los dos. Pruebas del launcher con `cargo test` OK; sin probar en juego.
-
 **Tanda domingo 16-11** (`tareas/TANDA_domingo_2026-11-16.md`, rama `tanda-domingo`): F1 cinemáticas con un solo CJ o varios (`cutscene-show-others`, local); carreras: tecla 4 sale del marcador, la tabla POSICIONES sigue aunque descalifiquen al otro (tachado en rojo, "DQ") y sale en todas las carreras, también solo contra NPC (`vs-race-board`); Home Invasion: un Greenwood para los invitados que no entran en la camioneta (`coop-home-invasion`). Compilado en el CI público; sin probar.
 
 **Íconos de contacto 15-11 noche:** `contacts-follow-host`: el invitado en coop ve los contactos (ícono + marcador amarillo) del host; arregla el ícono que quedaba de una misión ya pasada en coop y los contactos adelantados; al guardar quedan solo los propios (`TANDA_2026-11-15_claude_contactos_host.md`). Rev falta. Sin probar.
@@ -74,10 +70,14 @@
 6. Cierre sin log al empezar partida nueva con el otro en la cinemática del prólogo (2026-11-10 16:47 y 16:56; WER `abort()` en la DLL): ahora `abort/terminate` dejan crash log; repetir y mirar.
 
 ## Qué sigue
-1. Que el dueño pruebe en el orden de `TESTEAR_HOY.md` (arriba lo más nuevo: tandas `claude_abiertos` y `claude_prompts`).
-2. Seguir la historia en scripts originales según lo que se pruebe (estado por misión: `docs/MISIONES_MODO.md`). Las cadenas de San Fierro en adelante no tienen lanzador para invitados.
-3. Cabrestante del Leviathan y grúa de Customs: volcar memoria con el juego abierto y hacerlas.
-4. Launcher a futuro (decidido con el dueño 14-11): buscador e instalación de mods por instancias de GTA y descarga automática de dependencias. Espera a tener popularidad y la autorización de MixMods para usar su dominio; nunca distribuir archivos de Rockstar ni resubir mods sin permiso del autor. Hoy el launcher solo revisa y avisa (`launcher/src/mods.rs`).
+> Actualizado 2026-11-16 (sesión larga: repo público, marca, launcher). Lo de antes de esa fecha quedó en git.
+
+1. **Launcher tanda 3: actualizador automático completo.** Hoy el botón de arriba a la derecha avisa y le pasa el trabajo a `ACTUALIZAR.bat` (PowerShell). Hacerlo en el launcher (Rust): bajar `coopandreas.zip` + `manifest.json` del release público, verificar el sha256, reemplazar los archivos (el `CoopSA.exe` en uso: renombrar a `.old` y reiniciarse), respaldo en `_backup_mod`. Ahí mismo migrar los nombres viejos de archivos/carpetas (`CoopAndreas\`, `coopandreas.ini`, `CoopAndreasSA.dll`, `CoopAndreas_crashes`, `CoopAndreas_version.txt`, `coopandreas.zip`) a nombres COOP San Andreas, con compatibilidad hacia atrás en el cliente/proxy.
+2. **Launcher tanda 4: lista de servers.** La consulta `COOPSA?1` ya existe (server `LauncherQuery`, launcher `server::query`): lista desde un archivo en el repo público (los servers que se anotan) + detección en la red local (broadcast). Mostrar nombre, jugadores, ping, versión; doble clic conecta.
+3. **Unificar `server\` (config de prueba de PROBAR_SOLO) con `GTA_JUGADORx\SERVIDOR\`** (el que usa el launcher y tiene los saves de jugadores, ej. `Lyrax.bin`). Las dos configs difieren (`[clientes]`, `handover-proximity`): unir con cuidado.
+4. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).
+5. Pendientes de prueba en `TESTEAR_HOY.md` (tanda domingo: cinemáticas 1 CJ, carreras, Home Invasion).
+6. Ideas a futuro hablados con el usuario (sin apuro): reglas de misión como tabla de datos en vez de un `if` por misión; partir `CMissionSyncRules.cpp`; tuneo de vehículos sincronizado; modo libre aparte para 8-16 jugadores.
 
 ## Decisiones del dueño
 - **Descartado, no retomar:** Ryder u otro seguidor que suba al auto del invitado, puntaje VS de baile y lowrider (en equipo sí), Freddy (TWAR7) reaccionando a los invitados. T30 (auto de 4 puertas en Sweet's Girl) y T45 (ver a Cesar Vialpando de otro jugador): se dejan como están. Vigilante nivel 12: muy a futuro. Nines and AKs: subida/bajada del invitado y paracaídas rígido, aceptados.
