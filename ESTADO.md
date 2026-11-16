@@ -1,6 +1,6 @@
 # ESTADO — gtasacoopnuevo
 
-> **2026-11-16 · protocolo 0.4.56-alpha (`shared/config.h`) · último tag `probada-2026-11-16`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
+> **2026-11-16 · protocolo 0.4.56-alpha (`shared/config.h`) · último tag `probada-2026-11-16`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y en el server único `GTA_JUGADOR1\SERVIDOR\` (PROBAR_SOLO y CoopSA usan el mismo desde el 16-11), scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
 
 ## Cómo se prueba
 - `PROBAR_SOLO.bat`: server + `GTA_JUGADOR1` (host, izquierda) + `GTA_JUGADOR2` (derecha); `JUGADORES=3` abre el tercero. Chat: T o F6 (`/mision /igualar <jugador> /guardar /guardarsv /municion /actualizar /ayuda`); F1 modo coop/individual; F8 trucos.
@@ -75,10 +75,9 @@
 
 1. **Migrar los nombres viejos** (`CoopAndreas\`, `coopandreas.ini`, `CoopAndreasSA.dll`, `CoopAndreas_crashes`, `CoopAndreas_version.txt`, `coopandreas.zip`) a nombres COOP San Andreas: cliente y proxy leen los dos (nuevo primero), y el actualizador del launcher (`update.rs::install`) renombra lo del jugador. Toca cliente, proxy, CI y ACTUALIZAR.bat.
 2. **Lista pública de servers** (los que se anotan en el repo público): el dueño dijo que por ahora alcanza con la red local.
-3. **Unificar `server\` (config de prueba de PROBAR_SOLO) con `GTA_JUGADORx\SERVIDOR\`** (el que usa el launcher y tiene los saves de jugadores, ej. `Lyrax.bin`). Las dos configs difieren (`[clientes]`, `handover-proximity`): unir con cuidado.
-4. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).
-5. Pendientes de prueba en `TESTEAR_HOY.md` (tanda domingo: cinemáticas 1 CJ, carreras, Home Invasion).
-6. Ideas a futuro hablados con el usuario (sin apuro): reglas de misión como tabla de datos en vez de un `if` por misión; partir `CMissionSyncRules.cpp`; tuneo de vehículos sincronizado; modo libre aparte para 8-16 jugadores.
+3. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).
+4. Pendientes de prueba en `TESTEAR_HOY.md` (tanda domingo: cinemáticas 1 CJ, carreras, Home Invasion).
+5. Ideas a futuro hablados con el usuario (sin apuro): reglas de misión como tabla de datos en vez de un `if` por misión; partir `CMissionSyncRules.cpp`; tuneo de vehículos sincronizado; modo libre aparte para 8-16 jugadores.
 
 ## Decisiones del dueño
 - **Descartado, no retomar:** Ryder u otro seguidor que suba al auto del invitado, puntaje VS de baile y lowrider (en equipo sí), Freddy (TWAR7) reaccionando a los invitados. T30 (auto de 4 puertas en Sweet's Girl) y T45 (ver a Cesar Vialpando de otro jugador): se dejan como están. Vigilante nivel 12: muy a futuro. Nines and AKs: subida/bajada del invitado y paracaídas rígido, aceptados.

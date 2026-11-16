@@ -12,7 +12,7 @@
 
 ## Flujo de una sesión (el de la sesión del 2026-10-20, que funcionó)
 1. **Leer** `AGENTS.md` (reglas canónicas), `ESTADO.md`, `docs/REQUISITOS.md`, `TESTEAR_HOY.md` y `PROMPT_NUEVA_SESION.md`.
-2. **Evidencia antes de tocar nada**: logs de `GTA_JUGADOR*` (`CoopAndreas_mirror.log`, `_cutscene.log`, `CoopAndreas_crashes`), log del server (`server\logs`), memoria viva de los GTA abiertos con `python -I tools\leer_estado_vivo.py` (contador de Sweet, `$onmission`, pickups de guardado) y `_refs\gta-reversed` para entender la función del motor. Desensamblar con `capstone`/`pefile` lo que esté protegido.
+2. **Evidencia antes de tocar nada**: logs de `GTA_JUGADOR*` (`CoopAndreas_mirror.log`, `_cutscene.log`, `CoopAndreas_crashes`), log del server (`GTA_JUGADOR1\SERVIDOR\logs`), memoria viva de los GTA abiertos con `python -I tools\leer_estado_vivo.py` (contador de Sweet, `$onmission`, pickups de guardado) y `_refs\gta-reversed` para entender la función del motor. Desensamblar con `capstone`/`pefile` lo que esté protegido.
 3. **Un cambio chico, una prueba.** Para ediciones con comillas o CRLF, escribir un script Python en el scratchpad con `Write` y correrlo (los heredocs de bash se rompen). Editar siempre preservando CRLF.
 4. **Subagentes** (Agent, `Explore`) para mapear código en paralelo mientras se implementa otra cosa; revisar siempre lo que devuelven.
 5. **Cerrar el ciclo**: `xmake build -r client` (+ server/testbot si cambió el protocolo) → `tools\correr_testbot.bat` → `python -I tools\check_main_layout.py` → leer los logs y los crashes → cerrar GTA/server → `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` → commit + push → `PROBAR_SOLO.bat` (salvo "no abras nada" o si el usuario está en medio de una prueba: entonces instalar y **no** abrir).
@@ -83,7 +83,7 @@ Con los GTA de prueba abiertos (`PROBAR_SOLO.bat`, cada uno con `sa_bridge.asi`,
 - **NO puede probar:** cinemáticas, misiones completas de punta a punta, lo visual fino (pose, ropa, iluminación, sensación de lag): para eso están las capturas y TESTEAR_HOY.md con ojos humanos.
 
 ## Instalar y probar en los GTA
-- `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (lo usa `ACTUALIZAR_GTA_SERVER.bat`): copia client, server, SCM y datos a `GTA_JUGADOR1`, `GTA_JUGADOR2`, `GTA_JUGADOR3` (si existe), `server` y `coopandreas-server\dist`, y borra los `CoopAndreas_*.log`.
+- `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (lo usa `ACTUALIZAR_GTA_SERVER.bat`): copia client, server, SCM y datos a `GTA_JUGADOR1`, `GTA_JUGADOR2`, `GTA_JUGADOR3` (si existe), `GTA_JUGADOR1\SERVIDOR` y `coopandreas-server\dist`, y borra los `CoopAndreas_*.log`.
 - `E:\juegos\gtasacoopnuevo\PROBAR_SOLO.bat`: server + dos GTA en ventana en esta PC (`JUGADORES=3` arriba del `.bat` abre también `GTA_JUGADOR3`). Lista de pruebas: `TESTEAR_HOY.md`.
 
 ## Parches antiguos

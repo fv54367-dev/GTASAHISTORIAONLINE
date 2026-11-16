@@ -13,7 +13,7 @@ GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US,
 ## Regla dura de rutas
 - **Nunca escribir fuera de `E:\juegos\gtasacoopnuevo`.** No tocar `D:\GTA SERVER`, `C:\Users\nose2\Desktop\claude code\CoopAndreas`, ni el repo `porahoranoname` (solo lectura).
 - **Toda la documentación del proyecto vive dentro de este repo** (`AGENTS.md`, `CLAUDE.md`, `ESTADO.md`, `WORKFLOW.md`, `TESTEAR_HOY.md`, `INTERRUPTORES.md`, `PROMPT_NUEVA_SESION.md`, `docs/`, `tareas/`). **No** crear ni editar `.md` del proyecto en la raíz `E:\juegos\gtasacoopnuevo` (ahí solo quedaron stubs y cosas de esta PC).
-- Fuera del repo quedan (específicos de esta PC): `tools\` (build/instalación/SB4), los `.bat`, `.claude\`, `.mcp.json`, los GTA de prueba `GTA_JUGADOR*\`, `_refs\`, `respaldos\`, `parches\`, `server\`.
+- Fuera del repo quedan (específicos de esta PC): `tools\` (build/instalación/SB4), los `.bat`, `.claude\`, `.mcp.json`, los GTA de prueba `GTA_JUGADOR*\`, `_refs\`, `respaldos\`, `parches\`.
 - `_refs\` = repos de referencia **solo lectura**. No commitear ni leer entero `build\`, `third_party\`, `GTA_JUGADOR*\`.
 
 ## Quién hace qué (multi-IA, actualizado 2026-11-07)
@@ -94,7 +94,7 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 - Repo: `xmake build client` / `server` / `testbot` → salida `build\windows\x86\release`. Filtrar errores: `xmake build client 2>&1 | Select-String "error|warning C"`.
 - SCM: `python -I "E:\juegos\gtasacoopnuevo\tools\sb4_compile.py" <capturas> --compile` (la CLI de SB4 se cuelga: va por la GUI) → `check_main_layout.py` OK → mirar `sb4_report0.png` (máx 69000).
 - Testbot del server: `tools\correr_testbot.bat` → **TODO PASS**.
-- Instalar: `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (copia a `GTA_JUGADOR1/2/3`, `server\` y `coopandreas-server\dist\`, borra los `CoopAndreas_*.log`).
+- Instalar: `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (copia a `GTA_JUGADOR1/2/3`, el server único `GTA_JUGADOR1\SERVIDOR\` y `coopandreas-server\dist\`, borra los `CoopAndreas_*.log`).
 - Probar: `PROBAR_SOLO.bat` (server + `GTA_JUGADOR1` izquierda/host + `GTA_JUGADOR2` derecha; `JUGADORES=3` abre el tercero). **Las IAs no juegan: todo queda "compilado, sin probar" hasta que el usuario confirme.**
 - Push: `origin` = GitHub `fv54367-dev/GTASAHISTORIAONLINE` (privado, rama `main`); remoto `publico` = `fv54367-dev/COOP-SanAndreas` (lo maneja `tools/publicar.sh`). El actualizador y el launcher bajan del público, sin token. El nombre del mod es **COOP San Andreas** (crédito GPL a CoopAndreas/Tornamic y project_gta_sa_coop en `publico/README.md` y en la consola del server; no sacarlo).
 - Chat en juego: T o F6 (`/traer /ir /tp x y /caminar /mision /actualizar /igualar <jugador> /guardar /guardarsv /municion /tpm /fijar /ayuda`); F1 modo coop/individual; F8 trucos.
