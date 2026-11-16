@@ -143,7 +143,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Just Business: el invitado maneja el auto con Smoke y el host va a pie o en otro auto: la misión avanza.
 
 **Drive-By (SWEET4)** (`coop-drive-by`)
-- [ ] Cada invitado a pie recibe un auto cerca (no en una pared); el que ya tiene uno lo conserva. Tec9 con balas.
+- [ ] Cada invitado a pie recibe un auto cerca (no en una pared); el que ya tiene uno lo conserva.
 
 **Los Sepulcros (SWEET7)** (`coop-los-sepulcros`)
 - [ ] Invitados a pie reciben cada uno un Greenwood cerca y visible.
