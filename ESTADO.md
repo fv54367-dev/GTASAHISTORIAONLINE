@@ -1,6 +1,6 @@
 # ESTADO — gtasacoopnuevo
 
-> **2026-11-14 · protocolo 0.4.54-alpha (`shared/config.h`) · último tag `probada-2026-11-13`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
+> **2026-11-15 · protocolo 0.4.54-alpha (`shared/config.h`) · último tag `probada-2026-11-13`.** Todo lo de abajo está instalado en `GTA_JUGADOR1/2/3` y `server\`, scripts originales (`vanilla-scripts=true`). Historial: `git log` y tags `probada-*`. Rumbo: `docs/PLAN_CPP.md`. Qué probar: `TESTEAR_HOY.md`. Dónde está cada cosa: `docs/INDICE.md`.
 
 ## Cómo se prueba
 - `PROBAR_SOLO.bat`: server + `GTA_JUGADOR1` (host, izquierda) + `GTA_JUGADOR2` (derecha); `JUGADORES=3` abre el tercero. Chat: T o F6 (`/mision /igualar <jugador> /guardar /guardarsv /municion /actualizar /ayuda`); F1 modo coop/individual; F8 trucos.
@@ -8,6 +8,8 @@
 
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
+
+**Pedidos 15-11 noche:** aviso de horario solo abajo (sin la caja de arriba a la izquierda); Home Invasion sin teletransporte (el invitado entra por la puerta `burhous`) y la cámara espejo no se copia si el dueño está en otra área (`camera-mirror-interior-guard`); 8-Track: el invitado que aceptó y cuyo script de carrera no pasó por la retención avisa ARRIVED igual y queda retenido hasta el GO (logs `vs-lobby-tx/rx`, `vs-lobby-arrived-late`); armas del script copiadas a los invitados `mission-guest-weapon-parity` (sin Tec9 inventada en Drive-By/Wrong Side). Causa exacta del 8-Track sin confirmar (no había log del invitado). Sin probar.
 
 **High Stakes 15-11 tarde:** HUD = solo la tabla POSICIONES (Pricedown, con reloj), ocultado del panel nativo más amplio (log `high-stakes-native-hud-hidden`); grilla del invitado con rumbo de un NPC si el host va de acompañante (antes rumbo 0 = auto de costado); `cutscene-keep-seat` general: el invitado vuelve a su asiento tras cualquier cinemática replicada. Sin probar.
 

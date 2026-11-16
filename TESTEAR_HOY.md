@@ -1,4 +1,4 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-14)
+# TESTEAR_HOY — qué probar (actualizado 2026-11-15)
 
 **Cómo marcar:** cambiá la cajita de cada línea: `[x]` anda bien · `[N]` no anda · `[I]` anda pero con algo raro · `[ ]` sin probar. Al lado de `[N]`/`[I]` escribí qué pasó (ej. `- [N] El invitado queda afuera en el vacío`).
 En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja las `[ ]`. Si algo falla, pasá `CoopAndreas_mirror.log` de los dos GTA (al lado de `gta_sa.exe`).
@@ -6,16 +6,22 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ---
 
+## 0j. Pedidos del domingo (15-11 noche)
+- [ ] Fuera de horario (ej. la R de Ryder antes de las 12): sale solo el texto rojo de abajo del juego; ya NO aparece la caja negra de arriba a la izquierda.
+- [ ] Home Invasion: el host entra a la casa y el invitado que está afuera NO es teletransportado ni toma la cámara del host (sigue jugando con la suya, sin barras negras). Al host le sale "esperando a que X entre".
+- [ ] Home Invasion: el invitado entra caminando por la misma puerta de atrás y aparece adentro con la casa normal; puede llevar cajas y la barra de ruido sigue siendo una sola. Para salir usa la puerta.
+- [ ] 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, mandar `CoopAndreas_mirror.log` de los dos (buscar `vs-lobby`).
+- [ ] Drive-By y Wrong Side: el invitado ya NO recibe Tec9 (el host tampoco la recibe en el juego original).
+- [ ] Just Business: el invitado recibe la Micro SMG al empezar el asalto, y munición infinita en la huida en moto, igual que el host (log `rule-guest-weapon`).
+- [ ] Badlands y The Green Sabre: el invitado recibe la cámara; Tagging Up Turf: el aerosol; Small Town Bank: la escopeta con 48; Are You Going To San Fierro?: lanzallamas y después el RPG.
+
 ## 0i. Testeo del sábado noche (15-11; abajo también Robbing Uncle Sam, Catalyst, Drive-Thru, OG Loc y saltear viaje)
-- [ ] F2: se oculta TODO (radar, vida, dinero, textos, contadores, nombres de jugadores, chat, tablas); F2 otra vez y vuelve todo. Con el chat abierto no hace nada.
-- [ ] Home Invasion: al entrar a la casa el invitado sigue con su propia cámara (no toma la del host).
 - [ ] César: con un invitado adentro del garaje, al host le sale "Garaje ocupado. Espera afuera tu turno" y no entra.
 - [ ] César: al terminar, el invitado conserva su lowrider.
 - [ ] High Stakes Lowrider: ya no aparece el cartel "4 /6" y el tiempo abajo; queda solo nuestra tabla (y la cuenta regresiva sigue saliendo).
 - [ ] Big Smoke y Ryder: al terminar, al invitado no le queda el marcador rojo sobre CJ ni el ícono en el radar.
 - [ ] Tagging Up Turf: después de la primera cinemática los dos ven un solo auto.
-- [ ] Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
-- [ ] Big Smoke: el Voodoo de los Ballas en la primera parte (NO se tocó: probar de nuevo y, si salta, pasar `CoopAndreas_mirror.log` del invitado).
+- [N] Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
 
 ## 0h. Pedidos del sábado (14-11)
 - [ ] 8-Track: el que ofrece elige con 1 (VS jugadores), 2 (VS con NPC y jugadores) o 3 (solo); el invitado responde 1 = sí, 2 = no.
@@ -23,56 +29,25 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] 8-Track: si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
 - [ ] Carrera VS: la oferta (Y aceptar / N solo) sale en una caja negra arriba a la izquierda, también para el invitado y con 3-4 jugadores.
 - [ ] Carrera VS: ya no aparece el cartel viejo de puesto/vueltas abajo a la derecha; la tabla POSICIONES y la de resultados sí.
-- [ ] F1 > Configurar chat de voz: elegir micrófono, volumen del micrófono, volumen de las voces y "F4 enciende y apaga"; se guarda al cerrar el juego.
-- [ ] Nines and AK's: los diálogos suenan una sola vez en el invitado, sin cortes.
-- [ ] Nines and AK's: al terminar la práctica de tiro el invitado aparece junto a la puerta del auto de Smoke y sube caminando.
-- [ ] Drive-By y Wrong Side: el invitado recibe la Tec9 con unas 100 balas, no 1000.
-- [ ] Tienda de ropa en misión: si matan a la empleada (o al peluquero en la barbería), la misión falla para todos y nadie queda trabado.
-- [ ] Trucos: tecleado o con F8, todos ven en el chat "<nombre> activó <truco>" y vos "Vos activó ...".
-- [ ] F9 de a dos, a menos de 4 m, a pie y sin misión: ya no rechaza; si rechaza, el texto dice el motivo.
 - [ ] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos.
-- [ ] La R de Ryder fuera de horario (Home Invasion de 12 a 20): sale el aviso del horario en la caja de arriba a la izquierda.
-- [ ] Parado en el marcador esperando al otro: el "Esperando a..." ya no parpadea y se va apenas arranca la misión.
 
 ## 0e. SkyGFX, SilentPatch y Open Limit Adjuster (14-11)
-- [ ] Con `MAINsegmentSize = 0` y `MissionSize = 0` en `III.VC.SA.LimitAdjuster.ini` (los dos PC), Nines and AKs: el invitado aparece en las cinemáticas y no ve sus propios iconos ni marcadores durante la misión.
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir (el coop puso solo esas dos líneas en su ini).
-- [ ] Con SilentPatch (GTA_JUGADOR1), el juego usa la carpeta de `user-dir` (UserFilesOriginal / UserFiles) y no Documentos: partidas y `gta_sa.set` son los de esa carpeta.
-- [ ] SkyGFX Deferred (GTA_JUGADOR1) se nota (nubes, colores, luces) e Insert abre su menú; antes el coop le apagaba el arranque.
-- [ ] Siguen abriendo dos GTA a la vez en la misma PC (con y sin SilentPatch).
-- [ ] Con "Saltar tutorial de muerte y arresto" (F1): la primera muerte/arresto no muestra los textos del hospital/comisaría (al amigo no le anduvo; si falla, `mirror.log`: buscar `death-help`, dice skip=0/1).
 
 ## 0g. Revisión del 14-11 (arreglos chicos)
-- [ ] Ryder: el invitado solo en el marcador de Ryder (el host lejos): al invitado le sale que espera al host y al host que lo esperan.
-- [ ] Con Ryder pendiente (o ya hecho), pasar por la puerta de la casa de CJ: no sale "esperando a...".
 - [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
 - [ ] Home Invasion con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
-- [ ] Pizzería o peluquería: entrar y salir varias veces los dos; el que atiende sigue ahí y se puede comprar.
 - [ ] César: el host pone pausa (Esc) unos 5 s durante la preparación o el concurso; el lowrider del invitado no desaparece.
 - [ ] Reuniting the Families, persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
 - [ ] Al terminar una misión con armas en el piso (ej. Burning Desire), el invitado no recibe armas que nadie agarró.
 
 - [ ] Cesar Vialpando con Lyrax de host: después de actualizar, cargar su partida; en Grove Street aparece el marcador de Sweet y la misión arranca en coop con los dos en el círculo. Guardar y volver a cargar: el marcador sigue estando.
-- [ ] Cesar Vialpando (y cualquier misión): el invitado parado en el marcador y el host al lado pero fuera del círculo: al invitado le sale "Esperando a <host> en el marcador" y al host que lo esperan; cuando el host pisa el círculo arranca para los dos.
 
-## 0f. Helicópteros (14-11)
-- [x] (protocolo 0.4.52: actualizar los dos) De noche y con estrellas (3 o más), el helicóptero de la policía con el foco prendido: el otro jugador también ve el foco (el haz de luz y el círculo en el piso).
-- [x] Un jugador maneja un helicóptero de policía (Police Maverick) de noche y prende el foco: el otro lo ve.
-- [x] Con estrellas, el helicóptero de la policía (o de noticias) que ve uno: el otro también lo ve con hélices girando y luces prendidas.
-- [x] Uno maneja un helicóptero (ej. Maverick) y despega: el otro ve las hélices girando (arrancan despacio y aceleran) y las luces; al bajarse se frenan. Si no, `mirror.log` del que miraba (líneas `heli-rotor`).
 
-## 0c. Testeo del viernes (14-11)
 **Autos en misiones** (`mission-no-auto-board`)
-- [ ] Ryder: cuando el host sube al auto con Ryder, al invitado NO lo meten en ningún auto; aparece un Greenwood cerca con ícono azul y se sube solo.
-- [ ] Cleaning the Hood: al salir de la casa y subirse el host a un auto, al invitado no le aparece otro auto ni lo suben.
 - [ ] Drive-Thru: el auto del invitado aparece solo al empezar; después de la escena del Cluckin' Bell no aparece otro.
-- [ ] Si el invitado se sube él mismo a un asiento libre del auto del host, la misión sigue igual.
-- [ ] (pasó en todas) Invitado al volante del auto de la misión del host (Ryder, Sweet, etc.): la misión avanza. Si no, `mirror.log` **del host** (`rule-guest-car-miss`, `-near` o `-twin`; `-twin` = el invitado iba en su copia del auto, no en el de la misión). Anotar si el auto tenía ícono azul (el del invitado) o no.
 
 **Interiores** (`mission-entry-no-teleport`)
-- [ ] Ryder (barbería y pizzería), Cleaning the Hood (casa de los Ballas), Nines and AKs (tienda): el host entra y el invitado NO es teletransportado; la misión espera con "esperando a que X entre" hasta que entra por la puerta.
-- [ ] Al salir, el invitado aparece en la misma puerta por la que entró.
-- [ ] Home Invasion: sigue igual que antes (ahí sí trae al invitado).
 
 **Escenas, íconos y subtítulos**
 - [ ] Big Smoke (`mission-wide-car-on-screen`): con el host adelantado, el auto de los Ballas ya no se teletransporta delante del invitado.
@@ -82,20 +57,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Terminar Ryder: al invitado se le van los íconos del intro.
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
-**NPC**
-- [ ] (`handover-proximity`, server) Separarse 100 m y acercarse a gente que generó el otro: al rato pasa a ser tuya (consola del server: `[handover] proximity`). Pegarle, empujarla o chocarla responde sin retraso.
-- [ ] Los dos juntos: los NPC no cambian de dueño a cada rato (nada de tirones ni gente que se da vuelta sola).
-- [ ] Durante una misión del host: los NPC de la misión siguen igual.
-- [ ] (`npc-driveby-sync`) Un NPC hace drive-by: los demás lo ven asomado apuntando y disparando, no solo balas saliendo del auto. El daño sigue igual (una vez).
-- [ ] (`npc-synced-pose-keep`) Entra uno a un restaurante/bar con gente sentada y después el otro: el segundo también los ve sentados. Si no, `mirror.log` de los dos (`interior-anim-owner` / `interior-anim-copy`).
-- [ ] (`random-cops-cap`) Sin estrellas por Los Santos (separados y juntos): como mucho un patrullero cerca, como en el juego normal. Con estrellas, igual que antes.
-
 **Mods distintos al host** (`mod-check`, server, protocolo 0.4.51: actualizar los dos)
-- [ ] Mismos mods que el host: entra normal; consola del server `[mod-check] ... same mods as the host`.
-- [ ] Con un auto agregado o reemplazado que el host no tiene: no entra; el chat dice cuál falta / sobra / cambió, y al host le llega "X no pudo entrar".
-- [ ] Con otro handling.cfg o un CLEO/ASI que el host no tiene: entra igual y el chat avisa la diferencia.
-- [ ] Launcher (`CoopSA.exe`): con mods riesgosos o un `main.scm` en modloader, al tocar Jugar sale la lista y pregunta "¿Jugar igual?". Sin nada raro arranca directo.
-- [ ] En el juego, con CLEO dentro de `modloader\`: si el host no los tiene, el aviso de mod-check los nombra.
 
 ## 0b. Misiones del campo (13-11) — `coop-countryside`
 - [ ] Después de Badlands, al invitado le aparece el marcador de Catalina y puede empezar sus misiones con el host.
@@ -114,12 +76,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Si el host se aleja del cadáver mientras el invitado saca la foto, la misión NO falla.
 
 ## 1. Arreglos del 13-11
-- [ ] Negocios de a uno (`mission-shop-one-at-a-time`): pizzería, Cluckin' Bell, Burger Shot, Ammu-Nation, ropa, tatuajes y peluquería: mientras uno compra, el otro no puede entrar al marcador ("[Negocio] Ocupado: atienden de a uno").
-- [ ] Pizzería, Cluckin' Bell y Burger Shot: se ve al que atiende en los dos GTA; compran por turnos sin que se rompa nada.
-- [ ] Animaciones del otro jugador (`player-anim-mirror`): al terminar vuelve a quieto/caminar sin quedar en T.
 - [ ] Wrong Side: cuando el tren se escapa, la escena final arranca sin esperar a los demás.
 - [ ] Just Business: las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
-- [ ] Home Invasion (`teleport-load-interior`, `mission-hold-on-entry`): el host entra y en ~1 s el invitado aparece ADENTRO y ve la casa normal.
 - [ ] Catalyst con ~100 de ping: el invitado arriba del vagón trasero va fluido.
 - [ ] Robbing Uncle Sam (`coop-robbing-uncle-sam`): el invitado recibe SU montacargas al lado del del host.
 - [ ] Robbing Uncle Sam (`coop-robbing-guest-deliver`): el invitado lleva una caja con su montacargas al fondo de la Mule: la caja se va y el contador CAJAS sube (una sola vez).
@@ -143,23 +101,14 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Persecución final: cuando el host está arriba del auto con la AK, el invitado también aparece enganchado y puede disparar; al terminar se suelta solo.
 - [ ] The Green Sabre (`coop-green-sabre`): al subir el host al Bravura, un invitado va de acompañante y los demás en un auto compartido.
 - [ ] Al terminar, el invitado también queda en Badlands y le aparece el marcador de Badlands.
-- [x] Sweet's Girl: cuando las chicas suben al auto del host, los invitados que no entran tienen UN auto compartido.
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
 - [ ] César: el host llega al garaje Loco Low Co. y entra primero aunque haya un invitado al lado.
 - [ ] César: cuando aparece el lowrider del invitado sale "Subi a tu lowrider (icono azul)".
 - [ ] Los Sepulcros: si el invitado perdió su Greenwood, cuando el host sale con el Admiral del cementerio aparece un auto para él.
-- [ ] Drive-By: todos los invitados tienen la Tec9 aunque hayan estado lejos.
 - [ ] Los Sepulcros (y misiones con reloj): mientras el host espera a alguien en un marcador, el reloj se frena y después sigue.
 
-## 2. Pedido de Lyrax
-- [x] Marcador del auto del invitado (`guest-car-blip-hide`): en Drive-By, Los Sepulcros o Just Business, al subirse el invitado a su auto, el ícono y la flecha desaparecen (para él y el host); al bajarse vuelven.
 
-## 3. Jugar libre
-- [x] Íconos propios (`own-static-blips`): el host carga una partida DISTINTA. Fuera de misión el invitado sigue viendo SUS contactos; en misión coop ve los de la misión y al terminar se van.
-- [x] Sin escribir nada, el que se ve tirado se arregla solo a los 4 s.
-- [ ] Sesión de 1 hora o más con 2-4 cambiando de zona: no se cierra; mandar el `mirror.log` (líneas `perf t=`, para ver por qué caen los FPS). Si se cierra, el `.log` y `.dmp`.
 
-## 4. Misiones
 **Cop Wheels (HEIST4)** (`coop-mission-machines`)
 - [ ] El invitado puede subirse a una moto de la misión, la carga en la rampa del camión: queda en el camión, el contador (uno solo) sube y el CJ del host no se mueve.
 - [ ] La moto cargada se ve también en el invitado.
@@ -194,9 +143,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 **Drive-By (SWEET4)** (`coop-drive-by`)
 - [ ] Cada invitado a pie recibe un auto cerca (no en una pared); el que ya tiene uno lo conserva. Tec9 con balas.
-- [x] Invitados matan Ballas de los cuatro grupos: el contador baja una vez por cada uno.
-- [x] El host repinta el auto sin meter todos los autos al taller. Las estrellas de cada uno son propias.
-- [x] Si alguien muere o lo arrestan, falla para todos. Si uno se desconecta, los demás siguen.
 
 **Los Sepulcros (SWEET7)** (`coop-los-sepulcros`)
 - [ ] Invitados a pie reciben cada uno un Greenwood cerca y visible.
@@ -235,17 +181,11 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 ## 5. Cinemáticas
 - [ ] Big Smoke, salida de casa: las copias van sentadas o escondidas; ninguna corre detrás.
 - [ ] Drive-Thru: entrando en auto, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final.
-- [x] En todas: terminar, saltar, morir o desconectarse no deja copias ni autos congelados.
 
 ## 6. Mundo y extras
-- [x] Carrera VS: aparece el cuadro "POSICIONES" con los jugadores en orden, la vuelta de cada uno y "META" al llegar; tu fila en celeste.
-- [x] Carrera VS con 2: ambos entran al marcador, el dueño dice Y, y la cuenta 3-2-1 arranca a la vez en las dos pantallas (grabar o contar en voz alta).
 - [ ] Carrera VS con 3-4: cada uno en su lugar de la parrilla, el puesto "N/total" es correcto y la tabla final muestra a todos en orden de llegada.
-- [x] Carrera VS a 1280x720, 1920x1080 y pantalla ancha: el cuadro de puesto/tiempo/vuelta queda abajo a la derecha y la tabla de resultados arriba al centro, sin cortarse.
-- [x] Carrera VS: uno abandona a mitad y desaparece de la tabla de los demás.
 - [ ] Trenes: los dos ven el mismo tren completo, sin copias quietas ni trenes de más; subirse, bajarse y descarrilar sin crash.
 - [ ] Desafíos de a dos (U ofrecer, Y aceptar, N rechazar): básquet, blackjack, ruleta, Kickstart, Blood Ring, triatlón.
-- [x] Voz (mantener F4): más bajo cuanto más lejos, a 50 m nada. Sin micrófono: un aviso, sin crash.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 - [ ] Billar (`pool-two-players`, F7): al unirse, ambos entran a la partida; el invitado no queda mirando al techo y ve las 16 bolas, la mesa y los tacos.
 - [ ] Billar: al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición.
