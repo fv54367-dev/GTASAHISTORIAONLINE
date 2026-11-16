@@ -59,6 +59,18 @@ bool IsScriptRunning(CRunningScript* pScript)
     return false;
 }
 
+// this game's own race script (CPRACE, or CPRSOLO once released)
+CRunningScript* FindLocalRaceScript()
+{
+    for (CRunningScript* script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
+    {
+        if (script->m_bIsMission &&
+            (_strnicmp(script->m_szName, "CPRACE", 6) == 0 || _strnicmp(script->m_szName, "CPRSOLO", 7) == 0))
+            return script;
+    }
+    return nullptr;
+}
+
 bool IsLocalPlayerDeadOrArrested()
 {
     return CWorld::Players[0].m_nPlayerState == PLAYERSTATE_HASDIED ||
@@ -121,6 +133,7 @@ void CVsLobby::Send(uint8_t action)
 {
     Packets::Scripts::RaceVsLobby packet{};
     packet.action = action;
+    CMissionMirror::LogEventf("vs-lobby-tx action=%u role=%d", (unsigned)action, (int)ms_eRole);
     if (action == Packets::Scripts::RaceVsLobby::GO)
         packet.startTime = ms_nStartAt;
     packet.mode = ms_nMode;
@@ -372,12 +385,25 @@ void CVsLobby::Process()
         {
             CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} La carrera VS ya no te espera.");
             Reset();
+            break;
+        }
+        // the race script started without passing through the side mission hold (8-Track, testeo 15-11: the guest raced
+        // alone and the owner waited in black for an ARRIVED that never came): it arrives from here and is held below
+        if (CRunningScript* pRace = FindLocalRaceScript(); pRace != nullptr && pRace != ms_pAborted)
+        {
+            CMissionMirror::LogEventf("vs-lobby-arrived-late script=%.8s", pRace->m_szName);
+            Choose(pRace);
         }
         break;
 
     case ROLE_GUEST_ARRIVED:
         if (!IsStillInPlayers(ms_ownerId))
+        {
             ms_eRole = ROLE_GUEST_GO;  // the owner left: the race goes on alone
+            break;
+        }
+        if (ms_pScript != nullptr)
+            ms_pScript->m_nWakeTime = CTimer::m_snTimeInMilliseconds + 100;  // waits for the owner's GO
         break;
 
     case ROLE_OWNER_COUNTDOWN:
@@ -388,6 +414,8 @@ void CVsLobby::Process()
     case ROLE_GUEST_COUNTDOWN:
         if (StartReached() || !IsStillInPlayers(ms_ownerId))
             ms_eRole = ROLE_GUEST_GO;
+        else if (ms_pScript != nullptr)
+            ms_pScript->m_nWakeTime = CTimer::m_snTimeInMilliseconds + 100;
         break;
 
     default:
@@ -399,6 +427,8 @@ void CVsLobby::OnPacket(const Packets::Scripts::RaceVsLobby& packet)
 {
     using Action = Packets::Scripts::RaceVsLobby;
     const playerid_t sender = packet.playerid;
+    CMissionMirror::LogEventf("vs-lobby-rx action=%u from=%u role=%d", (unsigned)packet.action, (unsigned)sender.value(),
+        (int)ms_eRole);
 
     switch (packet.action)
     {
