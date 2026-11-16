@@ -1,6 +1,9 @@
 # Tanda (plan) — Editor de misiones, etapa 1: ver, frenar y marcar
 
-> **Estado: PLAN, sin empezar.** Idea del dueño (2026-11-16): un entorno para ver la misión en vivo, pausarla y agregar
+> **Estado: HECHO (compilado), sin probar en juego.** Cambios contra el plan: un solo archivo `Editor/CMissionEditor.cpp`;
+> pausa = `CTimer::ms_fTimeScale` 0 (avanzar 1 s / 5 s en vez de opcode por opcode); la "foto para la IA" no saca captura
+> (la saca Claude con el MCP `gta-sa`); cerrar el panel quita pausa y cámara libre (para poder caminar mientras graba);
+> `CCameraMirror` no manda la cámara libre a los invitados. Idea original: Idea del dueño (2026-11-16): un entorno para ver la misión en vivo, pausarla y agregar
 > comportamientos (autos, esperas, subir/bajar al invitado, recorridos en cinemáticas) sin que la IA tenga que adivinar.
 > Etapas: 1 ver y marcar (esta) · 2 el cliente aplica lo marcado · 3 recorridos en cinemáticas · 4 objetos en interiores.
 

@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Editor de misiones, etapa 1 (16-11)** (`tareas/TANDA_2026-11-16_claude_editor_etapa1.md`): F5 con `mission-editor=true`; panel misión/offset/opcodes/entidades, pausa por time scale 0, cámara libre, marcas y recorridos a `CoopAndreas\editor\`. Compilado, sin abrir en juego.
+
 **Launcher: carpeta de partidas (16-11)** (`tareas/TANDA_2026-11-16_claude_carpeta_partidas.md`): botón carpeta en PARTIDAS; escribe `user-dir` del ini local (la clave que ya leía el cliente), copia `gta_sa.set`/`coopandreas.ini` si faltan. Sin probar.
 
 **Launcher: servidores en tu red (16-11)** (`tareas/TANDA_2026-11-16_claude_launcher_servidores.md`): pantalla SERVIDORES con los servers de la red local; tocar uno conecta. Sin probar con otra PC.
@@ -79,7 +81,7 @@
 2. **Lista pública de servers** (los que se anotan en el repo público): el dueño dijo que por ahora alcanza con la red local.
 3. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).
 4. Pendientes de prueba en `TESTEAR_HOY.md` (tanda domingo: cinemáticas 1 CJ, carreras, Home Invasion).
-5. Editor de misiones (idea del dueño 2026-11-16): plan de la etapa 1 en `tareas/TANDA_2026-11-16_claude_editor_etapa1.md` (sin empezar).
+5. Editor de misiones (idea del dueño 2026-11-16): etapa 1 hecha sin probar; después de que la pruebe, etapa 2 = el cliente aplica las marcas.
 6. Ideas a futuro hablados con el usuario (sin apuro): reglas de misión como tabla de datos en vez de un `if` por misión; partir `CMissionSyncRules.cpp`; tuneo de vehículos sincronizado; modo libre aparte para 8-16 jugadores.
 
 ## Decisiones del dueño

@@ -67,6 +67,8 @@
 > Cada sistema nuevo se apaga desde un archivo. Con el interruptor apagado el comportamiento es el de antes.
 > Cliente: `GTA_JUGADORx\UserFiles\coopandreas.ini` (`[config]`). Server: `server\server-config.ini`.
 
+- Cliente `[config]`: `mission-editor = false` (por defecto). `true` = F5 abre el **editor de misiones** (etapa 1, `client/src/Editor/CMissionEditor.cpp`, tanda `TANDA_2026-11-16_claude_editor_etapa1.md`): muestra la misión, pausa (solo sin otros jugadores o en modo prueba), cámara libre y marcas/recorridos en `<juego>\CoopAndreas\editor\<script>.txt`. Local, no va por red, no aplica nada al juego todavía. Apagado = no se registra nada.
+
 ## A — Modo prueba
 Archivo aparte: `<carpeta del GTA>\CoopAndreas\coopandreas.ini` (se lee antes de que arranque el juego; el de User Files es justo lo que este modo cambia).
 | Clave | Default | Qué hace |
