@@ -127,10 +127,10 @@ static bool FixLimitAdjusterScriptSpace(bool& changed)
     return found;
 }
 
-class CoopAndreas
+class CCoopSanAndreas
 {
 public:
-    CoopAndreas()
+    CCoopSanAndreas()
     {
         FixLimitAdjusterScriptSpace(ms_bLimitIniChangedAtLoad);
 
@@ -519,7 +519,7 @@ public:
             if (FrontEndMenuManager.m_bPrefsShowHud && !hudHidden && CCore::Version.stage != SEMVER_STAGE_RELEASE)
             {
                 CDXFont::Draw(0, RsGlobal.maximumHeight - CDXFont::m_fFontSize,
-                    std::string("CoopAndreas " + std::string(COOPANDREAS_VERSION)).c_str(),
+                    std::string("COOP San Andreas " + std::string(COOPSA_VERSION)).c_str(),
                     D3DCOLOR_ARGB(255, 160, 160, 160));
             }
 
@@ -813,4 +813,4 @@ public:
             }
         };
     };
-} CoopAndreasPlugin;
+} CoopSanAndreasPlugin;

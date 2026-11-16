@@ -418,7 +418,7 @@ uint32_t CStreaming__AddImageToList_Hook(const char* fileName, bool notPlayerFil
         if (!IsFileExistsInModuleDir(aImgPath))
         {
             MessageBoxA(NULL, "'CoopAndreas\\script.img' is not found, try to reinstall the mod",
-                "CoopAndreas Fatal Error", MB_ICONERROR);
+                "COOP San Andreas - Fatal Error", MB_ICONERROR);
             exit(0);
         }
     }
@@ -460,7 +460,7 @@ void PatchSCM()
 
     if (!IsFileExistsInModuleDir(aScriptPath))
     {
-        MessageBoxA(NULL, "'CoopAndreas\\main.scm' is not found, try to reinstall the mod", "CoopAndreas Fatal Error",
+        MessageBoxA(NULL, "'CoopAndreas\\main.scm' is not found, try to reinstall the mod", "COOP San Andreas - Fatal Error",
             MB_ICONERROR);
         exit(0);
     }

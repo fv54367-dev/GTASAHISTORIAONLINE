@@ -339,7 +339,7 @@ LONG __stdcall CCrashLog::ExceptionHandler(_EXCEPTION_POINTERS* exceptionInfo) {
 
     CCore::gvm.Detect();
     CCore::gvm.GetVersionText(ms_szCrashMessage);
-    WriteDumpf(", CoopAndreas v%s build %s %s %s", COOPANDREAS_VERSION, COOPANDREAS_BUILD, __DATE__, __TIME__);
+    WriteDumpf(", COOP San Andreas v%s build %s %s %s", COOPSA_VERSION, COOPSA_BUILD, __DATE__, __TIME__);
 
     WriteDumpf("\r\nUnhandled exception at 0x%p in %s", (void*)exceptionAddress, moduleName);
     if (baseAddress)

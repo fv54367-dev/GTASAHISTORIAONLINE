@@ -12,25 +12,25 @@
 #pragma comment(linker, "/export:EAXDirectSoundCreate8=eax_orig.EAXDirectSoundCreate8,@6")
 #pragma comment(linker, "/export:GetCurrentVersion=eax_orig.GetCurrentVersion,@7")
 
-bool NeedToInjectCoopAndreas()
+bool NeedToInjectCoopSA()
 {
     LPTSTR cmd = GetCommandLine();
     return strstr(cmd, "--coop") != nullptr;
 }
 
-HMODULE hCoopAndreas = NULL;
+HMODULE hCoopSA = NULL;
 
 BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved)
 {
     switch (ul_reason_for_call)
     {
         case DLL_PROCESS_ATTACH:
-            if (!NeedToInjectCoopAndreas())
+            if (!NeedToInjectCoopSA())
             {
                 break;
             }
-            hCoopAndreas = LoadLibrary("CoopAndreasSA.dll");
-            if (!hCoopAndreas)
+            hCoopSA = LoadLibrary("CoopAndreasSA.dll");
+            if (!hCoopSA)
             {
                 DWORD dwError = GetLastError();
                 char msg[512];
@@ -48,26 +48,26 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
                     default:
                         sprintf(msg,
                             "Failed to load CoopAndreasSA.dll.\n\n"
-                            "To uninstall CoopAndreas properly:\n"
+                            "To uninstall COOP San Andreas properly:\n"
                             "1. Delete 'eax.dll'.\n"
                             "2. Rename 'eax_orig.dll' back to 'eax.dll'.\n\n"
-                            "To play CoopAndreas again:\n"
+                            "To play COOP San Andreas again:\n"
                             "Reinstall the mod.\n\nGetLastError() == %u",
                             dwError);
                         break;
                 }
 
-                MessageBox(0, msg, "CoopAndreas Loader", MB_OK | MB_ICONERROR);
+                MessageBox(0, msg, "COOP San Andreas Loader", MB_OK | MB_ICONERROR);
             }
             break;
         case DLL_PROCESS_DETACH:
-            if (!NeedToInjectCoopAndreas())
+            if (!NeedToInjectCoopSA())
             {
                 break;
             }
-            if (hCoopAndreas)
+            if (hCoopSA)
             {
-                FreeLibrary(hCoopAndreas);
+                FreeLibrary(hCoopSA);
             }
             break;
     }

@@ -85,7 +85,7 @@ PACKET_HANDLER(ePacketType::PLAYER_DISCONNECTED, Packets::System::PlayerDisconne
             semver_to_string(&expected, buffer, sizeof buffer);
             buffer[22] = '\0';
             CChat::AddMessage("{63c7e8}[Network] {e8b86d}Version distinta, servidor: %s cliente: %s", buffer,
-                COOPANDREAS_VERSION);
+                COOPSA_VERSION);
         }
         else if (pPlayerDisconnected->payload.reason ==
                  Packets::System::PlayerDisconnected::DISCONNECTION_REASON_NAME_TAKEN)

@@ -335,7 +335,7 @@ void CNetwork::HandlePlayerConnected(ENetPeer* pENetPeer, Packets::System::Playe
     }
 #endif
 
-    uint32_t packedVersion = semver_parse(COOPANDREAS_VERSION, nullptr);
+    uint32_t packedVersion = semver_parse(COOPSA_VERSION, nullptr);
     char buffer[23];
     semver_t playerVersion;
     semver_unpack(playerConnected.payload.version, &playerVersion);

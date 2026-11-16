@@ -159,7 +159,7 @@ bool Bot::Connect(const char* hostName, uint16_t port, const std::string& name)
     enet_address_set_host(&address, hostName);
     address.port = port;
 
-    uint32_t packedVersion = semver_parse(COOPANDREAS_VERSION, nullptr);
+    uint32_t packedVersion = semver_parse(COOPSA_VERSION, nullptr);
     m_peer = enet_host_connect(m_host, &address, (int)ePacketChannel::COUNT, packedVersion);
     if (m_peer == nullptr)
     {
@@ -196,7 +196,7 @@ bool Bot::Handshake()
     Packets::System::PlayerConnected packet{};
     packet.payload.isAlreadyConnected = false;
     packet.payload.playerid = -1;
-    packet.payload.version = semver_parse(COOPANDREAS_VERSION, nullptr);
+    packet.payload.version = semver_parse(COOPSA_VERSION, nullptr);
     snprintf(packet.payload.name, Config::MAX_NICKNAME_LENGTH + 1, "%s", m_name.c_str());
     Send(packet);
 
@@ -217,7 +217,7 @@ bool Bot::Handshake()
             m_peerDropped ? "peer desconectado" : "timeout");
     }
 
-    printf("[INFO] %s conectado, playerid %u, version %s\n", m_name.c_str(), m_id.value(), COOPANDREAS_VERSION);
+    printf("[INFO] %s conectado, playerid %u, version %s\n", m_name.c_str(), m_id.value(), COOPSA_VERSION);
     return true;
 }
 

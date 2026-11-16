@@ -1,4 +1,4 @@
-set_project("CoopAndreas")
+set_project("COOPSanAndreas")
 -- content-hashed object cache (build/.build_cache): the CI keeps it between runs
 set_policy("build.ccache", true)
 

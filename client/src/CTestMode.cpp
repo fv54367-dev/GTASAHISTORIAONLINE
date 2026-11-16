@@ -328,7 +328,7 @@ void CTestMode::EarlyInit()
         else
         {
             MessageBoxA(nullptr, "user-dir es demasiado larga (maximo 200 letras). Se usa la carpeta de Documentos.",
-                "CoopAndreas - modo prueba", MB_OK | MB_ICONWARNING);
+                "COOP San Andreas - modo prueba", MB_OK | MB_ICONWARNING);
         }
     }
 

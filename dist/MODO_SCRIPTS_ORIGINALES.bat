@@ -1,6 +1,6 @@
 @echo off
 setlocal
-rem CoopAndreas - usa los scripts ORIGINALES del juego (el coop lo hace la DLL, fase 6).
+rem COOP San Andreas - usa los scripts ORIGINALES del juego (el coop lo hace la DLL, fase 6).
 rem Ponelo en la carpeta de tu GTA (donde esta gta_sa.exe) y hacele doble clic con el GTA cerrado.
 rem Las partidas de este modo van aparte (carpeta UserFilesOriginal): empezar partida NUEVA.
 rem Para volver: MODO_SCRIPTS_COOP.bat (tus partidas de siempre quedan intactas en Documentos).

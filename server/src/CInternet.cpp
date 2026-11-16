@@ -331,7 +331,7 @@ void Start(uint16_t port) {
     mappedPort = port;
     worker = std::thread([port] {
         try {
-            auto result = coop::nat::UpnpMapPort(port, "CoopAndreas-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
+            auto result = coop::nat::UpnpMapPort(port, "COOPSanAndreas-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64()));
             std::unique_lock<std::mutex> lock(mutex);
             mapping = result;
             if (!mapping.ok) { CServerLog::Printf("[UPnP] %s. Use VPN/IP or manual forwarding.\n", mapping.error.c_str()); return; }

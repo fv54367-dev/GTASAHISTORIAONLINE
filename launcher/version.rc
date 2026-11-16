@@ -24,7 +24,7 @@ BEGIN
             VALUE "CompanyName", "CoopSA"
             VALUE "FileDescription", "Modo cooperativo para GTA San Andreas"
             VALUE "FileVersion", "0.4.44.0"
-            VALUE "InternalName", "CoopAndreas"
+            VALUE "InternalName", "COOP San Andreas"
             VALUE "LegalCopyright", "CoopSA (C) 2026"
             VALUE "OriginalFilename", "CoopSA.exe"
             VALUE "ProductName", "CoopSA"

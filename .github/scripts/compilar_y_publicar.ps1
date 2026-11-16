@@ -12,6 +12,10 @@ if (-not $Canal) {
     if ($rama -eq 'main') {
         $Titulo = 'Principal'
         $Prefijo = 'main'
+    } elseif ($rama -eq 'todo' -or $rama -match '^pr\d+$') {
+        # public repo: tools/publicar.ps1 pushes the private PRs and their merge with the title as the commit subject
+        $Titulo = (git log -1 --format=%s).Trim()
+        $Prefijo = $rama
     } else {
         $abiertos = gh pr list --state open --head $rama --json number,title | ConvertFrom-Json
         if ($abiertos) {
@@ -30,7 +34,7 @@ $tag = "canal-$Canal"
 # the build label comes from the commit, branches never bump it by hand
 $config = 'shared/build_label.h'
 $texto = [IO.File]::ReadAllText($config)
-$nuevo = $texto -replace '#define COOPANDREAS_BUILD "[^"]*"', "#define COOPANDREAS_BUILD `"$etiqueta`""
+$nuevo = $texto -replace '#define COOPSA_BUILD "[^"]*"', "#define COOPSA_BUILD `"$etiqueta`""
 if ($nuevo -eq $texto) { throw 'No se pudo poner la etiqueta en shared/build_label.h' }
 [IO.File]::WriteAllText($config, $nuevo)
 
@@ -47,6 +51,7 @@ foreach ($f in "$bld/CoopAndreasSA.dll", "$bld/CoopSA.exe", "$bld/CoopSA.exe.man
                'dist/MODO_SCRIPTS_ORIGINALES.bat', 'dist/ACTUALIZAR.bat') {
     Copy-Item -LiteralPath $f -Destination $stage
 }
+Copy-Item -LiteralPath "$bld/proxy.dll" -Destination (Join-Path $stage 'eax.dll')
 
 $zip = Join-Path $env:RUNNER_TEMP 'coopandreas.zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
@@ -61,11 +66,11 @@ $manifest = Join-Path $env:RUNNER_TEMP 'manifest.json'
 gh release view $tag *> $null
 if ($LASTEXITCODE -ne 0) {
     # the combined merge only exists inside the CI, so its tag points at main
-    $destino = if ($Canal -eq 'todo') { (git rev-parse origin/main).Trim() } else { (git rev-parse HEAD).Trim() }
+    $destino = if ($Canal -eq 'todo' -and $env:GITHUB_REF_NAME -ne 'todo') { (git rev-parse origin/main).Trim() } else { (git rev-parse HEAD).Trim() }
     gh release create $tag --prerelease --target $destino --title "$Titulo [$etiqueta]" --notes 'Canal automatico.'
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo crear el release' }
 }
-gh release upload $tag $zip $manifest --clobber
+gh release upload $tag $zip $manifest dist/ACTUALIZAR.bat --clobber
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron subir los archivos' }
 gh release edit $tag --title "$Titulo [$etiqueta]"
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo actualizar el titulo' }

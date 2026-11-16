@@ -71,7 +71,7 @@ DWORD WINAPI CNetwork::InitAsync(LPVOID)
             return 0;
         }
 
-        uint32_t packedVersion = semver_parse(COOPANDREAS_VERSION, nullptr);  // v0.1.0-alpha compat
+        uint32_t packedVersion = semver_parse(COOPSA_VERSION, nullptr);  // v0.1.0-alpha compat
         m_pPeer = enet_host_connect(m_pENetHost, &address, (int)ePacketChannel::COUNT, packedVersion);
         if (m_pPeer == nullptr)
         {
@@ -248,7 +248,7 @@ void CNetwork::ProcessReceive()
         Packets::System::PlayerConnected connectedPacket{};
         connectedPacket.payload.isAlreadyConnected = false;
         connectedPacket.payload.playerid = -1;
-        connectedPacket.payload.version = semver_parse(COOPANDREAS_VERSION, nullptr);
+        connectedPacket.payload.version = semver_parse(COOPSA_VERSION, nullptr);
         strcpy_s(connectedPacket.payload.name, CLocalPlayer::m_Name);
         GetPacketFactory().Send(connectedPacket);
     }

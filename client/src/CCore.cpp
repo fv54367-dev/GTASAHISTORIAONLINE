@@ -116,7 +116,7 @@ void CCore::Init()
         CDiscordRPC::Destroy();
         CNetwork::Disconnect();
     };
-    semver_parse(COOPANDREAS_VERSION, &CCore::Version);
+    semver_parse(COOPSA_VERSION, &CCore::Version);
 }
 
 void CCore::AllocateConsole()

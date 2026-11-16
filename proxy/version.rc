@@ -59,10 +59,10 @@ BEGIN
             VALUE "CompanyName", "Tornamic"
             VALUE "FileDescription", "Cooperative Multiplayer for GTA:SA"
             VALUE "FileVersion", "0.3.0-alpha"
-            VALUE "InternalName", "CoopAndreas"
+            VALUE "InternalName", "COOP San Andreas"
             VALUE "LegalCopyright", "Tornamic (C) 2026"
             VALUE "OriginalFilename", "eax.dll"
-            VALUE "ProductName", "CoopAndreas"
+            VALUE "ProductName", "COOP San Andreas"
             VALUE "ProductVersion", "0.3.0-alpha"
         END
     END

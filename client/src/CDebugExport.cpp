@@ -123,7 +123,7 @@ std::string Build()
     CVector localPos = localOk ? local->GetPosition() : CVector(0, 0, 0);
 
     AppendF(out, "{\"net_id\":%d,\"version\":\"%s\",\"connected\":%s,\"authenticated\":%s,\"is_host\":%s,\"area\":%d",
-        (int)CNetworkPlayerManager::m_localPlayerId.value(), COOPANDREAS_VERSION, CNetwork::m_bConnected ? "true" : "false",
+        (int)CNetworkPlayerManager::m_localPlayerId.value(), COOPSA_VERSION, CNetwork::m_bConnected ? "true" : "false",
         CNetwork::m_bAuthenticated ? "true" : "false", CLocalPlayer::m_bIsHost ? "true" : "false",
         localOk ? (int)local->m_nAreaCode : -1);
 

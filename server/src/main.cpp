@@ -57,7 +57,7 @@ std::filesystem::path GetExecutableDir()
 int main(int argc, char* argv[])
 {
 #if defined(_WIN32)
-    SetConsoleTitleW(L"CoopAndreas Server");
+    SetConsoleTitleW(L"COOP San Andreas Server");
 #endif
 
     std::filesystem::path exeDir = GetExecutableDir();
@@ -70,14 +70,14 @@ int main(int argc, char* argv[])
 
     CServerLog::Printf("[!] : Based on CoopAndreas by Tornamic (GPL-3.0) - https://github.com/Tornamic/CoopAndreas\n\n");
 
-    CServerLog::Printf("[!] : CoopAndreas Server \n");
+    CServerLog::Printf("[!] : COOP San Andreas Server \n");
 #ifdef _DEBUG
     char config[] = "Debug";
 #else
     char config[] = "Release";
 #endif
 
-    CServerLog::Printf("[!] : Version : %s (build %s), %s %s %s %s\n", COOPANDREAS_VERSION, COOPANDREAS_BUILD, config, sizeof(void*) == 8 ? "x64" : "x86",
+    CServerLog::Printf("[!] : Version : %s (build %s), %s %s %s %s\n", COOPSA_VERSION, COOPSA_BUILD, config, sizeof(void*) == 8 ? "x64" : "x86",
         __DATE__, __TIME__);
 #if defined(_WIN32)
     CServerLog::Printf("[!] : Platform : Microsoft Windows \n");

@@ -1,11 +1,11 @@
 // Update check for the top-right button: same source as dist/ACTUALIZAR.bat (GitHub release
-// channels, token.txt and CoopAndreas_version.txt next to gta_sa.exe). The install itself is
+// channels of the public repo and CoopAndreas_version.txt next to gta_sa.exe). The install itself is
 // left to ACTUALIZAR.bat, started with CANAL set so it does not ask.
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::sync::Mutex;
 
-const REPO: &str = "fv54367-dev/GTASAHISTORIAONLINE";
+const REPO: &str = "fv54367-dev/COOP-SanAndreas";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
 
@@ -66,16 +66,10 @@ fn label_of(title: &str) -> Option<String> {
 }
 
 fn check(dir: &str) -> (usize, String, String) {
-    let token = match first_line(&format!("{}\\token.txt", dir)) {
-        Some(t) => t,
-        None => return (UNKNOWN, String::new(), "Falta token.txt junto a gta_sa.exe".to_string()),
-    };
     let installed = first_line(&format!("{}\\CoopAndreas_version.txt", dir)).unwrap_or_default();
 
     let out = Command::new("curl.exe")
-        .args(["-fsSL", "--max-time", "15", "-H"])
-        .arg(format!("Authorization: Bearer {}", token))
-        .args(["-H", "Accept: application/vnd.github+json"])
+        .args(["-fsSL", "--max-time", "15", "-H", "Accept: application/vnd.github+json"])
         .arg(format!("https://api.github.com/repos/{}/releases?per_page=100", REPO))
         .creation_flags(CREATE_NO_WINDOW)
         .output();

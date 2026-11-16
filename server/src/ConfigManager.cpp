@@ -32,7 +32,7 @@ void CConfigManager::CreateConfig()
 	{
 		file << key << " = " << value << "\n";
 	}
-	file << "name = Servidor CoopAndreas\n";
+	file << "name = Servidor COOP San Andreas\n";
 	file << "test-commands = 0\n";
 	file << "sim-latency-ms = 0\n";
 	file << "sim-jitter-ms = 0\n";
@@ -60,7 +60,7 @@ uint16_t CConfigManager::GetConfigPort()
 
 std::string CConfigManager::GetConfigName()
 {
-	return ms_pReader->Get("", "name", "Servidor CoopAndreas");
+	return ms_pReader->Get("", "name", "Servidor COOP San Andreas");
 }
 
 bool CConfigManager::GetConfigPersistence()

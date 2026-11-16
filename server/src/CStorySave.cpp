@@ -114,7 +114,7 @@ int ENET_CALLBACK CServerQuery::Intercept(ENetHost* host, ENetEvent* event)
         Append<uint32_t>(reply, (uint32_t)CStorySave::ms_data.size());
         Append<uint32_t>(reply, CStorySave::ms_nCrc);
         AppendString(reply, CConfigManager::GetConfigName());
-        AppendString(reply, COOPANDREAS_VERSION);
+        AppendString(reply, COOPSA_VERSION);
         static const uint32_t serverId = std::random_device{}();
         Append<uint32_t>(reply, serverId);
     }

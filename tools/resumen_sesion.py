@@ -61,7 +61,7 @@ def avisos_docs():
 
 def main():
     config = leer("shared/config.h") or ""
-    m = re.search(r'COOPANDREAS_VERSION\s+"([^"]+)"', config)
+    m = re.search(r'COOPSA_VERSION\s+"([^"]+)"', config)
     tags = run("git", "tag", "-l", "probada-*", "--sort=-creatordate").splitlines()
     estado_git = run("git", "status", "--short")
     print(f"Protocolo {m.group(1) if m else '?'} | ultimo tag {tags[0] if tags else '-'} | "

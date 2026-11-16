@@ -9,6 +9,7 @@ on:
       - 'tareas/**'
       - 'docs/**'
       - 'dist/**'
+      - 'publico/**'
   pull_request:
     types: [opened, reopened, closed]
   workflow_dispatch:

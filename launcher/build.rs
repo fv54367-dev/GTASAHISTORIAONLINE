@@ -17,7 +17,7 @@ fn main() {
     let version = std::fs::read_to_string(&config)
         .ok()
         .and_then(|s| {
-            let line = s.lines().find(|l| l.contains("#define COOPANDREAS_VERSION"))?.to_string();
+            let line = s.lines().find(|l| l.contains("#define COOPSA_VERSION"))?.to_string();
             let start = line.find('"')? + 1;
             let end = line[start..].find('"')? + start;
             Some(line[start..end].to_string())
