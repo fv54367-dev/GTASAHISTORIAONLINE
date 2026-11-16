@@ -224,6 +224,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 4. MUNDO Y JUGAR LIBRE
 
 ## Editor de misiones (F5, `mission-editor`; ya está prendido en los GTA de prueba)
+- [ ] *(nuevo)* Reglas desde el editor (con tu amigo o en modo prueba con 2 GTA): en una misión, F5 → marcá con tipo "esperar_a_todos" parado en un lugar del camino, después "invitado_baja" en otro y "auto_invitado" en otro (subido a un auto, guarda ese modelo). Tocá "Probar estas marcas como reglas", fallá o reiniciá la misión y jugala: al llegar el host a cada lugar (o al mismo momento del script) pasa lo marcado: el host queda esperando con "Esperando a X" hasta que el invitado llega cerca, el invitado se baja solo del auto, aparece un auto con ícono azul para el invitado. Si algo no pasa: `rule-data` en el `mirror.log` del host.
 - [ ] *(nuevo)* F5 abre "Editor de misiones" con el mouse; F5 de nuevo lo cierra y CJ vuelve a moverse. Con una misión andando (ej. Drive-Thru) arriba dice el nombre de la misión y un "offset" que va cambiando.
 - [ ] *(nuevo)* Pausar: todo se queda quieto (autos, gente, el reloj de la misión). "Avanzar 1 s" la deja correr un segundo y se vuelve a frenar. "Seguir" la suelta. Con tu amigo conectado (sin modo prueba) el botón no aparece.
 - [ ] *(nuevo)* Cámara libre: WASD mueve, Q/E baja y sube, Shift rápido, Ctrl lento, botón derecho apretado + mover el mouse para mirar. Al destildarla o cerrar con F5 la cámara vuelve a CJ. Tu amigo NO ve tu cámara libre.

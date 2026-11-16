@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Reglas de misión en datos (16-11)** (`tareas/TANDA_2026-11-16_claude_reglas_datos.md`): `CMissionRulesData` lee `reglas_misiones.txt` (paquete) y `reglas_prueba.txt` (botón de F5); acciones auto_invitado, invitado_baja, invitado_sube, dar_arma, esperar_a_todos por offset o zona; solo el dueño del script, sin protocolo nuevo. Compilado, sin probar.
+
 **Editor de misiones, etapa 1 (16-11)** (`tareas/TANDA_2026-11-16_claude_editor_etapa1.md`): F5 con `mission-editor=true`; panel misión/offset/opcodes/entidades, pausa por time scale 0, cámara libre, marcas y recorridos a `CoopAndreas\editor\`. Compilado, sin abrir en juego.
 
 **Launcher: carpeta de partidas (16-11)** (`tareas/TANDA_2026-11-16_claude_carpeta_partidas.md`): botón carpeta en PARTIDAS; escribe `user-dir` del ini local (la clave que ya leía el cliente), copia `gta_sa.set`/`coopandreas.ini` si faltan. Sin probar.

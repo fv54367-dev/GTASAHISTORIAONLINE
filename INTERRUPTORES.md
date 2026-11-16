@@ -69,6 +69,8 @@
 
 - Cliente `[config]`: `mission-editor = false` (por defecto). `true` = F5 abre el **editor de misiones** (etapa 1, `client/src/Editor/CMissionEditor.cpp`, tanda `TANDA_2026-11-16_claude_editor_etapa1.md`): muestra la misión, pausa (solo sin otros jugadores o en modo prueba), cámara libre y marcas/recorridos en `<juego>\CoopAndreas\editor\<script>.txt`. Local, no va por red, no aplica nada al juego todavía. Apagado = no se registra nada.
 
+- Cliente `[config]`: `mission-rules-data = true` (por defecto). Reglas coop por misión escritas como datos (`CMissionRulesData`, tanda `TANDA_2026-11-16_claude_reglas_datos.md`): lee `CoopAndreas\reglas_misiones.txt` (viene en el paquete) y, con `mission-editor=true`, `CoopAndreas\reglas_prueba.txt`. Acciones: auto para invitados, bajar o subir invitados, dar arma, esperar a todos. Solo actúa el dueño del script. Sin reglas escritas no cambia nada; `false` = no se lee ningún archivo.
+
 ## A — Modo prueba
 Archivo aparte: `<carpeta del GTA>\CoopAndreas\coopandreas.ini` (se lee antes de que arranque el juego; el de User Files es justo lo que este modo cambia).
 | Clave | Default | Qué hace |
