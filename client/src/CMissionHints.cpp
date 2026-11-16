@@ -130,14 +130,7 @@ void CMissionHints::OnLauncherAsked(CRunningScript* pLauncher)
         char* szText = TheText.Get(gate.szKey);
         if (szText != nullptr)
             CMessages::AddMessageJumpQ(szText, 1000, 1, false);
-        // the 1 s text alone was missed: Ryder's R "did nothing" off its hours (testeo 14-11). In the help box too, unless
-        // another one is up (a wait notice or the mission's)
-        static DWORD nLastHelp = 0;
-        if (szText != nullptr && now - nLastHelp > 4000 && !IsHelpBoxUp())
-        {
-            nLastHelp = now;
-            CHud::SetHelpMessage(szText, true, false, false);
-        }
+        // only the game's own bottom text, like vanilla: no copy in the top-left help box (testeo 15-11)
         return;
     }
 }
