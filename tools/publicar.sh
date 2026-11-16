@@ -67,6 +67,7 @@ borrar() {
 }
 
 FUENTE=${FUENTE:-origin/main}
+git rev-parse -q --verify "$FUENTE^{commit}" >/dev/null || { echo "No existe $FUENTE"; exit 1; }
 main=$(arbol "$FUENTE")
 if [ "${1:-}" = "--probar" ]; then
     git ls-tree -r --name-only "$main" | awk -F/ '{ print ($2 == "" ? $1 : $1 "/") }' | sort | uniq -c

@@ -2,7 +2,7 @@
 
 #include "network/packets/players.h"
 
-// Test mode: two game copies on the same PC against a local server (E:\juegos\gtasacoopnuevo\PROBAR_SOLO.bat).
+// Test mode: two game copies on the same PC against a local server (PROBAR_SOLO.bat).
 // Switches, read before the game starts (the normal coopandreas.ini lives inside the user dir, too late for these):
 //   <game dir>\CoopAndreas\coopandreas.ini, section [config]:
 //     test-mode=true        own user files dir, input only in the focused window, test chat commands
