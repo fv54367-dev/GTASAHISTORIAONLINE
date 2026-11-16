@@ -48,8 +48,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 **Autos en misiones** (`mission-no-auto-board`)
 - [ ] Drive-Thru: el auto del invitado aparece solo al empezar; después de la escena del Cluckin' Bell no aparece otro.
 
-**Interiores** (`mission-entry-no-teleport`)
-
 **Escenas, íconos y subtítulos**
 - [ ] Big Smoke (`mission-wide-car-on-screen`): con el host adelantado, el auto de los Ballas ya no se teletransporta delante del invitado.
 - [ ] Tagging Up Turf (`mission-scene-skip-no-control`): pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
@@ -57,8 +55,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Terminar Big Smoke (`intro-follow-host`): al invitado se le va el ícono de CJ y el marcador rojo (y le aparece el de Ryder).
 - [ ] Terminar Ryder: al invitado se le van los íconos del intro.
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
-
-**Mods distintos al host** (`mod-check`, server, protocolo 0.4.51: actualizar los dos)
 
 ## 0b. Misiones del campo (13-11) — `coop-countryside`
 - [ ] Después de Badlands, al invitado le aparece el marcador de Catalina y puede empezar sus misiones con el host.
