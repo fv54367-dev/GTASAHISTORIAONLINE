@@ -73,7 +73,7 @@ etapa 3. Si no alcanza, se compilan los `.sc` solo para sacar la tabla etiqueta�
 |---|---|---|
 | 0 | **Probar Ariane tal cual** en una copia limpia del GTA: ver si la vista 3D y los gizmos te gustan. Ya sirve para interiores. Decidir el fork. | 1 sesión (vos lo abrís) |
 | 1 | **Reglas en datos: HECHO 16-11, sin probar** (`CMissionRulesData`, tanda `TANDA_2026-11-16_claude_reglas_datos.md`). **Enlace juego↔editor: falta.** Detalle original: el cliente carga `mission_rules/*.json` y aplica el vocabulario existente; el socket responde estado y entidades. Se prueba sin editor: Claude escribe reglas a mano. | medio |
-| 2 | **Fork de Ariane, modo Misiones**: entidades vivas en 3D, pausar y avanzar, seleccionar, arrastrar y girar con vista previa en el juego, guardar como regla. | grande |
+| 2 | **Versión simple HECHA 16-11, sin probar con el juego** (botones TRAER/GUARDAR/QUE_SELECCIONE en `GTA_EDITOR`, `tools/editor/mision_ariane.py`, tanda `TANDA_2026-11-16_claude_mision_en_ariane.md`; sin fork). Lo que falta del plan original: entidades vivas en 3D, pausar y avanzar, seleccionar, arrastrar y girar con vista previa en el juego, guardar como regla. | grande |
 | 3 | **Línea de tiempo `.sc`**: lista de pasos con nombres reales, paso actual resaltado, "pausar al llegar acá". | medio-grande (riesgo: mapeo) |
 | 4 | **Chat IA** en el panel. | medio |
 | 5 | **Recorridos del invitado en cinemáticas**: grabar o dibujar el camino en 3D, con tiempos. | grande |
