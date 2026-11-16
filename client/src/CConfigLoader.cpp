@@ -124,6 +124,7 @@ void CConfigLoader::Load()
     ms_bRandomCopsCap = readBool("random-cops-cap");
     ms_bCoopSideMissions = readBool("coop-side-missions");
     ms_bOwnStaticBlips = readBool("own-static-blips");
+    ms_bContactsFollowHost = readBool("contacts-follow-host");
     ms_bTeleportLoadInterior = readBool("teleport-load-interior");
     ms_bCoopLowrider = readBool("coop-lowrider");
     ms_bLowriderKeepCar = readBool("lowrider-keep-car");

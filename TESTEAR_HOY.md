@@ -191,6 +191,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 ---
 
 # 2. EN TODAS LAS MISIONES
+- [ ] *(nuevo)* (`contacts-follow-host`) Íconos y marcadores amarillos de misión: después de terminar una misión en coop, al invitado ya no le queda el ícono ni el marcador de esa misión; ve los mismos contactos que el host (ni atrasados ni adelantados). Probar también con el invitado con una partida más avanzada que el host: ve los contactos del host mientras juegan juntos, y al pasar a individual (F1) o desconectarse vuelven los suyos. Guardar como invitado y cargar esa partida solo: tiene sus propios íconos, sin repetidos ni íconos que no hacen nada. Log del invitado `contacts-follow-host own= hidden= made=`.
 - [ ] *(nuevo)* (`mission-guest-weapon-parity`) Cualquier arma que el juego le da al host en una misión, el invitado la recibe igual (misma arma y balas), aunque esté lejos; si al host no le dan nada, al invitado tampoco. Log `rule-guest-weapon`.
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
 - [ ] Saltear viaje en cualquier misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre o a un auto al lado.

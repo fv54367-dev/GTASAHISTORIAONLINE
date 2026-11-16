@@ -2737,7 +2737,9 @@ bool __cdecl GenericSave_OwnProgress(int arg)
         ? intro : -1;
     if (introRaised >= 0)
         intro = CNetworkStaticBlip::ms_nIntroOwnCounter;
+    CNetworkStaticBlip::BeforeSave();
     const bool result = plugin::CallAndReturn<bool, 0x5D13E0, int>(arg);
+    CNetworkStaticBlip::AfterSave();
     if (introRaised >= 0)
         intro = introRaised;
     for (size_t i = 0; i < std::size(s_aGuestLaunchers); ++i)

@@ -19,6 +19,10 @@ public:
 	// own-static-blips: the handles this game made from the host's snapshot (only those are replaced by the next one)
 	static inline std::vector<int> ms_aSnapshotHandles;
 
+	// own-static-blips: the host's last snapshot, kept to make its blips again after a save and for contacts-follow-host
+	static inline std::vector<Packets::Blips::_StaticBlipPayload> ms_aHostBlips;
+	static inline bool ms_bHaveHostBlips = false;
+
 	// intro-follow-host: the intro counter raised to the host's (not saved: GenericSave_OwnProgress puts the own one back)
 	static inline int ms_nIntroOwnCounter = -1;
 	static inline int ms_nIntroCopiedCounter = -1;
@@ -27,6 +31,12 @@ public:
 
 	static void Create(const Packets::Blips::StaticBlipsSnapshot& packet);
 	static void Send();
+
+	// every frame (contacts-follow-host): a guest playing coop sees the host's contact points instead of his own
+	static void Process();
+	// around GenericSave: the save holds this game's own icons only (nothing made from the host's snapshot)
+	static void BeforeSave();
+	static void AfterSave();
 
 	static inline void MarkMissionBlip(int index, bool mission)
 	{

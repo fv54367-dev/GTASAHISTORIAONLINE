@@ -463,6 +463,7 @@ public:
         {
             CMissionAreaMarkers::Process();
             CNetworkCheckpoint::Process();
+            CNetworkStaticBlip::Process();
             CHighStakesRace::HideNativeHud();
             CVsRace::HideNativeHud();
             CCutsceneKeepSeat::Process();

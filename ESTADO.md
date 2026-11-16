@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Íconos de contacto 15-11 noche:** `contacts-follow-host`: el invitado en coop ve los contactos (ícono + marcador amarillo) del host; arregla el ícono que quedaba de una misión ya pasada en coop y los contactos adelantados; al guardar quedan solo los propios (`TANDA_2026-11-15_claude_contactos_host.md`). Rev falta. Sin probar.
+
 **Pedidos 15-11 noche:** aviso de horario solo abajo (sin la caja de arriba a la izquierda); Home Invasion sin teletransporte (el invitado entra por la puerta `burhous`) y la cámara espejo no se copia si el dueño está en otra área (`camera-mirror-interior-guard`); 8-Track: el invitado que aceptó y cuyo script de carrera no pasó por la retención avisa ARRIVED igual y queda retenido hasta el GO (logs `vs-lobby-tx/rx`, `vs-lobby-arrived-late`); armas del script copiadas a los invitados `mission-guest-weapon-parity` (sin Tec9 inventada en Drive-By/Wrong Side). Causa exacta del 8-Track sin confirmar (no había log del invitado). Sin probar.
 
 **High Stakes 15-11 tarde:** HUD = solo la tabla POSICIONES (Pricedown, con reloj), ocultado del panel nativo más amplio (log `high-stakes-native-hud-hidden`); grilla del invitado con rumbo de un NPC si el host va de acompañante (antes rumbo 0 = auto de costado); `cutscene-keep-seat` general: el invitado vuelve a su asiento tras cualquier cinemática replicada. Sin probar.
