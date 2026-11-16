@@ -404,15 +404,18 @@ void CVsRace::UpdateProgress()
     if (now - ms_nLastSendTick >= 250)
     {
         ms_nLastSendTick = now;
-        Packets::Scripts::MinigameVsScore packet{};
-        packet.gameId = PROGRESS_GAME_ID;
-        // a finished racer sends his time instead of the progress (the receivers rank the finished ones by arrival)
-        packet.score = ms_nLocalState == 1 ? FINISH_SCORE_BASE + ms_nLocalFinishSeconds : ms_nLocalScore;
-        packet.state = ms_nLocalState;
-        GetPacketFactory().Send(packet);
+        if (ms_bActive)
+        {
+            Packets::Scripts::MinigameVsScore packet{};
+            packet.gameId = PROGRESS_GAME_ID;
+            // a finished racer sends his time instead of the progress (the receivers rank the finished ones by arrival)
+            packet.score = ms_nLocalState == 1 ? FINISH_SCORE_BASE + ms_nLocalFinishSeconds : ms_nLocalScore;
+            packet.state = ms_nLocalState;
+            GetPacketFactory().Send(packet);
+        }
 
-        // VS with NPCs: the owner's NPC racers, for everybody's board (and his own)
-        if (CVsLobby::WithNpcs() && CVsLobby::IsOwnerLocal())
+        // VS with NPCs: the owner's NPC racers, for everybody's board (and his own); alone: the race's NPCs, this board only
+        if ((ms_bActive && CVsLobby::WithNpcs() && CVsLobby::IsOwnerLocal()) || ms_bSoloBoard)
         {
             const int racers = (std::min)(ScriptLvar(256), (int)NPC_SLOTS);
             for (int i = 0; i < racers; ++i)
@@ -432,6 +435,8 @@ void CVsRace::UpdateProgress()
                     d = 9998.0f;
                 const int score = (nLap * 100 + nCp) * 10000 + (9999 - static_cast<int>(d));
                 NoteNpc(CNetworkPlayerManager::m_localPlayerId.value(), i, score, bDone ? 1 : 0);
+                if (!ms_bActive)
+                    continue;
                 Packets::Scripts::MinigameVsScore npcPacket{};
                 npcPacket.gameId = static_cast<uint8_t>(NPC_GAME_ID + i);
                 npcPacket.score = score;
@@ -465,7 +470,7 @@ void CVsRace::UpdateProgress()
     ms_nHudLaps = laps;
     ms_nHudSeconds = ScriptLvar(451);
     // the board stays for the whole race once somebody raced against us, also when the others are disqualified or left
-    ms_bHudActive = players > 1 || !ms_vRacers.empty();
+    ms_bHudActive = players > 1 || !ms_vRacers.empty() || ms_bSoloBoard;
 }
 
 void CVsRace::OnProgress(const Packets::Scripts::MinigameVsScore& packet)
@@ -599,7 +604,7 @@ void CVsRace::DrawHud()
 // CHighStakesRace does (8-Track and the other VS races, 2026-11-15). The results screen (stage 13) stays.
 void CVsRace::HideNativeHud()
 {
-    if (!CConfigLoader::ms_bVsRaceBoard || !ms_bActive || FindRaceScript() == nullptr)
+    if (!CConfigLoader::ms_bVsRaceBoard || !(ms_bActive || ms_bSoloBoard) || FindRaceScript() == nullptr)
         return;
     const int stage = ScriptLvar(49);
     if (stage < 7 || stage >= 13)
@@ -649,7 +654,7 @@ int CVsRace::DropScriptRacePanel()
 // the live standings, drawn like CHighStakesRace's board (CFont, 640x448 virtual screen) above the position panel
 void CVsRace::DrawBoard()
 {
-    if (!CConfigLoader::ms_bVsRaceBoard || !ShouldDrawHud())
+    if (!CConfigLoader::ms_bVsRaceBoard || !(ShouldDrawHud() || (ms_bSoloBoard && ms_bHudActive)))
         return;
 
     struct SRow
@@ -663,7 +668,8 @@ void CVsRace::DrawBoard()
         bool out = false;  // disqualified or left (state 2, or a racer silent for 5 s): last, struck out in red
     };
     std::vector<SRow> rows;
-    rows.push_back({CLocalPlayer::m_Name, ms_nLocalState == 1, ms_nLocalFinishTick, ms_nLocalScore, true});
+    rows.push_back({CLocalPlayer::m_Name[0] != '\0' ? CLocalPlayer::m_Name : "Vos", ms_nLocalState == 1, ms_nLocalFinishTick,
+        ms_nLocalScore, true});
     const uint32_t now = GetTickCount();
     for (const SRacer& racer : ms_vRacers)
     {
@@ -675,8 +681,9 @@ void CVsRace::DrawBoard()
         row.out = racer.state == 2 || (racer.state == 0 && now - racer.lastTick > 5000);
         rows.push_back(row);
     }
-    // VS with NPCs: the owner's NPC racers ("Corredor N" by their slot, like High Stakes' board)
-    if (CVsLobby::WithNpcs())
+    // VS with NPCs: the owner's NPC racers ("Corredor N" by their slot, like High Stakes' board); alone: the race's own ones.
+    // VS against the players only has no NPC rows (HideNpcRacersAndSeparate takes them out of the race)
+    if (CVsLobby::WithNpcs() || ms_bSoloBoard)
     {
         std::vector<const SNpc*> npcs;
         for (const SNpc& npc : ms_vNpcs)
@@ -861,12 +868,26 @@ void CVsRace::Process()
     else if (!bLocalRace && ms_bActive)
         Exit();
 
+    // the board in every race (the user, 16-11): alone against the NPCs it ranks them and the local player
+    const bool bSolo = !ms_bActive && CConfigLoader::ms_bVsRaceBoard && !CHighStakesRace::Active() &&
+        IsRaceMissionId(CMissionMirror::GetRunningMissionId());
+    if (bSolo != ms_bSoloBoard)
+    {
+        ms_bSoloBoard = bSolo;
+        ms_bHudActive = false;
+        ms_vNpcs.clear();
+        ms_nLocalState = 0;
+        ms_nLastSendTick = 0;
+    }
+
     if (ms_bActive)
     {
         Reassert();
         HideNpcRacersAndSeparate();
         UpdateProgress();
     }
+    else if (ms_bSoloBoard)
+        UpdateProgress();
 }
 
 void CVsRace::Init()
