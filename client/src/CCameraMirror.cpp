@@ -8,6 +8,7 @@
 #include <CMissionMirror.h>
 #include <CMissionMode.h>
 #include <CEntryExitManager.h>
+#include "CNetworkPlayerManager.h"
 
 static constexpr uint32_t CAMERA_MIRROR_SEND_INTERVAL = 33;   // ~30 Hz
 static constexpr uint32_t CAMERA_MIRROR_PACKET_TIMEOUT = 500;  // no packets for this long: give the camera back
@@ -36,6 +37,25 @@ static bool IsScriptControlledCamMode(eCamMode mode)
 static bool IsInteriorMoment()
 {
     return CConfigLoader::ms_bCameraMirrorInteriorGuard && (CGame::currArea != 0 || CEntryExitManager::ms_exitEnterState != 0);
+}
+
+// the authority stands in another interior (or outside while this guest is in one): his camera looks at a place this
+// guest does not have loaded. Home Invasion: the host broke into the house (bars on, fixed camera) while the guest was
+// still outside and got the host's camera and bars (testeo 15-11); the guest walks in by the door with his own camera.
+static bool IsAuthorityInOtherArea()
+{
+    if (!CConfigLoader::ms_bCameraMirrorInteriorGuard)
+        return false;
+    CPlayerPed* me = FindPlayerPed(0);
+    if (!me)
+        return false;
+    CNetworkPlayer* authority = nullptr;
+    if (CCoopMission::IsRunning())
+        authority = CNetworkPlayerManager::GetPlayer(CCoopMission::GetOwnerId());
+    else
+        for (auto player : CNetworkPlayerManager::m_pPlayers)
+            if (player && player->m_bIsHost) { authority = player; break; }
+    return authority && authority->m_pPed && authority->m_pPed->m_nAreaCode != me->m_nAreaCode;
 }
 
 bool CCameraMirror::IsScriptCameraActive(bool bCountWide)
@@ -296,7 +316,7 @@ void CCameraMirror::UpdateClientWide()
     const uint32_t now = GetTickCount();
     // an individual mission of this game decides its own bars; the authority repeats its state every second while on
     const bool bLocalOnly = COpCodeSync::IsLocalMissionRunning() && !COpCodeSync::IsSyncedMissionRunning();
-    const bool bHostWide = ms_bHostWide && now - ms_nLastWideTick <= 3000 && !bLocalOnly;
+    const bool bHostWide = ms_bHostWide && now - ms_nLastWideTick <= 3000 && !bLocalOnly && !IsAuthorityInOtherArea();
 
     if (bHostWide)
     {
@@ -329,7 +349,9 @@ void CCameraMirror::UpdateClient()
     // true here: only an individual mission (a mission script that is not the synced one) must keep the camera
     bool localOnlyMission = COpCodeSync::IsLocalMissionRunning() && !COpCodeSync::IsSyncedMissionRunning();
     // a guest in an interior (or crossing a door) keeps his own camera unless the host's scene has the bars on
-    bool blocked = localOnlyMission || CCutsceneMgr::ms_running || (!ms_bHostWide && IsInteriorMoment());
+    // and never while the authority is in another area: not even his bars (his interior is not loaded here)
+    bool blocked = localOnlyMission || CCutsceneMgr::ms_running || (!ms_bHostWide && IsInteriorMoment()) ||
+                   IsAuthorityInOtherArea();
 
     if (!fresh || blocked)
     {

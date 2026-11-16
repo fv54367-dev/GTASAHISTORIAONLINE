@@ -262,7 +262,8 @@ bool HoldInteriorEntry(CRunningScript* script)
     }
     // after the interior streamed in around the host; again every 10 s for the ones still outside
     // a real door: they walk in by themselves (a teleport left them at another door on the way out, testeo 13-11)
-    const bool teleport = !CConfigLoader::ms_bMissionEntryNoTeleport || _strnicmp(script->m_szName, "GUNS1", 8) == 0;
+    // Home Invasion too: its house door (burhous) is opened by the script and synced; the teleport broke the guest (15-11)
+    const bool teleport = !CConfigLoader::ms_bMissionEntryNoTeleport;
     if (teleport && inOtherPlace && now - s_entryStart >= 1000 &&
         (s_entryLastTeleport == 0 || now - s_entryLastTeleport >= 10000))
     {
