@@ -253,7 +253,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] *(nuevo)* JUGAR sin server abierto: avisa "No hay ningún servidor abierto en ..." y no abre el juego. Con versiones distintas: avisa las dos versiones y no abre. Con un mod de la lista "no andan con el coop": no deja jugar (los "pueden dar problemas" siguen preguntando).
 - [ ] *(nuevo)* El nombre, la IP y el puerto quedan guardados para la próxima (archivo `CoopSA.ini` junto al juego).
 - [ ] *(nuevo)* Nombre nuevo: la consola del server dice "COOP San Andreas Server" y en Discord sale "COOP San Andreas". Todo lo demás anda igual que antes.
-- [ ] *(nuevo)* Actualizar sin token: el botón de arriba a la derecha de CoopSA dice "Al día (main-97276af)". Ya baja del repo público COOP-SanAndreas, sin `token.txt`. (Tus GTA de prueba ya tienen esta versión; tu amigo todavía no.)
+- [ ] *(nuevo)* Actualizar sin token: el botón de arriba a la derecha de CoopSA dice "Al día (main-ee79da1)". Ya baja del repo público COOP-SanAndreas, sin `token.txt`. (Tus GTA de prueba ya tienen esta versión; tu amigo todavía no.)
 - [ ] *(nuevo)* El juego abre con CoopSA como siempre: el cargador `eax.dll` ahora lo instala el actualizador.
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
