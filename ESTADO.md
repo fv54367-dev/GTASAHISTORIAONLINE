@@ -9,6 +9,8 @@
 ## Pendiente (revisión y prueba)
 > Todo "SIN PROBAR en juego". `rev` = revisión de diff por Claude (falta / ok). Cómo funciona lo hecho y la evidencia técnica: `docs/SISTEMAS.md`; el detalle de cada ítem, en su tanda. Lo confirmado se borra (queda en git y tags). Los crashes de sesión larga no se prueban a propósito (watches `eventpool-peak`, `event-pool-full`, `colmodel-peak` corren solas).
 
+**Launcher: servidores en tu red (16-11)** (`tareas/TANDA_2026-11-16_claude_launcher_servidores.md`): pantalla SERVIDORES (cuadradito de arriba a la izquierda) con los servers de la red local; tocar uno conecta. Sin probar con otra PC.
+
 **Launcher: actualizador propio (16-11)** (`tareas/TANDA_2026-11-16_claude_launcher_actualizador.md`): la flecha de CoopSA baja el canal, verifica el sha256, respalda en `_backup_mod`, reemplaza (CoopSA.exe en uso → `.old`) y se reabre; si falla ofrece ACTUALIZAR.bat. Instalación probada contra una carpeta falsa (`cargo test -- --ignored install_main`); sin probar desde la ventana.
 
 **Tanda domingo 16-11** (`tareas/TANDA_domingo_2026-11-16.md`, rama `tanda-domingo`): F1 cinemáticas con un solo CJ o varios (`cutscene-show-others`, local); carreras: tecla 4 sale del marcador, la tabla POSICIONES sigue aunque descalifiquen al otro (tachado en rojo, "DQ") y sale en todas las carreras, también solo contra NPC (`vs-race-board`); Home Invasion: un Greenwood para los invitados que no entran en la camioneta (`coop-home-invasion`). Compilado en el CI público; sin probar.
@@ -72,7 +74,7 @@
 > Actualizado 2026-11-16 (sesión larga: repo público, marca, launcher). Lo de antes de esa fecha quedó en git.
 
 1. **Migrar los nombres viejos** (`CoopAndreas\`, `coopandreas.ini`, `CoopAndreasSA.dll`, `CoopAndreas_crashes`, `CoopAndreas_version.txt`, `coopandreas.zip`) a nombres COOP San Andreas: cliente y proxy leen los dos (nuevo primero), y el actualizador del launcher (`update.rs::install`) renombra lo del jugador. Toca cliente, proxy, CI y ACTUALIZAR.bat.
-2. **Launcher tanda 4: lista de servers.** La consulta `COOPSA?1` ya existe (server `LauncherQuery`, launcher `server::query`): lista desde un archivo en el repo público (los servers que se anotan) + detección en la red local (broadcast). Mostrar nombre, jugadores, ping, versión; doble clic conecta.
+2. **Lista pública de servers** (los que se anotan en el repo público): el dueño dijo que por ahora alcanza con la red local.
 3. **Unificar `server\` (config de prueba de PROBAR_SOLO) con `GTA_JUGADORx\SERVIDOR\`** (el que usa el launcher y tiene los saves de jugadores, ej. `Lyrax.bin`). Las dos configs difieren (`[clientes]`, `handover-proximity`): unir con cuidado.
 4. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).
 5. Pendientes de prueba en `TESTEAR_HOY.md` (tanda domingo: cinemáticas 1 CJ, carreras, Home Invasion).
