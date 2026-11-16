@@ -593,7 +593,7 @@ void CVsRace::DrawHud()
 }
 
 // The original CPRACE draws its position/time panel (DRAW_RECT + DISPLAY_TEXT ST/ND/RD/TH, NUMBER, OUT_OF, TIME, TIME_0,
-// RACES32 in RaceTour.sc's main loop, stages 11-12): with the standings board on screen it is dropped for the frame, as
+// RACES32 in the RACETOUR script's main loop, stages 11-12): with the standings board on screen it is dropped for the frame, as
 // CHighStakesRace does (8-Track and the other VS races, 2026-11-15). The results screen (stage 13) stays.
 void CVsRace::HideNativeHud()
 {

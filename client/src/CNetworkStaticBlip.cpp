@@ -37,8 +37,8 @@ void CNetworkStaticBlip::SetIntroCounter(int value)
 namespace
 {
 // contacts-follow-host. A contact point (icon and the yellow marker CRadar::Draw3dMarkers puts on it, gta-reversed
-// Radar.cpp:1375) is added and removed by the mission script when it passes (sweet7.sc: REMOVE_BLIP sweet_contact_blip)
-// and by mobile.sc. The mission ran on the host only: the guest kept the icon of a mission passed in coop, and showed
+// Radar.cpp:1375) is added and removed by the mission script when it passes (SWEET7 removes the contact blip)
+// and by the MOBILE script. The mission ran on the host only: the guest kept the icon of a mission passed in coop, and showed
 // contacts of his own save ahead of the host's story. His own ones are hidden (not cleared: his scripts keep the handles)
 struct SHiddenContact
 {

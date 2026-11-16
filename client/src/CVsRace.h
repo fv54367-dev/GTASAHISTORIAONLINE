@@ -25,7 +25,7 @@ public:
     static constexpr int NPC_GAME_ID = 201, NPC_SLOTS = 16;
     static void OnProgress(const Packets::Scripts::MinigameVsScore& packet);
     static void OnNpcProgress(const Packets::Scripts::MinigameVsScore& packet);
-    // drops the race script's own position/time panel (RaceTour.sc main loop) from this frame's script draws. The game draws
+    // drops the race script's own position/time panel (RACETOUR main loop) from this frame's script draws. The game draws
     // every non-empty entry of IntroRectangles/IntroTextLines whatever the counters say (gta-reversed CHud::DrawScriptText
     // 0x58C080, CTheScripts::DrawScriptSpritesAndRectangles): the entries themselves are emptied
     static int DropScriptRacePanel();
