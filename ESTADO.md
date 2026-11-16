@@ -81,7 +81,7 @@
 2. **Lista pública de servers** (los que se anotan en el repo público): el dueño dijo que por ahora alcanza con la red local.
 3. README del repo público: lo dicta el usuario (hay uno provisorio en `publico/README.md`). Cambiar la frase "no incluye archivos del juego" (scm/ trae los scripts del juego modificados).
 4. Pendientes de prueba en `TESTEAR_HOY.md` (tanda domingo: cinemáticas 1 CJ, carreras, Home Invasion).
-5. Editor de misiones (idea del dueño 2026-11-16): etapa 1 hecha sin probar; después de que la pruebe, etapa 2 = el cliente aplica las marcas.
+5. Editor de misiones tipo Unity/Godot (pedido del dueño 2026-11-16): plan en `docs/PLAN_EDITOR_MISIONES.md` (fork de Ariane + enlace en vivo al GTA + reglas por misión en datos + chat IA). Sigue la etapa 0: el dueño prueba Ariane. El F5 del cliente queda apagado como enchufe del lado del juego.
 6. Ideas a futuro hablados con el usuario (sin apuro): reglas de misión como tabla de datos en vez de un `if` por misión; partir `CMissionSyncRules.cpp`; tuneo de vehículos sincronizado; modo libre aparte para 8-16 jugadores.
 
 ## Decisiones del dueño
