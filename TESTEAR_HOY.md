@@ -8,9 +8,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 # 1. MISIONES DE HISTORIA
 
-## Partida nueva / intro
-- [ ] *(nuevo)* En las cinemáticas ya no hay barras negras arriba y abajo (`cutscene-black-bars=true` las vuelve a poner).
-
 ## Big Smoke
 - [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
@@ -75,7 +72,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
 
 ## Home Invasion
-- [ ] *(nuevo)* Solo o de host: fallá Home Invasion con la máscara puesta, salí y volvé a entrar: no vuelve la máscara ni el caminar en sigilo (el server ya no devuelve ropa; se usa la de tu partida guardada).
 - [ ] *(nuevo)* Con 4 jugadores (3 invitados): al aparecer la camioneta de la misión hay un Greenwood al lado para los invitados. Con 2 o 3 jugadores NO aparece (entran en la camioneta). Log `rule-guest-vehicle case=home-invasion`.
 - [ ] *(nuevo)* El host entra a la casa y el invitado que está afuera NO es teletransportado ni toma la cámara del host (sigue con la suya, sin barras negras). Al host le sale "esperando a que X entre".
 - [ ] *(nuevo)* El invitado entra caminando por la misma puerta de atrás y aparece adentro con la casa normal; puede llevar cajas. Para salir usa la puerta.
@@ -198,7 +194,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 3. SECUNDARIAS Y MINIJUEGOS
 
 ## Carreras: 8-Track y carreras VS
-- [ ] *(nuevo)* Al entrar al marcador, el menú dice "4 = salir del marcador": con 4 salís y la carrera no arranca. También sirve esperando jugadores (cancela) y como invitado que ya entró (el host lo cuenta como que no viene).
 - [ ] *(nuevo)* Carrera VS: si descalifican a uno (o se va), los demás siguen viendo la tabla POSICIONES (no vuelve el panel viejo) y el descalificado aparece al final tachado en rojo con "DQ"; en Resultados dice "descalificado".
 - [ ] *(nuevo)* Carrera solo contra NPC (sin otro jugador): sale nuestra tabla POSICIONES con vos y los NPC, sin el panel viejo del juego. VS solo jugadores: solo jugadores. VS con NPC: todos.
 - [ ] *(nuevo)* 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, `mirror.log` de los dos (buscar `vs-lobby`).
@@ -229,7 +224,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
 ## Reclutas de Grove
-- [ ] *(nuevo)* Host e invitado: con Grove reclutados, subite de ACOMPAÑANTE a un auto (G): los reclutas a menos de 30 m suben a los asientos libres; al bajarte se bajan. Manejando sigue como siempre. Si falla: `recruit-passenger` en el `mirror.log`.
 - [ ] El invitado (no el host) recluta un Grove apuntando y con el botón de reclutar; lo sigue; el host lo ve seguir al invitado; H lo despide.
 - [ ] Reclutar, G para que te siga y alejarse: sigue. H lo despide (se va el ícono).
 - [ ] Con 3-4, dos reclutando a la vez no se pisan.
@@ -240,9 +234,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
-- [ ] *(nuevo)* Carpeta de partidas: en CoopSA, JUGAR → en PARTIDAS el cuadradito de arriba a la izquierda (carpeta). Al pasar el mouse, abajo dice dónde están las partidas. Elegí otra carpeta (ej. `E:\PartidasGTA`): la lista se actualiza, el juego guarda y carga ahí y conserva tus gráficos/controles. Elegir de nuevo `Documentos\GTA San Andreas User Files` vuelve a lo de siempre. Una carpeta con ñ o tildes tiene que dar aviso y no cambiar nada.
-- [ ] *(nuevo)* Servidores en tu red: en CoopSA, el cuadradito de arriba a la izquierda (tres rayitas) abre "SERVIDORES EN TU RED". Con el server abierto en tu PC aparece una vez, con jugadores (ej. 0/8) y ping. Probalo también con tu amigo en la misma red o por Radmin/ZeroTier: le tiene que aparecer tu server. Tocarlo te lleva a PARTIDAS como JUGAR. Si no aparece: revisar que el firewall de Windows deje pasar server.exe.
-- [ ] *(nuevo)* Nombre nuevo: la consola del server dice "COOP San Andreas Server", el launcher muestra "Servidor COOP San Andreas" (también con un `server-config.ini` viejo que decía "Servidor CoopAndreas") y en Discord sale "COOP San Andreas".
 - [ ] *(nuevo)* Actualizar desde CoopSA sin ventana negra: cuando el botón de arriba a la derecha muestre la flecha amarilla (la próxima versión que se publique), apretala: al lado dice "Descargando... / Verificando... / Instalando...", sale el cartel "Listo: instalado main-..." y CoopSA se vuelve a abrir solo con "Al día". Mientras instala no se puede cerrar. Con el GTA o el server abiertos tiene que decir que los cierres y no tocar nada. Si falla, ofrece probar con ACTUALIZAR.bat. (Esta primera vez la flecha la instala todavía el ACTUALIZAR.bat; desde la siguiente lo hace CoopSA.)
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
