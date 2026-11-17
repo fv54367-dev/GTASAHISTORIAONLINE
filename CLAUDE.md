@@ -4,8 +4,11 @@
 > Después: `ESTADO.md` (estado y bugs), `docs/REQUISITOS.md` (lo que quiere el usuario), `docs/INDICE.md` (mapa sistema -> .cpp -> interruptor -> tanda; `docs/PLAN_CPP.md` solo si la tarea es de rumbo) y la tanda más nueva (`tareas/TANDA_*.md`). El prompt de arranque que trae el usuario es `PROMPT_NUEVA_SESION.md` (este directorio).
 
 Específico de Claude Code en esta PC:
-- **Hook de lectura** (`.claude/settings.json` en la raíz del proyecto, fuera del repo): un `Read` entero de un archivo de más de 350 líneas del proyecto devuelve un resumen hecho por opencode gratis (cacheado). Para código exacto: `Read` con `offset`/`limit`. **Este hook no existe para Codex**: él debe aplicar a mano las reglas de contexto de `AGENTS.md`.
+- **Hook de lectura** (`.claude/settings.json` en la raíz del proyecto, fuera del repo): un `Read` entero de un archivo de más de 350 líneas del proyecto devuelve un resumen hecho por opencode gratis (cacheado). Para código exacto: `Read` con `offset`/`limit`. Las demás IAs no tienen este hook: aplican a mano las reglas de contexto de `AGENTS.md`.
 - **MCP** (`.mcp.json` en la raíz): `satk` (análisis de crashes/opcodes) y `gta-sa` (observación de instancias del juego).
 - **Rol:** orquestador (ver "Quién hace qué" en `AGENTS.md`). Puede desplegar subagentes (Explore para buscar en el repo/`_refs`, general-purpose para tareas paralelas); revisar siempre lo que devuelven.
 - El usuario habla español rioplatense: responder en español, corto (qué hiciste, qué falta, qué le toca a él).
 - Historial de decisiones y lecciones: `ESTADO.md` + `git log` (tags `probada-*`).
+- **No abrir los GTA** (desde 2026-11-14): instalar y listo, el usuario lanza. No correr `prueba_auto.py` ni pruebas automáticas largas salvo que las pida.
+
+@AGENTS.md
