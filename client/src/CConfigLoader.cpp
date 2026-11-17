@@ -166,7 +166,7 @@ void CConfigLoader::Load()
     ms_bJustBusinessNoMarkerWait = readBool("just-business-no-marker-wait");
     ms_bHighStakesCoop = readBool("high-stakes-coop");
     ms_bHighStakesGuestNotice = readBool("high-stakes-guest-notice");
-    ms_bServerClothesRestore = readBool("server-clothes-restore");
+    ms_bServerClothesRestore = readBool("server-clothes-restore", "false");
     ms_bGuestClearAreaKeepCar = readBool("guest-clear-area-keep-car");
     ms_bHighStakesNoGridWait = readBool("high-stakes-no-grid-wait");
     ms_bHighStakesGuestBlips = readBool("high-stakes-guest-blips");
