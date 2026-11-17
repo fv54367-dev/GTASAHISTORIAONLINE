@@ -40,6 +40,9 @@
 # publicar.sh lo ejecuta git-bash: tiene que quedar con LF.
 *.sh text eol=lf
 
+# Los hooks de git son scripts sh: si el shebang queda con CR, no corren.
+/.githooks/** text eol=lf
+
 # Binarios: nunca se convierten.
 *.scm   binary
 *.img   binary
