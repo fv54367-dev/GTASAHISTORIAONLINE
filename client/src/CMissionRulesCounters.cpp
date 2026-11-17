@@ -1,3 +1,15 @@
+#include "stdafx.h"
+#include "CMissionRulesCounters.h"
+#include "CMissionSyncRules.h"
+#include "CMissionMirror.h"
+#include "CMissionMode.h"
+#include "CMissionHints.h"
+#include "CNetworkStaticBlip.h"
+#include "COpCodeSync.h"
+#include "CCoopMission.h"
+#include "CConfigLoader.h"
+#include "CCutsceneMgr.h"
+
 namespace
 {
 struct SGuestLauncher
@@ -41,9 +53,11 @@ bool IsActiveScript(CRunningScript* script)
     return false;
 }
 
+}
+
 // CGenericGameStorage::GenericSave (0x5D13E0), called by C_PcSave::SaveSlot at 0x619081: the save holds this player's own
 // progress only. The launchers started from the host's and the counters raised to his are taken out while it writes.
-bool __cdecl GenericSave_OwnProgress(int arg)
+bool __cdecl CMissionRulesCounters::SaveOwnProgress(int arg)
 {
     CRunningScript* removed[std::size(s_aGuestLaunchers)]{};
     int raised[std::size(s_aGuestLaunchers)];
@@ -87,7 +101,6 @@ bool __cdecl GenericSave_OwnProgress(int arg)
     }
     return result;
 }
-}
 
 int CMissionSyncRules::OwnChainCounter(int chain, int current)
 {
@@ -104,7 +117,7 @@ void CMissionSyncRules::ForgetOwnCounters()
     CNetworkStaticBlip::ms_nIntroOwnCounter = CNetworkStaticBlip::ms_nIntroCopiedCounter = -1;
 }
 
-static void ProcessGuestStoryLaunchers()
+void CMissionRulesCounters::Process()
 {
     auto& launchers = s_aGuestLaunchers;
     static unsigned int lastFrame = 0;

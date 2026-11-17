@@ -8,6 +8,7 @@
 #include "CCoopPool.h"
 #include "CCoopLowrider.h"
 #include "CMissionSyncRules.h"
+#include "CMissionRulesCounters.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
 #include "CMissionMirror.h"
@@ -254,7 +255,6 @@ static bool FilterMissionStart(CRunningScript* script)
 #include "CMissionSyncRules_Locates.inc"
 #include "CMissionSyncRules_GuestCarFilters.inc"
 #include "CMissionSyncRules_MissionFilters.inc"
-namespace { bool __cdecl GenericSave_OwnProgress(int arg); }  // the guest launchers, below
 
 void CMissionSyncRules::InjectHooks()
 {
@@ -268,7 +268,7 @@ void CMissionSyncRules::InjectHooks()
     // the save of C_PcSave::SaveSlot: call GenericSave (E8 to 0x5D13E0), only with those bytes there
     const uint8_t saveCall[] = {0xE8, 0x5A, 0x83, 0xFB, 0xFF};
     if (memcmp(reinterpret_cast<const void*>(0x619081), saveCall, sizeof(saveCall)) == 0)
-        patch::RedirectCall(0x619081, GenericSave_OwnProgress);
+        patch::RedirectCall(0x619081, CMissionRulesCounters::SaveOwnProgress);
 }
 
 bool CMissionSyncRules::IsEnabled()
@@ -304,7 +304,6 @@ bool CMissionSyncRules::MutesCheckpointCommands(CRunningScript* pScript)
 
 #include "CMissionSyncRules_OpcodeHandlers.inc"
 #include "CMissionSyncRules_GuestVehicles.inc"
-#include "CMissionSyncRules_Counters.inc"
 // T98 (mission-host-driver-hint): a guest at the wheel of a vehicle the mission made, where the mission needs the host
 // himself in it (requiresHostCar or one of its excluded sections), is told so in his help box
 static void ProcessHostDriverHint()
@@ -373,7 +372,7 @@ static void OnMusic1GarageOpen(CRunningScript* script)
 
 void CMissionSyncRules::Process()
 {
-    ProcessGuestStoryLaunchers();
+    CMissionRulesCounters::Process();
     ProcessHostDriverHint();
     if (!COpCodeSync::bProcessingNetworkOpcode)
         TrackHoodInterior();
