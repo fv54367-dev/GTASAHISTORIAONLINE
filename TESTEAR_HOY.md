@@ -9,7 +9,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 1. MISIONES DE HISTORIA
 
 ## Partida nueva / intro
-- [ ] *(nuevo)* Partida nueva nueva (sin otra cinemática antes): en la cinemática del aeropuerto, ¿se ven la cinta transportadora y lo demás? Si NO, antes de actualizar copiame `CoopAndreas_cutscene.log` de los dos GTA (ahora anota qué partes del aeropuerto están cargadas) y decime en cuál de los dos pasó.
+- [ ] *(nuevo)* Al terminar la primera cinemática, el invitado ve el ícono de CJ en la casa (como el host). Si no: `intro-follow-host` en el `mirror.log` del invitado.
+- [ ] *(nuevo)* La cinta transportadora del aeropuerto: si sigue sin verse, pasame `CoopAndreas_cutscene.log` de los dos GTA antes de actualizar (ahora anota la cinta: líneas `cutscene-area-model`).
 
 ## Big Smoke
 - [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
