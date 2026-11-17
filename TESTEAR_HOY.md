@@ -9,7 +9,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 1. MISIONES DE HISTORIA
 
 ## Partida nueva / intro
-- [N] (Arreglar esto, creo que solamente pasa cuando la partida es nueva nueva, y no se ha cargado otra cinematica antes) Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
+- [ ] *(nuevo)* Partida nueva nueva (sin otra cinemática antes): en la cinemática del aeropuerto, ¿se ven la cinta transportadora y lo demás? Si NO, antes de actualizar copiame `CoopAndreas_cutscene.log` de los dos GTA (ahora anota qué partes del aeropuerto están cargadas) y decime en cuál de los dos pasó.
 
 ## Big Smoke
 - [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
