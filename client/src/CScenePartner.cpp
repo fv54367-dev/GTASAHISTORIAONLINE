@@ -2,6 +2,7 @@
 #include "SceneCompat/ScenePartner.h"
 #include "SceneCompat/SceneCameraPath.h"
 #include "SceneCompat/SceneGeometry.h"
+#include "SceneCompat/SceneWaypoint.h"
 #include "CConfigLoader.h"
 
 #include <windows.h>
@@ -31,6 +32,7 @@ namespace {
 using namespace scene_game;
 using namespace camera_path;
 using namespace geometry;
+using namespace waypoint;
 using scene_game::script::Cmd;
 
 constexpr uintptr_t kCutsceneObjects = 0xBC3F18, kNumCutsceneObjects = 0xBC3FE4;  // CCutsceneMgr::ms_pCutsceneObjects

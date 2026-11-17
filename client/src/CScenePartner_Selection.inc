@@ -472,24 +472,9 @@ bool Shows(const Scene& sc, const Spot& s, bool walls = true) {
 
 // A text of coop.rc. Each game reads a way by its own clock and nothing of it goes over the network, so they must all hold the
 // same one: in coop.asi it can't be lost or left over from another version, and the protocol keeps versions apart (08.11).
-std::string_view Embedded(const wchar_t* name) {
-    HMODULE self = nullptr;
-    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)&Embedded, &self);
-    HRSRC res = self ? FindResourceW(self, name, (LPCWSTR)RT_RCDATA) : nullptr;
-    HGLOBAL data = res ? LoadResource(self, res) : nullptr;
-    return data ? std::string_view((const char*)LockResource(data), SizeofResource(self, res)) : std::string_view();
-}
 
 // The next line of an embedded text, cut to fit and ended with a zero (the resource has none for sscanf); false at the end.
-bool NextLine(std::string_view& text, char* line, size_t size) {
-    if (text.empty()) return false;
-    size_t end = std::min(text.find('\n'), text.size());
-    size_t n = std::min(end, size - 1);
-    memcpy(line, text.data(), n);
-    line[n] = 0;
-    text.remove_prefix(std::min(end + 1, text.size()));
-    return true;
-}
+
 
 // Places chosen by hand for a cutscene (cutscenes.txt, in coop.asi): "NAME x y z heading pose [act]" (heading in degrees,
 // pose stand, lean, sit or steps) or "NAME hidden" (the partner keeps out of the whole cutscene). A cutscene with
