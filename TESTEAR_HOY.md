@@ -19,7 +19,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
-- [ ] *(nuevo)* El invitado recibe el aerosol igual que el host.
 - [ ] Después de la primera cinemática los dos ven un solo auto.
 - [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
@@ -31,7 +30,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Al llegar al último marcador nadie es bajado del auto (si pasa, `mirror.log` del invitado: buscar `scene-guest-exit-vehicle` o `rx-scripted-exit`).
 
 ## Drive-By (SWEET4)
-- [ ] *(nuevo)* El invitado ya NO recibe Tec9 (el host tampoco la recibe en el juego original).
 - [ ] Cada invitado a pie recibe un auto cerca (no en una pared); el que ya tiene uno lo conserva.
 - [ ] Un solo auto extra para todos los invitados, con ícono, al lado del Greenwood.
 
@@ -59,7 +57,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] El invitado mata al fugitivo: la misión se gana.
 
 ## Wrong Side of the Tracks
-- [ ] *(nuevo)* El invitado ya NO recibe Tec9 (el host tampoco la recibe en el juego original).
 - [ ] Con 2: cuando el host sube con Smoke, el invitado aparece sentado atrás. Con 3-4: dos atrás y el que sobra en un auto propio.
 - [ ] Tramo de la moto: de a 2 por moto.
 - [ ] En la persecución, si el invitado se pone al volante sale "Solo <host> puede manejar este vehiculo en esta mision".
@@ -180,13 +177,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
 
 # 2. EN TODAS LAS MISIONES
-- [ ] *(nuevo)* Ayudar opcional: el host entra al marcador de una mision de historia que el invitado ya hizo (ej. High Stakes con Cesar terminado): al invitado le sale "Ayudar a X en <mision>? Y/N", no el "Te esperan". Y = juega la mision con el host y su progreso queda como estaba. N o no contestar = sigue libre en el mundo y vuelve a coop solo cuando termina la mision. (`story-help-optional`)
-- [ ] *(nuevo)* Si el invitado se para en el marcador sin que el host este: ve "Ya la hiciste / Todavia no llegaste: espera su invitacion", no "Te esperan".
-- [ ] *(nuevo)* Iconos propios: tras pasar una mision de historia juntos, cada uno ve los contactos de SU partida (el que la tenia pendiente ve sacado el icono viejo y el nuevo; el ayudante no cambia nada). (`contacts-follow-host` ahora viene apagado)
 
-- [ ] *(nuevo)* F1 → "Cinemáticas": con "Un solo CJ" en las cinemáticas te ves solo a vos (los otros CJ no aparecen en tu pantalla); con "Varios CJ" como siempre. Probar los dos eligiendo distinto: cada uno ve lo suyo y la cinemática termina normal para los dos.
 - [ ] *(nuevo)* (`mission-guest-weapon-parity`) Cualquier arma que el juego le da al host en una misión, el invitado la recibe igual (misma arma y balas), aunque esté lejos; si al host no le dan nada, al invitado tampoco. Log `rule-guest-weapon`.
-- [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host (desde 17-11 como ayudante: le sale "Ayudar a X? Y/N").
+- [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
 - [ ] Saltear viaje en cualquier misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre o a un auto al lado.
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
 - [ ] Pickups de misión: el invitado los ve; si los agarra él, avanza la misión y desaparecen para todos.
@@ -195,7 +188,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ## Carreras: 8-Track y carreras VS
 - [ ] *(nuevo)* Carrera VS: si descalifican a uno (o se va), los demás siguen viendo la tabla POSICIONES (no vuelve el panel viejo) y el descalificado aparece al final tachado en rojo con "DQ"; en Resultados dice "descalificado".
-- [ ] *(nuevo)* Carrera solo contra NPC (sin otro jugador): sale nuestra tabla POSICIONES con vos y los NPC, sin el panel viejo del juego. VS solo jugadores: solo jugadores. VS con NPC: todos.
 - [ ] *(nuevo)* 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, `mirror.log` de los dos (buscar `vs-lobby`).
 - [ ] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no. La oferta sale también para el invitado y con 3-4 jugadores.
 - [ ] Si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
@@ -234,7 +226,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
-- [ ] *(nuevo)* Actualizar desde CoopSA sin ventana negra: cuando el botón de arriba a la derecha muestre la flecha amarilla (la próxima versión que se publique), apretala: al lado dice "Descargando... / Verificando... / Instalando...", sale el cartel "Listo: instalado main-..." y CoopSA se vuelve a abrir solo con "Al día". Mientras instala no se puede cerrar. Con el GTA o el server abiertos tiene que decir que los cierres y no tocar nada. Si falla, ofrece probar con ACTUALIZAR.bat. (Esta primera vez la flecha la instala todavía el ACTUALIZAR.bat; desde la siguiente lo hace CoopSA.)
 - [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 
