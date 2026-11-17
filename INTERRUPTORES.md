@@ -110,6 +110,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 - Server `server-log-file = 1`: escribe `server\logs\server_AAAA-MM-DD.log`.
 - Server `packet-validation = 1`: valida tipo, tamaño y deserialización; cuenta los inválidos y desconecta al jugador si manda más de 50 en 10 s.
 - Server `clear-messages = 1`: manda al chat los avisos de conexión/desconexión de todos.
+- Cliente `anim-destroy-notify = true` (2026-11-17, SIN PROBAR): al destruirse el modelo (clump) de un ped/auto, antes de borrar sus animaciones se llama al callback de fin de cada una (como hace el juego al terminar una animación), así la tarea que la tenía suelta el puntero. `false`: se borran sin avisar como antes (crash `0x81214A`: una tarea escribía sobre una animación ya liberada).
 
 ## Notas técnicas (gta_sa.exe 1.0 US)
 - `0x744FB0` `psGetUserFilesFolder`: se reemplaza entera con `RedirectJump` (lee `Shell Folders\Personal` y devuelve `0xC92368`).
