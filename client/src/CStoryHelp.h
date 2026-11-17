@@ -87,6 +87,8 @@ private:
     // guest
     static inline bool ms_bOfferOpen = false;
     static inline bool ms_bNotPending = false;
+    // END comes before the contact delta (sent CONTACT_SETTLE_MS later): one that was not pending ignores it until then
+    static inline uint32_t ms_nIgnoreContactsUntil = 0;
     static inline bool ms_bAutoIndividual = false;  // this class made him individual (and gives it back)
     static inline playerid_t ms_authorityId{};
     static inline char ms_szMission[40]{};

@@ -300,7 +300,7 @@ void CStoryHelp::ReplyToOffer(bool bAccept)
             CMissionMode::SetIndividual(true, true);
             ms_bAutoIndividual = CMissionMode::IsIndividual();
         }
-        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Sigues libre en el mundo: " + name + " juega " + ms_szMission + " sin vos.");
+        CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Seguis libre en el mundo: " + name + " juega " + ms_szMission + " sin vos.");
     }
     else
     {
@@ -314,6 +314,8 @@ void CStoryHelp::ReplyToOffer(bool bAccept)
 void CStoryHelp::LeaveHelp()
 {
     const bool bWas = ms_bOfferOpen || ms_bNotPending;
+    if (bWas)
+        ms_nIgnoreContactsUntil = GetTickCount() + CONTACT_SETTLE_MS + 6000;
     ms_bOfferOpen = false;
     ms_bNotPending = false;
     if (ms_bAutoIndividual)
@@ -333,7 +335,8 @@ void CStoryHelp::OnContacts(const Packets::Scripts::StoryContacts& packet)
 {
     // only the players that had the mission pending change their contacts: a helper or one that declined keeps his own
     if (!CConfigLoader::ms_bVanillaScripts || CCoopMission::IsScriptAuthority() || ms_bNotPending || ms_bOfferOpen ||
-        CMissionMode::IsIndividual() || COpCodeSync::IsLocalMissionRunning())
+        CMissionMode::IsIndividual() || COpCodeSync::IsLocalMissionRunning() ||
+        (int32_t)(GetTickCount() - ms_nIgnoreContactsUntil) < 0)
         return;
 
     CNetworkStaticBlip::ApplyContactDelta(packet.removed, packet.countRemoved, packet.added, packet.countAdded);
