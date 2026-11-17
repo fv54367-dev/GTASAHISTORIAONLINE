@@ -39,12 +39,11 @@ Al robarle el auto a un NPC: el NPC hace la animación de ser sacado, se da cuen
 - Modo prueba: `/traer`, `/ir`, `/tp`, `/caminar`, F8 trucos, T/F6 chat.
 
 ## 5. Calidad y estabilidad
-- Los crashes son prioridad alta; buscar la causa de fondo antes de seguir agregando features, y **usar mucho `_refs\gta-reversed`** (ver `CLAUDE.md`). Lo parchado sin causa de fondo: peds sin animación, sombras de estencil, partículas colgantes al cargar partida.
+- Los crashes son prioridad alta; buscar la causa de fondo antes de seguir agregando features, y **usar mucho `_refs\gta-reversed`** (ver `AGENTS.md`). Lo parchado sin causa de fondo: peds sin animación, sombras de estencil, partículas colgantes al cargar partida.
 - Probar siempre con 2 clientes como mínimo; el usuario prueba y reporta; Claude no puede jugar.
 
 ## 6. Cómo quiere trabajar con Claude
 - Respuestas cortas en español. Que Claude haga solo todo lo que pueda (instalar, compilar, analizar logs, leer la memoria de los GTA abiertos); pedirle ayuda al usuario solo para cosas puntuales (jugar).
-- **Claude cierra los GTA y el server de prueba, instala, sube a GitHub y reabre** (`PROBAR_SOLO.bat`) sin preguntar, salvo que el usuario diga "no abras nada" o esté en medio de una prueba.
-- Claude dirige; puede usar subagentes además de opencode para acelerar y verificar.
-- La documentación debe ser corta y permitir arrancar una sesión nueva con buen contexto (`CLAUDE.md`, `ESTADO.md`, este archivo, `TESTEAR_HOY.md`).
-- Puede conseguir código fuente de GTA SA (móvil u otro) si a Claude le sirve: pedirlo.
+- **Claude cierra los GTA y el server de prueba e instala** (`ACTUALIZAR.bat` con `CANAL=main`) sin preguntar, y **no los vuelve a abrir**: los lanza el usuario. Si el usuario está probando, no compilar ni instalar (le baja los FPS).
+- **Rama o `main`, y si se integra a `main`, lo decide el usuario** (2026-11-17).
+- La documentación debe ser corta y permitir arrancar una sesión nueva con buen contexto (lista en `AGENTS.md`, "Sesión nueva").

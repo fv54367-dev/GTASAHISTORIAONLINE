@@ -4,31 +4,24 @@
 
 ## Reglas de trabajo
 - Nunca escribir fuera de `E:\juegos\gtasacoopnuevo`. `D:\GTA SERVER` y `...\claude code\CoopAndreas` son solo lectura.
-- Un commit por punto, mensaje en español, con `Co-Authored-By:` de la IA que realmente escribió el cambio (ver "Convención anti-pisada" en `AGENTS.md`). **Push a `origin` (`main`) en cada tanda** (repo privado `fv54367-dev/GTASAHISTORIAONLINE`; el token del amigo nunca va en commits).
+- Un commit por punto, mensaje en español, con `Co-Authored-By:` de la IA que realmente escribió el cambio (ver "Convención anti-pisada" en `AGENTS.md`). Push a `origin` (repo privado `fv54367-dev/GTASAHISTORIAONLINE`); rama o `main` lo decide el usuario (`AGENTS.md`). El token del amigo nunca va en commits.
 - Cada sistema nuevo lleva **interruptor** (server `server-config.ini`, cliente `UserFiles\coopandreas.ini`); apagado = comportamiento anterior. Documentarlo en `INTERRUPTORES.md`.
 - Compilar antes de commitear. CRLF en `.cpp/.h` y en `scm/scripts/*.txt`. Estilo `CXxx`/`m_`; paquetes nuevos al final de `packet_types.h`.
 - Scripts de MAIN: se pueden tocar si hace falta (avisar: las partidas guardadas viejas crashean). Dinero y estrellas siempre por jugador.
 - Al terminar: 1–5 líneas en `ESTADO.md` y las pruebas nuevas en `TESTEAR_HOY.md`. Si cambia un paquete o el protocolo, subir la versión de `shared/config.h` (cliente y server tienen que coincidir; recompilar también el `testbot`: `xmake build -r testbot`).
 
 ## Flujo de una sesión (el de la sesión del 2026-10-20, que funcionó)
-1. **Leer** `AGENTS.md` (reglas canónicas), `ESTADO.md`, `docs/REQUISITOS.md`, `TESTEAR_HOY.md` y `PROMPT_NUEVA_SESION.md`.
+1. **Leer** lo que dice `AGENTS.md` ("Sesión nueva").
 2. **Evidencia antes de tocar nada**: logs de `GTA_JUGADOR*` (`CoopAndreas_mirror.log`, `_cutscene.log`, `CoopAndreas_crashes`), log del server (`GTA_JUGADOR1\SERVIDOR\logs`), memoria viva de los GTA abiertos con `python -I tools\leer_estado_vivo.py` (contador de Sweet, `$onmission`, pickups de guardado) y `_refs\gta-reversed` para entender la función del motor. Desensamblar con `capstone`/`pefile` lo que esté protegido.
 3. **Un cambio chico, una prueba.** Para ediciones con comillas o CRLF, escribir un script Python en el scratchpad con `Write` y correrlo (los heredocs de bash se rompen). Editar siempre preservando CRLF.
 4. **Subagentes** (Agent, `Explore`) para mapear código en paralelo mientras se implementa otra cosa; revisar siempre lo que devuelven.
-5. **Cerrar el ciclo**: `xmake build -r client` (+ server/testbot si cambió el protocolo) → `tools\correr_testbot.bat` → `python -I tools\check_main_layout.py` → leer los logs y los crashes → cerrar GTA/server → `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` → commit + push → `PROBAR_SOLO.bat` (salvo "no abras nada" o si el usuario está en medio de una prueba: entonces instalar y **no** abrir).
+5. **Cerrar el ciclo**: `xmake build -r client` (+ server/testbot si cambió el protocolo) → `tools\correr_testbot.bat` → `python -I tools\check_main_layout.py` → leer los logs y los crashes → commit + push → `sh tools/publicar.sh` → esperar el CI → cerrar GTA/server → `ACTUALIZAR.bat` con `CANAL=main` en `GTA_JUGADOR1/2`. **No abrir los GTA** (desde 2026-11-14): el usuario lanza `PROBAR_SOLO.bat`.
 6. Contarle al usuario, en español y corto: qué se hizo, qué quedó **sin probar** y qué tiene que probar. "Compilado" no es "arreglado".
-7. Al cierre del día: actualizar `ESTADO.md`, `TESTEAR_HOY.md`, `docs/REQUISITOS.md`, `docs/MISIONES_MODO.md` y `PROMPT_NUEVA_SESION.md`.
+7. Al cierre del día: actualizar `ESTADO.md` (3-5 líneas) y `TESTEAR_HOY.md`; `docs/REQUISITOS.md` solo si el usuario pidió algo nuevo.
 
-## Correr tareas con Codex (desde 2026-11-03; opencode queda de respaldo)
-La tarea se escribe en `tareas\<tarea>.md` (carpeta `tareas\` **de este repo**; el script la resuelve solo): ruta exacta, objetivo, archivos a tocar, restricciones (CRLF, no tocar X), criterio de aceptación y "respondé con un resumen de ≤10 líneas". Reglas comunes: `tareas\COMUN_reglas.md`.
-```
-python -I "E:\juegos\gtasacoopnuevo\tools\correr_tareas.py" TAREA1 TAREA2 ...
-```
-- Corre Codex (`codex exec -s workspace-write`, prompt por stdin: `codex.cmd` corta los argumentos multilínea) o opencode con `MOTOR=opencode`, compila client y server y **commitea solo si compila** (marca "SIN REVISAR").
-- Si no compila, guarda el intento en `tareas\<tarea>_fallido.patch` y vuelve al último commit. Log en `tareas\cadena.log`.
-- Usar siempre la **ruta absoluta**. Revisar el diff después.
-- **Resumen de crash/log/dmp con Codex** (solo lectura, busca en gta-reversed): `python -I tools\codex_resumen.py <archivo> ["pregunta"]` → `<archivo>.resumen.txt`. Revisar siempre lo que diga (probado con el crash del escalón: acertó).
-- Modelo directo opencode: `opencode run -m opencode/deepseek-v4.1-flash-free --auto "<tarea>"` desde el repo. Respaldo y orden en `CLAUDE.md`. Nunca modelos pagos; si se cuelga sin escribir, cortalo y reintentá con `timeout 1500`.
+## opencode (gratis)
+Codex no se usa desde 2026-11-11 (`correr_tareas.py` y `codex_resumen.py` quedan como historia).
+- Modelo directo opencode: `opencode run -m opencode/deepseek-v4.1-flash-free --auto "<tarea>"` desde el repo. Para revisiones, ver el punto 7 de la convención en `AGENTS.md`. Nunca modelos pagos; si se cuelga sin escribir, cortalo y reintentá con `timeout 1500`.
 
 ## Compilar C++
 ```
@@ -51,7 +44,7 @@ python -I "E:\juegos\gtasacoopnuevo\tools\sb4_compile.py" <carpeta_capturas> --c
 - Después: `python -I "E:\juegos\gtasacoopnuevo\tools\check_main_layout.py"` tiene que decir **OK**. Si falla, las partidas guardadas se rompen: mover el cambio fuera de MAIN.
 - Si SB4 no conoce un opcode nuevo: `taskkill /IM sanny.exe /F` y recompilar. Manual de respaldo: abrir `scm\main.txt`, F6, capturar, cerrar.
 
-## Coopificar una misión (MODO ARCHIVADO, no usar)
+## Coopificar una misión (MODO ARCHIVADO, no usar: solo historia)
 > Desde el 2026-11-08 el mod va solo con scripts originales (`vanilla-scripts=true`, ver AGENTS.md). Esta sección y "Opcode `Coop.*` nuevo" quedan como historia: los arreglos de misión se hacen en C++ (`CMissionSyncRules`, `CSideMissionRules`, capa espejo), no coopificando scripts.
 
 Usá `coopify.py` (determinista, no LLM):
@@ -77,14 +70,15 @@ Copia el server a `_testserver` (handover=1, puerto 6799) y `_testserver_nohando
 
 ## Pruebas automáticas en juego (solo si el dueño lo pide)
 Desde el 2026-11-13 NO se corren por defecto antes de instalar: tardan demasiado. La herramienta queda para cuando se pida.
-Con los GTA de prueba abiertos (`PROBAR_SOLO.bat`, cada uno con `sa_bridge.asi`, puerto `47311+slot`) corré `python tools\prueba_auto.py` (`--escenarios conexion,jugadores,npc,animaciones,capturas`, `--lanzar` para que corra el .bat y espere, `--salida <carpeta>`; por defecto `_pruebas_auto\<fecha_hora>` en la raíz con `informe.txt` de una línea por escenario y `datos.json`). Exit 0 si todo PASS (SKIP no falla). Sin el juego: `python tools	est_prueba_auto.py` (bridge falso).
+Con los GTA de prueba abiertos (`PROBAR_SOLO.bat`, cada uno con `sa_bridge.asi`, puerto `47311+slot`) corré `python tools\prueba_auto.py` (`--escenarios conexion,jugadores,npc,animaciones,capturas`, `--lanzar` para que corra el .bat y espere, `--salida <carpeta>`; por defecto `_pruebas_auto\<fecha_hora>` en la raíz con `informe.txt` de una línea por escenario y `datos.json`). Exit 0 si todo PASS (SKIP no falla). Sin el juego: `python tools\test_prueba_auto.py` (bridge falso).
 - **Herramienta `sa_debug_json`:** el cliente exporta `sa_debug_json(char* buf, uint32_t cap)` (`client/src/CDebugExport.cpp`, la llama el bridge con `plugin_query` en el hilo del juego, módulo `CoopAndreasSA.dll`; también la usan `compare_instances`/`sync_trace` de sa-mcp). JSON: `net_id, version, connected, authenticated, is_host, area, mission{id,coop_running,coop_owner,script_authority,title}, local_position, local_anims[], remotes[]{net_id,name,position,net_position,net_on_foot,age_ms,has_ped,area,in_vehicle,dead,anims[]}, peds{mine,copies}, ped_list[] (60 más cercanos: ped_id,mine,model,has_ped,streamed_out,position y, si es copia, net_position+age_ms), vehicles{mine,copies}`. Si `cap` no alcanza devuelve el largo necesario sin escribir.
 - **Mide:** `conexion` (2 instancias conectadas, se ven entre sí, misma versión, sin `CoopAndreas_crashes\*.log` nuevos); `jugadores` (CJ 0 corre 10 s, error entre su posición real y su copia en la otra a 10 Hz, FAIL si p95 > 1.5 m); `npc` (dueño vs copia por `ped_id`, p95 y copias faltantes); `animaciones` (anim DANCING de script en el CJ 0 aparece en `remotes[].anims` de la otra: `player-anim-mirror`); `capturas` (PNG de cada instancia).
 - **NO puede probar:** cinemáticas, misiones completas de punta a punta, lo visual fino (pose, ropa, iluminación, sensación de lag): para eso están las capturas y TESTEAR_HOY.md con ojos humanos.
 
 ## Instalar y probar en los GTA
-- `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (lo usa `ACTUALIZAR_GTA_SERVER.bat`): copia client, server, SCM y datos a `GTA_JUGADOR1`, `GTA_JUGADOR2`, `GTA_JUGADOR3` (si existe), `GTA_JUGADOR1\SERVIDOR` y `coopandreas-server\dist`, y borra los `CoopAndreas_*.log`.
-- `E:\juegos\gtasacoopnuevo\PROBAR_SOLO.bat`: server + dos GTA en ventana en esta PC (`JUGADORES=3` arriba del `.bat` abre también `GTA_JUGADOR3`). Lista de pruebas: `TESTEAR_HOY.md`.
+- Normal: `ACTUALIZAR.bat` del release con `CANAL=main` en `GTA_JUGADOR1/2` (después de `publicar.sh` y del CI).
+- Respaldo sin CI: `tools\actualizar_copiar.ps1 -Base E:\juegos\gtasacoopnuevo` (lo usa `ACTUALIZAR_GTA_SERVER.bat`): copia client, server, SCM y datos a `GTA_JUGADOR1`, `GTA_JUGADOR2`, `GTA_JUGADOR3` (si existe), `GTA_JUGADOR1\SERVIDOR` y `coopandreas-server\dist`, y borra los `CoopAndreas_*.log`.
+- `E:\juegos\gtasacoopnuevo\PROBAR_SOLO.bat` (lo lanza el usuario, no las IAs): server + dos GTA en ventana en esta PC (`JUGADORES=3` arriba del `.bat` abre también `GTA_JUGADOR3`). Lista de pruebas: `TESTEAR_HOY.md`.
 
 ## Parches antiguos
 `parches\<etapa>\*.patch` (en la raíz del proyecto, fuera del repo) es el histórico de las etapas A–G (ya no se usa: se hace push directo a `origin`).
