@@ -12,6 +12,7 @@ void OnCarBlipAdded(CRunningScript* pScript);
 void ProcessOgLocGuestCar();
 void OnOgLocPassengerWarp(CRunningScript* script);
 void OnDriveThruCarHeadingSet(CRunningScript* script);
+void OnMusic1GarageOpen(CRunningScript* script);
 void ProcessCountrysideGuestVehicles();
 void ProcessDriveByGuestCars(bool& bTeleportPending);
 void ProcessLosSepulcrosGuestCars(bool& bTeleportPending);

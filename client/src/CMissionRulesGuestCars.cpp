@@ -767,4 +767,31 @@ void ResetObjectivesIfIdle()
         nObjectiveVehicles = 0;
 }
 
+void OnMusic1GarageOpen(CRunningScript* script)
+{
+    if (!CConfigLoader::ms_bMusic1GarageHostDriver || !CConfigLoader::ms_bVanillaScripts || !script ||
+        !script->m_bIsMission || _strnicmp(script->m_szName, "MUSIC1", 8) != 0 || COpCodeSync::bProcessingNetworkOpcode ||
+        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
+        return;
+    CPlayerPed* host = FindPlayerPed(0);
+    if (!host || host->m_fHealth <= 0.0f || !host->m_nPedFlags.bInVehicle || !host->m_pVehicle)
+        return;
+    CVehicle* van = host->m_pVehicle;
+    CNetworkPlayer* driver = van->m_pDriver ? CNetworkPlayerManager::GetPlayer(van->m_pDriver) : nullptr;
+    if (van->m_pDriver == host || !driver || van->m_nModelIndex != 413 || !IsMissionCleanupVehicle(van))
+        return;
+    Packets::Scripts::MissionScriptedExit packet{};
+    packet.playerid = driver->m_playerId;
+    packet.opcode = 0x0362;  // WARP_CHAR_FROM_CAR_TO_COORD on the guest (his handler flushes him out)
+    GetPacketFactory().Send(packet);
+    // the copy leaves the seat here now; its late driver updates do not take it back (IsSeatHeldLocally)
+    driver->RemoveFromVehicle(van);
+    const int hostRef = CPools::GetPedRef(host);
+    const CVector pos = host->GetPosition();
+    Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(hostRef, pos.x, pos.y, pos.z + 1.0f);
+    Command<Commands::WARP_CHAR_INTO_CAR>(hostRef, CPools::GetVehicleRef(van));
+    CMissionMirror::LogEventf("rule-music1-garage-host-driver player=%u driver-now=%d", driver->m_playerId.value(),
+        van->m_pDriver == host ? 1 : 0);
+}
+
 }  // namespace mission_guest_cars

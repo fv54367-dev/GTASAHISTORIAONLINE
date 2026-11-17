@@ -12,6 +12,7 @@
 #include "CMissionRulesWorld.h"
 #include "CMissionRulesGuestCars.h"
 #include "CMissionRulesCompare.h"
+#include "CMissionRulesOpcodes.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
 #include "CMissionMirror.h"
@@ -40,6 +41,7 @@
 
 using namespace mission_guest_cars;
 using namespace mission_compare;
+using namespace mission_opcodes;
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 // the scripts in scm/scripts that call Coop.EnableSyncingThisScript (always on the line after script_name)
@@ -54,10 +56,8 @@ static const char* const aszSyncedScripts[] = {"BCESAR4", "BCRASH1", "CASIN10", 
     "TRUTH1", "TRUTH2", "TWAR7", "VCR2", "VCRASH1", "WUZI1", "WUZI2", "WUZI5", "ZERO1", "ZERO2", "ZERO4"};
 
 static bool bRegistered = false;
-static bool bTeleportPending = false;
 static DWORD nLastTeleport = 0;
 // T97: a pending gather leaves out the players already this near the host (0 = everybody, as before)
-static float fGatherSkipNear = 0.0f;
 // T97 MUSIC1: when the arrival scene at the beach party started (its ground snap of the host follows in the same tick)
 
 
@@ -123,7 +123,7 @@ bool CMissionSyncRules::MutesCheckpointCommands(CRunningScript* pScript)
     return IsEnabled() && IsStoryScript(pScript) && CConfigLoader::ms_bNativeMarkers && CMirrorBlips::MutesCoopBlipCommands();
 }
 
-#include "CMissionSyncRules_OpcodeHandlers.inc"
+
 
 // T98 (mission-host-driver-hint): a guest at the wheel of a vehicle the mission made, where the mission needs the host
 // himself in it (requiresHostCar or one of its excluded sections), is told so in his help box
@@ -164,32 +164,7 @@ static void ProcessHostDriverHint()
 // (TASK_CAR_DRIVE_TO_COORD, MUSIC1_12313) and only warps him in when he is on foot (MUSIC1_12103). With the host as a
 // passenger and a guest at the wheel the task never finishes and the scene hangs until it is skipped. At OPEN_GARAGE
 // (0360, MUSIC1_11920, during the fade) the guest is taken out and the host is put at the wheel.
-static void OnMusic1GarageOpen(CRunningScript* script)
-{
-    if (!CConfigLoader::ms_bMusic1GarageHostDriver || !CConfigLoader::ms_bVanillaScripts || !script ||
-        !script->m_bIsMission || _strnicmp(script->m_szName, "MUSIC1", 8) != 0 || COpCodeSync::bProcessingNetworkOpcode ||
-        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
-        return;
-    CPlayerPed* host = FindPlayerPed(0);
-    if (!host || host->m_fHealth <= 0.0f || !host->m_nPedFlags.bInVehicle || !host->m_pVehicle)
-        return;
-    CVehicle* van = host->m_pVehicle;
-    CNetworkPlayer* driver = van->m_pDriver ? CNetworkPlayerManager::GetPlayer(van->m_pDriver) : nullptr;
-    if (van->m_pDriver == host || !driver || van->m_nModelIndex != 413 || !IsMissionCleanupVehicle(van))
-        return;
-    Packets::Scripts::MissionScriptedExit packet{};
-    packet.playerid = driver->m_playerId;
-    packet.opcode = 0x0362;  // WARP_CHAR_FROM_CAR_TO_COORD on the guest (his handler flushes him out)
-    GetPacketFactory().Send(packet);
-    // the copy leaves the seat here now; its late driver updates do not take it back (IsSeatHeldLocally)
-    driver->RemoveFromVehicle(van);
-    const int hostRef = CPools::GetPedRef(host);
-    const CVector pos = host->GetPosition();
-    Command<Commands::WARP_CHAR_FROM_CAR_TO_COORD>(hostRef, pos.x, pos.y, pos.z + 1.0f);
-    Command<Commands::WARP_CHAR_INTO_CAR>(hostRef, CPools::GetVehicleRef(van));
-    CMissionMirror::LogEventf("rule-music1-garage-host-driver player=%u driver-now=%d", driver->m_playerId.value(),
-        van->m_pDriver == host ? 1 : 0);
-}
+
 
 void CMissionSyncRules::Process()
 {

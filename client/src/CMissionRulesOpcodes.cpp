@@ -1,3 +1,53 @@
+#include "CHighStakesRace.h"
+#include "stdafx.h"
+#include "CHomeInvasion.h"
+#include <CFireManager.h>
+#include "CJustBusinessEscort.h"
+#include "CActivityChallenge.h"
+#include "CPatientHandover.h"
+#include "CCoopPool.h"
+#include "CCoopLowrider.h"
+#include "CMissionSyncRules.h"
+#include "CMissionRulesCounters.h"
+#include "CMissionRulesWorld.h"
+#include "CMissionRulesGuestCars.h"
+#include "CMissionRulesCompare.h"
+#include "CMissionRulesOpcodes.h"
+#include "CMissionGuestCounts.h"
+#include "CMissionGuestActions.h"
+#include "CMissionMirror.h"
+#include "CMirrorBlips.h"
+#include "COpCodeSync.h"
+#include "CCoopMission.h"
+#include "CConfigLoader.h"
+#include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
+#include "Commands/Commands/CCommandPutNetworkPlayersInCar.h"
+#include "Commands/Commands/CCommandIsAnyNetworkPlayerInArea3D.h"
+#include "Commands/CommandHooks.h"
+#include "UI/CChat.h"
+#include "CMissionMode.h"
+#include "CMissionLock.h"
+#include "CMissionHints.h"
+#include "CMissionSceneWait.h"
+#include "CNetworkStaticBlip.h"
+#include "network/packets/mission_wait_notice.h"
+#include "network/packets/scripts.h"
+#include "CPedGroups.h"
+#include "CPedIntelligence.h"
+#include "CEntryExit.h"
+#include "CEntryExitManager.h"
+#include "CEntryExitMarkerSync.h"
+#include "CCutsceneMgr.h"
+
+
+namespace mission_opcodes {
+bool bTeleportPending = false;
+float fGatherSkipNear = 0.0f;
+}
+using namespace mission_guest_cars;
+using namespace mission_compare;
+using namespace mission_opcodes;
+
 static void OnPlayerEquipment(CRunningScript* pScript, uint16_t opcode)
 {
     if (!CMissionSyncRules::IsEnabled() || !CConfigLoader::ms_bMissionPlayerEquipment || !pScript ||
@@ -103,7 +153,7 @@ static void OnOgLocPlaybackSpeed(CRunningScript* script)
 
 // MUSIC3 (coop-management-issues): the Elegant must roll off the pier with nobody inside; a guest still seated would
 // hold the script's "not in the car" (any player counts there) and ride it into the water. He is asked out.
-static void ProcessManagementPier()
+void mission_opcodes::ProcessManagementPier()
 {
     static DWORD lastAsk = 0;
     if (!CConfigLoader::ms_bCoopManagementIssues || !CConfigLoader::ms_bVanillaScripts || !CNetwork::m_bConnected ||
@@ -129,7 +179,6 @@ static void ProcessManagementPier()
     }
 }
 
-static void OnMusic1GarageOpen(CRunningScript* script);
 
 static void OnJustBusinessBikeHeadingSet(CRunningScript* script)
 {
@@ -207,7 +256,7 @@ static bool bHoodEntered = false;
 static bool bHoodDoorSendPending = false;
 static bool bHoodDoorReopened = false;
 
-static CPlayerPed* TrackHoodInterior()
+CPlayerPed* mission_opcodes::TrackHoodInterior()
 {
     CRunningScript* hood = nullptr;
     CPlayerPed* player = FindPlayerPed(0);
