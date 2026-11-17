@@ -3,6 +3,7 @@
 #include "SceneCompat/SceneCameraPath.h"
 #include "SceneCompat/SceneGeometry.h"
 #include "SceneCompat/SceneWaypoint.h"
+#include "SceneCompat/SceneFidget.h"
 #include "CConfigLoader.h"
 
 #include <windows.h>
@@ -33,6 +34,7 @@ using namespace scene_game;
 using namespace camera_path;
 using namespace geometry;
 using namespace waypoint;
+using namespace fidget;
 using scene_game::script::Cmd;
 
 constexpr uintptr_t kCutsceneObjects = 0xBC3F18, kNumCutsceneObjects = 0xBC3FE4;  // CCutsceneMgr::ms_pCutsceneObjects
@@ -46,11 +48,7 @@ constexpr float kRejected = -1e9f;
 // A variation played now and then instead of the act's loop: the person nods, thinks, shifts the weight, looks at
 // the watch. Each starts and ends in its loop's pose (their root tracks stay within 6 cm of it), so the blends show
 // no jump.
-struct Fidget {
-    const char* block;
-    const char* anim;
-    bool head;  // it moves the head itself: the look at the people of the scene lets go meanwhile
-};
+
 const Fidget kListen[] = {{"COP_AMBIENT", "Coplook_nod", true},   {"COP_AMBIENT", "Coplook_think", true},
                           {"PLAYIDLES", "shift", false},          {"PLAYIDLES", "shldr", false},
                           {"COP_AMBIENT", "Coplook_nod", true},   {"PLAYIDLES", "strleg", false},
@@ -62,14 +60,7 @@ const Fidget kDealer[] = {{"DEALER", "DEALER_IDLE_01", false}, {"DEALER", "DEALE
 const Fidget kSmoke[] = {{"SMOKING", "M_smk_drag", true}, {"SMOKING", "M_smk_tap", false}};
 const Fidget kSeated[] = {{"MISC", "SEAT_watch", true}};
 
-struct Act {
-    const char* block;
-    const char* anim;  // none: the clips of CJ listening in the cutscenes, one after another (SceneMocap)
-    bool cigarette;
-    float back;  // how far the animation's root track moves the body behind the ped's position
-    const Fidget* fidgets = nullptr;
-    size_t fidgetCount = 0;
-};
+
 // standing about, leaning on a wall, on a seat, on steps
 const Act kStand[] = {{"DEALER", "DEALER_IDLE", false, 0, kDealer, std::size(kDealer)},
                       {"PED", "Idle_Gang1", false, 0, kListen, std::size(kListen)},
@@ -98,41 +89,13 @@ const Act* ActOf(const Spot& s) {
     }
 }
 
-// The IFP block of an act, requested when it is not in memory yet (PED is always there).
-bool BlockReady(const char* name) {
-    if (!strcmp(name, "PED")) return true;
-    if (!strcmp(name, kMocapBlock)) return MocapCount() > 0;  // ours: made in memory, never streamed
-    int i = scene_game::Call<0x4D3990, int>(name);  // CAnimManager::GetAnimationBlockIndex
-    if (i < 0) return false;
-    if (anim::BlockLoaded(i)) return true;
-    RequestModel(anim::kIfpBase + i, 2);
-    return false;
-}
 
-// ---- scene animation owns the head; the ped's facial task still moves the face
-constexpr uintptr_t kIkChainMan = 0xC15448;  // g_ikChainMan
-void StopLooking(scene_game::CPed* ped) {
-    if (scene_game::CallMethod<0x6181A0, bool>((void*)kIkChainMan, ped)) scene_game::CallMethod<0x618280, void>((void*)kIkChainMan, ped, 0u);  // IsLooking, AbortLookAt
-}
-enum Face { FACE_CURIOUS = 2, FACE_CHEWING = 8 };  // eFacialExpression
-void SetFace(scene_game::CPed* ped, Face f, int ms) {          // CTaskComplexFacial::SetRequest on the ped's facial task
-    void* intel = ped->Intelligence();
-    void* task = intel ? scene_game::Field<void*>(intel, 0x04 + 0x14 + 3 * 4) : nullptr;  // CTaskManager::m_aSecondaryTasks[FACIAL_COMPLEX]
-    int type = task ? scene_game::CallVirtual<4, int>(task) : -1;
-    if (type == 305) scene_game::CallMethod<0x691230, void>(task, (int)f, ms, -1, 0);  // TASK_COMPLEX_FACIAL
-    LOGD("Cutscene partner: face %d for %d ms%s", (int)f, ms, type == 305 ? "" : SceneFormat(" refused (facial task %d)", type).c_str());
-}
-uint32_t Mix(uint32_t a, uint32_t b) {  // a hash: the same draws in both games
-    uint32_t h = a ^ (b * 0x9E3779B9u);
-    h ^= h >> 16, h *= 0x85EBCA6Bu, h ^= h >> 13, h *= 0xC2B2AE35u, h ^= h >> 16;
-    return h;
-}
 
 #include "CScenePartner_Geometry.inc"
 #include "CScenePartner_Camera.inc"
 #include "CScenePartner_Selection.inc"
 #include "CScenePartner_Waypoints.inc"
-#include "CScenePartner_Animation.inc"
+std::map<scene_game::CPed*, Held> g_held;
 }  // namespace
 
 // The map's animated objects need their IFP, and the game streams no IFP while a cutscene runs (CStreaming::RequestModelStream). Played

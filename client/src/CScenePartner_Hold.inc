@@ -496,7 +496,7 @@ void ReleaseAll() {
         if (h.prop >= 0) Cmd(0x0108).I(h.prop).Run();  // DELETE_OBJECT
     }
     g_held.clear();
-    g_talk.clear();
+    ClearTalk();
     g_haveSpot = g_haveSeat = false;
     g_live = false;
     g_cutscene[0] = 0;

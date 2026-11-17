@@ -1,5 +1,55 @@
+// Adapted from Karimov-Akbar/sa-coop (MIT), cutscene-partner; see NOTICE.md.
+#include "SceneCompat/SceneFidget.h"
+#include "SceneCompat/SceneGeometry.h"
+#include "SceneCompat/SceneCameraPath.h"
+#include "SceneCompat/SceneMocap.h"
+#include "SceneCompat/Anim.h"
+#include "SceneCompat/Script.h"
+#include "SceneCompat/Support.h"
+#include <algorithm>
+#include <cstring>
+#include <map>
+#include <vector>
+
+namespace coop::scene::fidget {
+using namespace scene_game;
+using scene_game::script::Cmd;
+using namespace geometry;
+using namespace camera_path;
+
+// The IFP block of an act, requested when it is not in memory yet (PED is always there).
+bool BlockReady(const char* name) {
+    if (!strcmp(name, "PED")) return true;
+    if (!strcmp(name, kMocapBlock)) return MocapCount() > 0;  // ours: made in memory, never streamed
+    int i = scene_game::Call<0x4D3990, int>(name);  // CAnimManager::GetAnimationBlockIndex
+    if (i < 0) return false;
+    if (anim::BlockLoaded(i)) return true;
+    RequestModel(anim::kIfpBase + i, 2);
+    return false;
+}
+
+// ---- scene animation owns the head; the ped's facial task still moves the face
+constexpr uintptr_t kIkChainMan = 0xC15448;  // g_ikChainMan
+void StopLooking(scene_game::CPed* ped) {
+    if (scene_game::CallMethod<0x6181A0, bool>((void*)kIkChainMan, ped)) scene_game::CallMethod<0x618280, void>((void*)kIkChainMan, ped, 0u);  // IsLooking, AbortLookAt
+}
+
+void SetFace(scene_game::CPed* ped, Face f, int ms) {          // CTaskComplexFacial::SetRequest on the ped's facial task
+    void* intel = ped->Intelligence();
+    void* task = intel ? scene_game::Field<void*>(intel, 0x04 + 0x14 + 3 * 4) : nullptr;  // CTaskManager::m_aSecondaryTasks[FACIAL_COMPLEX]
+    int type = task ? scene_game::CallVirtual<4, int>(task) : -1;
+    if (type == 305) scene_game::CallMethod<0x691230, void>(task, (int)f, ms, -1, 0);  // TASK_COMPLEX_FACIAL
+    LOGD("Cutscene partner: face %d for %d ms%s", (int)f, ms, type == 305 ? "" : SceneFormat(" refused (facial task %d)", type).c_str());
+}
+uint32_t Mix(uint32_t a, uint32_t b) {  // a hash: the same draws in both games
+    uint32_t h = a ^ (b * 0x9E3779B9u);
+    h ^= h >> 16, h *= 0x85EBCA6Bu, h ^= h >> 13, h *= 0xC2B2AE35u, h ^= h >> 16;
+    return h;
+}
+
 // ---- who of the scene talks: the jaw moves against the head (bone 5) while a line is said. Cutscene faces have a
 // rig of their own (bones 5001-5022, "jaw1" is 5015), other people's jaw is bone 8.
+namespace {
 constexpr float kTalking = 0.05f;  // jaw movement (axes, fading over a third of a second): 0.1-0.5 saying a line, ~0 silent
 struct Talk {
     float jaw[6] = {};   // the jaw's up and forward axes in the head's frame, last frame
@@ -9,6 +59,8 @@ struct Talk {
 };
 std::map<scene_game::CEntity*, Talk> g_talk;
 uint64_t g_talkAt = 0;
+
+}
 
 bool HeadAndJaw(scene_game::CEntity* e, scene_game::CVector& head, float jaw[6]) {
     auto* clump = (uint8_t*)e->RwObject();
@@ -52,51 +104,9 @@ void UpdateTalk() {
 }
 
 // ---- peds held in the scene
-struct SceneAct {
-    const char* scene;
-    float from, to;
-    const char* block;
-    const char* anim;
-    bool loop;
-};
-struct Held {
-    int handle = -1;
-    Spot spot;
-    bool placed = false;
-    int stage = 0;  // 0 loading the animation, 1 the cigarette is in the hand, 2 the loop plays, 3 a variation plays
-    int prop = -1;  // the cigarette
-    uint64_t checkedAt = 0;
-    // the living extra: its draws come from the spot and the cutscene's clock, so both games show the same
-    uint32_t seed = 0;
-    uint32_t slot = ~0u, faceSlot = ~0u, turns = 0;
-    float fidgetAt = -1, faceAt = -1;  // the cutscene clock (ms) when the drawn variation, the gum, begin
-    float loopClock = -1;              // and when the loop first played at this spot
-    uint8_t pick = 0;
-    const Fidget* fidget = nullptr;  // the variation playing
-    const char* clip = nullptr;      // the cutscene clip playing, and how many came before it at this spot
-    uint32_t clips = 0;
-    const SceneAct* act = nullptr;   // the scene's own act instead of the clips (kSceneActs)
-    bool walking = false;            // walking with CJ: the walk plays (else the clips)
-    bool running = false;            // ...and CJ runs: the game's run instead of the walk (kRunClip)
-    int turning = 0;                 // turning on the spot: the game's small steps play (Walker::turning)
-    const char* walk = nullptr;
-    bool going = false;              // on foot to the spot (Spot::walk), by the cutscene's clock
-    float lit = -1;                  // its own game::CPhysical::m_fContactSurfaceBrightness before the scene
-    scene_game::CVector goFrom, goTo, goVia;  // goVia: the turn of a way round something (goViaSet)
-    bool goViaSet = false;
-    float goStart = 0, goMs = 0;
-    float walkSpeed = 1, heading = 0, turnRate = 0;  // turnRate: rad/s his heading goes round at now
-    uint64_t speedAt = 0;
-    float pace = 0;                  // the way's speed, eased (cutscene-partner-smooth)
-    uint64_t gaitAt = 0;             // when the walk / run last changed
-    bool fresh = false;              // just put here: the first clip comes in fast
-    uint64_t fidgetSince = 0, lookedAt = 0, talkSeenAt = 0;
-    int weapon = -1;                 // what it held as the scene took it (-1: not looked yet)
-    scene_game::CEntity* looking = nullptr;
-    scene_game::CEntity* lastTalker = nullptr;
-    bool lookOn = false, wasTalking = false;
-};
-std::map<scene_game::CPed*, Held> g_held;
+
+
+
 
 // Whom the partner looks at: who talks in front of it, and a while after the line; otherwise CJ or the nearest one
 // in front. Now and then a glance at someone else.
@@ -148,7 +158,7 @@ void StartFidget(Held& h, const Fidget& f, uint64_t now) {
 }
 
 // The clips start and end in poses of their own: a quarter of a second between them was a jerk every 5 s (06.11)
-constexpr float kClipBlend = 0.8f;  // s
+
 // the clips act: the next one drawn from the spot (the same in both games), never the one that ends
 void NextClip(Held& h, float blend) {
     size_t n = MocapCount();
@@ -213,3 +223,8 @@ void Live(scene_game::CPed* ped, Held& h, const Act* a) {
         if (h.faceAt >= 0 && clock >= h.faceAt) h.faceAt = -1, SetFace(ped, FACE_CHEWING, 3500);
     }
 }
+
+
+void ClearTalk() { g_talk.clear(); }
+
+}  // namespace coop::scene::fidget
