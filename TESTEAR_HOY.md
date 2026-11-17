@@ -9,15 +9,13 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 1. MISIONES DE HISTORIA
 
 ## Partida nueva / intro
-- [N] Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
+- [N] (Arreglar esto, creo que solamente pasa cuando la partida es nueva nueva, y no se ha cargado otra cinematica antes) Partida nueva: en la cinemática del principio la cinta transportadora y lo demás se ven.
 
 ## Big Smoke
 - [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
-- [ ] (`mission-wide-car-on-screen`) Con el host adelantado, el auto de los Ballas ya no se teletransporta delante del invitado.
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
 
 ## Ryder
-- [ ] *(nuevo)* Fuera de horario (la R antes de las 12 o después de las 20): sale solo el texto rojo de abajo del juego; ya NO aparece la caja negra de arriba a la izquierda.
 - [ ] Al terminar, al invitado no le queda el marcador rojo sobre CJ ni el ícono en el radar; se le van los íconos del intro.
 - [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
 - [ ] (`cutscene-table-fallback`, también otras misiones) El invitado ve los subtítulos de la cinemática. Si no, `mirror.log` del invitado.
@@ -226,6 +224,9 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Secundarias en coop (Paramédico, Vigilante, Bombero, Mensajero BMX): el invitado juega; en el Mensajero ve los checkpoints.
 
 # 4. MUNDO Y JUGAR LIBRE
+
+## Crashes
+- [ ] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
 ## Reclutas de Grove
 - [ ] *(nuevo)* Host e invitado: con Grove reclutados, subite de ACOMPAÑANTE a un auto (G): los reclutas a menos de 30 m suben a los asientos libres; al bajarte se bajan. Manejando sigue como siempre. Si falla: `recruit-passenger` en el `mirror.log`.
