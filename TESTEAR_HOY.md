@@ -186,6 +186,10 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
 
 # 2. EN TODAS LAS MISIONES
+- [ ] *(nuevo)* Ayudar opcional: el host entra al marcador de una mision de historia que el invitado ya hizo (ej. High Stakes con Cesar terminado): al invitado le sale "Ayudar a X en <mision>? Y/N", no el "Te esperan". Y = juega la mision con el host y su progreso queda como estaba. N o no contestar = sigue libre en el mundo y vuelve a coop solo cuando termina la mision. (`story-help-optional`)
+- [ ] *(nuevo)* Si el invitado se para en el marcador sin que el host este: ve "Ya la hiciste / Todavia no llegaste: espera su invitacion", no "Te esperan".
+- [ ] *(nuevo)* Iconos propios: tras pasar una mision de historia juntos, cada uno ve los contactos de SU partida (el que la tenia pendiente ve sacado el icono viejo y el nuevo; el ayudante no cambia nada). (`contacts-follow-host` ahora viene apagado)
+
 - [ ] *(nuevo)* F1 → "Cinemáticas": con "Un solo CJ" en las cinemáticas te ves solo a vos (los otros CJ no aparecen en tu pantalla); con "Varios CJ" como siempre. Probar los dos eligiendo distinto: cada uno ve lo suyo y la cinemática termina normal para los dos.
 - [ ] *(nuevo)* (`contacts-follow-host`) Íconos y marcadores amarillos de misión: después de terminar una misión en coop, al invitado ya no le queda el ícono ni el marcador de esa misión; ve los mismos contactos que el host (ni atrasados ni adelantados). Probar también con el invitado con una partida más avanzada que el host: ve los contactos del host mientras juegan juntos, y al pasar a individual (F1) o desconectarse vuelven los suyos. Guardar como invitado y cargar esa partida solo: tiene sus propios íconos, sin repetidos ni íconos que no hacen nada. Log del invitado `contacts-follow-host own= hidden= made=`.
 - [ ] *(nuevo)* (`mission-guest-weapon-parity`) Cualquier arma que el juego le da al host en una misión, el invitado la recibe igual (misma arma y balas), aunque esté lejos; si al host no le dan nada, al invitado tampoco. Log `rule-guest-weapon`.
