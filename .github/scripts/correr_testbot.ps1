@@ -10,6 +10,10 @@
     Los escenarios a, b, c, e, f, g, h, i, j, k, l, m, n, o necesitan handover = 1;
     el d necesita handover = 0 (ver PrintUsage del testbot).
 
+    Si un escenario falla se reintenta UNA vez. Pasar
+    al reintento se informa como PASS (FLAKY) y no rompe la CI, pero queda avisado y
+    contado en el resumen. Solo es falla si falla las dos veces.
+
     El server se cierra por su propio objeto de proceso: NO se busca por ruta, asi que
     nunca se toca otro server.exe del equipo (el del juego, otro testbot, etc).
 
@@ -113,7 +117,59 @@ function Escribir-Config([int]$handover) {
     Set-Content -LiteralPath (Join-Path $ServerDir 'server-config.ini') -Value $cfg -Encoding ascii
 }
 
+# Un escenario = un server fresco + un proceso del testbot. Devuelve el veredicto como
+# objeto en vez de decidir aca, para poder reintentarlo una vez. $sufijo va al nombre de
+# los logs: el reintento NO pisa el log del primer intento (es el que se mira cuando un
+# escenario sale flaky).
+function Invoke-Escenario([string]$esc, [int]$handover, [string]$sufijo = '') {
+    $logServer = Join-Path $logsDir "server-$esc$sufijo.log"
+    $logTestbot = Join-Path $logsDir "testbot-$esc$sufijo.log"
+
+    Escribir-Config -handover $handover
+    $procServer = Start-Process -FilePath (Join-Path $ServerDir 'server.exe') -WorkingDirectory $ServerDir `
+        -WindowStyle Hidden -RedirectStandardOutput $logServer -RedirectStandardError "$logServer.err" -PassThru
+    $procBot = $null
+    try {
+        Start-Sleep -Milliseconds 1200
+
+        $procBot = Start-Process -FilePath $testbotExe -ArgumentList @('127.0.0.1', "$Port", $esc) `
+            -WorkingDirectory $ServerDir -WindowStyle Hidden -RedirectStandardOutput $logTestbot `
+            -RedirectStandardError "$logTestbot.err" -PassThru
+
+        $terminado = $procBot.WaitForExit($TimeoutSec * 1000)
+        if (-not $terminado) {
+            return [pscustomobject]@{
+                Ok = $false; Timeout = $true; Motivo = "timeout (${TimeoutSec}s)"
+                Fails = @(); Resumen = ''; LogServer = $logServer; LogTestbot = $logTestbot
+            }
+        }
+
+        # PS 5.1 con Start-Process -PassThru + redireccion deja ExitCode vacio: el
+        # veredicto se toma de la salida del testbot ("RESULTADO: ... TODO PASS").
+        # Si el ExitCode SI esta disponible, tambien tiene que dar 0.
+        $procBot.WaitForExit()
+        $salida = (Get-Content -LiteralPath $logTestbot -Raw -ErrorAction SilentlyContinue)
+        $resumen = ($salida -split "`r?`n" | Where-Object { $_ -match 'RESULTADO' } | Select-Object -Last 1)
+
+        $codigoTxt = ''
+        try { $codigoTxt = "$($procBot.ExitCode)" } catch { }
+        $salidaOk = ($salida -match 'TODO PASS') -and ($salida -notmatch 'HAY FALLAS')
+        $exitOk = [string]::IsNullOrWhiteSpace($codigoTxt) -or ($codigoTxt -eq '0')
+        $motivo = if (-not [string]::IsNullOrWhiteSpace($codigoTxt)) { "exit $codigoTxt" } else { 'sin TODO PASS' }
+        $fails = @($salida -split "`r?`n" | Where-Object { $_ -match '\[FAIL\]' } | Select-Object -First 20)
+
+        return [pscustomobject]@{
+            Ok = ($salidaOk -and $exitOk); Timeout = $false; Motivo = $motivo
+            Fails = $fails; Resumen = $resumen; LogServer = $logServer; LogTestbot = $logTestbot
+        }
+    } finally {
+        Stop-Server $procBot
+        Stop-Server $procServer
+    }
+}
+
 $fallas = @()
+$flaky = @()
 $ok = 0
 
 foreach ($kv in $aCorrer.GetEnumerator()) {
@@ -122,62 +178,58 @@ foreach ($kv in $aCorrer.GetEnumerator()) {
     Write-Host ''
     Write-Host "=== escenario ($esc) - handover $handover ==="
 
-    $logServer = Join-Path $logsDir "server-$esc.log"
-    $logTestbot = Join-Path $logsDir "testbot-$esc.log"
-    $mostrarLog = $false
+    $r = Invoke-Escenario $esc $handover
+    if ($r.Resumen) { Write-Host $r.Resumen }
 
-    Escribir-Config -handover $handover
-    $procServer = Start-Process -FilePath (Join-Path $ServerDir 'server.exe') -WorkingDirectory $ServerDir `
-        -WindowStyle Hidden -RedirectStandardOutput $logServer -RedirectStandardError "$logServer.err" -PassThru
-    Start-Sleep -Milliseconds 1200
+    if ($r.Ok) {
+        Write-Host ">>> escenario ($esc): PASS"
+        $ok++
+        continue
+    }
 
-    $procBot = Start-Process -FilePath $testbotExe -ArgumentList @('127.0.0.1', "$Port", $esc) `
-        -WorkingDirectory $ServerDir -WindowStyle Hidden -RedirectStandardOutput $logTestbot `
-        -RedirectStandardError "$logTestbot.err" -PassThru
-
-    $terminado = $procBot.WaitForExit($TimeoutSec * 1000)
-    if (-not $terminado) {
-        Write-Host ">>> escenario ($esc): TIMEOUT (${TimeoutSec}s) - el testbot se colgo"
-        try { $procBot.Kill() } catch { }
-        $fallas += "$esc (timeout)"
-        $mostrarLog = $true
+    # Falla: se reintenta UNA vez. Se observo intermitencia el 2026-11-17
+    # en (f), "INPUT del segundo conserva mouse y teclas": fallo una vez y paso al
+    # reintentar). Pasar al reintento = FLAKY: se avisa y se cuenta, pero no rompe la CI.
+    # Dos fallos hacen fallar el runner; la causa de la intermitencia sigue pendiente.
+    if ($r.Timeout) {
+        Write-Host ">>> escenario ($esc): TIMEOUT - el testbot se colgo; se reintenta una vez"
     } else {
-        # PS 5.1 con Start-Process -PassThru + redireccion deja ExitCode vacio: el
-        # veredicto se toma de la salida del testbot ("RESULTADO: ... TODO PASS").
-        # Si el ExitCode SI esta disponible, tambien tiene que dar 0.
-        $procBot.WaitForExit()
-        $salida = (Get-Content -LiteralPath $logTestbot -Raw -ErrorAction SilentlyContinue)
-        $resumen = ($salida -split "`r?`n" | Where-Object { $_ -match 'RESULTADO' } | Select-Object -Last 1)
-        Write-Host $resumen
+        Write-Host ">>> escenario ($esc): FAIL ($($r.Motivo)) - se reintenta una vez"
+    }
+    if ($r.Fails.Count -gt 0) { Write-Host ($r.Fails -join "`n") }
+    Write-Host "--- intento 1: ultimas lineas del server ($esc) ---"
+    Get-Content -LiteralPath $r.LogServer -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { "    $_" }
 
-        $codigoTxt = ''
-        try { $codigoTxt = "$($procBot.ExitCode)" } catch { }
-        $salidaOk = ($salida -match 'TODO PASS') -and ($salida -notmatch 'HAY FALLAS')
-        $exitOk = [string]::IsNullOrWhiteSpace($codigoTxt) -or ($codigoTxt -eq '0')
+    $r2 = Invoke-Escenario $esc $handover '-reintento'
+    if ($r2.Resumen) { Write-Host $r2.Resumen }
 
-        if ($salidaOk -and $exitOk) {
-            Write-Host ">>> escenario ($esc): PASS"
-            $ok++
-        } else {
-            $motivo = if (-not [string]::IsNullOrWhiteSpace($codigoTxt)) { "exit $codigoTxt" } else { 'sin TODO PASS' }
-            Write-Host ">>> escenario ($esc): FAIL ($motivo)"
-            Write-Host (($salida -split "`r?`n" | Where-Object { $_ -match '\[FAIL\]' } | Select-Object -First 20) -join "`n")
-            $fallas += "$esc ($motivo)"
-            $mostrarLog = $true
-        }
+    if ($r2.Ok) {
+        Write-Host ">>> escenario ($esc): PASS (FLAKY) - fallo el primer intento y paso al reintentar"
+        Write-Host "    AVISO: ($esc) es flaky; el log del primer intento quedo en $($r.LogTestbot)"
+        $flaky += $esc
+        $ok++
+        continue
     }
 
-    Stop-Server $procServer
-
-    if ($mostrarLog) {
-        Write-Host "--- ultimas lineas del server ($esc) ---"
-        Get-Content -LiteralPath $logServer -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { "    $_" }
+    if ($r2.Timeout) {
+        Write-Host ">>> escenario ($esc): FALLA - segundo intento con TIMEOUT"
+    } else {
+        Write-Host ">>> escenario ($esc): FALLA - segundo intento ($($r2.Motivo))"
     }
+    if ($r2.Fails.Count -gt 0) { Write-Host ($r2.Fails -join "`n") }
+    Write-Host "--- intento 2: ultimas lineas del server ($esc) ---"
+    Get-Content -LiteralPath $r2.LogServer -Tail 40 -ErrorAction SilentlyContinue | ForEach-Object { "    $_" }
+    $fallas += "$esc ($($r2.Motivo))"
 }
 
 Write-Host ''
+if ($flaky.Count -gt 0) {
+    Write-Host "AVISO: $($flaky.Count) escenario(s) FLAKY (fallaron una vez y pasaron al reintentar): $($flaky -join ', ')"
+    Write-Host "       La CI no falla por esto, pero hay que mirarlo: logs testbot-<esc>.log (primer intento) y testbot-<esc>-reintento.log"
+}
 if ($fallas.Count -eq 0) {
-    Write-Host "TODO PASS - $ok escenarios"
+    $detalleFlaky = if ($flaky.Count -gt 0) { ", $($flaky.Count) flaky" } else { '' }
+    Write-Host "TODO PASS - $ok escenarios$detalleFlaky"
     exit 0
 }
 Write-Host "HAY FALLAS: $($fallas.Count) de $total escenarios -> $($fallas -join ', ')"
