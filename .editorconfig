@@ -10,10 +10,6 @@ indent_style = space
 indent_size = 4
 trim_trailing_whitespace = false
 
-# los .h estan con LF en el repo
-[*.h]
-end_of_line = lf
-
 # publicar.sh lo ejecuta git-bash
 [*.sh]
 end_of_line = lf
