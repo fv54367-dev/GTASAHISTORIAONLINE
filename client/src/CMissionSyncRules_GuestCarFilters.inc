@@ -51,7 +51,7 @@ static bool IsBeachArrival(CRunningScript* script, const SLocate& locate)
         fabsf(locate.center.y + 1885.19f) < 0.5f;
 }
 
-static void ProcessBeachArrival()
+void ProcessBeachArrival()
 {
     if (!bBeachArrived && !nBeachArrivalTick)
         return;
@@ -70,7 +70,7 @@ static void ProcessBeachArrival()
 
 
 // the mission needs the host himself in its vehicle here: a guest driving it does not count
-static bool IsHostCarRequired(CRunningScript* script, const uint8_t* ip)
+bool IsHostCarRequired(CRunningScript* script, const uint8_t* ip)
 {
     // These scripts read the host's car or need him in a chase or a continuous scene.
     static const char* const requiresHostCar[] = {"CAT4", "GARAG1", "GUNS1", "MANSIO2", "RYDER2", "SYN1", "SYN2",
@@ -130,7 +130,7 @@ static void ClearGuestCar()
     nGuestCarMission = -1;
 }
 
-static void ProcessGuestCar()
+void ProcessGuestCar()
 {
     if (!pGuestCarScript)
         return;

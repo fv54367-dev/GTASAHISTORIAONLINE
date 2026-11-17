@@ -115,7 +115,7 @@ static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing,
 static bool bEntryWindow = false;
 
 // Recover group followers missed by the native entry/exit warp (EntryExit.cpp, 0x43F1F0).
-static void ProcessAllyFollowArea()
+void ProcessAllyFollowArea()
 {
     static int missionId = -1, previousArea = -1, oldArea = -1;
     static int enteredArea = -1, enteredMission = -1;
@@ -217,7 +217,7 @@ static void ProcessAllyFollowArea()
     }
 }
 
-static void ProcessEntryWindow()
+void ProcessEntryWindow()
 {
     static int missionId = -1;
     static int previousArea = -1;
