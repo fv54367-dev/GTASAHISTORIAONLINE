@@ -67,16 +67,7 @@ static void ProcessBeachArrival()
 
 // T98: a vehicle the running mission script made itself (CTheScripts::MissionCleanUp, gta-reversed MissionCleanup.cpp):
 // not a network copy of a guest's vehicle nor one this DLL parked (both are MISSION_VEHICLE too)
-static bool IsMissionCleanupVehicle(CVehicle* vehicle)
-{
-    if (!vehicle)
-        return false;
-    const int handle = CPools::GetVehicleRef(vehicle);
-    for (const auto& entry : CTheScripts::MissionCleanUp.m_Objects)
-        if (entry.type == MISSION_CLEANUP_ENTITY_TYPE_VEHICLE && entry.handle == handle)
-            return true;
-    return false;
-}
+
 
 // the mission needs the host himself in its vehicle here: a guest driving it does not count
 static bool IsHostCarRequired(CRunningScript* script, const uint8_t* ip)

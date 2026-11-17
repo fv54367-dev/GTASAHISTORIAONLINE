@@ -10,6 +10,7 @@
 #include "CMissionSyncRules.h"
 #include "CMissionRulesCounters.h"
 #include "CMissionRulesWorld.h"
+#include "CMissionRulesGuestCars.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
 #include "CMissionMirror.h"
@@ -35,6 +36,8 @@
 #include "CEntryExitManager.h"
 #include "CEntryExitMarkerSync.h"
 #include "CCutsceneMgr.h"
+
+using namespace mission_guest_cars;
 
 static constexpr DWORD MIN_TELEPORT_INTERVAL_MS = 500;
 static constexpr int MAX_TELEPORT_SLOTS = 3;
@@ -304,7 +307,7 @@ bool CMissionSyncRules::MutesCheckpointCommands(CRunningScript* pScript)
 }
 
 #include "CMissionSyncRules_OpcodeHandlers.inc"
-#include "CMissionSyncRules_GuestVehicles.inc"
+
 // T98 (mission-host-driver-hint): a guest at the wheel of a vehicle the mission made, where the mission needs the host
 // himself in it (requiresHostCar or one of its excluded sections), is told so in his help box
 static void ProcessHostDriverHint()
@@ -382,21 +385,21 @@ void CMissionSyncRules::Process()
     ProcessGuestCar();
     CCommandTeleportPlayersToHostSafely::ProcessPendingTeleport();
     CCommandPutNetworkPlayersInCar::ProcessPendingBoarding();
-    ProcessDriveByGuestCars();
-    ProcessLosSepulcrosGuestCars();
+    ProcessDriveByGuestCars(bTeleportPending);
+    ProcessLosSepulcrosGuestCars(bTeleportPending);
     ProcessManagementPier();
     ProcessRobbingUncleSamGuestCars();
     ProcessHomeInvasionGuestCars();
     ProcessDriveThruGuestCars();
     ProcessCatalystGuestCars();
-    ProcessRunningDogGuestCars();
-    ProcessWrongSideTracksGuestCars();
+    ProcessRunningDogGuestCars(bTeleportPending);
+    ProcessWrongSideTracksGuestCars(bTeleportPending);
     ProcessBeachArrival();
-    ProcessJustBusinessGuestCars();
+    ProcessJustBusinessGuestCars(bTeleportPending);
     ProcessCountrysideGuestVehicles();
     CJustBusinessEscort::Process();
     ProcessTripSkip();
-    ProcessMissionBoarding();
+    ProcessMissionBoarding(bTeleportPending);
     ProcessOgLocGuestCar();
     CCommandPutNetworkPlayersInCar::ProcessGuestVehicles();
     if (!IsEnabled())
@@ -407,15 +410,11 @@ void CMissionSyncRules::Process()
 
     if (!IsStoryMissionRunning())
     {
-        bDriveThruGuestCarTriggered = false;
-        bOgLocGuestCarTriggered = false;
-        bOgLocBikesTriggered = false;
-        ogLocCarRef = -1;
+        ResetGuestCarTriggers();
         CCommandPutNetworkPlayersInCar::ResetMissionGuestCar();
     }
     CCommandPutNetworkPlayersInCar::ProcessParkedCopies();
-    if (nObjectiveVehicles > 0 && !IsStoryMissionRunning())
-        nObjectiveVehicles = 0;
+    ResetObjectivesIfIdle();
 
     if (!bTeleportPending)
         return;

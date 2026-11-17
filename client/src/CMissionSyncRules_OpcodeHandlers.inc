@@ -129,9 +129,7 @@ static void ProcessManagementPier()
     }
 }
 
-static void OnCarBlipAdded(CRunningScript* pScript);
 static void OnMusic1GarageOpen(CRunningScript* script);
-static void OnOgLocBikeHeadingSet(CRunningScript* pScript);
 
 static void OnJustBusinessBikeHeadingSet(CRunningScript* script)
 {
@@ -201,97 +199,6 @@ static void OnManagementPassengerWarp(CRunningScript* script)
         return;
     lastRef = ScriptParams[1];
     CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, script, "management-issues", 1);
-}
-
-static bool bDriveThruGuestCarTriggered = false;
-static bool bOgLocGuestCarTriggered = false;
-static bool bOgLocBikesTriggered = false;
-static int ogLocCarRef = -1;
-static CRunningScript* ogLocCarScript = nullptr;
-static DWORD ogLocCarSince = 0;
-static DWORD ogLocHeadingSince = 0;
-static float ogLocHeading = 0.0f;
-
-static void ProcessOgLocGuestCar()
-{
-    if (ogLocCarRef == -1 || COpCodeSync::bProcessingNetworkOpcode) return;
-    bool active = false;
-    for (auto script = CTheScripts::pActiveScripts; script; script = script->m_pNext)
-        if (script == ogLocCarScript && script->m_bIsMission && COpCodeSync::IsScriptSynced(script)) active = true;
-    CVehicle* vehicle = CPools::GetVehicle(ogLocCarRef);
-    if (!active || !vehicle || !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() ||
-        !CConfigLoader::ms_bMissionSyncRules || !CConfigLoader::ms_bMissionOgLocGuestCar ||
-        GetTickCount() - ogLocCarSince >= 8000)
-    {
-        ogLocCarRef = -1;
-        return;
-    }
-    if (fabsf(vehicle->GetHeading() - ogLocHeading) > 0.001f)
-    {
-        ogLocHeading = vehicle->GetHeading();
-        ogLocHeadingSince = GetTickCount();
-    }
-    if (GetTickCount() - ogLocHeadingSince < 100) return;
-    // mission-guest-car-board: the guests are put inside (one drives, the rest ride along), not left to walk to it
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, ogLocCarScript, "og-loc-car", 3, false,
-        CConfigLoader::ms_bMissionGuestCarBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_BOARD
-                                                : CCommandPutNetworkPlayersInCar::GUEST_PARK_ALL);
-    ogLocCarRef = -1;
-}
-
-static void OnOgLocPassengerWarp(CRunningScript* script)
-{
-    if (bOgLocGuestCarTriggered || !CConfigLoader::ms_bMissionOgLocGuestCar || !script ||
-        !script->m_bIsMission || _strnicmp(script->m_szName, "TWAR7", 8) != 0 ||
-        !CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode ||
-        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script)) return;
-    CPed* ped = CPools::GetPed(ScriptParams[0]);
-    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[1]);
-    // OGLOC is special character slot 3 in both prison paths (normal and skip).
-    if (!ped || ped->m_nModelIndex != 292 || !vehicle || vehicle->m_nModelIndex != 466 ||
-        vehicle->m_nCreatedBy != MISSION_VEHICLE ||
-        DistanceBetweenPoints(vehicle->GetPosition(), CVector(1543.2f, -1687.0f, 12.4f)) > 120.0f) return;
-    bOgLocGuestCarTriggered = true;
-    ogLocCarRef = ScriptParams[1];
-    ogLocCarScript = script;
-    ogLocCarSince = ogLocHeadingSince = GetTickCount();
-    ogLocHeading = vehicle->GetHeading();
-}
-
-
-static void OnDriveThruCarHeadingSet(CRunningScript* script)
-{
-    if (!script || !script->m_bIsMission || _strnicmp(script->m_szName, "SWEET3", 8) != 0 ||
-        bDriveThruGuestCarTriggered || !CConfigLoader::ms_bMissionDriveThruGuestCar ||
-        !CConfigLoader::ms_bVanillaScripts || COpCodeSync::bProcessingNetworkOpcode ||
-        !CNetwork::m_bConnected || !CCoopMission::IsScriptAuthority() || !COpCodeSync::IsScriptSynced(script))
-        return;
-    CVehicle* vehicle = CPools::GetVehicle(ScriptParams[0]);
-    if (!vehicle || vehicle->m_nCreatedBy != MISSION_VEHICLE ||
-        !(DistanceBetweenPoints(vehicle->GetPosition(), CVector(2396.36f, -1917.96f, 12.38f)) <= 3.0f))
-        return;
-    if (!(fabsf(atan2f(sinf(vehicle->GetHeading() - 267.3f * 0.01745329252f),
-        cosf(vehicle->GetHeading() - 267.3f * 0.01745329252f))) < 0.01f))
-        return;
-    bDriveThruGuestCarTriggered = true;
-    // After the Cluckin' Bell cutscene the mission makes its Greenwood again: the guests' car (the one parked at the start
-    // is released) appears behind it with the guests inside, one driving and the rest beside him (board off: parked only)
-    if (CConfigLoader::ms_bMissionDriveThruFirstCar && CConfigLoader::ms_bMissionGuestVehiclesSelfBoard)
-    {
-        const size_t before = CCommandPutNetworkPlayersInCar::ParkedCopyCount();
-        const int made = CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script, "drive-thru", 1, false,
-            CConfigLoader::ms_bMissionGuestCarBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_BOARD
-                                                    : CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY);
-        if (made > 0)
-            CCommandPutNetworkPlayersInCar::ReleaseParkedCopies(before);
-        return;
-    }
-    if (CConfigLoader::ms_bMissionNoAutoBoard && CCommandPutNetworkPlayersInCar::MissionGuestCarMade())
-    {
-        CMissionMirror::LogEventf("rule-guest-vehicle case=drive-thru skipped=already-made");
-        return;
-    }
-    CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(vehicle, script);
 }
 
 static CRunningScript* pHoodScript = nullptr;

@@ -112,7 +112,6 @@ static bool FindPlayersInOtherPlace(unsigned int areaCode, std::string& missing,
     return !missing.empty();
 }
 
-static bool IsStoryMissionRunning();
 static bool bEntryWindow = false;
 
 // Recover group followers missed by the native entry/exit warp (EntryExit.cpp, 0x43F1F0).
