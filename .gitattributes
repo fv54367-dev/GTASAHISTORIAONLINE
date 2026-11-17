@@ -19,6 +19,7 @@
 *.cc  text eol=crlf
 *.h   text eol=crlf
 *.hpp text eol=crlf
+*.inc text eol=crlf
 *.rc  text eol=crlf
 *.txt text eol=crlf
 *.ini text eol=crlf
