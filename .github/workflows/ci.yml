@@ -45,6 +45,34 @@ jobs:
         shell: pwsh
         run: .github/scripts/compilar_y_publicar.ps1
 
+  # Compila y prueba los pull requests SIN publicar nada: un PR de un fork no puede
+  # crear releases. Reemplaza al viejo comportamiento, donde el job `build` saltaba los
+  # PRs (if: github.event_name != 'pull_request') y nadie compilaba el PR hasta mergearlo.
+  check-pr:
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    concurrency:
+      group: check-pr-${{ github.ref }}
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (launcher CoopSA)
+        run: rustup default stable
+
+      - name: Install Xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+
+      - name: Build and test (no publish)
+        shell: pwsh
+        run: .github/scripts/compilar_y_publicar.ps1 -SoloCompilar
+
   todo-junto:
     if: github.event.action != 'closed' || github.event.pull_request.merged != true
     runs-on: windows-latest

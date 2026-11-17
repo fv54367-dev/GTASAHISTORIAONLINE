@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 URL=https://github.com/fv54367-dev/COOP-SanAndreas.git
 PUB=fv54367-dev/COOP-SanAndreas
-export SOLO='^((client|server|shared|proxy|launcher|scm|sdk|third_party|dist|tools/testbot)/|(xmake\.lua|LICENSE|\.clang-format|\.clang-tidy|\.gitattributes|\.github/scripts/compilar_y_publicar\.ps1)$)'
+export SOLO='^((client|server|shared|proxy|launcher|scm|sdk|third_party|dist|tools/testbot)/|(xmake\.lua|LICENSE|\.clang-format|\.clang-tidy|\.gitattributes|\.editorconfig|\.github/scripts/.*\.ps1)$)'
 export NUNCA='(\.aps$|^scm/\.vscode/|^(client|server|shared|proxy|launcher|scm|sdk|dist|tools)/.*\.md$)'
 RUTAS='client server shared proxy launcher scm sdk third_party dist tools/testbot xmake.lua .github/scripts publico'
 
