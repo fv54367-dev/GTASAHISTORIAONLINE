@@ -183,7 +183,6 @@ void CConfigLoader::Load()
     ms_bCutsceneKeepSeat = readBool("cutscene-keep-seat");
     ms_bHighStakesTeamResult = readBool("high-stakes-team-result");
     ms_bCutsceneHideExtras = readBool("cutscene-hide-extras");
-    ms_bCutscenePreload = readBool("cutscene-preload");
     ms_bAutoReconnect = readBool("auto-reconnect");
     ms_bClearMessages = readBool("clear-messages");
     ms_bNativeMarkers = readBool("native-markers");
@@ -639,8 +638,6 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "coop-photos", ms_bCoopPhotos ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "cutscene-hide-extras", ms_bCutsceneHideExtras ? "true" : "false", ms_sDataPath.c_str());
-    WritePrivateProfileString(
-        CONFIG_SECTION.c_str(), "cutscene-preload", ms_bCutscenePreload ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "cutscene-partner-smooth", ms_bCutscenePartnerSmooth ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

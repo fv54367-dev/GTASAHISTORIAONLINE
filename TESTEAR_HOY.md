@@ -10,7 +10,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ## Partida nueva / intro
 - [ ] *(nuevo)* Al terminar la primera cinemática, el invitado ve el ícono de CJ en la casa (como el host). Si no: `intro-follow-host` en el `mirror.log` del invitado.
-- [ ] *(nuevo)* Partida nueva: en la cinemática del aeropuerto se ve la cinta transportadora desde la primera toma (`cutscene-preload`). Si no, avisame (leo el log directo).
+- [ ] *(nuevo)* La cinta transportadora del aeropuerto: si sigue sin verse, pasame `CoopAndreas_cutscene.log` de los dos GTA antes de actualizar (ahora anota la cinta: líneas `cutscene-area-model`).
 
 ## Big Smoke
 - [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).

@@ -247,7 +247,6 @@ T68 (2026-11-10): detenida por la salida prevista en la tarea; serializacion no 
 - `false`: comportamiento anterior, incluido bloqueo de la intro. Sin cambios de protocolo ni SCM.
 
 ### T87: ocultos adicionales de cinematica
-- Cliente `UserFiles\coopandreas.ini`: `cutscene-preload = true` (17-11): al empezar una cinemática carga los modelos del mapa a 120 m de la escena que todavía no estaban (en partida nueva el PROLOG1 arrancaba sin la cinta del aeropuerto). Log `cutscene-preload` en `CoopAndreas_cutscene.log`. `false`: como antes.
 - Cliente `UserFiles\coopandreas.ini`: `cutscene-hide-extras = true` por defecto (usar el UserFiles del modo activo; reiniciar). Oculta entidades visibles de building/dummy/object a 2 m de cada REMOVE de la escena local; excluye CCutsceneObject y restaura las que oculto al salir. No transmite estado por red.
 - `false`: conserva la ocultacion nativa, sin extras; el diagnostico `CoopAndreas_cutscene.log` sigue activo (inicio y +2 s, candidatos a 30 m). Tambien funciona en individual, solo para su propia escena.
 - Cliente [config]: `garage-sync=true` (protocolo 0.4.45-alpha). Sincroniza la apertura y el cierre. Los garajes de misión aplican el estado del script en coop y solo el movimiento de puerta en individual. Talleres, casas y depósitos comparten el movimiento; su lógica local sigue a cargo de cada GTA. `false`: puertas locales.
