@@ -1,5 +1,6 @@
 // Adapted from Karimov-Akbar/sa-coop (MIT), features/story/cutscene-partner/ScenePartner.cpp; see NOTICE.md.
 #include "SceneCompat/ScenePartner.h"
+#include "SceneCompat/SceneCameraPath.h"
 #include "CConfigLoader.h"
 
 #include <windows.h>
@@ -27,6 +28,7 @@ namespace coop::scene {
 
 namespace {
 using namespace scene_game;
+using namespace camera_path;
 using scene_game::script::Cmd;
 
 constexpr uintptr_t kCutsceneObjects = 0xBC3F18, kNumCutsceneObjects = 0xBC3FE4;  // CCutsceneMgr::ms_pCutsceneObjects
