@@ -9,7 +9,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 1. MISIONES DE HISTORIA
 
 ## Partida nueva / intro
-- [ ] *(nuevo)* Partida nueva nueva (sin otra cinemática antes): en la cinemática del aeropuerto, ¿se ven la cinta transportadora y lo demás? Si NO, antes de actualizar copiame `CoopAndreas_cutscene.log` de los dos GTA (ahora anota qué partes del aeropuerto están cargadas) y decime en cuál de los dos pasó.
+- [ ] *(nuevo)* Al terminar la primera cinemática, el invitado ve el ícono de CJ en la casa (como el host). Si no: `intro-follow-host` en el `mirror.log` del invitado.
+- [ ] *(nuevo)* Partida nueva con server: en la cinemática del aeropuerto la valija está apoyada sobre el carrusel de equipaje (antes la escena quedaba 1 m más arriba y no se veía). Sin barras negras en las cinemáticas (`cutscene-black-bars=true` las vuelve a poner).
 
 ## Big Smoke
 - [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
