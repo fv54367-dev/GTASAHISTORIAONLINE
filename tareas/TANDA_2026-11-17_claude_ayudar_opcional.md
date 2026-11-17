@@ -27,3 +27,4 @@ Interruptor nuevo `story-help-optional` (default true; apagado = como hoy). `con
 **Archivos probables:** `CMissionRulesCompare.cpp`, `CHighStakesRace.cpp`, `CMissionMode.{h,cpp}`, `CMissionHints.cpp`, `CStoryProgress.{h,cpp}`, `CNetworkStaticBlip.{h,cpp}`, `CConfigLoader.{h,cpp}`, `shared/network/packet_types.h` + `packets/scripts.h`, handlers cliente y server, `shared/config.h`, `INTERRUPTORES.md`.
 
 **Estado:** A y B implementados en un worktree (client, server, testbot compilan, protocolo 0.4.57-alpha); SIN PROBAR. Nuevo: `client/src/CStoryHelp.{h,cpp}`, `shared/network/packets/story_help.h` (`STORY_HELP`, `STORY_CONTACTS`).
+Revision Claude 17-11: fix del delta de contactos que llegaba al ayudante despues del END (ignora 10 s), y `story-help-optional` manda sobre `contacts-follow-host=true` de ini viejos. Rev ok.
