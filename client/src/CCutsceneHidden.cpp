@@ -3,6 +3,7 @@
 #include "CConfigLoader.h"
 #include "CObjectSync.h"
 #include <CCutsceneMgr.h>
+#include <CStreaming.h>
 #include <list>
 #include <cstdarg>
 
@@ -160,6 +161,34 @@ void HideExtras() {
         }
     });
 }
+// CCutsceneMgr::LoadCutsceneData only does CStreaming::LoadScene at the offset (gta-reversed CutsceneMgr.cpp:624): map
+// pieces further off stream in during the scene. On a new game nothing is loaded yet and PROLOG1 opened without its
+// baggage belt (BAG_BELT2, 62 m off: no RwObject at the start, loaded 2 s later; testeo 17-11). Load them before the start
+void Preload() {
+    if (!CConfigLoader::ms_bCutscenePreload) return;
+    const CVector offset = CCutsceneMgr::ms_cutsceneOffset;
+    auto wanted = [&](CEntity* entity) {
+        if (entity->m_pRwObject || !entity->m_bIsVisible) return false;
+        if (entity->m_nAreaCode != CGame::currArea && entity->m_nAreaCode != 13) return false;
+        const auto pos = entity->GetPosition();
+        return (CVector2D(pos.x, pos.y) - CVector2D(offset.x, offset.y)).Magnitude() <= 120.0f && fabsf(pos.z - offset.z) <= 60.0f;
+    };
+    unsigned requested = 0, created = 0;
+    VisitWorld([&](auto* entity, int) {
+        if (!wanted(entity)) return;
+        if (CStreaming::ms_aInfoForModel[entity->m_nModelIndex].m_nLoadState != LOADSTATE_LOADED) {
+            CStreaming::RequestModel(entity->m_nModelIndex, 0);
+            ++requested;
+        }
+    });
+    if (requested) CStreaming::LoadAllRequestedModels(false);
+    VisitWorld([&](auto* entity, int) {
+        if (!wanted(entity) || CStreaming::ms_aInfoForModel[entity->m_nModelIndex].m_nLoadState != LOADSTATE_LOADED) return;
+        entity->CreateRwObject();
+        if (entity->m_pRwObject) ++created;
+    });
+    Log("cutscene-preload requested=%u created=%u", requested, created);
+}
 void __cdecl HideRequested() {
     Restore();
     memcpy(scene, CCutsceneMgr::ms_cutsceneName, 8);
@@ -177,6 +206,7 @@ void __cdecl HideRequested() {
     }
     CCutsceneMgr::HideRequestedObjects();
     active = true;
+    Preload();
     Snapshot("native-hide");
     AreaReport("native-hide");
     HideExtras();
