@@ -77,6 +77,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
 
 ## Home Invasion
+- [ ] *(nuevo)* Solo o de host: fallá Home Invasion con la máscara puesta, salí y volvé a entrar: no vuelve la máscara ni el caminar en sigilo (el server ya no devuelve ropa; se usa la de tu partida guardada).
 - [ ] *(nuevo)* Con 4 jugadores (3 invitados): al aparecer la camioneta de la misión hay un Greenwood al lado para los invitados. Con 2 o 3 jugadores NO aparece (entran en la camioneta). Log `rule-guest-vehicle case=home-invasion`.
 - [ ] *(nuevo)* El host entra a la casa y el invitado que está afuera NO es teletransportado ni toma la cámara del host (sigue con la suya, sin barras negras). Al host le sale "esperando a que X entre".
 - [ ] *(nuevo)* El invitado entra caminando por la misma puerta de atrás y aparece adentro con la casa normal; puede llevar cajas. Para salir usa la puerta.
