@@ -9,6 +9,7 @@
 #include "CCoopLowrider.h"
 #include "CMissionSyncRules.h"
 #include "CMissionRulesCounters.h"
+#include "CMissionRulesWorld.h"
 #include "CMissionGuestCounts.h"
 #include "CMissionGuestActions.h"
 #include "CMissionMirror.h"
