@@ -223,18 +223,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 # 4. MUNDO Y JUGAR LIBRE
 
-## Editor de misiones (F5, `mission-editor`; ya está prendido en los GTA de prueba)
-- [ ] *(nuevo)* La misión en Ariane: abrí `GTA_EDITOR\ABRIR_EDITOR.bat` y el GTA de prueba, empezá una misión y doble clic en `GTA_EDITOR\TRAER_MISION.bat`: en Ariane aparecen cilindros blancos donde están los marcadores de la misión y flechas sobre lo que creó. Movés la cámara de Ariane hasta ahí si no la ves.
-- [ ] *(nuevo)* Autos de invitados desde Ariane: copiá (o agregá desde el buscador) la camioneta chocada `sw_pickupwreck01` donde querés que aparezca el auto del invitado, girala hacia donde tiene que mirar, y doble clic en `GUARDAR_MISION.bat`. Reiniciá la misión con tu amigo (o 2 GTA): el auto del invitado (Greenwood con ícono azul) aparece ahí, mirando para ese lado.
-- [ ] *(nuevo)* Pedirle cosas a la IA: seleccioná un cilindro (marcador) en Ariane, doble clic en `QUE_SELECCIONE.bat` (te dice qué es) y decime en Claude Code qué hay que corregir de ese marcador.
-- [ ] *(nuevo)* Reglas desde el editor (con tu amigo o en modo prueba con 2 GTA): en una misión, F5 → marcá con tipo "esperar_a_todos" parado en un lugar del camino, después "invitado_baja" en otro y "auto_invitado" en otro (subido a un auto, guarda ese modelo). Tocá "Probar estas marcas como reglas", fallá o reiniciá la misión y jugala: al llegar el host a cada lugar (o al mismo momento del script) pasa lo marcado: el host queda esperando con "Esperando a X" hasta que el invitado llega cerca, el invitado se baja solo del auto, aparece un auto con ícono azul para el invitado. Si algo no pasa: `rule-data` en el `mirror.log` del host.
-- [ ] *(nuevo)* F5 abre "Editor de misiones" con el mouse; F5 de nuevo lo cierra y CJ vuelve a moverse. Con una misión andando (ej. Drive-Thru) arriba dice el nombre de la misión y un "offset" que va cambiando.
-- [ ] *(nuevo)* Pausar: todo se queda quieto (autos, gente, el reloj de la misión). "Avanzar 1 s" la deja correr un segundo y se vuelve a frenar. "Seguir" la suelta. Con tu amigo conectado (sin modo prueba) el botón no aparece.
-- [ ] *(nuevo)* Cámara libre: WASD mueve, Q/E baja y sube, Shift rápido, Ctrl lento, botón derecho apretado + mover el mouse para mirar. Al destildarla o cerrar con F5 la cámara vuelve a CJ. Tu amigo NO ve tu cámara libre.
-- [ ] *(nuevo)* Marcar: elegí un tipo, escribí una nota y "Marcar donde estoy" (o "donde mira la cámara"): aparece un punto amarillo con el número y la nota en el mundo, y la marca en la lista. "Ir" lleva la cámara ahí, "X" la borra.
-- [ ] *(nuevo)* Grabar recorrido: tocá "Grabar recorrido", cerrá con F5, caminá o manejá un rato (se dibuja una línea roja), abrí con F5 y "Parar y guardar": queda una línea celeste y la marca "recorrido".
-- [ ] *(nuevo)* "Foto para la IA" y las marcas quedan en `GTA_JUGADORx\CoopAndreas\editor\` (un `.txt` por misión). Pasame esa carpeta cuando la uses.
-
 ## Reclutas de Grove
 - [ ] *(nuevo)* Host e invitado: con Grove reclutados, subite de ACOMPAÑANTE a un auto (G): los reclutas a menos de 30 m suben a los asientos libres; al bajarte se bajan. Manejando sigue como siempre. Si falla: `recruit-passenger` en el `mirror.log`.
 - [ ] El invitado (no el host) recluta un Grove apuntando y con el botón de reclutar; lo sigue; el host lo ve seguir al invitado; H lo despide.
