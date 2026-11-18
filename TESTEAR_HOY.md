@@ -68,7 +68,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
 
 ## Home Invasion
-- [ ] *(nuevo)* Con 4 jugadores (3 invitados): al aparecer la camioneta de la misión hay un Greenwood al lado para los invitados. Con 2 o 3 jugadores NO aparece (entran en la camioneta). Log `rule-guest-vehicle case=home-invasion`.
 - [ ] Con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
 
 ## Catalyst (RYDER3)
@@ -205,7 +204,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 4. MUNDO Y JUGAR LIBRE
 
 ## Crashes
-- [ ] *(nuevo)* Cerrar el juego desde la ventana negra de PROBAR_SOLO (o la X de la consola): ya no queda un crash log nuevo en `CoopAndreas_crashes` (era el chat de voz al cerrar).
 - [ ] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
 ## Reclutas de Grove
