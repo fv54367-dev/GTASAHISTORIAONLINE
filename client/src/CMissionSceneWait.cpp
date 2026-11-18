@@ -462,6 +462,15 @@ bool CMissionSceneWait::ShouldHoldCore(CRunningScript* script, unsigned short op
             s_passUntil = now + PASS_WINDOW_MS;
         return false;
     }
+    // SWEET1 (Tagging Up Turf, 2026-11-18): the tag dialogs' bars held the script for 80 s+ while the players spray
+    // apart; the host's mission must simply go on, the scene reaches the others mirrored wherever they are
+    if (opcode == OP_SWITCH_WIDESCREEN && script && !_strnicmp(script->m_szName, "SWEET1", 8))
+    {
+        CMissionMirror::LogEventf("rule-wait-scene-skip opcode=%04X reason=sweet1-free", opcode);
+        Reset();
+        s_passUntil = now + PASS_WINDOW_MS;
+        return false;
+    }
     // SET_PLAYER_CONTROL off came first (CPad bPlayerSafe, replicated to the guests too): nobody can walk to the scene and
     // a hold froze everybody until the give-up (SWEET1, Sweet arriving after the last tag). The far ones are gathered after it.
     if (CConfigLoader::ms_bMissionSceneSkipNoControl && CPad::GetPad(0)->bPlayerSafe)

@@ -316,6 +316,10 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
         }
         return keep("in-vehicle");  // seen in his own seat, as everywhere
     }
+    // SWEET1 (Tagging Up Turf, 2026-11-18): the tag dialogs play while the players spray apart; nobody is brought
+    // into the picture (the placement pulled a spraying guest 46 and 71 m onto the roofs). The scene reaches him
+    // mirrored wherever he is.
+    if (sceneMission == 13) return keep("sweet1-free");
     if (me->m_nAreaCode != principal->m_nAreaCode) return keep("other-area");
     if (!g.placed && DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) > 150.0f) return keep("far");
     if (now - sceneStart < 400) return;  // the scene's own move of CJ comes over the sync first
