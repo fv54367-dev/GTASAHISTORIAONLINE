@@ -180,7 +180,7 @@ private:
 		{"mission-any-player-in-car", "true"},
 		{"mission-any-player-trigger", "true"},
 		{"mission-boarding-shared-car", "true"},
-		{"mission-no-midcar-intro2", "true"},
+		{"mission-no-midcar", "true"},
 		{"mission-guest-car-host-reach", "true"},
 		{"mission-guest-vehicles-self-board", "true"},
 		{"mission-guest-weapon-parity", "true"},
@@ -514,8 +514,8 @@ public:
 	static inline bool ms_bCoopCarGunners = true;
 	// mission boarding: the guests the host's car has no seat for share one 4-door car next to it
 	static inline bool ms_bMissionBoardingSharedCar = true;
-	// INTRO2 (Ryder): no shared guest car is created when the host boards a car mid-mission (only at the start)
-	static inline bool ms_bMissionNoMidCarIntro2 = true;
+	// no shared guest car is created when the host boards a full mission car mid-mission (any mission)
+	static inline bool ms_bMissionNoMidCar = true;
 	// the mission's on-screen countdown stands still while the players wait for each other (CMissionHints)
 	static inline bool ms_bMissionWaitPauseTimer = true;
 	// TWAR7: Freddy's pace follows the mission's nearest player, not only the host
