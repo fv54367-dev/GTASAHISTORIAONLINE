@@ -1613,10 +1613,37 @@ void CNetworkPed::ApplyTaskState(Packets::Peds::PedTaskState& packet)
         m_bPendingTaskState = false;
     }
 
-    if (!ApplyTaskStateInternal(packet))
+    const bool applied = ApplyTaskStateInternal(packet);
+    if (!applied)
     {
         m_bPendingTaskState = true;
         m_nPendingTaskStateUntil = CConfigLoader::GetSyncTime() + TASK_SYNC_PENDING_TIMEOUT;
+    }
+
+    // interior copy diagnosis (testeo 17-11: Home Invasion's sleeping owner stood up on the guest): what arrived and
+    // what the copy plays now
+    const uint32_t now = CConfigLoader::GetSyncTime();
+    if (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && ped->m_pRwClump &&
+        now - m_nInteriorDiagAt >= 10000)
+    {
+        m_nInteriorDiagAt = now;
+        CAnimBlendAssociation* top = nullptr;
+        for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+             assoc = RpAnimBlendGetNextAssociation(assoc))
+        {
+            if (!assoc->m_bPartial && (top == nullptr || assoc->m_fBlendAmount > top->m_fBlendAmount))
+                top = assoc;
+        }
+        const char* topBlock = "";
+        if (top && top->m_pHierarchy && top->m_pHierarchy->m_nAnimBlockId >= 0 &&
+            top->m_pHierarchy->m_nAnimBlockId < CAnimManager::ms_numAnimBlocks)
+            topBlock = CAnimManager::ms_aAnimBlocks[top->m_pHierarchy->m_nAnimBlockId].szName;
+        CMissionMirror::LogEventf("interior-anim-copy model=%d task=%d has=%d named=%d block=%.15s hash=%08X applied=%d "
+            "synced=%d top-group=%d top-block=%.15s top-blend=%.2f top-playing=%d local-area=%d",
+            ped->m_nModelIndex, (int)packet.taskType, packet.hasAnim ? 1 : 0, packet.namedAnim ? 1 : 0, packet.animBlock,
+            packet.animHash, applied ? 1 : 0, m_pSyncedAnim ? 1 : 0, top ? (int)top->m_nAnimGroup : -2, topBlock,
+            top ? top->m_fBlendAmount : 0.0f, top ? (int)top->m_bPlaying : 0,
+            FindPlayerPed(0) ? (int)FindPlayerPed(0)->m_nAreaCode : -1);
     }
 }
 
@@ -1779,7 +1806,9 @@ void CNetworkPed::UpdateTaskSync()
 
     // interior-population-sync diagnosis (testeo 14-11: the diners stood on their chairs for the players that came in
     // after the owner): the strongest full-body animation of an interior ped next to another player, and what goes out
-    if (CConfigLoader::ms_bInteriorPopulationSync && m_bInteriorPopulation && now - m_nInteriorDiagAt >= 10000 &&
+    // mission peds of an interior too (Home Invasion's sleeping owner stood up on the guest, testeo 17-11)
+    if (CConfigLoader::ms_bInteriorPopulationSync && (m_bInteriorPopulation || ped->m_nAreaCode != 0) &&
+        now - m_nInteriorDiagAt >= 10000 &&
         IsNearAnyNetworkPlayer(ped, 30.0f))
     {
         m_nInteriorDiagAt = now;
