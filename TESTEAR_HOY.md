@@ -19,6 +19,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
+- [ ] *(nuevo)* (`mission-car-authority-return`) Que maneje el invitado (el host de acompañante) hasta donde Sweet dice "tú marcá por aquí": al bajarse los dos, Sweet se va manejando con su auto. Si se queda quieto, log del server `[vehicle] mission car`.
 - [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
 ## Drive-Thru

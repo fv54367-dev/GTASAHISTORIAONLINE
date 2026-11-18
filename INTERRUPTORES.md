@@ -98,6 +98,7 @@ Server: `test-commands` (`1` en `E:\...\server`), `sim-latency-ms`, `sim-jitter-
 
 ## E — Host y guardado (server)
 - `host-leave-abort = 1`: si el host se va con una misión coop activa, se cancela para todos con aviso.
+- `mission-car-authority-return = 1` (server, 2026-11-17, SIN PROBAR): cuando el jugador que sincronizaba un auto de misión (por ejemplo el invitado que lo manejó) se baja, el auto vuelve al dueño del script (Sweet y su tarea de manejar viven ahí); antes se quedaba sincronizado por el que se bajó y no se movía (Tagging Up Turf). Log del server `[vehicle] mission car ... goes back`. `0`: como antes.
 - `autosave-minutes = 10` (0 = sin guardado automático). También se guarda al terminar una misión.
 - `save-backups = 5`: copias `.1`…`.5` de cada archivo de `server\saves`, máximo una nueva cada 10 minutos.
 - Chat: `/guardar` (o `/save`). Consola: `help`, `status`, `players`, `save`, `say <texto>`, `kick <id>`.
