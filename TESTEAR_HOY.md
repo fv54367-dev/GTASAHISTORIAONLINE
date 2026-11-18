@@ -13,14 +13,14 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
 
 ## Ryder
-- [ ] *(nuevo, `interior-area-fallback`)* Host e invitado dentro de la pizzería Well Stacked (Idlewood): los dos ven los mismos NPC en el mismo lugar, los clientes sentados comiendo (no parados sobre las sillas) y los empleados detrás del mostrador. Si sigue mal, mandar `mirror.log` de los dos (líneas `interior-publish`, `interior-anim-owner ... slots=`).
-- [ ] *(nuevo, `mission-no-midcar`)* Después de la pizzería, cuando el host sube al auto con Ryder, no aparece ningún auto nuevo; el invitado queda a pie.
+- [ ] *(nuevo 18-11)* Dentro de la pizzería Well Stacked (y el barber) el invitado ya cerca del host NO se teletransporta durante las escenas con barras (antes: 6 warps de 1-4 m en el asalto); se queda donde está mirando la escena, a lo sumo desaparece de su pantalla si tapa la cámara. Si se mueve: `scene-guest-place` en el `mirror.log` del invitado.
+- [ ] *(18-11, arreglado de nuevo)* Host e invitado dentro de la pizzería Well Stacked (Idlewood): los clientes sentados comiendo SE VEN sentados también en el invitado (17-11: parados sobre las sillas; los parados y sus animaciones sí se veían bien). Si sigue mal, mandar `mirror.log` de los dos (líneas `interior-anim-owner` con `has=1 group=0 id=150` en el host, `interior-anim-copy` en el invitado).
 - [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
-- [ ] *(nuevo)* (`mission-hold-keep-tags`) Con el invitado lejos, el host llega a los Ballas (sale "Esperando a Jugador2"), pinta el último graffiti mientras espera y después el invitado llega: al terminar la cinemática de los Ballas el último graffiti sigue pintado y no hay que repetirlo. Si se borra, `mirror.log` del host: `hold-tag-sprayed` / `hold-tag-restored`.
-- [ ] *(nuevo)* (`mission-car-authority-return`) Que maneje el invitado (el host de acompañante) hasta donde Sweet dice "tú marcá por aquí": al bajarse los dos, Sweet se va manejando con su auto. Si se queda quieto, log del server `[vehicle] mission car`.
+- [N] (18-11) (`mission-hold-keep-tags`) El host pintó el último graffiti solo y al acercarse el invitado se repitió la mini cinemática de los Ballas y hubo que volver a pintarlo; también salió "Esperando a Jugador2" sin estar lejos. Guardar `mirror.log` del host: `hold-tag-sprayed` / `hold-tag-restored`.
+- [N] (18-11) (`mission-car-authority-return`) Manejó el invitado hasta "vos marcá por acá": al bajarse los dos el auto de Sweet quedó quieto para siempre (foto en `images/tagging up turf`). Log del server `[vehicle] mission car`.
 - [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
 ## Drive-Thru
@@ -167,7 +167,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 # 2. EN TODAS LAS MISIONES
 - [ ] *(nuevo, `mission-no-midcar`)* A mitad de misión no aparece ningún auto de la nada cuando el host sube a un auto lleno (solo los autos puestos a propósito de cada misión).
-- [ ] *(nuevo, `phone-call-keeps-onmission`)* Llamadas (ej. la de Hernández después de Tagging Up Turf / Drive-Thru): suena entera una sola vez, sin cortarse sola ni volver a llamar.
+- [N] (18-11) (`phone-call-keeps-onmission`) La llamada de Hernández llegó 3 veces al host y se corta sola (parece que algo lo deja "en misión" sin estarlo y la llamada re-intenta). Falta el `mirror.log` de esa partida (respaldado el de hoy sin la llamada).
 - [ ] *(nuevo)* F1 → "Cinemáticas" = "Un solo CJ": en NINGUNA cinemática ves a los otros CJ, tampoco en las de Drive-By, Los Sepulcros, Running Dog, Wrong Side, Just Business ni en las escenas con barras dentro del juego. Con "Varios CJ", como siempre.
 
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
