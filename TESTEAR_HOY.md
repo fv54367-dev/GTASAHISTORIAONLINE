@@ -188,8 +188,10 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [x] Solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" ni el cartel viejo de puesto/vueltas, tampoco en la pantalla del que crea la carrera (si sigue: `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 
 ## Billar (`pool-two-players`, F7)
-- [ ] *(nuevo)* Con el próximo build, aceptá con F7 y volvé al GTA del host durante la animación inicial. Esperá más de 10 s y rompé el triángulo. La partida sigue abierta y las bolas se ven en los dos GTA. Si se cierra, buscá `pool-stage` y `pool-stop` en ambos logs.
-- [N] (18-11, `local-e1d5e01`) Al aceptar con F7, el host ve las bolas y hace una animación con el taco, pero no se llega a jugar. El invitado no ve las bolas. Al volver a probar, ambos tienen que llegar al primer tiro y el invitado tiene que ver las 16 bolas, la mesa y los tacos.
+- [ ] *(nuevo)* Cuando cambia el turno, el invitado ve «TU TURNO» y el host «TURNO DEL RIVAL». Al invitado le llega la toma desde su lado de la mesa y ve a su CJ apuntar.
+- [ ] *(nuevo)* En el turno del invitado, llevá el taco hacia atrás y empujalo hacia adelante. El CJ y la barra muestran el retroceso. Probá un golpe suave y uno fuerte y mirá cómo salen las bolas.
+- [x] (18-11, `local-6a91bfd`) Al aceptar con F7, el billar por fin arranca y el host puede tirar.
+- [N] (18-11, `local-6a91bfd`) El invitado mueve los controles durante su turno, pero le faltan el aviso, una toma clara de su tiro y la animación que muestra cuánto llevó el taco hacia atrás.
 - [ ] Al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición.
 - [ ] En el turno del invitado, sus controles apuntan y tiran (también pulsaciones cortas seguidas); en el del dueño no mueve nada. F7 devuelve el control y la cámara a los dos.
 - [ ] Si una bola no aparece o vuelve a desincronizarse: guardar las líneas `pool-view-tx/rx/invalid` y `pool-ball-view` del `mirror.log` de ambos.

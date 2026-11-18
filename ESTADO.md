@@ -22,6 +22,8 @@ Para saber qué se prueba y qué reportó el usuario, consultá [TESTEAR_HOY.md]
 - **Lobby de 8-Track y vehículos de misión.** Para investigar una llegada que no cuenta en el lobby, buscar `vs-lobby-tx/rx` y `vs-lobby-arrived-late`. Si el invitado va al volante y el vehículo no cuenta para la misión, buscar `rule-guest-car-miss` en el log de la autoridad.
 - **Ryder directo en una partida de prueba.** Con `$flag_intro_mission_counter = 1`, el script `INT` habilita INTRO2 en el marcador de la casa de Ryder (2459.55, -1687.75).
 
+- **Visión del invitado en billar.** El build local-6a91bfd llegó al turno 1 y registró las etapas 5, 7 y 8. La [tanda de turnos](tareas/TANDA_2026-11-18_billar_turnos.md) muestra de quién es el turno y sincroniza el retroceso sobre la animación que controla el script nativo.
+
 ## Decisiones y trabajo a futuro
 
 - `story-help-ask=false` desde el 17-11. Con progresos distintos se mantiene el bloqueo en el lanzador. El diseño de la oferta opcional está en [su tanda](tareas/TANDA_2026-11-17_claude_ayudar_opcional.md).

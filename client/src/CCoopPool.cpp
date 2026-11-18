@@ -14,6 +14,9 @@
 #include <CAnimBlock.h>
 #include <CObject.h>
 #include <CGame.h>
+#include <CFont.h>
+#include <CKeyGen.h>
+#include <CSprite2d.h>
 #include <CTheScripts.h>
 #include <algorithm>
 #include <cmath>
@@ -176,6 +179,8 @@ std::map<uint64_t, Offer> offers;
 P view{};
 bool haveView = false;
 bool cameraOwned = false;
+int cameraTurn = -1;
+CAnimBlendAssociation* guestPoolPose = nullptr;
 CVector shownCam{}, shownFront{};
 float shownFov = 70;
 uint64_t shownAt = 0;
@@ -251,6 +256,14 @@ void Stop(bool worldGone = false) {
         RestoreHidden();
         if (g.active && !g.owning && !g.observer) {
             if (auto me = FindPlayerPed(0)) {
+                if (guestPoolPose && me->m_pRwClump) {
+                    for (auto* assoc = RpAnimBlendClumpGetFirstAssociation(me->m_pRwClump); assoc;
+                         assoc = RpAnimBlendGetNextAssociation(assoc)) {
+                        if (assoc != guestPoolPose) continue;
+                        assoc->m_fBlendDelta = -8.0f;
+                        break;
+                    }
+                }
                 Cmd(0x0792).I(CPools::GetPedRef(me)).Run();
                 if (me->m_fHealth > 0 && CWorld::Players[0].m_nPlayerState == PLAYERSTATE_PLAYING) me->SetPosn(savedPos);
                 me->m_bIsVisible = savedVisible;
@@ -265,7 +278,7 @@ void Stop(bool worldGone = false) {
         }
     }
     avatarNpc = avatarCue = -1; avatarPartner = {}; resultSent = false; pendingResult = -1;
-    tableHandle = -1; cameraOwned = false;
+    tableHandle = -1; cameraOwned = false; cameraTurn = -1; guestPoolPose = nullptr;
     mirrors.clear(); hidden.clear(); g = {}; haveView = false; mx = my = 0;
     viewTxCount = viewRxCount = viewDropped = 0; lastStateHash = 0; haveGoodCam = false; viewInterval = 50;
     memset(remoteKeys, 0, sizeof(remoteKeys)); lastTurn = -1; inputAt = 0;
@@ -280,27 +293,45 @@ void CancelOwner(const char* reason) {
 }
 void CaptureAnim(RpClump* clump, P::Anim& out) {
     if (!clump || RwObjectGetType(clump) != rpCLUMP || !RpAnimBlendClumpIsInitialized(clump)) return;
-    auto a = RpAnimBlendClumpGetMainAssociation(clump, nullptr, nullptr);
-    if (!a || !a->m_pHierarchy) return;
-    int b = a->m_pHierarchy->m_nAnimBlockId;
-    if (b < 0 || b >= CAnimManager::ms_numAnimBlocks) return;
-    const auto name = CAnimManager::ms_aAnimBlocks[b].szName;
-    if (_stricmp(name, "POOL") && _stricmp(name, "PED")) return;
-    strncpy_s(out.block, name, 15);
+    // A partial POOL association can coexist with the full-body standing idle.
+    // Prefer the pool animation, including the paused pose controlled by the cue.
+    CAnimBlendAssociation* a = nullptr;
+    for (auto* assoc = RpAnimBlendClumpGetFirstAssociation(clump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc)) {
+        if (!assoc->m_pHierarchy || assoc->m_fBlendDelta < 0.0f) continue;
+        const int block = assoc->m_pHierarchy->m_nAnimBlockId;
+        if (block < 0 || block >= CAnimManager::ms_numAnimBlocks ||
+            _stricmp(CAnimManager::ms_aAnimBlocks[block].szName, "POOL")) continue;
+        if (!a || assoc->m_fBlendAmount > a->m_fBlendAmount) a = assoc;
+    }
+    if (!a) return;
+    strncpy_s(out.block, "POOL", 15);
     out.hash = a->m_pHierarchy->m_hashKey; out.time = a->m_fCurrentTime;
     out.speed = a->m_fSpeed; out.flags = a->m_nFlags;
 }
-void ApplyAnim(RpClump* clump, const P::Anim& a) {
-    if (!a.hash || !clump || RwObjectGetType(clump) != rpCLUMP || !RpAnimBlendClumpIsInitialized(clump)) return;
+CAnimBlendAssociation* ApplyAnim(RpClump* clump, const P::Anim& a) {
+    if (!a.hash || !clump || RwObjectGetType(clump) != rpCLUMP) return nullptr;
     auto block = CAnimManager::GetAnimationBlock(a.block);
-    if (!block || !block->bLoaded) { Cmd(0x04ED).S(a.block).Run(); return; }
+    if (!block || !block->bLoaded) { Cmd(0x04ED).S(a.block).Run(); return nullptr; }
     auto h = CAnimManager::GetAnimation(a.hash, block);
-    if (!h) return;
-    auto current = RpAnimBlendClumpGetMainAssociation(clump, nullptr, nullptr);
-    if (!current || current->m_pHierarchy != h) current = CAnimManager::BlendAnimation(clump, h, a.flags, 8.0f);
-    if (!current) return;
-    if (std::abs(current->m_fCurrentTime - a.time) > 0.12f) current->SetCurrentTime(std::clamp(a.time, 0.0f, h->m_fTotalTime));
+    if (!h) return nullptr;
+    if (!RpAnimBlendClumpIsInitialized(clump)) RpAnimBlendClumpInit(clump);
+    CAnimBlendAssociation* current = nullptr;
+    for (auto* assoc = RpAnimBlendClumpGetFirstAssociation(clump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc)) {
+        if (assoc->m_pHierarchy == h && assoc->m_fBlendDelta >= 0.0f) {
+            current = assoc;
+            break;
+        }
+    }
+    if (!current) current = CAnimManager::BlendAnimation(clump, h, a.flags, 8.0f);
+    if (!current) return nullptr;
+    // The native script scrubs the shot clip in small steps while its speed is zero.
+    // Snap paused poses to each authoritative sample so the wind-up stays visible.
+    if (a.speed == 0.0f || std::abs(current->m_fCurrentTime - a.time) > 0.12f)
+        current->SetCurrentTime(std::clamp(a.time, 0.0f, h->m_fTotalTime));
     current->m_fSpeed = a.speed;
+    return current;
 }
 bool ValidAnim(const P::Anim& a) {
     return a.block[15] == 0 && (!a.hash || !_stricmp(a.block, "POOL") || !_stricmp(a.block, "PED")) && std::isfinite(a.time) && a.time >= 0 && a.time < 3600 &&
@@ -358,11 +389,15 @@ void OwnAvatar() {
 uint32_t StateHash(const P& p) {
     uint32_t h = 2166136261u;
     auto mix = [&](float f) { uint32_t u; memcpy(&u, &f, 4); h = (h ^ u) * 16777619u; };
-    for (float f : {p.pos.x, p.pos.y, p.pos.z, p.heading, p.camera.x, p.camera.y, p.camera.z, p.front.x, p.front.y, p.front.z, p.anim.time}) mix(f);
+    for (float f : {p.pos.x, p.pos.y, p.pos.z, p.heading, p.camera.x, p.camera.y, p.camera.z, p.front.x, p.front.y, p.front.z, p.fov, p.anim.time, p.anim.speed}) mix(f);
+    h = (h ^ p.anim.hash) * 16777619u;
+    h = (h ^ p.anim.flags) * 16777619u;
     h = (h ^ p.turn) * 16777619u;
     for (int i = 0; i < p.count; ++i) {
         const auto& o = p.objects[i];
-        h = (h ^ o.slot) * 16777619u; h = (h ^ o.visible) * 16777619u;
+        h = (h ^ o.slot) * 16777619u;
+        h = (h ^ static_cast<uint32_t>(o.visible)) * 16777619u;
+        h = (h ^ o.anim.hash) * 16777619u;
         for (float f : {o.pos.x, o.pos.y, o.pos.z,
             o.right.x, o.right.y, o.right.z, o.up.x, o.up.y, o.up.z, o.at.x, o.at.y, o.at.z,
             o.scale, o.anim.time, o.anim.speed}) mix(f);
@@ -499,7 +534,7 @@ void MirrorView() {
     // The native opponent remains authoritative. Our CJ takes its pose; cue motion comes in the snapshot.
     me->SetPosn(view.pos); me->SetHeading(view.heading);
     me->m_fCurrentRotation = me->m_fAimingRotation = view.heading; me->m_vecMoveSpeed = {};
-    ApplyAnim(me->m_pRwClump, view.anim);
+    if (auto* pose = ApplyAnim(me->m_pRwClump, view.anim)) guestPoolPose = pose;
     // As sa-coop Pool.cpp (MIT): one scripted fixed camera, then CAMERA_PERSIST_* makes CCamera take the move/track/FOV
     // values every frame. They must be written each frame (stale vectors otherwise), smoothed between views.
     const uint64_t now = Now();
@@ -512,7 +547,10 @@ void MirrorView() {
         cameraOwned = true;
     }
     const float frame = std::min(0.1f, float(now - shownAt) / 1000.0f); shownAt = now;
-    if ((view.camera - shownCam).Magnitude() > 3.0f) { shownCam = view.camera; shownFront = view.front; shownFov = view.fov; }
+    if (cameraTurn != view.turn || (view.camera - shownCam).Magnitude() > 3.0f) {
+        cameraTurn = view.turn;
+        shownCam = view.camera; shownFront = view.front; shownFov = view.fov;
+    }
     else {
         const float k = 1.0f - std::exp(-12.0f * frame);
         shownCam += (view.camera - shownCam) * k; shownFront += (view.front - shownFront) * k; shownFov += (view.fov - shownFov) * k;
@@ -539,6 +577,47 @@ void MirrorView() {
     }
 }
 } // namespace
+
+void CCoopPool::Draw() {
+    if (!g.active || g.observer || resultSent || (g.owning ? !g.partner.valid() : !haveView) ||
+        FrontEndMenuManager.m_bMenuActive) return;
+
+    const bool secondTurn = g.owning ? Local(180) == 1 : view.turn == 1;
+    const bool myTurn = secondTurn != g.owning;
+    const float sx = RsGlobal.maximumWidth / 640.0f;
+    const float sy = RsGlobal.maximumHeight / 448.0f;
+    const float x = RsGlobal.maximumWidth * 0.5f;
+    const float y = 30.0f * sy;
+    CFont::SetOrientation(ALIGN_CENTER);
+    CFont::SetCentreSize(RsGlobal.maximumWidth);
+    CFont::SetFontStyle(FONT_SUBTITLES);
+    CFont::SetScale(0.55f * sx, 1.25f * sy);
+    CFont::SetProportional(true);
+    CFont::SetBackground(false, false);
+    CFont::SetEdge(2);
+    CFont::SetDropColor(CRGBA(0, 0, 0, 255));
+    CFont::SetColor(myTurn ? CRGBA(171, 227, 151, 255) : CRGBA(245, 245, 245, 255));
+    CFont::PrintString(x, y, const_cast<char*>(myTurn ? "TU TURNO" : "TURNO DEL RIVAL"));
+
+    if (g.owning || !myTurn || view.anim.speed != 0.0f) return;
+    static const uint32_t shots[] = {
+        CKeyGen::GetUppercaseKey("POOL_Short_Shot"), CKeyGen::GetUppercaseKey("POOL_Med_Shot"),
+        CKeyGen::GetUppercaseKey("POOL_Long_Shot"), CKeyGen::GetUppercaseKey("POOL_XLong_Shot")
+    };
+    if (std::find(std::begin(shots), std::end(shots), view.anim.hash) == std::end(shots)) return;
+    auto* block = CAnimManager::GetAnimationBlock(view.anim.block);
+    auto* clip = block && block->bLoaded ? CAnimManager::GetAnimation(view.anim.hash, block) : nullptr;
+    if (!clip || clip->m_fTotalTime <= 0.0f) return;
+    // POOL2 uses 0.2 as neutral and 0.0 as maximum backswing. Shot velocity
+    // still comes from the native difference between requested and current pose.
+    const float pull = std::clamp(1.0f - view.anim.time / (0.2f * clip->m_fTotalTime), 0.0f, 1.0f);
+    const float left = x - 58.0f * sx, right = x + 58.0f * sx;
+    const float top = y + 38.0f * sy, bottom = top + 4.0f * sy;
+    CSprite2d::DrawRect(CRect(left, top, right, bottom), CRGBA(18, 18, 18, 190));
+    CSprite2d::DrawRect(CRect(left, top, left + (right - left) * pull, bottom), CRGBA(171, 227, 151, 255));
+    CFont::SetScale(0.38f * sx, 0.92f * sy);
+    CFont::PrintString(x, y + 22.0f * sy, const_cast<char*>("Retroceso del taco"));
+}
 
 bool CCoopPool::Enabled() { return CConfigLoader::ms_bPoolTwoPlayers && CConfigLoader::ms_bVanillaScripts; }
 bool CCoopPool::OwnView() { return g.active && !g.owning && !g.observer; }
