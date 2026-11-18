@@ -23,12 +23,14 @@
 #include "UI/CHudHideAll.h"
 
 #include "network/packets/players.h"
+#include "network/packets/vehicles.h"
 #include "network/packet.h"
 #include <CCarEnterExit.h>
 #include <CDiscordRPCMgr.h>
 #include <CEntryExitManager.h>
 #include <CEntryExitMarkerSync.h>
 #include <Hooks/MissionAudioHooks.h>
+#include <Hooks/TaskHooks.h>
 #include <CEntryExitTransitionSync.h>
 #include <CFireManager.h>
 #include <CGeneral.h>
@@ -288,6 +290,20 @@ public:
 
                 bool isPassenger = localPlayer->m_nPedFlags.bInVehicle && localPlayer->m_pVehicle &&
                                    localPlayer->m_pVehicle->m_pDriver != localPlayer;
+
+                // Scripted exits (WARP_CHAR_FROM_CAR_TO_COORD 0362, TASK_LEAVE_ANY_CAR 05CD, the scene eject) never
+                // build CTaskComplexLeaveCar, so its hook sent no VehicleExit: the server kept the gone driver as the
+                // syncer of a mission car and Sweet's Greenwood stayed still for good (Tagging Up Turf, 2026-11-18).
+                static bool s_bWasInCar = false;
+                const bool bInCarNow = localPlayer->m_nPedFlags.bInVehicle && localPlayer->m_pVehicle;
+                if (s_bWasInCar && !bInCarNow && CNetwork::m_bAuthenticated && !TaskHooks::LeaveTaskExitRecent())
+                {
+                    Packets::Vehicles::VehicleExit exitPacket{};
+                    exitPacket.bForce = true;
+                    GetPacketFactory().Send(exitPacket);
+                    CMissionMirror::LogEventf("exit-packet-scripted");
+                }
+                s_bWasInCar = bInCarNow;
 
                 velocity = isDriver ? localPlayer->m_pVehicle->m_vecMoveSpeed : localPlayer->m_vecMoveSpeed;
 
