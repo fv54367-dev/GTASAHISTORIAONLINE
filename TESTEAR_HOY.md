@@ -63,14 +63,13 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Cuando el tren se escapa, la escena final arranca sin esperar a los demás.
 
 ## Just Business
-- [ ] *(nuevo)* El invitado recibe la Micro SMG al empezar el asalto, y munición infinita en la huida en moto, igual que el host (log `rule-guest-weapon`).
 - [ ] Con 2: cuando el host sube con Smoke, el invitado aparece sentado atrás. Con 3-4: dos atrás y el que sobra en un auto propio.
 - [ ] El invitado maneja el auto con Smoke y el host va a pie o en otro auto: la misión avanza.
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
 
 ## Home Invasion
 - [ ] *(nuevo)* Con 4 jugadores (3 invitados): al aparecer la camioneta de la misión hay un Greenwood al lado para los invitados. Con 2 o 3 jugadores NO aparece (entran en la camioneta). Log `rule-guest-vehicle case=home-invasion`.
-- [ ] *(nuevo)* El host entra a la casa y el invitado que está afuera NO es teletransportado ni toma la cámara del host (sigue con la suya, sin barras negras). Al host le sale "esperando a que X entre".
+- [ ] *(nuevo)* El host entra a la casa: NO queda en negro (ve la casa enseguida y le sale "esperando a que X entre"). El invitado que sigue afuera ve el mundo normal (antes quedaba en un vacío) y no es teletransportado.
 - [ ] *(nuevo)* El invitado entra caminando por la misma puerta de atrás y aparece adentro con la casa normal; puede llevar cajas. Para salir usa la puerta.
 - [ ] Con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
 
@@ -131,7 +130,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
 
 ## The Green Sabre
-- [ ] *(nuevo)* El invitado recibe la cámara igual que el host.
 - [ ] (`coop-green-sabre`) Al subir el host al Bravura, un invitado va de acompañante y los demás en un auto compartido.
 - [ ] Al terminar, el invitado también queda en Badlands y le aparece el marcador de Badlands.
 
@@ -152,12 +150,10 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ## Misiones del campo (`coop-countryside`)
 - [ ] Local Liquor Store: cuando el host sube al quad, aparece un quad para el invitado al lado.
-- [ ] Small Town Bank: *(nuevo)* el invitado recibe la escopeta con 48 balas, igual que el host.
 - [ ] Small Town Bank: al salir del banco hay una moto para el invitado al lado de la del host.
 - [ ] Tanker Commander: al lado del camión hay un auto para el invitado.
 - [ ] King in Exile: al invitado le sigue apareciendo el marcador de Catalina después.
 - [ ] Body Harvest: hay un auto para el invitado cerca de la cosechadora, y si el invitado la maneja la misión sigue igual.
-- [ ] Are You Going To San Fierro?: *(nuevo)* el invitado recibe el lanzallamas y después el RPG, igual que el host.
 - [ ] Are You Going To San Fierro?: las plantas que quema el invitado cuentan y hay un auto para él al lado del camper.
 
 ## Misiones de más adelante (`coop-mission-machines`, `mission-guest-actions`, `mission-guest-counts`, `coop-photos`)
@@ -177,8 +173,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
 
 # 2. EN TODAS LAS MISIONES
+- [ ] *(nuevo)* F1 → "Cinemáticas" = "Un solo CJ": en NINGUNA cinemática ves a los otros CJ, tampoco en las de Drive-By, Los Sepulcros, Running Dog, Wrong Side, Just Business ni en las escenas con barras dentro del juego. Con "Varios CJ", como siempre.
 
-- [ ] *(nuevo)* (`mission-guest-weapon-parity`) Cualquier arma que el juego le da al host en una misión, el invitado la recibe igual (misma arma y balas), aunque esté lejos; si al host no le dan nada, al invitado tampoco. Log `rule-guest-weapon`.
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
 - [ ] Saltear viaje en cualquier misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre o a un auto al lado.
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
@@ -187,8 +183,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 3. SECUNDARIAS Y MINIJUEGOS
 
 ## Carreras: 8-Track y carreras VS
-- [ ] *(nuevo)* Carrera VS: si descalifican a uno (o se va), los demás siguen viendo la tabla POSICIONES (no vuelve el panel viejo) y el descalificado aparece al final tachado en rojo con "DQ"; en Resultados dice "descalificado".
-- [ ] *(nuevo)* 8-Track: el host ofrece (1 o 2), el invitado acepta (1) y entra al marcador: arrancan LOS DOS juntos, nadie queda en negro. Si falla, `mirror.log` de los dos (buscar `vs-lobby`).
 - [ ] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no. La oferta sale también para el invitado y con 3-4 jugadores.
 - [ ] Si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
 - [ ] VS con NPC (tecla 1): el host corre con sus NPC; el invitado ve esos mismos NPC y arranca detrás de la grilla, sobre la pista, no metido en una estructura (si falla: `vs-race-npc-behind` en el `mirror.log` de ese jugador).
@@ -213,6 +207,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 4. MUNDO Y JUGAR LIBRE
 
 ## Crashes
+- [ ] *(nuevo)* Cerrar el juego desde la ventana negra de PROBAR_SOLO (o la X de la consola): ya no queda un crash log nuevo en `CoopAndreas_crashes` (era el chat de voz al cerrar).
 - [ ] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
 ## Reclutas de Grove
