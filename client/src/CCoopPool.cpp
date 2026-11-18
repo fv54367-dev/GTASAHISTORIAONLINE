@@ -2,6 +2,7 @@
 // Native semantics: gta-reversed Scripts/Commands/PadCommands.cpp, RunningScript.cpp.
 #include "stdafx.h"
 #include "CCoopPool.h"
+#include "CCoopPoolHud.h"
 #include "CConfigLoader.h"
 #include "CMissionMode.h"
 #include "COpCodeSync.h"
@@ -15,8 +16,6 @@
 #include <CObject.h>
 #include <CGame.h>
 #include <CFont.h>
-#include <CKeyGen.h>
-#include <CSprite2d.h>
 #include <CTheScripts.h>
 #include <algorithm>
 #include <cmath>
@@ -292,6 +291,7 @@ void Stop(bool worldGone = false) {
             Cmd(0x0925).Run(); Cmd(0x02EB).Run(); Cmd(0x0373).Run();
         }
     }
+    CoopPoolHud::Reset(worldGone);
     avatarNpc = avatarCue = -1; avatarPartner = {}; resultSent = false; pendingResult = -1;
     tableHandle = -1; cameraOwned = false; cameraTurn = -1; guestPoolPose = nullptr;
     mirrors.clear(); hidden.clear(); g = {}; haveView = false; mx = my = 0;
@@ -411,11 +411,8 @@ uint32_t StateHash(const P& p) {
     h = (h ^ p.anim.hash) * 16777619u;
     h = (h ^ p.anim.flags) * 16777619u;
     h = (h ^ p.turn) * 16777619u;
-    h = (h ^ static_cast<uint32_t>(p.waitContinue)) * 16777619u;
     h = (h ^ static_cast<uint32_t>(p.hiddenShooter)) * 16777619u;
-    for (const auto group : p.ballGroup) h = (h ^ group) * 16777619u;
-    h = (h ^ p.foul) * 16777619u;
-    h = (h ^ p.potted) * 16777619u;
+    h = (h ^ CoopPoolHud::Hash(p.hud)) * 16777619u;
     for (int i = 0; i < p.count; ++i) {
         const auto& o = p.objects[i];
         h = (h ^ o.slot) * 16777619u;
@@ -432,11 +429,7 @@ void Snapshot() {
     auto npc = CPools::GetPed(Local(214));
     if (!npc) return;
     p.pos = npc->GetPosition(); p.heading = npc->m_fCurrentRotation; p.turn = Local(180) == 1;
-    p.waitContinue = Local(34) == 10 && Local(35) == 99 && Local(230) == 1;
-    p.ballGroup[0] = static_cast<uint8_t>(std::clamp(Local(217), -1, 2) + 1);
-    p.ballGroup[1] = static_cast<uint8_t>(std::clamp(Local(218), -1, 2) + 1);
-    p.foul = static_cast<uint8_t>(std::clamp(Local(274), 0, 6));
-    p.potted = static_cast<uint8_t>(std::clamp(Local(271), 0, 16));
+    p.hud = CoopPoolHud::Snapshot();
     auto& cam = TheCamera.m_aCams[TheCamera.m_nActiveCam];
     if (TheCamera.m_bTransitionState) {
         p.camera = TheCamera.m_vecGameCamPos;
@@ -485,7 +478,8 @@ void Snapshot() {
     GetPacketFactory().Send(p);
     if (Now() - viewTxLogAt >= 2000) {
         viewTxLogAt = Now();
-        CMissionMirror::LogEventf("pool-view-tx n=%u dropped=%u balls=%d turn=%d", viewTxCount, viewDropped, p.count, p.turn);
+        CMissionMirror::LogEventf("pool-view-tx n=%u dropped=%u balls=%d turn=%d help=%d hud=%d/%d",
+            viewTxCount, viewDropped, p.count, p.turn, p.hud.help, p.hud.textCount, p.hud.rectCount);
     }
 }
 void MirrorView() {
@@ -494,7 +488,8 @@ void MirrorView() {
     if (logView) {
         viewRxLogAt = Now();
         int made = 0; for (auto& [slot, m] : mirrors) made += m.handle >= 0;
-        CMissionMirror::LogEventf("pool-view-rx n=%u balls=%d mirrors=%d table=%d", viewRxCount, view.count, made, tableHandle >= 0);
+        CMissionMirror::LogEventf("pool-view-rx n=%u balls=%d mirrors=%d table=%d help=%d hud=%d/%d",
+            viewRxCount, view.count, made, tableHandle >= 0, view.hud.help, view.hud.textCount, view.hud.rectCount);
     }
     if (tableHandle >= 0 && !CPools::GetObject(tableHandle)) tableHandle = -1;
     if (tableHandle < 0 && CPools::ms_pObjectPool) {
@@ -622,7 +617,8 @@ void CCoopPool::Draw() {
     const bool myTurn = secondTurn != g.owning;
     const float sx = RsGlobal.maximumWidth / 640.0f;
     const float sy = RsGlobal.maximumHeight / 448.0f;
-    const float x = RsGlobal.maximumWidth * (g.owning ? 0.74f : 0.5f);
+    if (!g.owning) CoopPoolHud::Draw(view.hud);
+    const float x = RsGlobal.maximumWidth * 0.74f;
     const float y = 25.0f * sy;
     CFont::SetOrientation(ALIGN_CENTER);
     CFont::SetCentreSize(RsGlobal.maximumWidth);
@@ -635,51 +631,6 @@ void CCoopPool::Draw() {
     CFont::SetColor(myTurn ? CRGBA(171, 227, 151, 255) : CRGBA(245, 245, 245, 255));
     CFont::PrintString(x, y, const_cast<char*>(myTurn ? "TU TURNO" : "TURNO DEL RIVAL"));
 
-    if (g.owning) return;
-    if (myTurn && view.waitContinue) {
-        const char* prompt = FrontEndMenuManager.m_nController == 1
-            ? "Pulsa el boton de salto para continuar" : "Pulsa ESPACIO para continuar";
-        CFont::SetScale(0.45f * sx, 1.0f * sy);
-        CFont::PrintString(x, y + 23.0f * sy, const_cast<char*>(prompt));
-    }
-
-    static const char* groups[] = {"Mesa abierta", "Lisas", "Rayadas", "Bola negra"};
-    static const char* fouls[] = {"", "Ninguna bola tocada", "Primera bola incorrecta",
-        "Bola blanca embocada", "Bola del grupo rival embocada", "Bola negra fuera de turno", "Falta"};
-    char playerLine[48], rivalLine[48], pottedLine[48];
-    snprintf(playerLine, sizeof(playerLine), "Vos: %s", groups[view.ballGroup[1]]);
-    snprintf(rivalLine, sizeof(rivalLine), "Rival: %s", groups[view.ballGroup[0]]);
-    snprintf(pottedLine, sizeof(pottedLine), "Embolsadas: %u", unsigned(view.potted));
-    const float panelX = 18.0f * sx, panelY = 284.0f * sy;
-    CSprite2d::DrawRect(CRect(panelX, panelY, panelX + 188.0f * sx, panelY + 75.0f * sy), CRGBA(14, 17, 20, 194));
-    CFont::SetOrientation(ALIGN_LEFT);
-    CFont::SetWrapx(panelX + 184.0f * sx);
-    CFont::SetScale(0.41f * sx, 0.96f * sy);
-    CFont::SetColor(CRGBA(235, 239, 243, 255));
-    CFont::PrintString(panelX + 8.0f * sx, panelY + 6.0f * sy, playerLine);
-    CFont::PrintString(panelX + 8.0f * sx, panelY + 23.0f * sy, rivalLine);
-    CFont::PrintString(panelX + 8.0f * sx, panelY + 40.0f * sy,
-        view.foul ? const_cast<char*>(fouls[view.foul]) : pottedLine);
-
-    if (!myTurn || view.hiddenShooter || view.anim.speed != 0.0f) return;
-    CFont::SetOrientation(ALIGN_CENTER);
-    static const uint32_t shots[] = {
-        CKeyGen::GetUppercaseKey("POOL_Short_Shot"), CKeyGen::GetUppercaseKey("POOL_Med_Shot"),
-        CKeyGen::GetUppercaseKey("POOL_Long_Shot"), CKeyGen::GetUppercaseKey("POOL_XLong_Shot")
-    };
-    if (std::find(std::begin(shots), std::end(shots), view.anim.hash) == std::end(shots)) return;
-    auto* block = CAnimManager::GetAnimationBlock(view.anim.block);
-    auto* clip = block && block->bLoaded ? CAnimManager::GetAnimation(view.anim.hash, block) : nullptr;
-    if (!clip || clip->m_fTotalTime <= 0.0f) return;
-    // POOL2 uses 0.2 as neutral and 0.0 as maximum backswing. Shot velocity
-    // still comes from the native difference between requested and current pose.
-    const float pull = std::clamp(1.0f - view.anim.time / (0.2f * clip->m_fTotalTime), 0.0f, 1.0f);
-    const float left = x - 58.0f * sx, right = x + 58.0f * sx;
-    const float top = y + 38.0f * sy, bottom = top + 4.0f * sy;
-    CSprite2d::DrawRect(CRect(left, top, right, bottom), CRGBA(18, 18, 18, 190));
-    CSprite2d::DrawRect(CRect(left, top, left + (right - left) * pull, bottom), CRGBA(171, 227, 151, 255));
-    CFont::SetScale(0.38f * sx, 0.92f * sy);
-    CFont::PrintString(x, y + 22.0f * sy, const_cast<char*>("Retroceso del taco"));
 }
 
 bool CCoopPool::Enabled() { return CConfigLoader::ms_bPoolTwoPlayers && CConfigLoader::ms_bVanillaScripts; }
@@ -706,6 +657,7 @@ bool CCoopPool::FilterCompare(CRunningScript* s, uint16_t op, bool state) {
 void CCoopPool::BeforeCommand(CRunningScript* s, uint16_t op) {
     op &= 0x7FFF;
     if (!Enabled() || !g.active || !g.owning || !IsPool(s)) return;
+    CoopPoolHud::BeforeCommand(*s, op);
     if (op == 0x00BA && !resultSent) {
         const auto ip = s->m_pCurrentIP;
         if (ip[0] == 9 && (!memcmp(ip + 1, "PL_08", 6) || !memcmp(ip + 1, "PL_09", 6))) pendingResult = ip[5] == '9';
@@ -729,6 +681,7 @@ void CCoopPool::AfterCommand(CRunningScript* s, uint16_t op) {
     if (commandPad) { auto p = CPad::GetPad(1); p->NewState = savedNew; p->OldState = savedOld; commandPad = false; }
     if (commandMouse) { memcpy(reinterpret_cast<void*>(0xB73424), savedMouse, sizeof(savedMouse)); commandMouse = false; }
     if (!Enabled() || !g.owning || !g.id || !IsPool(s)) return;
+    if (g.active) CoopPoolHud::AfterCommand(op & 0x7FFF);
     if (g.active && pendingResult >= 0 && !resultSent) {
         P p{}; p.action = P::RESULT; p.owner = g.owner; p.partner = g.partner; p.session = g.id; p.turn = pendingResult;
         GetPacketFactory().Send(p); resultSent = true; pendingResult = -1; CueBack();

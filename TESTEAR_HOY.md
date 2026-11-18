@@ -188,10 +188,12 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [x] Solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" ni el cartel viejo de puesto/vueltas, tampoco en la pantalla del que crea la carrera (si sigue: `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 
 ## Billar (`pool-two-players`, F7)
-- [ ] *(nuevo)* Después de una falta, el invitado ve «Pulsa ESPACIO para continuar» en su GTA y su panel muestra la falta y los grupos de bolas. Apretá Espacio desde su ventana y apuntá durante más de 5 s: la partida sigue abierta y la cámara llega a la preparación del tiro.
+- [ ] *(nuevo)* En ambos GTA aparecen las mismas ayudas para colocar la blanca, apuntar y tirar. El aviso de Espacio sigue el turno y se borra al avanzar.
+- [ ] *(nuevo)* Los dos ven la blanca y el punto donde pega el taco, en la misma esquina y moviéndose juntos. Al embocar una bola, ambos paneles muestran el número (por ejemplo, «Bola metida 9»), las lisas o rayadas y, si la hubo, la misma falta.
+- [x] (18-11, `local-43376c3`) Tras una falta, el invitado vio el aviso de Espacio y los grupos de bolas, y pudo avanzar y apuntar durante más de 5 s sin que se cortara la partida. Ambos jugaron varios turnos.
 - [ ] *(nuevo)* Salí con F7 desde el invitado mientras apunta. Los dos quedan de pie dentro del bar y recuperan el control. Si el host cae al vacío, guardá las líneas `pool-stop` y `pool-owner-restore`.
 - [ ] *(nuevo)* Cuando cambia el turno, el invitado ve «TU TURNO» y el host «TURNO DEL RIVAL». Al invitado le llega la toma desde su lado de la mesa y ve a su CJ apuntar.
-- [ ] *(nuevo)* En el turno del invitado, llevá el taco hacia atrás y empujalo hacia adelante. El CJ y la barra muestran el retroceso. Probá un golpe suave y uno fuerte y mirá cómo salen las bolas.
+- [ ] *(nuevo)* En el turno del invitado, llevá el taco hacia atrás y empujalo hacia adelante. La postura de CJ y el movimiento del taco muestran la preparación. Probá un golpe suave y uno fuerte y mirá cómo salen las bolas.
 - [x] (18-11, `local-6a91bfd`) Al aceptar con F7, el billar por fin arranca y el host puede tirar.
 - [N] (18-11, `local-6a91bfd`) El invitado mueve los controles durante su turno, pero le faltan el aviso, una toma clara de su tiro y la animación que muestra cuánto llevó el taco hacia atrás.
 - [ ] Al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición.
