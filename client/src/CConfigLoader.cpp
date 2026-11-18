@@ -215,6 +215,7 @@ void CConfigLoader::Load()
     ms_bMissionEntryNoTeleport = readBool("mission-entry-no-teleport");
     ms_bMissionNoAutoBoard = readBool("mission-no-auto-board");
     ms_bMissionSceneSkipNoControl = readBool("mission-scene-skip-no-control");
+    ms_bMissionHoldKeepTags = readBool("mission-hold-keep-tags");
     ms_bCutsceneTableFallback = readBool("cutscene-table-fallback");
     ms_bIntroFollowHost = readBool("intro-follow-host");
     ms_bMirrorBlipsClearOnEnd = readBool("mirror-blips-clear-on-end");
@@ -500,6 +501,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-no-auto-board", ms_bMissionNoAutoBoard ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-scene-skip-no-control", ms_bMissionSceneSkipNoControl ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-hold-keep-tags", ms_bMissionHoldKeepTags ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "cutscene-table-fallback", ms_bCutsceneTableFallback ? "true" : "false",
         ms_sDataPath.c_str());

@@ -418,6 +418,8 @@ public:
 	static inline bool ms_bMissionNoAutoBoard = true;
 	// a scene the script starts after taking the player's control away is not held (nobody can walk to it; SWEET1)
 	static inline bool ms_bMissionSceneSkipNoControl = true;
+	// the tags a player sprays while the script is held at a scene survive the script's later un-spray of that area (SWEET1)
+	static inline bool ms_bMissionHoldKeepTags = true;
 	// a guest loads the cutscene's text table itself when its subtitle keys do not resolve
 	static inline bool ms_bCutsceneTableFallback = true;
 	// the intro chain (INT: Big Smoke, Ryder) follows the host's contact blips; it has no guest launcher

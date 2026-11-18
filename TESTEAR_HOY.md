@@ -19,6 +19,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
+- [ ] *(nuevo)* (`mission-hold-keep-tags`) Con el invitado lejos, el host llega a los Ballas (sale "Esperando a Jugador2"), pinta el último graffiti mientras espera y después el invitado llega: al terminar la cinemática de los Ballas el último graffiti sigue pintado y no hay que repetirlo. Si se borra, `mirror.log` del host: `hold-tag-sprayed` / `hold-tag-restored`.
 - [ ] *(nuevo)* (`mission-car-authority-return`) Que maneje el invitado (el host de acompañante) hasta donde Sweet dice "tú marcá por aquí": al bajarse los dos, Sweet se va manejando con su auto. Si se queda quieto, log del server `[vehicle] mission car`.
 - [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
