@@ -133,17 +133,36 @@ static bool IsRelevantAnimation(unsigned short group, short animId)
     }
 }
 
+// Peds the game makes inside an interior (diners, clerks) keep m_nAreaCode 0 (testeo 17-11: dup-ped area=0/5, diners
+// hosted with area=0): the interior pose rules must follow the record, which knows the interior, not the engine tag.
+static bool IsInteriorActor(CPed* ped)
+{
+    if (!CConfigLoader::ms_bInteriorPopulationSync)
+        return false;
+    if (ped->m_nAreaCode != 0)
+        return true;
+    if (!CConfigLoader::ms_bInteriorAreaFallback)
+        return false;
+    CNetworkPed* record = CNetworkPedManager::GetPed(ped);
+    return record && record->m_bInteriorPopulation;
+}
+
 // the association with the biggest blend among the whitelisted groups
 static CAnimBlendAssociation* FindRelevantAssociation(CPed* ped)
 {
     if (ped == nullptr || ped->m_pRwClump == nullptr)
         return nullptr;
 
+    // an interior actor's seat pose (the pizzeria diners, 2026-11-18): SEAT_IDLE is a one-shot, it finishes and stays
+    // frozen at full blend while the ped keeps sitting; the playing filter dropped it and the copies stood on the
+    // chairs (the named-anim path below already relaxes it the same way for interiors)
+    const bool interiorActor = IsInteriorActor(ped);
+
     CAnimBlendAssociation* best = nullptr;
     for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
          assoc = RpAnimBlendGetNextAssociation(assoc))
     {
-        if (!assoc->m_bPlaying || assoc->m_fBlendAmount <= 0.0f)
+        if ((!assoc->m_bPlaying && !interiorActor) || assoc->m_fBlendAmount <= 0.0f)
             continue;
         if (!IsRelevantAnimation(assoc->m_nAnimGroup, assoc->m_nAnimId))
             continue;
@@ -181,20 +200,6 @@ static bool IsNamedAnimTask(CPed* ped)
             return true;
     }
     return false;
-}
-
-// Peds the game makes inside an interior (diners, clerks) keep m_nAreaCode 0 (testeo 17-11: dup-ped area=0/5, diners
-// hosted with area=0): the interior pose rules must follow the record, which knows the interior, not the engine tag.
-static bool IsInteriorActor(CPed* ped)
-{
-    if (!CConfigLoader::ms_bInteriorPopulationSync)
-        return false;
-    if (ped->m_nAreaCode != 0)
-        return true;
-    if (!CConfigLoader::ms_bInteriorAreaFallback)
-        return false;
-    CNetworkPed* record = CNetworkPedManager::GetPed(ped);
-    return record && record->m_bInteriorPopulation;
 }
 
 static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
