@@ -10,6 +10,8 @@ Para saber qué se prueba y qué reportó el usuario, consultá [TESTEAR_HOY.md]
 
 ## Diagnósticos técnicos
 
+- **Crash del HUD nativo (18-11 19:30, local-e453b50).** El GTA 2 cerró al dibujar la réplica de «Información». El volcado ubica el fallo en `CMenuManager::DrawWindow`, `0x573F08`. La instrucción intenta leer la clave GXT y recibe en EDI `0x43E17285`, que era una coordenada del rectángulo pasada por valor. El ejecutable espera una referencia a `CRect` como primer argumento. Se llama con la firma explícita. El volcado original está en `GTA_JUGADOR2/CoopAndreas_crashes/2026-11-18_19-30-02.dmp`.
+
 - **HUD del billar (capturas del 18-11).** El build local-43376c3 permitió varios tiros de ambos y mantuvo la mesa sincronizada. En la vista del invitado faltaban ayudas, el indicador de impacto y los números de bolas embocadas. La [tanda de HUD](tareas/TANDA_2026-11-18_billar_hud.md) transmite dibujos y claves admitidos de POOL2 y usa los recursos locales para mostrarlos con el protocolo 0.4.59-alpha.
 
 - **Cierre de billar observado en vivo (18-11, local-3d2a6c4).** En el turno 1, POOL2 baja al tirador para ocultarlo durante la vista de apuntado. La posición real quedó a 8,1 m de la mesa y el filtro descartó las vistas a partir de `t=12758656`. El invitado agotó el tiempo de espera y cerró en `t=12763656`. El host recibió END, saltó a la limpieza nativa desde la etapa 5 y quedó en el vacío. La [tanda de continuidad](tareas/TANDA_2026-11-18_billar_continuidad.md) representa el tirador oculto sin bajar al invitado, restaura al dueño tras la salida forzada y transmite la ayuda y el estado de la mesa en protocolo 0.4.58-alpha.

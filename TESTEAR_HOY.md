@@ -188,6 +188,8 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [x] Solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" ni el cartel viejo de puesto/vueltas, tampoco en la pantalla del que crea la carrera (si sigue: `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 
 ## Billar (`pool-two-players`, F7)
+- [ ] *(nuevo)* Arrancá el billar desde el GTA derecho y uní el izquierdo con F7. Repetí invirtiendo quién lo inicia. Cuando aparezca «Información» por primera vez, la ventana que recibe el HUD sigue abierta y muestra el panel.
+- [N] (18-11, `local-e453b50`) El GTA 2 crasheó al recibir el primer panel «Información» (crash `0x573F08`).
 - [ ] *(nuevo)* En ambos GTA aparecen las mismas ayudas para colocar la blanca, apuntar y tirar. El aviso de Espacio sigue el turno y se borra al avanzar.
 - [ ] *(nuevo)* Los dos ven la blanca y el punto donde pega el taco, en la misma esquina y moviéndose juntos. Al embocar una bola, ambos paneles muestran el número (por ejemplo, «Bola metida 9»), las lisas o rayadas y, si la hubo, la misma falta.
 - [x] (18-11, `local-43376c3`) Tras una falta, el invitado vio el aviso de Espacio y los grupos de bolas, y pudo avanzar y apuntar durante más de 5 s sin que se cortara la partida. Ambos jugaron varios turnos.

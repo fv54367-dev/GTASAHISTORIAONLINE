@@ -192,7 +192,10 @@ void Draw(const Hud& hud) {
             !Range(r.right, r.left, 1.25f) || !Range(r.bottom, r.top, 1.25f)) continue;
         const CRect bounds(r.left * width, r.top * height, r.right * width, r.bottom * height);
         if (r.kind == Hud::PANEL) {
-            FrontEndMenuManager.DrawWindow(bounds, "SCORE", 0, CRGBA(0, 0, 0, 190), true, true);
+            // The SDK wrapper's CallMethod deduces a by-value CRect, but 0x573EE0
+            // reads a pointer to the bounds and then the GXT key (gta-reversed DrawWindow).
+            plugin::CallMethod<0x573EE0, CMenuManager*, const CRect&, const char*, uint8_t, CRGBA, bool, bool>(
+                &FrontEndMenuManager, bounds, "SCORE", 0, CRGBA(0, 0, 0, 190), true, true);
             wrap = std::max(bounds.right - 20.0f * sx, 64.0f * sx);
         } else if ((r.kind == Hud::BALL || r.kind == Hud::NIB) && LoadSprites()) {
             sprites[r.kind - Hud::BALL].Draw(bounds, CRGBA(128, 128, 128, 255));
