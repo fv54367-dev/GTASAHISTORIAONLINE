@@ -423,6 +423,8 @@ public:
 	static inline bool ms_bMirrorBlipsClearOnEnd = true;
 	// a guest removes his own empty ambient car that sits inside a mission car copy of the host (Tagging Up Turf twin car)
 	static inline bool ms_bMissionCarOverlapDedupe = true;
+	// the stuck $onmission watchdog (CSaveMenu) leaves alone the flag the phone-call scripts (MOB_*) raise while a call rings or plays
+	static inline bool ms_bPhoneCallKeepsOnMission = true;
 	// at the end of a scripted scene the local guest stays next to the authority (safe spot), not at his old position
 	static inline bool ms_bSceneGuestEndNearHost = true;
 	// Catalyst: guests are attached to the caboose beside the owner so that they also throw crates from the moving train

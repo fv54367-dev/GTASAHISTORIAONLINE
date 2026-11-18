@@ -218,6 +218,7 @@ void CConfigLoader::Load()
     ms_bIntroFollowHost = readBool("intro-follow-host");
     ms_bMirrorBlipsClearOnEnd = readBool("mirror-blips-clear-on-end");
     ms_bMissionCarOverlapDedupe = readBool("mission-car-overlap-dedupe");
+    ms_bPhoneCallKeepsOnMission = readBool("phone-call-keeps-onmission");
     ms_bSceneGuestEndNearHost = readBool("scene-guest-end-near-host");
     ms_bMissionGuestTrain = readBool("mission-guest-train");
     ms_bMissionShopOneAtATime = readBool("mission-shop-one-at-a-time");
@@ -504,6 +505,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mirror-blips-clear-on-end", ms_bMirrorBlipsClearOnEnd ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-car-overlap-dedupe", ms_bMissionCarOverlapDedupe ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "phone-call-keeps-onmission", ms_bPhoneCallKeepsOnMission ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "scene-guest-end-near-host", ms_bSceneGuestEndNearHost ? "true" : "false",
         ms_sDataPath.c_str());

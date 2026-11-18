@@ -2,6 +2,8 @@
 #include "CSaveMenu.h"
 #include "COpCodeSync.h"
 #include "CCoopMission.h"
+#include "CConfigLoader.h"
+#include "CMissionMirror.h"
 #include <CPickups.h>
 
 static constexpr int OFFSET_CREATED_SAVE_BLIPS = 3536;
@@ -95,12 +97,31 @@ void CSaveMenu::ProcessPickupWatchdog()
 // A savegame made by the old /guardar has $onmission = 1 with no mission: the player can't start missions and the save pickups are
 // gone for good. $onmission = 1 with no mission script, cutscene, coop mission or host mission behind it for 20 seconds in a row is
 // not a real mission: put it back to 0.
+// The phone scripts (MOB_*, always running) raise $onmission themselves while a call rings and plays, and cut the call the moment it
+// reads 0 again: that flag is real even though no mission script is behind it. A flag seen rising while the game runs gets a longer
+// wait when a phone script exists (a whole call fits); only a flag that was already on when first seen (old savegame) keeps the 20 s.
+static bool PhoneCallRunning()
+{
+    for (auto s = CTheScripts::pActiveScripts; s; s = s->m_pNext)
+        if (!_strnicmp(s->m_szName, "MOB_", 4))
+            return true;
+    return false;
+}
+
 void CSaveMenu::ProcessStuckMissionFlag()
 {
     const bool bFlagOn = CTheScripts::OnAMissionFlag != 0 && ScriptVar(CTheScripts::OnAMissionFlag) != 0;
     const bool bSomethingRuns = COpCodeSync::IsLocalMissionRunning() || CTheScripts::bAlreadyRunningAMissionScript ||
                                 CCutsceneMgr::ms_running || CCoopMission::IsActive() || ms_bHostOnMission || ms_bActive ||
                                 FrontEndMenuManager.m_bMenuActive;
+
+    static bool s_bWasOn = false;
+    static bool s_bRoseHere = false;
+    if (bFlagOn && !s_bWasOn && !bSomethingRuns)
+        s_bRoseHere = true;
+    if (!bFlagOn)
+        s_bRoseHere = false;
+    s_bWasOn = bFlagOn;
 
     if (!bFlagOn || bSomethingRuns)
     {
@@ -115,8 +136,11 @@ void CSaveMenu::ProcessStuckMissionFlag()
         return;
     }
 
-    if (now - ms_nStuckSince > 20000)
+    const bool bPhoneGrace = CConfigLoader::ms_bPhoneCallKeepsOnMission && s_bRoseHere && PhoneCallRunning();
+    if (now - ms_nStuckSince > (bPhoneGrace ? 120000u : 20000u))
     {
+        if (bPhoneGrace)
+            CMissionMirror::LogEvent("stuck-onmission-cleared-after-phone-grace");
         ms_nStuckSince = 0;
         ScriptVar(CTheScripts::OnAMissionFlag) = 0;
         CChat::AddMessage("{c7a6ff}[Coop]{d6dce8} Estabas marcado 'en mision' sin estar en una (el guardado venia asi): corregido. Guarda de nuevo con /guardar.");
