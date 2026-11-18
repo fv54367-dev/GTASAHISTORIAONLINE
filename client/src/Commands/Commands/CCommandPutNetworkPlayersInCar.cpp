@@ -266,7 +266,9 @@ void CCommandPutNetworkPlayersInCar::PutPlayersInCar(CVehicle* pVehicle, bool bM
 		if (script->m_bIsMission && COpCodeSync::IsScriptSynced(script))
 			mission = script;
 	if (!leftover.empty() && CConfigLoader::ms_bMissionBoardingSharedCar && mission && !HasParkedCopies() &&
-		!(CConfigLoader::ms_bMissionNoAutoBoard && MissionGuestCarMade()))
+		!(CConfigLoader::ms_bMissionNoAutoBoard && MissionGuestCarMade()) &&
+		// Ryder: the host boards the 2-door car mid-mission; no car out of nowhere, the guest stays on foot
+		!(CConfigLoader::ms_bMissionNoMidCarIntro2 && _strnicmp(mission->m_szName, "INTRO2", 8) == 0))
 	{
 		s_pOnlyGuests = &leftover;
 		ParkSharedGuestCar(pVehicle, mission, "boarding", 1);

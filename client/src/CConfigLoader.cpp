@@ -276,6 +276,7 @@ void CConfigLoader::Load()
     ms_bVehicleDamageAnyPlayer = readBool("vehicle-damage-any-player");
     ms_bCoopCarGunners = readBool("coop-car-gunners");
     ms_bMissionBoardingSharedCar = readBool("mission-boarding-shared-car");
+    ms_bMissionNoMidCarIntro2 = readBool("mission-no-midcar-intro2");
     ms_bMissionWaitPauseTimer = readBool("mission-wait-pause-timer");
     ms_bCoopOgLocSpeed = readBool("coop-og-loc-speed");
     ms_bVsRaceBoard = readBool("vs-race-board");
@@ -597,6 +598,7 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "vehicle-damage-any-player", ms_bVehicleDamageAnyPlayer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-car-gunners", ms_bCoopCarGunners ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-boarding-shared-car", ms_bMissionBoardingSharedCar ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-no-midcar-intro2", ms_bMissionNoMidCarIntro2 ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-wait-pause-timer", ms_bMissionWaitPauseTimer ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "coop-og-loc-speed", ms_bCoopOgLocSpeed ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "vs-race-board", ms_bVsRaceBoard ? "true" : "false", ms_sDataPath.c_str());
