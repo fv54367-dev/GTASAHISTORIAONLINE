@@ -887,6 +887,9 @@ public:
     float heading = 0, fov = 70, mouseX = 0, mouseY = 0;
     bool joypad = false;
     int16_t keys[20]{};
+    bool waitContinue = false, hiddenShooter = false;
+    uint8_t ballGroup[2]{}; // open, solids, stripes, black
+    uint8_t foul = 0, potted = 0;
     struct Anim {
         char block[16]{};
         uint32_t hash = 0;
@@ -916,6 +919,11 @@ private:
         }
         if (action == VIEW || action == RESULT) serialize_int(stream, turn, 0, 1);
         if (action == VIEW) {
+            serialize_bool(stream, waitContinue);
+            serialize_bool(stream, hiddenShooter);
+            for (auto& group : ballGroup) serialize_int(stream, group, 0, 3);
+            serialize_int(stream, foul, 0, 6);
+            serialize_int(stream, potted, 0, 16);
             serialize_int(stream, tableModel, 0, 19999);
             serialize_vector(stream, tablePos); serialize_vector(stream, tableRight);
             serialize_vector(stream, tableUp); serialize_vector(stream, tableAt);

@@ -900,10 +900,16 @@ bool ScenarioF(const char* host, uint16_t port)
     ok &= Expect(a.LastPool(P::INPUT) && a.LastPool(P::INPUT)->sequence == 3 && a.LastPool(P::INPUT)->keys[14] == 255,
         "(f) inputs consecutivos conservan el ultimo boton");
     p.action = P::VIEW; p.count = 75;
+    p.turn = 1; p.waitContinue = true; p.hiddenShooter = true;
+    p.ballGroup[0] = 1; p.ballGroup[1] = 2; p.foul = 3; p.potted = 16;
     for (int i = 0; i < 75; ++i) { p.objects[i].slot = i; p.objects[i].model = 3003; }
     state(a, b, p);
     ok &= Expect(b.LastPool(P::VIEW) && b.LastPool(P::VIEW)->count == 75 && b.LastPool(P::VIEW)->objects[74].model == 3003,
         "(f) el segundo recibe el snapshot completo aunque su posicion replicada salga del radio");
+    const auto* guestView = b.LastPool(P::VIEW);
+    ok &= Expect(guestView && guestView->turn == 1 && guestView->waitContinue && guestView->hiddenShooter &&
+        guestView->ballGroup[0] == 1 && guestView->ballGroup[1] == 2 && guestView->foul == 3 && guestView->potted == 16,
+        "(f) el invitado recibe estado de ayuda, grupos, ultima jugada y tirador oculto");
     state(a, c, p);
     ok &= Expect(c.LastPool(P::VIEW) && !d.LastPool(P::VIEW),
         "(f) solo los espectadores cercanos reciben la vista");

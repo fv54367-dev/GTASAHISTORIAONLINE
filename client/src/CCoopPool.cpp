@@ -170,6 +170,9 @@ struct Session {
     playerid_t owner{}, partner{};
     int area = 0;
     int nativeStage = -1;
+    CVector returnPosition{};
+    float returnHeading = 0.0f;
+    bool restoreOwnerPosition = false;
     uint32_t id = 0, seq = 0, lastSeq = 0;
     bool active = false, owning = false, observer = false;
     uint64_t heard = 0, sent = 0;
@@ -251,6 +254,18 @@ void RestoreHidden() {
 void Stop(bool worldGone = false) {
     if (!worldGone) {
         CueBack();
+        // A network cancellation sets quit directly, bypassing the position reset
+        // on POOL2's own quit-button branch. Restore only after native cleanup.
+        if (g.owning && g.restoreOwnerPosition && CGame::currArea == g.area) {
+            auto* me = FindPlayerPed(0);
+            if (me && me->m_fHealth > 0 && CWorld::Players[0].m_nPlayerState == PLAYERSTATE_PLAYING) {
+                me->Teleport(g.returnPosition, false);
+                me->SetHeading(g.returnHeading);
+                me->m_fCurrentRotation = me->m_fAimingRotation = g.returnHeading;
+                me->m_vecMoveSpeed = {};
+                CMissionMirror::LogEventf("pool-owner-restore session=%u area=%d", g.id, g.area);
+            }
+        }
         if (tableHandle >= 0) PlaceTable(CPools::GetObject(tableHandle), tablePos, tableRight, tableUp, tableAt);
         for (auto& [slot, m] : mirrors) Delete(m);
         RestoreHidden();
@@ -283,9 +298,11 @@ void Stop(bool worldGone = false) {
     viewTxCount = viewRxCount = viewDropped = 0; lastStateHash = 0; haveGoodCam = false; viewInterval = 50;
     memset(remoteKeys, 0, sizeof(remoteKeys)); lastTurn = -1; inputAt = 0;
 }
-void CancelOwner(const char* reason) {
+void CancelOwner(const char* reason, bool restorePosition = true) {
+    if (!g.partner.valid()) return;
     CMissionMirror::LogEventf("pool-stop side=owner reason=%s session=%u stage=%d", reason, g.id, g.nativeStage);
-    if (g.active && g.partner.valid()) Send(P::END);
+    g.restoreOwnerPosition = restorePosition;
+    Send(P::END);
     CueBack();
     // POOL2's own main loop returns to its registered cleanup when 108@ is nonzero.
     if (Pool()) Local(108) = 1;
@@ -341,12 +358,13 @@ bool ValidView(const P& p) {
     if (!Finite(p.pos) || !Finite(p.camera) || !Finite(p.front) || !std::isfinite(p.heading) ||
         !(p.fov > 5 && p.fov < 170) || CVector(p.front).Magnitude() < 0.5f || CVector(p.front).Magnitude() > 1.5f || !ValidAnim(p.anim)) return false;
     if ((p.tableModel != 2964 && p.tableModel != 3094) || !Finite(p.tablePos) || !Finite(p.tableRight) ||
-        !Finite(p.tableUp) || !Finite(p.tableAt) || (p.tablePos - p.pos).Magnitude() > 8.0f) return false;
+        !Finite(p.tableUp) || !Finite(p.tableAt) || (p.tablePos - p.pos).Magnitude() > (p.hiddenShooter ? 16.0f : 8.0f)) return false;
     auto basisValid = [](const CVector& r, const CVector& u, const CVector& a) {
         auto dot = [](const CVector& x, const CVector& y) { return x.x*y.x + x.y*y.y + x.z*y.z; };
         return std::abs(dot(r,r)-1) < 0.05f && std::abs(dot(u,u)-1) < 0.05f && std::abs(dot(a,a)-1) < 0.05f &&
             std::abs(dot(r,u)) < 0.05f && std::abs(dot(r,a)) < 0.05f && std::abs(dot(u,a)) < 0.05f;
     };
+    if (p.hiddenShooter && (p.turn != 1 || p.pos.z > p.tablePos.z - 4.0f)) return false;
     if (!basisValid(p.tableRight, p.tableUp, p.tableAt)) return false;
     bool slots[75]{};
     for (int i = 0; i < p.count; ++i) {
@@ -361,7 +379,7 @@ bool ValidView(const P& p) {
         // Only POOL2 props; never request arbitrary models sent by a peer.
         if (o.model != 2965 && o.model != 3122 && o.model != 3004 &&
             (o.model < 2995 || o.model > 3003) && (o.model < 3100 || o.model > 3106)) return false;
-        if ((o.pos - p.pos).Magnitude() > 25) return false;
+        if ((o.pos - p.tablePos).Magnitude() > 25.0f) return false;
     }
     return true;
 }
@@ -393,6 +411,11 @@ uint32_t StateHash(const P& p) {
     h = (h ^ p.anim.hash) * 16777619u;
     h = (h ^ p.anim.flags) * 16777619u;
     h = (h ^ p.turn) * 16777619u;
+    h = (h ^ static_cast<uint32_t>(p.waitContinue)) * 16777619u;
+    h = (h ^ static_cast<uint32_t>(p.hiddenShooter)) * 16777619u;
+    for (const auto group : p.ballGroup) h = (h ^ group) * 16777619u;
+    h = (h ^ p.foul) * 16777619u;
+    h = (h ^ p.potted) * 16777619u;
     for (int i = 0; i < p.count; ++i) {
         const auto& o = p.objects[i];
         h = (h ^ o.slot) * 16777619u;
@@ -409,6 +432,11 @@ void Snapshot() {
     auto npc = CPools::GetPed(Local(214));
     if (!npc) return;
     p.pos = npc->GetPosition(); p.heading = npc->m_fCurrentRotation; p.turn = Local(180) == 1;
+    p.waitContinue = Local(34) == 10 && Local(35) == 99 && Local(230) == 1;
+    p.ballGroup[0] = static_cast<uint8_t>(std::clamp(Local(217), -1, 2) + 1);
+    p.ballGroup[1] = static_cast<uint8_t>(std::clamp(Local(218), -1, 2) + 1);
+    p.foul = static_cast<uint8_t>(std::clamp(Local(274), 0, 6));
+    p.potted = static_cast<uint8_t>(std::clamp(Local(271), 0, 16));
     auto& cam = TheCamera.m_aCams[TheCamera.m_nActiveCam];
     if (TheCamera.m_bTransitionState) {
         p.camera = TheCamera.m_vecGameCamPos;
@@ -427,12 +455,15 @@ void Snapshot() {
     auto table = CPools::GetObject(Local(163));
     if (!table || !table->m_matrix) return;
     p.tableModel = table->m_nModelIndex; p.tablePos = table->GetPosition();
+    // POOL2 puts the aiming actor 10 metres under the table, then returns
+    // it to the shooting stance. Mirror the concealment without moving CJ below the floor.
+    p.hiddenShooter = p.turn == 1 && p.pos.z < p.tablePos.z - 4.0f && (Local(34) == 5 || Local(34) == 7);
     p.tableRight = table->m_matrix->right; p.tableUp = table->m_matrix->up; p.tableAt = table->m_matrix->at;
     for (int i = 0; i < 75; ++i) {
         auto entry = reinterpret_cast<uint8_t*>(0xA90850) + i * 8;
         int h = *reinterpret_cast<int*>(entry + 4);
         auto o = *entry == 3 ? CPools::GetObject(h) : nullptr;
-        if (!o || (o->GetPosition() - p.pos).Magnitude() > 25.0f) continue;
+        if (!o || (o->GetPosition() - p.tablePos).Magnitude() > 25.0f) continue;
         const int model = o->m_nModelIndex;
         if (model != 2965 && model != 3122 && model != 3004 &&
             (model < 2995 || model > 3003) && (model < 3100 || model > 3106)) continue;
@@ -532,9 +563,14 @@ void MirrorView() {
     if (g.observer) return;
     auto me = FindPlayerPed(0); if (!me) return;
     // The native opponent remains authoritative. Our CJ takes its pose; cue motion comes in the snapshot.
-    me->SetPosn(view.pos); me->SetHeading(view.heading);
-    me->m_fCurrentRotation = me->m_fAimingRotation = view.heading; me->m_vecMoveSpeed = {};
-    if (auto* pose = ApplyAnim(me->m_pRwClump, view.anim)) guestPoolPose = pose;
+    me->m_bIsVisible = savedVisible && !view.hiddenShooter;
+    me->m_vecMoveSpeed = {};
+    if (!view.hiddenShooter) {
+        me->SetPosn(view.pos);
+        me->SetHeading(view.heading);
+        me->m_fCurrentRotation = me->m_fAimingRotation = view.heading;
+        if (auto* pose = ApplyAnim(me->m_pRwClump, view.anim)) guestPoolPose = pose;
+    }
     // As sa-coop Pool.cpp (MIT): one scripted fixed camera, then CAMERA_PERSIST_* makes CCamera take the move/track/FOV
     // values every frame. They must be written each frame (stale vectors otherwise), smoothed between views.
     const uint64_t now = Now();
@@ -586,8 +622,8 @@ void CCoopPool::Draw() {
     const bool myTurn = secondTurn != g.owning;
     const float sx = RsGlobal.maximumWidth / 640.0f;
     const float sy = RsGlobal.maximumHeight / 448.0f;
-    const float x = RsGlobal.maximumWidth * 0.5f;
-    const float y = 30.0f * sy;
+    const float x = RsGlobal.maximumWidth * (g.owning ? 0.74f : 0.5f);
+    const float y = 25.0f * sy;
     CFont::SetOrientation(ALIGN_CENTER);
     CFont::SetCentreSize(RsGlobal.maximumWidth);
     CFont::SetFontStyle(FONT_SUBTITLES);
@@ -599,7 +635,34 @@ void CCoopPool::Draw() {
     CFont::SetColor(myTurn ? CRGBA(171, 227, 151, 255) : CRGBA(245, 245, 245, 255));
     CFont::PrintString(x, y, const_cast<char*>(myTurn ? "TU TURNO" : "TURNO DEL RIVAL"));
 
-    if (g.owning || !myTurn || view.anim.speed != 0.0f) return;
+    if (g.owning) return;
+    if (myTurn && view.waitContinue) {
+        const char* prompt = FrontEndMenuManager.m_nController == 1
+            ? "Pulsa el boton de salto para continuar" : "Pulsa ESPACIO para continuar";
+        CFont::SetScale(0.45f * sx, 1.0f * sy);
+        CFont::PrintString(x, y + 23.0f * sy, const_cast<char*>(prompt));
+    }
+
+    static const char* groups[] = {"Mesa abierta", "Lisas", "Rayadas", "Bola negra"};
+    static const char* fouls[] = {"", "Ninguna bola tocada", "Primera bola incorrecta",
+        "Bola blanca embocada", "Bola del grupo rival embocada", "Bola negra fuera de turno", "Falta"};
+    char playerLine[48], rivalLine[48], pottedLine[48];
+    snprintf(playerLine, sizeof(playerLine), "Vos: %s", groups[view.ballGroup[1]]);
+    snprintf(rivalLine, sizeof(rivalLine), "Rival: %s", groups[view.ballGroup[0]]);
+    snprintf(pottedLine, sizeof(pottedLine), "Embolsadas: %u", unsigned(view.potted));
+    const float panelX = 18.0f * sx, panelY = 284.0f * sy;
+    CSprite2d::DrawRect(CRect(panelX, panelY, panelX + 188.0f * sx, panelY + 75.0f * sy), CRGBA(14, 17, 20, 194));
+    CFont::SetOrientation(ALIGN_LEFT);
+    CFont::SetWrapx(panelX + 184.0f * sx);
+    CFont::SetScale(0.41f * sx, 0.96f * sy);
+    CFont::SetColor(CRGBA(235, 239, 243, 255));
+    CFont::PrintString(panelX + 8.0f * sx, panelY + 6.0f * sy, playerLine);
+    CFont::PrintString(panelX + 8.0f * sx, panelY + 23.0f * sy, rivalLine);
+    CFont::PrintString(panelX + 8.0f * sx, panelY + 40.0f * sy,
+        view.foul ? const_cast<char*>(fouls[view.foul]) : pottedLine);
+
+    if (!myTurn || view.hiddenShooter || view.anim.speed != 0.0f) return;
+    CFont::SetOrientation(ALIGN_CENTER);
     static const uint32_t shots[] = {
         CKeyGen::GetUppercaseKey("POOL_Short_Shot"), CKeyGen::GetUppercaseKey("POOL_Med_Shot"),
         CKeyGen::GetUppercaseKey("POOL_Long_Shot"), CKeyGen::GetUppercaseKey("POOL_XLong_Shot")
@@ -671,7 +734,7 @@ void CCoopPool::AfterCommand(CRunningScript* s, uint16_t op) {
         GetPacketFactory().Send(p); resultSent = true; pendingResult = -1; CueBack();
         CChat::AddMessage("{c7a6ff}[Billar]{d6dce8} Gano %s. Sin apuesta.", p.turn ? "el segundo jugador" : "el primer jugador");
     }
-    if (g.active && Local(108) != 0 && g.partner.valid()) CancelOwner("native-quit");
+    if (g.active && Local(108) != 0 && g.partner.valid()) CancelOwner("native-quit", false);
     if (!g.active && Local(178) == 1 && g.partner.value()) {
         g.active = true; g.area = CGame::currArea; g.heard = Now(); Send(P::START);
         Help("Partida de a dos sin apuesta. Turnos del juego; F7 para salir.");
@@ -814,6 +877,10 @@ void CCoopPool::Process() {
     if (pool && Local(35) == 3 && Local(178) == 0) {
         g.owning = true; g.owner = CNetworkPlayerManager::m_localPlayerId;
         g.id = uint32_t(Now()) | 1u; g.heard = Now();
+        if (auto* me = FindPlayerPed(0)) {
+            g.returnPosition = me->GetPosition();
+            g.returnHeading = me->m_fCurrentRotation;
+        }
         CMissionMirror::LogEventf("pool-offer-open session=%u", g.id);
         Help("Billar listo: el OTRO jugador (a menos de 8 m) aprieta F7 para unirse; vos segui en la pantalla de apuesta sin elegir nada."); return;
     }
