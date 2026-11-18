@@ -159,8 +159,14 @@ bool Near(playerid_t id) {
         r->m_pPed->m_nAreaCode != me->m_nAreaCode) return false;
     return (r->m_pPed->GetPosition() - me->GetPosition()).Magnitude() <= 8.0f;
 }
+bool ActivePeer(playerid_t id) {
+    const auto* peer = CNetworkPlayerManager::GetPlayer(id);
+    return peer && !peer->m_bDead && !peer->m_bIndividualMode && !peer->m_bOtherScripts;
+}
 struct Session {
     playerid_t owner{}, partner{};
+    int area = 0;
+    int nativeStage = -1;
     uint32_t id = 0, seq = 0, lastSeq = 0;
     bool active = false, owning = false, observer = false;
     uint64_t heard = 0, sent = 0;
@@ -264,7 +270,8 @@ void Stop(bool worldGone = false) {
     viewTxCount = viewRxCount = viewDropped = 0; lastStateHash = 0; haveGoodCam = false; viewInterval = 50;
     memset(remoteKeys, 0, sizeof(remoteKeys)); lastTurn = -1; inputAt = 0;
 }
-void CancelOwner() {
+void CancelOwner(const char* reason) {
+    CMissionMirror::LogEventf("pool-stop side=owner reason=%s session=%u stage=%d", reason, g.id, g.nativeStage);
     if (g.active && g.partner.valid()) Send(P::END);
     CueBack();
     // POOL2's own main loop returns to its registered cleanup when 108@ is nonzero.
@@ -417,22 +424,35 @@ void Snapshot() {
 }
 void MirrorView() {
     if (!haveView) return;
-    if (Now() - viewRxLogAt >= 2000) {
+    const bool logView = Now() - viewRxLogAt >= 2000;
+    if (logView) {
         viewRxLogAt = Now();
         int made = 0; for (auto& [slot, m] : mirrors) made += m.handle >= 0;
         CMissionMirror::LogEventf("pool-view-rx n=%u balls=%d mirrors=%d table=%d", viewRxCount, view.count, made, tableHandle >= 0);
     }
+    if (tableHandle >= 0 && !CPools::GetObject(tableHandle)) tableHandle = -1;
     if (tableHandle < 0 && CPools::ms_pObjectPool) {
         auto pool = CPools::ms_pObjectPool;
+        CObject* closest = nullptr;
+        float bestDistance = 1.0f;
         for (int i = 0; i < pool->m_nSize; ++i) {
             auto o = pool->GetAt(i);
-            if (!o || o->m_nModelIndex != view.tableModel || !o->m_matrix || (o->GetPosition() - view.tablePos).Magnitude() > 1.0f) continue;
-            tableHandle = CPools::GetObjectRef(o); tablePos = o->GetPosition();
-            tableRight = o->m_matrix->right; tableUp = o->m_matrix->up; tableAt = o->m_matrix->at;
-            break;
+            if (!o || o->m_nModelIndex != view.tableModel || !o->m_matrix) continue;
+            const float distance = (o->GetPosition() - view.tablePos).Magnitude();
+            if (distance >= bestDistance) continue;
+            closest = o;
+            bestDistance = distance;
+        }
+        if (closest) {
+            tableHandle = CPools::GetObjectRef(closest);
+            tablePos = closest->GetPosition();
+            tableRight = closest->m_matrix->right;
+            tableUp = closest->m_matrix->up;
+            tableAt = closest->m_matrix->at;
         }
     }
-    if (tableHandle >= 0) PlaceTable(CPools::GetObject(tableHandle), view.tablePos, view.tableRight, view.tableUp, view.tableAt);
+    auto table = tableHandle >= 0 ? CPools::GetObject(tableHandle) : nullptr;
+    if (table) PlaceTable(table, view.tablePos, view.tableRight, view.tableUp, view.tableAt);
     bool seen[75]{};
     for (int i = 0; i < view.count; ++i) {
         const auto& v = view.objects[i]; seen[v.slot] = true;
@@ -442,7 +462,7 @@ void MirrorView() {
         if (m.handle < 0) {
             if (CStreaming::ms_aInfoForModel[v.model].m_nLoadState != LOADSTATE_LOADED) {
                 CStreaming::RequestModel(v.model, GAME_REQUIRED | PRIORITY_REQUEST);
-                CMissionMirror::LogEventf("pool-mirror-wait model=%u", v.model); continue;
+                continue;
             }
             Cmd(0x0107).I(v.model).F(v.pos.x).F(v.pos.y).F(v.pos.z).Out(&m.handle).Run();
             auto o = m.handle >= 0 ? CPools::GetObject(m.handle) : nullptr;
@@ -451,8 +471,9 @@ void MirrorView() {
             Cmd(0x0382).I(m.handle).I(0).Run(); Cmd(0x0550).I(m.handle).I(1).Run();
         }
         auto o = CPools::GetObject(m.handle); if (!o) continue;
-        // The visible area, not our ped's (a script ped can keep area 0): balls made but never seen (sa-coop Pool.cpp).
-        o->m_nAreaCode = CGame::currArea;
+        // Match sa-coop's native object area and visibility changes.
+        if (o->m_nAreaCode != CGame::currArea) Cmd(0x0566).I(m.handle).I(CGame::currArea).Run();
+        if (o->m_bIsVisible != bool(v.visible)) Cmd(0x0750).I(m.handle).I(v.visible).Run();
         if (!o->m_pRwObject) o->CreateRwObject();
         if (m.tick != g.heard) {
             m.from = o->GetPosition(); m.to = v.pos;
@@ -462,8 +483,13 @@ void MirrorView() {
         float t = std::clamp(float(Now() - m.tick) / float(viewInterval), 0.0f, 1.0f);
         CWorld::Remove(o); o->SetPosn(m.from + (m.to - m.from) * t);
         if (o->m_matrix) { o->m_matrix->right = v.right; o->m_matrix->up = v.up; o->m_matrix->at = v.at; }
-        o->m_fScale = v.scale; o->m_bIsVisible = v.visible;
+        o->m_fScale = v.scale;
         o->UpdateRwMatrix(); o->UpdateRwFrame(); CWorld::Add(o); ApplyAnim(o->m_pRwClump, v.anim);
+        if (logView && table && v.model == 3003) {
+            CMissionMirror::LogEventf("pool-ball-view area=%d tableArea=%d visible=%d drawable=%d onScreen=%d dz=%.3f",
+                o->m_nAreaCode, table->m_nAreaCode, o->m_bIsVisible, o->m_pRwObject != nullptr,
+                o->GetIsOnScreen(), o->GetPosition().z - table->GetPosition().z);
+        }
     }
     for (auto it = mirrors.begin(); it != mirrors.end();) {
         if (!seen[it->first]) { Delete(it->second); it = mirrors.erase(it); } else ++it;
@@ -566,9 +592,9 @@ void CCoopPool::AfterCommand(CRunningScript* s, uint16_t op) {
         GetPacketFactory().Send(p); resultSent = true; pendingResult = -1; CueBack();
         CChat::AddMessage("{c7a6ff}[Billar]{d6dce8} Gano %s. Sin apuesta.", p.turn ? "el segundo jugador" : "el primer jugador");
     }
-    if (g.active && Local(108) != 0 && g.partner.valid()) CancelOwner();
+    if (g.active && Local(108) != 0 && g.partner.valid()) CancelOwner("native-quit");
     if (!g.active && Local(178) == 1 && g.partner.value()) {
-        g.active = true; g.heard = Now(); Send(P::START);
+        g.active = true; g.area = CGame::currArea; g.heard = Now(); Send(P::START);
         Help("Partida de a dos sin apuesta. Turnos del juego; F7 para salir.");
         CMissionMirror::LogEventf("pool-start session=%u partner=%u", g.id, g.partner.value());
     }
@@ -597,7 +623,7 @@ void CCoopPool::OnPacket(const P& p) {
             return;
         }
         g.owner = p.owner; g.partner = p.partner; g.id = p.session; g.active = true;
-        g.observer = !joined; g.owning = false; g.heard = Now();
+        g.observer = !joined; g.owning = false; g.area = CGame::currArea; g.heard = Now();
         pendingUntil = 0;
         if (joined) {
             auto me = FindPlayerPed(0); savedPos = me->GetPosition(); savedVisible = me->m_bIsVisible;
@@ -610,8 +636,11 @@ void CCoopPool::OnPacket(const P& p) {
     }
     if (!g.active || p.session != g.id || p.owner != g.owner) return;
     if (p.action == P::END) {
-        if (g.owning && p.sender == g.partner) CancelOwner();
-        else if (!g.owning && p.sender == g.owner) Stop();
+        if (g.owning && p.sender == g.partner) CancelOwner("peer-end");
+        else if (!g.owning && p.sender == g.owner) {
+            CMissionMirror::LogEventf("pool-stop side=guest reason=peer-end session=%u", g.id);
+            Stop();
+        }
         return;
     }
     if (p.action == P::RESULT && !g.owning && p.sender == g.owner) {
@@ -636,23 +665,42 @@ void CCoopPool::OnPacket(const P& p) {
 }
 void CCoopPool::Reset() { Stop(true); offers.clear(); pendingUntil = 0; }
 void CCoopPool::Process() {
-    bool key = CTestMode::IsGameWindowFocused() && (GetAsyncKeyState(VK_F7) & 0x8000);
-    bool pressed = key && !keyWasDown; keyWasDown = key;
+    const bool key = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
+    const bool pressed = key && !keyWasDown && CTestMode::IsGameWindowFocused();
+    keyWasDown = key;
     if (pressed && Enabled())
         CMissionMirror::LogEventf("pool-f7 ready=%d owning=%d active=%d offers=%d pool=%d free=%d l35=%d", Ready(), g.owning, g.active,
             int(offers.size()), Pool() != nullptr, FreeGuest(), Local(35));
-    if (!Ready()) {
-        if (g.active && !g.owning && !g.observer && CNetwork::m_bAuthenticated) Send(P::END);
-        if (g.active && g.owning && Pool()) CancelOwner(); else Stop(!FindPlayerPed(0));
+    if (!Ready() || (g.active && g.area != CGame::currArea)) {
+        const char* reason = g.active && g.area != CGame::currArea ? "area-change" : "local-unavailable";
+        if (g.active && g.owning && Pool()) CancelOwner(reason);
+        else {
+            if (g.active && !g.owning) {
+                CMissionMirror::LogEventf("pool-stop side=guest reason=%s session=%u", reason, g.id);
+                if (!g.observer && CNetwork::m_bAuthenticated) Send(P::END);
+            }
+            Stop(!FindPlayerPed(0));
+        }
         offers.clear(); pendingUntil = 0; return;
     }
     auto pool = Pool();
     if (g.owning) {
         if (!g.active && g.partner.valid() && Now() - g.heard >= 5000) g.partner = {};
-        if (!pool || (g.active && Local(178) != 1)) { Send(P::END); Stop(); return; }
+        if (!pool || (g.active && Local(178) != 1)) {
+            if (g.active) CMissionMirror::LogEventf("pool-stop side=owner reason=script-ended session=%u stage=%d", g.id, g.nativeStage);
+            Send(P::END); Stop(); return;
+        }
         if (!g.active && Local(35) != 3) { Send(P::END); Stop(); return; }
         if (g.active) {
-            if (pressed || (g.partner.value() && (!Near(g.partner) || Now() - g.heard > 5000))) CancelOwner();
+            if (g.nativeStage != Local(34)) {
+                g.nativeStage = Local(34);
+                CMissionMirror::LogEventf("pool-stage session=%u stage=%d goal=%d turn=%d", g.id, g.nativeStage, Local(35), Local(180));
+            }
+            if (g.partner.valid()) {
+                if (pressed) CancelOwner("f7");
+                else if (!ActivePeer(g.partner)) CancelOwner("peer-unavailable");
+                else if (Now() - g.heard > 5000) CancelOwner("input-timeout");
+            }
             OwnAvatar();
             if (lastTurn != Local(180)) { mx = my = 0; lastTurn = Local(180); }
             if (Now() - g.sent >= 50) { g.sent = Now(); Snapshot(); }
@@ -660,7 +708,17 @@ void CCoopPool::Process() {
         return;
     }
     if (g.active) {
-        if (!Near(g.owner) || Now() - g.heard > 5000 || pressed || pool) { if (!g.observer) Send(P::END); Stop(); return; }
+        const char* reason = nullptr;
+        if (pressed) reason = "f7";
+        else if (pool || COpCodeSync::IsLocalMissionRunning()) reason = "local-script";
+        else if (g.observer ? !Near(g.owner) : !ActivePeer(g.owner)) reason = "peer-unavailable";
+        else if (Now() - g.heard > 5000) reason = "view-timeout";
+        if (reason) {
+            CMissionMirror::LogEventf("pool-stop side=guest reason=%s session=%u", reason, g.id);
+            if (!g.observer) Send(P::END);
+            Stop();
+            return;
+        }
         MirrorView();
         if (!g.observer) {
             // Full pad state each frame on the state channel (as sa-coop): a lost one is replaced by the next; mouse deltas add up.
