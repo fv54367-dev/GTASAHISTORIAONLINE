@@ -115,13 +115,18 @@ void CSaveMenu::ProcessStuckMissionFlag()
                                 CCutsceneMgr::ms_running || CCoopMission::IsActive() || ms_bHostOnMission || ms_bActive ||
                                 FrontEndMenuManager.m_bMenuActive;
 
-    static bool s_bWasOn = false;
+    // the flag only counts as raised by the phone when it was seen off for a while in normal play right before (a savegame is
+    // loaded from the menu, which resets that wait: an old save's flag keeps the 20 s)
+    static uint32_t s_nOffInPlaySince = 0;
     static bool s_bRoseHere = false;
-    if (bFlagOn && !s_bWasOn && !bSomethingRuns)
+    if (bFlagOn && !bSomethingRuns && s_nOffInPlaySince != 0 && GetTickCount() - s_nOffInPlaySince > 3000)
         s_bRoseHere = true;
     if (!bFlagOn)
         s_bRoseHere = false;
-    s_bWasOn = bFlagOn;
+    if (bFlagOn || FrontEndMenuManager.m_bMenuActive)
+        s_nOffInPlaySince = 0;
+    else if (s_nOffInPlaySince == 0)
+        s_nOffInPlaySince = GetTickCount();
 
     if (!bFlagOn || bSomethingRuns)
     {

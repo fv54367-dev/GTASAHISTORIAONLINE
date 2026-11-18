@@ -231,11 +231,11 @@ PACKET_HANDLER(ePacketType::VEHICLE_EXIT, Packets::Vehicles::VehicleExit* pVehic
         // script's own game (the authority: Sweet's ped and his driving task live there) takes the car back, or the
         // car stays frozen where the guest left it (Tagging Up Turf, 2026-11-17)
         else if (pNetworkVehicle->m_nCreatedBy == MISSION_VEHICLE && pNetworkVehicle->m_pSyncer == pNetworkPlayer &&
-            CConfigManager::GetConfigMissionCarAuthorityReturn())
+            !pNetworkPlayer->m_bIndividualMode && CConfigManager::GetConfigMissionCarAuthorityReturn())
         {
             for (auto pAuthority : CNetworkPlayerManager::m_pPlayers)
             {
-                if (pAuthority != pNetworkPlayer && CCoopMission::IsScriptAuthority(pAuthority))
+                if (pAuthority != pNetworkPlayer && !pAuthority->m_bIndividualMode && CCoopMission::IsScriptAuthority(pAuthority))
                 {
                     logger::info("[vehicle] mission car %s goes back to the script authority %s (left by %s)",
                         to_string(pNetworkVehicle->m_vehicleId).c_str(), pAuthority->GetName().c_str(), pNetworkPlayer->GetName().c_str());

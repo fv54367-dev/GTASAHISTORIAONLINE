@@ -303,6 +303,8 @@ uint8_t s_tagSnapshot[NUM_TAG_SLOTS];
 uint8_t s_tagKeep[NUM_TAG_SLOTS];     // alpha to put back, 0 = nothing to keep
 uint8_t s_tagRestore[NUM_TAG_SLOTS];  // alpha to put back before the next command
 bool s_restorePending = false;
+unsigned int s_releasedAt = 0;      // a fail/cleanup long after the hold must not repaint
+constexpr unsigned int KEEP_AFTER_RELEASE_MS = 30000;
 
 void ClearKeptTags()
 {
@@ -342,7 +344,10 @@ bool CMissionSceneWait::ShouldHold(CRunningScript* script, unsigned short opcode
         if (hold)
             TrackHeldScript(script);
         else if (s_trackScript == script)
+        {
             s_trackScript = nullptr;  // released: what was sprayed meanwhile stays remembered in s_tagKeep
+            s_releasedAt = CTimer::m_snTimeInMilliseconds;
+        }
     }
     return hold;
 }
@@ -380,13 +385,35 @@ void CMissionSceneWait::OnCommandStart(CRunningScript* script, unsigned short op
         any = s_tagKeep[i] != 0;
     if (!any)
         return;
-    // read the parameters (x1 y1 x2 y2 bool) without consuming them: the command reads them again
-    const uint8_t* ip = script->m_pCurrentIP;
-    script->m_pCurrentIP += 2;
-    script->CollectParameters(5);
-    script->m_pCurrentIP = const_cast<uint8_t*>(ip);
-    const float* f = reinterpret_cast<const float*>(&ScriptParams[0]);
-    if (ScriptParams[4] != 0)
+    if (s_trackScript == nullptr && CTimer::m_snTimeInMilliseconds - s_releasedAt > KEEP_AFTER_RELEASE_MS)
+    {
+        ClearKeptTags();
+        return;
+    }
+    // read the parameters (x1 y1 x2 y2 bool) without consuming them: the command reads them again. The capture hook
+    // on CollectParameters must not see this read (the synced 0x0703 would carry the parameters twice)
+    float f[4];
+    int tagged;
+    {
+        int params[5];
+        OpcodeParameter buffer[NUM_SYNCED_PARAMS];
+        const bool network = COpCodeSync::bProcessingNetworkOpcode;
+        memcpy(params, ScriptParams, sizeof(params));
+        memcpy(buffer, COpCodeSync::scriptParamsBuffer, sizeof(buffer));
+        COpCodeSync::BeginLocalCommands();
+        COpCodeSync::bProcessingNetworkOpcode = true;
+        const uint8_t* ip = script->m_pCurrentIP;
+        script->m_pCurrentIP += 2;
+        script->CollectParameters(5);
+        script->m_pCurrentIP = const_cast<uint8_t*>(ip);
+        memcpy(f, &ScriptParams[0], sizeof(f));
+        tagged = ScriptParams[4];
+        memcpy(ScriptParams, params, sizeof(params));
+        memcpy(COpCodeSync::scriptParamsBuffer, buffer, sizeof(buffer));
+        COpCodeSync::bProcessingNetworkOpcode = network;
+        COpCodeSync::EndLocalCommands();
+    }
+    if (tagged != 0)
         return;
     const float minX = (std::min)(f[0], f[2]), maxX = (std::max)(f[0], f[2]);
     const float minY = (std::min)(f[1], f[3]), maxY = (std::max)(f[1], f[3]);
