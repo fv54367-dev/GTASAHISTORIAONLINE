@@ -19,8 +19,10 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
-- [N] (18-11) (`mission-hold-keep-tags`) El host pintó el último graffiti solo y al acercarse el invitado se repitió la mini cinemática de los Ballas y hubo que volver a pintarlo; también salió "Esperando a Jugador2" sin estar lejos. Guardar `mirror.log` del host: `hold-tag-sprayed` / `hold-tag-restored`.
-- [N] (18-11) (`mission-car-authority-return`) Manejó el invitado hasta "vos marcá por acá": al bajarse los dos el auto de Sweet quedó quieto para siempre (foto en `images/tagging up turf`). Log del server `[vehicle] mission car`.
+- [ ] *(nuevo 18-11 tarde)* La misión del host NO espera a nadie: los diálogos/escenas de los graffitis arrancan cuando llega el host aunque el invitado esté pintando lejos (ya no sale "Esperando a Jugador2"). Si espera igual: `rule-wait-scene` en el `mirror.log` del host.
+- [ ] *(nuevo 18-11 tarde)* Al invitado NO lo teletransportan a las escenas: sigue pintando donde estaba y la escena le llega igual (antes lo subían a los techos desde 46-71 m). Log: `scene-guest-keep reason=sweet1-free` en el invitado.
+- [ ] *(nuevo 18-11 tarde)* Invitado manejando el Greenwood: al bajarse en "vos marcá por acá", Sweet arranca con el auto (antes quedaba quieto para siempre). Server: `[vehicle] mission car`, invitado: `exit-packet-scripted`.
+- [ ] El graffiti que pintó el invitado NO se despinta cuando al host le llega la escena de los Ballas (no hay que repintar).
 - [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
 ## Drive-Thru
