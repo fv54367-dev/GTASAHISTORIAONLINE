@@ -1629,6 +1629,8 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
 
     if ((header.opcode & 0x7FFF) == 0x04BB && CHomeInvasion::SkipRemoteAreaVisible())
         return;
+    if (CHomeInvasion::SkipRemoteCamera(header.opcode & 0x7FFF))
+        return;
 
     // mission mirror layer, receiver side: the authority's text table for the keys of a replayed print; load_mission_text
     // only names that table (CMissionMirror::OnReplayingCommand)

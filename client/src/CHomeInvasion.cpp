@@ -649,14 +649,35 @@ bool CHomeInvasion::SuppressGather(CRunningScript* script)
 }
 // the owner's interior shown to a guest still outside drew an empty world around him (testeo 17-11); the house door
 // (an entry-exit) sets his own area when he walks in or out
-bool CHomeInvasion::SkipRemoteAreaVisible()
+CNetworkPlayer* HomeInvasionOwner()
 {
     if (!Enabled() || CCoopMission::IsScriptAuthority() || COpCodeSync::IsLocalMissionRunning())
-        return false;
+        return nullptr;
     for (auto p : CNetworkPlayerManager::m_pPlayers)
         if (Owner(p) && p->m_nRunningMission == 24)
-            return true;
-    return false;
+            return p;
+    return nullptr;
+}
+bool CHomeInvasion::SkipRemoteAreaVisible()
+{
+    return HomeInvasionOwner() != nullptr;
+}
+// the house's fixed camera replayed on a guest still outside left him looking at the interior's empty spot (testeo 17-11)
+bool CHomeInvasion::SkipRemoteCamera(uint16_t opcode)
+{
+    switch (opcode)
+    {
+    case 0x015F: case 0x0160: case 0x02EB: case 0x0373: case 0x0920: case 0x0925: case 0x092F: case 0x0930: case 0x0936:
+    case COMMAND_POINT_CAMERA_AT_CHAR: case COMMAND_POINT_CAMERA_AT_CAR: case COMMAND_ATTACH_CAMERA_TO_VEHICLE:
+    case COMMAND_RESTORE_CAMERA: case COMMAND_CAMERA_SET_LERP_FOV: case COMMAND_CAMERA_PERSIST_FOV:
+    case COMMAND_SWITCH_WIDESCREEN: case 0x01B4:
+        break;
+    default:
+        return false;
+    }
+    auto owner = HomeInvasionOwner();
+    auto me = FindPlayerPed(0);
+    return owner && owner->m_pPed && me && me->m_nAreaCode != owner->m_pPed->m_nAreaCode;
 }
 bool CHomeInvasion::FilterCompare(CRunningScript* s, uint16_t op, bool state, bool& handled)
 {

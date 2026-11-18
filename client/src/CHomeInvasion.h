@@ -19,4 +19,6 @@ public:
     static bool SuppressGather(CRunningScript* script);
     // guest: the owner's SET_AREA_VISIBLE is not replayed (each one goes in and out through the door himself)
     static bool SkipRemoteAreaVisible();
+    // guest not in the owner's area (outside while he is in the house): the owner's camera, bars and control stay his
+    static bool SkipRemoteCamera(uint16_t opcode);
 };
