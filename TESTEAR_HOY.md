@@ -13,18 +13,13 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
 
 ## Ryder
-- [ ] Al terminar, al invitado no le queda el marcador rojo sobre CJ ni el ícono en el radar; se le van los íconos del intro.
 - [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
-- [ ] (`cutscene-table-fallback`, también otras misiones) El invitado ve los subtítulos de la cinemática. Si no, `mirror.log` del invitado.
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
-- [ ] Después de la primera cinemática los dos ven un solo auto.
 - [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
 ## Drive-Thru
-- [ ] Después de la primera cinemática el auto de invitados aparece al lado del Greenwood del host (con ícono azul).
-- [ ] El auto del invitado aparece solo al empezar; después de la escena del Cluckin' Bell no aparece otro suelto.
 - [ ] Después de la cinemática del Cluckin' Bell aparece un Greenwood detrás del del host con los invitados adentro (uno maneja, el resto de acompañantes); el de antes desaparece.
 - [ ] Entrando en auto a la cinemática, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final.
 - [ ] Al llegar al último marcador nadie es bajado del auto (si pasa, `mirror.log` del invitado: buscar `scene-guest-exit-vehicle` o `rx-scripted-exit`).
