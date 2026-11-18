@@ -647,6 +647,17 @@ bool CHomeInvasion::SuppressGather(CRunningScript* script)
     const int stage = CTheScripts::LocalVariablesForCurrentMission[51].iParam;
     return (me && me->m_nAreaCode != 0) || (stage >= 3 && stage <= 6);
 }
+// the owner's interior shown to a guest still outside drew an empty world around him (testeo 17-11); the house door
+// (an entry-exit) sets his own area when he walks in or out
+bool CHomeInvasion::SkipRemoteAreaVisible()
+{
+    if (!Enabled() || CCoopMission::IsScriptAuthority() || COpCodeSync::IsLocalMissionRunning())
+        return false;
+    for (auto p : CNetworkPlayerManager::m_pPlayers)
+        if (Owner(p) && p->m_nRunningMission == 24)
+            return true;
+    return false;
+}
 bool CHomeInvasion::FilterCompare(CRunningScript* s, uint16_t op, bool state, bool& handled)
 {
     handled = false;

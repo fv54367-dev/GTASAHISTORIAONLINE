@@ -17,4 +17,6 @@ public:
     static void StripMissionLook(CPedClothesDesc& clothes);
     // GUNS1 under coop-home-invasion: nobody drags the others in or out of the house (null = look for the mission)
     static bool SuppressGather(CRunningScript* script);
+    // guest: the owner's SET_AREA_VISIBLE is not replayed (each one goes in and out through the door himself)
+    static bool SkipRemoteAreaVisible();
 };
