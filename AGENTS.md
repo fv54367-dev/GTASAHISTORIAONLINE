@@ -1,7 +1,7 @@
 # AGENTS.md — reglas canónicas del proyecto (todas las IAs y personas)
 
 > Claude Code lo carga por `CLAUDE.md`; cualquier otra IA debe empezar por este archivo.
-> **Sesión nueva:** leé este archivo, `ESTADO.md`, `docs/REQUISITOS.md`, `docs/INDICE.md` y la tanda más nueva (`docs/PLAN_CPP.md` solo si la tarea es de rumbo) (`tareas/TANDA_*.md`). El resto, solo cuando la tarea lo pida (tabla al final).
+> **Sesión nueva:** verificá la carpeta y la rama activa con `git status -sb`. Leé este archivo y el `TESTEAR_HOY.md` local, incluidas las marcas sin commit, antes de decidir qué tocar. Usá `ESTADO.md` para contexto técnico, `docs/REQUISITOS.md` para decisiones de producto y `docs/INDICE.md` para buscar referencias. Consultá la tanda pertinente a la tarea y a la rama. Para trabajo de rumbo, leé `docs/PLAN_CPP.md`.
 
 ## Proyecto
 GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US, `gta_sa.exe` 14.383.616 bytes). Fork propio de CoopAndreas (GPL-3.0, autor original Tornamic; ENet + plugin-sdk). Server con autoridad: dueños de entidades, traspaso, guardado central, modo prueba de 2 instancias en la misma PC.
@@ -32,7 +32,10 @@ GTA San Andreas modo historia en **cooperativo de 2 a 4 jugadores** (PC, 1.0 US,
 5. **Protocolo (`shared/network`): un solo dueño por tanda.** Quien cambia el protocolo sube la versión de `shared/config.h`, lo anuncia en su tanda, y el otro rebasea antes de seguir tocando.
 6. **Casos borde antes de codear** (lista para repasar; se escribe solo si hay archivo de tanda): qué pasa con 3–4 jugadores, con uno en individual (F1), si uno se desconecta o muere a mitad, si está en un interior u otra punta del mapa, si el marcador/objeto es de uno solo (silla de peluquería), y qué hace el interruptor apagado. Si el cambio toca el **protocolo**, otra IA critica la tanda antes (solo lectura: "¿qué caso no tuvo en cuenta este plan?"; mismo orden de ahorro que el punto 7); el resto se cubre con la revisión del commit.
 7. **Revisión cruzada:** lo que escribe un subagente (o el amigo) lo revisa Claude (diff contra estas reglas). Lo que Claude escribe a mano, según el riesgo (cuidar la cuota; lo que más bugs agarra es la prueba del usuario): **delicado** (protocolo, reglas de misión, hooks del exe, arreglos de crash/heap) → revisión en solo lectura ("buscá bugs y errores de lógica en `git show <commit>`; no modifiques nada") primero con opencode gratis (`opencode run -m opencode/deepseek-v4.1-flash-free`, ver `WORKFLOW.md`) y subagente Sonnet solo si opencode no alcanza; **resto** (docs, una línea, arreglo obvio) → alcanza con que Claude relea el diff. Los hallazgos se verifican antes de aplicarlos (pueden equivocarse los dos). GLM queda fuera del pipeline (lo usa el dueño a mano).
-8. Al terminar cada punto: anotar la prueba **solo** en `TESTEAR_HOY.md` (una prueba por línea `- [ ] ...`, en palabras simples, **agrupada por tema y no por fecha** (pedido del dueño 2026-11-15): `# 1. MISIONES DE HISTORIA` con un `## <misión>` por misión en el orden del juego, `# 2. EN TODAS LAS MISIONES`, `# 3. SECUNDARIAS Y MINIJUEGOS` (`## Carreras`, `## Billar`...), `# 4. MUNDO Y JUGAR LIBRE`; la prueba nueva va primero en su sección con *(nuevo)*; el Google Doc de Drive del amigo se lee al empezar la sesión y se sube **una vez** al terminarla (o cuando el usuario lo pida); el usuario marca `[x]` anda, `[N]` no anda, `[I]` a medias; al empezar sesión se borran las `[x]` y se trabajan las `[N]`/`[I]`). En `ESTADO.md` ("Pendiente") va a lo sumo una línea por tanda; cómo funciona lo hecho está en `docs/SISTEMAS.md`. Lo que el usuario confirma **se borra** de toda la documentación (queda en git y en el tag `probada-AAAA-MM-DD`); no hay sección de "confirmado".
+8. **Pruebas en juego:** `TESTEAR_HOY.md` es la única lista activa y el único archivo que marca el usuario. `[ ]` = falta probar, `[x]` = anda, `[N]` = falla, `[I]` = a medias. Anotá una prueba por línea, en palabras simples, agrupada por tema. La nueva va primero en su sección con *(nuevo)*. Las cuatro secciones son historia (por misión, en orden del juego), todas las misiones, secundarias y minijuegos, y mundo libre.
+   - Conservá las marcas del usuario, incluidas las locales. Retirá un `[x]` de la lista activa cuando la confirmación ya esté registrada en un commit de documentación en la rama donde se continuará. Un tag `probada-AAAA-MM-DD` identifica el build que se probó.
+   - Las `[N]` y `[I]` son reportes para el trabajo que el usuario pidió. Las `[ ]` van a prueba en juego. Una nota antigua en `ESTADO.md`, una tanda, otra rama o Drive aporta contexto. Para reabrir un caso confirmado, hace falta un reporte nuevo o un cambio que afecte ese caso. Indicá el síntoma nuevo o el cambio en `TESTEAR_HOY.md`.
+   - Leé el Google Doc del amigo al empezar la sesión y subilo una vez al terminar o cuando lo pida el usuario. Incorporá reportes nuevos con su contexto y conservá las confirmaciones locales. El comportamiento implementado se documenta en `docs/SISTEMAS.md` y el diagnóstico técnico en `ESTADO.md`.
 
 ## PR (desde 2026-11-10, reemplaza a la Red de IAs)
 Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tablero de reservas; se vuelve a trabajar con PR.
@@ -100,17 +103,17 @@ Decisión del dueño (2026-11-10): se deja de usar la app Red de IAs y su tabler
 ## Cuándo leer cada archivo
 | Archivo | Cuándo |
 |---|---|
-| `ESTADO.md` | siempre al empezar (qué está hecho, bugs abiertos, lecciones, qué sigue) |
+| `ESTADO.md` | contexto técnico, diagnósticos y decisiones |
 | `docs/INDICE.md` | **al empezar una tarea**: mapa pregunta -> sistema -> .cpp -> interruptor -> tanda (para no leer los .md grandes) |
 | `docs/SISTEMAS.md` | cómo funciona cada sistema ya implementado (movido de ESTADO.md) |
 | `docs/REQUISITOS.md` | siempre al empezar (lo que el usuario quiere; manda sobre el código) |
 | `docs/PLAN_CPP.md` | solo si la tarea es de rumbo: hacia dónde va el proyecto (fases 0–6, scripts originales) |
-| `tareas/TANDA_*.md` más nueva | lo que hay que hacer ahora |
+| `tareas/TANDA_*.md` | antecedentes de la tarea y rama pertinentes |
 | `WORKFLOW.md` | flujo de sesión, compilar, publicar e instalar, SCM, testbot |
-| `TESTEAR_HOY.md` | qué prueba el usuario / al agregar pruebas |
+| `TESTEAR_HOY.md` | al empezar la sesión y al registrar pruebas o resultados en juego |
 | `INTERRUPTORES.md` | qué interruptor apagar para volver al comportamiento anterior |
-| `docs/MISIONES_MODO.md` | tabla misión → modos y estado por misión en coop |
-| `docs/MISIONES_HECHAS.md` | registro de qué misiones están adaptadas/probadas (actualizarlo al adaptar o confirmar una) |
+| `docs/MISIONES_MODO.md` | modos admitidos por misión |
+| `docs/MISIONES_HECHAS.md` | resumen de las adaptaciones de cada misión |
 | `docs/FASE4_ANALISIS.md` | análisis de las reglas de misión en C++ |
 | `docs/REFERENCIAS_OPENSOURCE.md` | cómo lo resuelven otros proyectos (licencias) |
 | `docs/DISENO_BCD_POBLACION.md` / `docs/DISENO_F_SECUNDARIAS.md` | traspaso/zonas/policía/interiores · secundarias coop |

@@ -1,5 +1,7 @@
 # Interruptores
 
+Configuración y comportamiento de las claves. Las menciones a revisión o prueba en entradas antiguas corresponden a la fecha de la entrada. Los resultados en juego se mantienen en [TESTEAR_HOY.md](TESTEAR_HOY.md).
+
 - Cliente `[config]`: `remote-revive-auto=true` (receptor; cada cliente decide). Si la copia de otro jugador se ve muerta/caída (estado de muerte guardado, vida 0 o ped DIE/DEAD) pero el último paquete de red (a pie, conductor o pasajero, de hace menos de 2,5 s y posterior a su muerte) dice vivo, tras 4 s seguidos se reconstruye la copia (DestroyPed + CreatePed) con la posición, vida, chaleco y arma del último sync; si iba en auto, el siguiente update lo vuelve a subir. No toca a los realmente muertos, arrestados (BUSTED), ni en cinemática, ni al jugador local. `false`: solo el comando manual `/actualizar` (alias `/refrescar`), que hace lo mismo al instante. Sin protocolo. SIN REVISAR / SIN PROBAR / SIN INSTALAR.
 
 - Cliente `[config]`: `native-hints=true` (default; cada cliente decide). Avisos de marcadores y misiones en el estilo nativo de GTA SA: el invitado que pisa un marcador de misión fuera de horario ve el texto del juego ("MTIMEx", abajo) que el lanzador solo mostraba a quien lo ejecutaba hasta el final, y varios avisos del mod (esperando jugadores, misión coop en curso, cancelaron/cayó un compañero, misión individual) salen además en el cuadro de ayuda arriba a la izquierda. Apagado = solo chat y los carteles de antes.

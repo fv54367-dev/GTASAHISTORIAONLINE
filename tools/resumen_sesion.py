@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Resumen de arranque de sesion + control de la documentacion (lo corre el hook SessionStart de Claude Code).
 
-Imprime en pocas lineas: protocolo, ultimo tag probada-*, estado de git, PR abiertos y avisos si la
+Imprime en pocas lineas: rama, protocolo, ultimo tag probada-*, estado de git, resultados de juego,
+PR abiertos y avisos si la
 documentacion volvio a crecer (ESTADO.md / TESTEAR_HOY.md), si quedo "SIN INSTALAR" o si hay links rotos.
 Uso: python -I tools/resumen_sesion.py [--sin-pr]
 """
@@ -43,7 +44,7 @@ def avisos_docs():
     for rel in ("ESTADO.md", "TESTEAR_HOY.md"):
         texto = leer(rel) or ""
         if "SIN INSTALAR" in texto:
-            out.append(f"{rel}: dice 'SIN INSTALAR' (todo lo de main esta instalado)")
+            out.append(f"{rel}: dice 'SIN INSTALAR' (verificar el build instalado)")
     for rel in DOCS_CON_LINKS:
         texto = leer(rel)
         if texto is None:
@@ -63,18 +64,20 @@ def main():
     config = leer("shared/config.h") or ""
     m = re.search(r'COOPSA_VERSION\s+"([^"]+)"', config)
     tags = run("git", "tag", "-l", "probada-*", "--sort=-creatordate").splitlines()
+    rama = run("git", "branch", "--show-current") or run("git", "rev-parse", "--short", "HEAD")
     estado_git = run("git", "status", "--short")
-    print(f"Protocolo {m.group(1) if m else '?'} | ultimo tag {tags[0] if tags else '-'} | "
+    print(f"Rama {rama or '?'} | protocolo {m.group(1) if m else '?'} | ultimo tag {tags[0] if tags else '-'} | "
           f"git: {'limpio' if not estado_git else str(len(estado_git.splitlines())) + ' cambios sin commitear'}")
     print("Ultimos commits:")
     print(run("git", "log", "--oneline", "-5"))
     if "--sin-pr" not in sys.argv:
         prs = run("gh", "pr", "list", "--repo", "fv54367-dev/GTASAHISTORIAONLINE", "--state", "open")
         print("PR abiertos: " + (prs if prs else "ninguno"))
-    estado = leer("ESTADO.md") or ""
-    pend = re.search(r"## Pendiente.*?(?=\n## )", estado, re.S)
-    if pend:
-        print(f"Pendientes en ESTADO.md: {len([l for l in pend.group(0).splitlines() if l.startswith('- ')])} lineas")
+    pruebas = leer("TESTEAR_HOY.md")
+    if pruebas is not None:
+        marcas = re.findall(r"(?m)^- \[([ xNI])\] ", pruebas)
+        print(f"TESTEAR_HOY.md: {marcas.count(' ')} por probar | {marcas.count('x')} confirmadas | "
+              f"{marcas.count('N')} fallan | {marcas.count('I')} a medias")
     avisos = avisos_docs()
     if avisos:
         print("AVISOS de documentacion:")

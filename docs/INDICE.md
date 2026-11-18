@@ -1,6 +1,6 @@
 # INDICE — pregunta -> archivo
 
-> Para encontrar algo sin leer los .md grandes. Los .cpp son de `client/src/` (server: `server/src/`); interruptores en `INTERRUPTORES.md` (grep del nombre); tandas en `tareas/`; cómo funciona: `docs/SISTEMAS.md`. Qué falta probar: `TESTEAR_HOY.md`. Estado: `ESTADO.md`. Reglas: `AGENTS.md`.
+> Para encontrar algo sin leer los .md grandes. Los .cpp son de `client/src/` (server: `server/src/`); interruptores en `INTERRUPTORES.md` (grep del nombre); tandas en `tareas/`; cómo funciona: `docs/SISTEMAS.md`. Pruebas y resultados en juego en [TESTEAR_HOY.md](../TESTEAR_HOY.md). Contexto técnico en [ESTADO.md](../ESTADO.md). Reglas: `AGENTS.md`.
 
 ## Misiones (reglas, esperas, invitados)
 | Pregunta | .cpp | Interruptor | Tanda / doc |
@@ -15,7 +15,7 @@
 | Home Invasion (cajas, ruido, entrada) | `CHomeInvasion` | `coop-home-invasion`, `mission-hold-on-entry` | `T64_*`, `T69_*`, `T71_*`, `T74_*`, `T91_*` |
 | Life's a Beach, César, High Stakes | `CCoopLowrider`, `CHighStakesRace` | `coop-dance`, `dance-team-score`, `coop-lowrider`, `high-stakes-coop` | `T53_*`, `T54_*`, `T88_*`, `T89_*`, `TANDA_2026-11-12_codex_dance_team_score.md` |
 | Secundarias (Paramédico, Vigilante, Bombero) | `CSideMissionRules`, `CCoopMission`, `CPatientHandover` | `coop-side-missions` | `docs/DISENO_F_SECUNDARIAS.md`, `T19_*`, `T20_*` |
-| Carrera VS, Mensajero | `CVsRace`, `CVsLobby`, `CMinigameVs`, `CMirrorRaceCheckpoints` | `vanilla-scripts` (el VS es del modo coop) | `ESTADO.md` (bugs abiertos) |
+| Carrera VS, Mensajero | `CVsRace`, `CVsLobby`, `CMinigameVs`, `CMirrorRaceCheckpoints` | `vanilla-scripts` (el VS es del modo coop) | `ESTADO.md` (diagnósticos técnicos) |
 
 ## Cinemáticas y escenas
 | Pregunta | .cpp | Interruptor | Tanda / doc |
@@ -36,7 +36,7 @@
 | Vehículos y trenes | `CNetworkVehicle`, `CNetworkVehicleManager`, `CTrainSync` | `train-sync`, `train-sync-rail` | `T62_*`, `T76_*`, `T80_*` |
 | Reclutas, pandillas | `CGangSync` | `recruit-dismiss-sync` | `TANDA_2026-11-12_codex_pendientes_coop.md` |
 | Blips propios del mapa | `CNetworkStaticBlip`, `CNetworkEntityBlip` | `own-static-blips` | `TANDA_2026-11-12_claude_abiertos.md` |
-| Armas, memoria, FPS | `CUtil` (`GiveWeaponByPacket`), `CPerfWatch` | `weapon-model-release`, `perf-telemetry` | `ESTADO.md` (bug 1) |
+| Armas, memoria, FPS | `CUtil` (`GiveWeaponByPacket`), `CPerfWatch` | `weapon-model-release`, `perf-telemetry` | `ESTADO.md` (caída de FPS) |
 | Crashes y congelamientos | `CCrashLog`, `CHangWatchdog`, `Hooks/CrashfixHooks` | — | `AGENTS.md` (trampas), `docs/SISTEMAS.md` (evidencia) |
 
 ## Mundo, UI y extras

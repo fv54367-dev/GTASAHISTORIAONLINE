@@ -1,6 +1,6 @@
 # SISTEMAS — cómo funciona hoy lo ya implementado
 
-> Movido desde ESTADO.md (2026-11-08): la tabla de sistemas **hechos** salió de "Pendiente (revisión y prueba)" para no mezclar estado con documentación permanente. Cada fila es un sistema que existe en el código; lo confirmado en juego está en git y en los tags `probada-*`. Los que tienen interruptor, en `INTERRUPTORES.md`.
+> Referencia de implementación. Para los resultados actuales en juego, ver [TESTEAR_HOY.md](../TESTEAR_HOY.md). Los sistemas con interruptor se documentan en [INTERRUPTORES.md](../INTERRUPTORES.md).
 
 | Qué | Dónde |
 |---|---|
@@ -102,7 +102,7 @@ SMOKE4A usa rutas por rango + mocap T58/T86 u oculta si faltan recursos. Charla 
 
 ## Evidencia técnica movida de ESTADO.md (2026-11-12)
 
-> Causas raíz, direcciones del exe 1.0 US y referencias gta-reversed de cosas ya hechas (o investigadas) que antes vivían en ESTADO.md. Estado de prueba: ver "Pendiente" de `ESTADO.md`.
+> Causas raíz, direcciones del exe 1.0 US y referencias de gta-reversed documentadas al investigar cada sistema. Los resultados actuales en juego están en [TESTEAR_HOY.md](../TESTEAR_HOY.md).
 
 - **Crash `0x47B15F` entrando a Sweet's Girl (2026-11-08):** opcode 0x09E8 `GET_CHAR_AREA_VISIBLE` con handle de char inexistente: `CPool<CPed>::GetAt` (0x404910) devolvió null y el handler lee `[ped+0x2F]`. El hilo era el replay de red de `COpCodeSync` (CommandHandlerTable[25] sobre un CRunningScript local, COpCodeSync.cpp:1518) con el handle crudo (0x09E8 no está en la tabla de traducción de `eSyncedParamType`; por qué se replicó siendo un GET queda sin investigar). Arreglo: hook del `call 0x404910` en 0x47B15A (`GetCharAreaVisible_GetAt_Hook`): ped null -> puntero a ceros (área 0). gta-reversed CharacterCommands.cpp:3367. Misma familia que el crash de INTMAN con `$scplayer` (2026-10-21). Scripts de análisis: `crashamigo\decodificar_scm.py`.
 - **Crash `0x420EDC` pool de eventos lleno (2026-11-08):** `CEventPool::New` (0x4B5570) sin slot (200) -> `CloneEditable` null -> write a 0xE. Cadena: cada ped que huye agrega `CEventSeenPanickedPed` al grupo global (TaskComplexFleeEntity.cpp:127) y `CWorld::Process` (0x5684C8 -> `CEventGlobalGroup::AddEventsToPed` 0x4AB9C0) lo clona para cada ped de `ms_listMovingEntityPtrs` (0xB9ACC8). Arreglo (CrashfixHooks.cpp, CCrashLog.cpp): pool 200->512 (`patch::SetUInt(0x551177, ...)`), guards null en `CEventGroup::Add` (entrada 0x4AB420, clone en 0x4AB557 -> epílogo 0x4AB589, log `event-pool-full` cada 10 s), watch `eventpool-peak` cada 5 s, y el dump de pools del crash log incluye `Event %d/%d`. Scripts del dmp en `crashamigo\` (parsear_dmp.py, analizar_streaming.py, memoria_dmp.py).

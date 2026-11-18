@@ -1,7 +1,9 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-17)
+# TESTEAR_HOY — qué probar (actualizado 2026-11-18)
 
 **Cómo marcar:** cambiá la cajita de cada línea: `[x]` anda bien · `[N]` no anda · `[I]` anda pero con algo raro · `[ ]` sin probar. Al lado de `[N]`/`[I]` escribí qué pasó (ej. `- [N] El invitado queda afuera en el vacío`).
-En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja las `[ ]`. Si algo falla, pasá `CoopAndreas_mirror.log` de los dos GTA (al lado de `gta_sa.exe`).
+**Dejá los `[x]` hasta que la IA registre tu confirmación en Git en la rama donde seguís.** Si vuelve a fallar en otro build, anotá cuál y qué pasó.
+
+Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el host y el de la derecha es el invitado. Para abrir un tercer GTA, usá `JUGADORES=3` en el .bat. Si algo falla, guardá `CoopAndreas_mirror.log` de los dos GTA (junto a `gta_sa.exe`) antes de actualizar.
 "Interruptor" = nombre que se pone en `false` en `coopandreas.ini` para volver a como era antes (lista en `INTERRUPTORES.md`). Todo con scripts originales; las pruebas automáticas (`tools/prueba_auto.py`) solo si las pedís.
 
 **Orden:** 1) Misiones de historia, una por una en el orden del juego · 2) Cosas que valen para todas las misiones · 3) Secundarias y minijuegos · 4) Mundo y jugar libre. Lo más nuevo de cada misión va primero y lleva *(nuevo)*.
@@ -9,21 +11,21 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 1. MISIONES DE HISTORIA
 
 ## Big Smoke
-- [ ] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
+- [x] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
 
 ## Ryder
-- [ ] *(nuevo 18-11)* Dentro de la pizzería Well Stacked (y el barber) el invitado ya cerca del host NO se teletransporta durante las escenas con barras (antes: 6 warps de 1-4 m en el asalto); se queda donde está mirando la escena, a lo sumo desaparece de su pantalla si tapa la cámara. Si se mueve: `scene-guest-place` en el `mirror.log` del invitado.
-- [ ] *(18-11, arreglado de nuevo)* Host e invitado dentro de la pizzería Well Stacked (Idlewood): los clientes sentados comiendo SE VEN sentados también en el invitado (17-11: parados sobre las sillas; los parados y sus animaciones sí se veían bien). Si sigue mal, mandar `mirror.log` de los dos (líneas `interior-anim-owner` con `has=1 group=0 id=150` en el host, `interior-anim-copy` en el invitado).
-- [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
-- [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
+- [N] Well Stacked (Idlewood): con host e invitado dentro, el host ve a los clientes comiendo sentados y el invitado los ve parados sobre las sillas. El último intento de arreglo falló. En el log del host esos clientes salen con `has=0` (sin animación de asiento registrada). Al volver a probar, guardá las líneas `interior-anim-owner` del host y `interior-anim-copy` del invitado.
+- [x] *(nuevo 18-11)* Dentro de la pizzería Well Stacked (y el barber) el invitado ya cerca del host NO se teletransporta durante las escenas con barras (antes: 6 warps de 1-4 m en el asalto); se queda donde está mirando la escena, a lo sumo desaparece de su pantalla si tapa la cámara. Si se mueve: `scene-guest-place` en el `mirror.log` del invitado.
+- [x] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
+- [x] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
 ## Tagging Up Turf
-- [ ] *(nuevo 18-11 tarde)* La misión del host NO espera a nadie: los diálogos/escenas de los graffitis arrancan cuando llega el host aunque el invitado esté pintando lejos (ya no sale "Esperando a Jugador2"). Si espera igual: `rule-wait-scene` en el `mirror.log` del host.
-- [ ] *(nuevo 18-11 tarde)* Al invitado NO lo teletransportan a las escenas: sigue pintando donde estaba y la escena le llega igual (antes lo subían a los techos desde 46-71 m). Log: `scene-guest-keep reason=sweet1-free` en el invitado.
-- [ ] *(nuevo 18-11 tarde)* Invitado manejando el Greenwood: al bajarse en "vos marcá por acá", Sweet arranca con el auto (antes quedaba quieto para siempre). Server: `[vehicle] mission car`, invitado: `exit-packet-scripted`.
-- [ ] El graffiti que pintó el invitado NO se despinta cuando al host le llega la escena de los Ballas (no hay que repintar).
-- [ ] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
+- [x] *(nuevo 18-11 tarde)* La misión del host NO espera a nadie: los diálogos/escenas de los graffitis arrancan cuando llega el host aunque el invitado esté pintando lejos (ya no sale "Esperando a Jugador2"). Si espera igual: `rule-wait-scene` en el `mirror.log` del host.
+- [x] *(nuevo 18-11 tarde)* Al invitado NO lo teletransportan a las escenas: sigue pintando donde estaba y la escena le llega igual (antes lo subían a los techos desde 46-71 m). Log: `scene-guest-keep reason=sweet1-free` en el invitado.
+- [x] *(nuevo 18-11 tarde)* Invitado manejando el Greenwood: al bajarse en "vos marcá por acá", Sweet arranca con el auto (antes quedaba quieto para siempre). Server: `[vehicle] mission car`, invitado: `exit-packet-scripted`.
+- [x] El graffiti que pintó el invitado NO se despinta cuando al host le llega la escena de los Ballas (no hay que repintar).
+- [x] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
 ## Drive-Thru
 - [ ] Después de la cinemática del Cluckin' Bell aparece un Greenwood detrás del del host con los invitados adentro (uno maneja, el resto de acompañantes); el de antes desaparece.
@@ -31,7 +33,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Al llegar al último marcador nadie es bajado del auto (si pasa, `mirror.log` del invitado: buscar `scene-guest-exit-vehicle` o `rx-scripted-exit`).
 
 ## Drive-By (SWEET4)
-- [ ] Cada invitado a pie recibe un auto cerca (no en una pared); el que ya tiene uno lo conserva.
+- [ ] El auto extra queda estacionado en un lugar accesible y los invitados suben por su cuenta. Quien ya tiene vehículo lo conserva.
 - [ ] Un solo auto extra para todos los invitados, con ícono, al lado del Greenwood.
 
 ## Cesar Vialpando
@@ -44,6 +46,39 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] En los saltos cada uno con su auto y chica; los dos suman contra el rival.
 - [ ] Al terminar, el invitado conserva su lowrider.
 
+## Los Sepulcros (SWEET7)
+- [ ] En la salida aparece un solo Greenwood extra, visible y con ícono, para los invitados a pie.
+- [ ] Cementerio: todos ven texto, reloj e íconos; los invitados pueden matar guardias y a Kane y cuenta una vez.
+- [ ] Mientras el host espera a alguien en un marcador, el reloj se frena y después sigue.
+- [ ] La vuelta a Grove espera al grupo.
+- [ ] Si los invitados perdieron el Greenwood y quedaron a pie, cuando el host sale del cementerio con el Admiral aparece un auto compartido para ellos.
+- [ ] Al saltar la escena, fallar, morir o desconectarse no quedan autos ni copias congeladas.
+
+## Burning Desire
+- [ ] (`mission-pickup-weapon-share`) El invitado agarra el extintor primero: al host también le aparece y la misión sigue.
+- [ ] El host agarra el extintor: el invitado también lo recibe y puede apagar fuegos. Lo mismo con el molotov del principio.
+- [ ] Al terminar, el invitado no recibe armas del piso que nadie agarró.
+
+## Gray Imports
+- [ ] (`coop-gray-imports`) El host se queda atrás y el invitado sigue al jefe de cerca: no se escapa.
+
+## Catalyst (RYDER3)
+- [ ] Con `mission-catalyst-guest-car=true`, aparece un Picador extra con ícono para los invitados. Uno lo maneja y otro puede acompañarlo. El contador solo sube con las cajas que atrapa Ryder.
+- [ ] Con `mission-catalyst-guest-car=false` y `mission-guest-train=true`, el invitado queda arriba del vagón trasero. Al terminar el lanzamiento se despega. Usá esta configuración también para probar el ping y el lanzamiento desde el vagón.
+- [ ] Con ~100 de ping: el invitado arriba del vagón trasero va fluido.
+- [ ] Lanzar cajas: mantener disparo para cargar y soltar mirando a Ryder; cuenta igual que las del host. Dos invitados pueden lanzar; fuera del tren no deja.
+- [ ] (`object-moving-nocollide`) Las cajas que caen en la camioneta en marcha y las del tren se mueven sin chocar ni empujar al invitado.
+- [x] Primera cinemática: con el invitado a unos metros, el host no arranca hasta que llega ("Esperando a X"). A los 90 s sigue sola.
+- [x] Mini cinemáticas (barras negras): esperan al que quedó atrás o en otro interior.
+- [x] Después de la mini cinemática de los Ballas, el invitado cerca y a la vista NO se teletransporta.
+
+## Robbing Uncle Sam
+- [ ] Al salir de Grove hay un Greenwood para los invitados al lado de la Mule.
+- [ ] (`coop-robbing-uncle-sam`) El invitado recibe SU montacargas al lado del del host; cada jugador de la misión (hasta 4) tiene el suyo, aunque siga dentro del auto al llegar.
+- [ ] Al acercar las paletas a una caja, se mueve (no es una pared) y al dejarla en el carrito cuenta.
+- [ ] (`coop-robbing-guest-deliver`) El invitado lleva una caja con su montacargas al fondo de la Mule: la caja se va y el contador CAJAS sube (una sola vez).
+- [ ] Cuando el host entrega una caja, los invitados no se teletransportan ni les sale una caja propia (si sale, anotar cuándo y dónde).
+
 ## OG Loc
 - [ ] Al sacarlo de la cárcel el auto de invitados aparece con los invitados adentro (uno maneja).
 - [ ] (`coop-og-loc-escape`) El host lejos y el invitado sigue a Freddy: no se escapa.
@@ -52,7 +87,7 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ## Running Dog (SMOKE2)
 - [ ] Con 2: cuando el host sube con Smoke, el invitado aparece sentado atrás (sin auto extra). Con 3-4: dos atrás y el que sobra en un auto propio.
-- [ ] Cada invitado a pie recibe auto propio; la llegada espera al último a 50 m.
+- [ ] El auto extra del primer tramo queda estacionado con ícono para el que no entra con Smoke. El marcador de llegada espera al último a 50 m.
 - [ ] Si el invitado se pone al volante sale "Solo <host> puede manejar este vehiculo en esta mision".
 - [ ] Persecución: si el host queda lejos pero el invitado sigue al fugitivo, no se pierde.
 - [ ] El invitado mata al fugitivo: la misión se gana.
@@ -67,23 +102,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Con 2: cuando el host sube con Smoke, el invitado aparece sentado atrás. Con 3-4: dos atrás y el que sobra en un auto propio.
 - [ ] El invitado maneja el auto con Smoke y el host va a pie o en otro auto: la misión avanza.
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
-
-## Catalyst (RYDER3)
-- [ ] Aparece una camioneta igual a la de la misión para los invitados; uno la maneja y el otro va de acompañante. Las cajas que caen en ella no cuentan (es así a propósito).
-- [ ] Primera cinemática: con el invitado a unos metros, el host no arranca hasta que llega ("Esperando a X"). A los 90 s sigue sola.
-- [ ] Mini cinemáticas (barras negras): esperan al que quedó atrás o en otro interior.
-- [ ] Después de la mini cinemática de los Ballas, el invitado cerca y a la vista NO se teletransporta.
-- [ ] El invitado queda ARRIBA del vagón trasero; al terminar el lanzamiento se despega.
-- [ ] Con ~100 de ping: el invitado arriba del vagón trasero va fluido.
-- [ ] Lanzar cajas: mantener disparo para cargar y soltar mirando a Ryder; cuenta igual que las del host. Dos invitados pueden lanzar; fuera del tren no deja.
-- [ ] (`object-moving-nocollide`) Las cajas que caen en la camioneta en marcha y las del tren se mueven sin chocar ni empujar al invitado.
-
-## Robbing Uncle Sam
-- [ ] Al salir de Grove hay un Greenwood para los invitados al lado de la Mule.
-- [ ] (`coop-robbing-uncle-sam`) El invitado recibe SU montacargas al lado del del host; cada jugador de la misión (hasta 4) tiene el suyo, aunque siga dentro del auto al llegar.
-- [ ] Al acercar las paletas a una caja, se mueve (no es una pared) y al dejarla en el carrito cuenta.
-- [ ] (`coop-robbing-guest-deliver`) El invitado lleva una caja con su montacargas al fondo de la Mule: la caja se va y el contador CAJAS sube (una sola vez).
-- [ ] Cuando el host entrega una caja, los invitados no se teletransportan ni les sale una caja propia (si sale, anotar cuándo y dónde).
 
 ## Life's a Beach (MUSIC1)
 - [ ] Host llega a la fiesta e invitado lejos: el host no ve la escena hasta que el invitado está a ~60 m; después arranca para los dos sin teletransportar.
@@ -103,37 +121,20 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] (`coop-management-issues`) Después de la escena, un invitado aparece adelante en el Elegant y los demás en un auto compartido.
 - [ ] En el muelle, cuando el host se baja del Elegant, el invitado de adentro se baja solo y el auto cae al agua con la escena.
 
-## Burning Desire
-- [ ] (`mission-pickup-weapon-share`) El invitado agarra el extintor primero: al host también le aparece y la misión sigue.
-- [ ] El host agarra el extintor: el invitado también lo recibe y puede apagar fuegos. Lo mismo con el molotov del principio.
-- [ ] Al terminar, el invitado no recibe armas del piso que nadie agarró.
-
-## Gray Imports
-- [ ] (`coop-gray-imports`) El host se queda atrás y el invitado sigue al jefe de cerca: no se escapa.
-
-## Los Sepulcros (SWEET7)
-- [ ] Invitados a pie reciben cada uno un Greenwood cerca y visible; un solo auto extra con ícono al lado del Greenwood.
-- [ ] Cementerio: todos ven texto, reloj e íconos; los invitados pueden matar guardias y a Kane y cuenta una vez.
-- [ ] Mientras el host espera a alguien en un marcador, el reloj se frena y después sigue.
-- [ ] Huida: invitados a pie reciben su propio Admiral; la vuelta a Grove espera al grupo.
-- [ ] Si el invitado perdió su Greenwood, cuando el host sale con el Admiral del cementerio aparece un auto para él.
-- [ ] Al saltar la escena, fallar, morir o desconectarse no quedan autos ni copias congeladas.
+## High Stakes, Low-Rider
+- [ ] Durante la carrera se ve solo la tabla «POSICIONES» abajo a la derecha, también en el GTA del host. La cuenta regresiva sigue saliendo. Si aparece el cuadrito de puesto/tiempo o el cartel de posición, buscá `high-stakes-native-hud-hidden` en el `mirror.log` del jugador que inició la carrera.
+- [x] El título "POSICIONES" se lee bien (letra tipo GTA, no la gótica) y a su derecha hay un reloj que cuenta desde la largada y se congela (celeste) cuando llegás.
+- [x] Invitados que ya estaban en un auto (manejando o de acompañante) siguen adentro después de la cinemática de César (si no: `cutscene-keep-seat` en el `mirror.log` del invitado).
+- [x] Un invitado maneja y el host va de acompañante: al largar el auto queda derecho en la grilla, mirando como los demás.
 
 ## Reuniting the Families
-- [ ] (`coop-car-gunners`, `mission-boarding-shared-car`) Con el Greenwood lleno, los invitados tienen UN auto compartido al lado.
+- [ ] Con `mission-no-midcar=true`, al subir el host al Greenwood de la misión, los invitados sin asiento siguen a pie. Si aparece un auto extra, anotá en qué tramo pasó.
 - [ ] Persecución final: cuando el host está arriba del auto con la AK, el invitado también aparece enganchado y puede disparar; al terminar se suelta solo.
 - [ ] Persecución final: el invitado enganchado al auto no se suelta solo a cada rato.
 
 ## The Green Sabre
 - [ ] (`coop-green-sabre`) Al subir el host al Bravura, un invitado va de acompañante y los demás en un auto compartido.
 - [ ] Al terminar, el invitado también queda en Badlands y le aparece el marcador de Badlands.
-
-## High Stakes, Low-Rider
-- [ ] Durante la carrera solo se ve la tabla grande "POSICIONES" (abajo a la derecha), sin el cuadrito "6/6 0:04" ni el cartel "4 /6", TAMBIÉN en la pantalla del host; la cuenta regresiva sigue saliendo.
-- [ ] El título "POSICIONES" se lee bien (letra tipo GTA, no la gótica) y a su derecha hay un reloj que cuenta desde la largada y se congela (celeste) cuando llegás.
-- [ ] Invitados que ya estaban en un auto (manejando o de acompañante) siguen adentro después de la cinemática de César (si no: `cutscene-keep-seat` en el `mirror.log` del invitado).
-- [ ] Un invitado maneja y el host va de acompañante: al largar el auto queda derecho en la grilla, mirando como los demás.
-- [ ] Si el cuadrito chico vuelve a aparecer: buscar `high-stakes-native-hud-hidden` en el `mirror.log` del que manda la carrera.
 
 ## Badlands (`coop-badlands`, `vehicle-damage-any-player`)
 - [ ] Los dos tienen cámara al empezar la misión.
@@ -168,24 +169,23 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
 
 # 2. EN TODAS LAS MISIONES
-- [ ] *(nuevo, `mission-no-midcar`)* A mitad de misión no aparece ningún auto de la nada cuando el host sube a un auto lleno (solo los autos puestos a propósito de cada misión).
-- [N] (18-11) (`phone-call-keeps-onmission`) La llamada de Hernández llegó 3 veces al host y se corta sola (parece que algo lo deja "en misión" sin estarlo y la llamada re-intenta). Falta el `mirror.log` de esa partida (respaldado el de hoy sin la llamada).
 - [ ] *(nuevo)* F1 → "Cinemáticas" = "Un solo CJ": en NINGUNA cinemática ves a los otros CJ, tampoco en las de Drive-By, Los Sepulcros, Running Dog, Wrong Side, Just Business ni en las escenas con barras dentro del juego. Con "Varios CJ", como siempre.
-
-- [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.
+- [ ] Lanzadores: el invitado ve el marcador que corresponde a su partida. Si tiene la misma misión pendiente que el host, puede entrar con él a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families.
+- [ ] Con `story-help-ask=false`, si el host y el invitado llegan al lanzador de High Stakes con distinto progreso de César, sale «Progreso distinto... F1» y la misión no arranca.
 - [ ] Saltear viaje en cualquier misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre o a un auto al lado.
 - [ ] Íconos de misión (ej. Burning Desire): el invitado ve los mismos que el host, sin repetidos; al terminar se van.
 - [ ] Pickups de misión: el invitado los ve; si los agarra él, avanza la misión y desaparecen para todos.
+- [x] (18-11) (`phone-call-keeps-onmission`) La llamada de Hernández llega al host y termina normalmente. En el intento anterior se cortaba y volvía a sonar.
 
 # 3. SECUNDARIAS Y MINIJUEGOS
 
 ## Carreras: 8-Track y carreras VS
-- [ ] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no. La oferta sale también para el invitado y con 3-4 jugadores.
-- [ ] Si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
-- [ ] VS con NPC (tecla 1): el host corre con sus NPC; el invitado ve esos mismos NPC y arranca detrás de la grilla, sobre la pista, no metido en una estructura (si falla: `vs-race-npc-behind` en el `mirror.log` de ese jugador).
-- [ ] VS con NPC: la tabla POSICIONES muestra también a los NPC ("Corredor N", en gris) en su orden real, en la pantalla de todos.
-- [ ] Solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" ni el cartel viejo de puesto/vueltas, tampoco en la pantalla del que crea la carrera (si sigue: `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 - [ ] Con 3-4: cada uno en su lugar de la parrilla, el puesto es correcto y la tabla final muestra a todos en orden de llegada.
+- [x] Al entrar al marcador aparece el menú viejo (ventana arriba al centro, también con la pantalla en negro) con 1 = VS contra jugadores y NPC, 2 = VS solo contra jugadores, 3 = solo contra NPC; cada tecla hace eso. El invitado responde 1 = sí, 2 = no. La oferta sale también para el invitado y con 3-4 jugadores.
+- [x] Si todos rechazan o nadie llega al marcador, la carrera no arranca (vuelve al lado del marcador) y al invitado que esperaba le pasa lo mismo.
+- [x] VS con NPC (tecla 1): el host corre con sus NPC; el invitado ve esos mismos NPC y arranca detrás de la grilla, sobre la pista, no metido en una estructura (si falla: `vs-race-npc-behind` en el `mirror.log` de ese jugador).
+- [x] VS con NPC: la tabla POSICIONES muestra también a los NPC ("Corredor N", en gris) en su orden real, en la pantalla de todos.
+- [x] Solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" ni el cartel viejo de puesto/vueltas, tampoco en la pantalla del que crea la carrera (si sigue: `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 
 ## Billar (`pool-two-players`, F7)
 - [ ] Al unirse, ambos entran a la partida; el invitado no queda mirando al techo y ve las 16 bolas, la mesa y los tacos.
@@ -204,12 +204,12 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 # 4. MUNDO Y JUGAR LIBRE
 
 ## Crashes
-- [ ] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
+- [x] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
 ## Reclutas de Grove
-- [ ] El invitado (no el host) recluta un Grove apuntando y con el botón de reclutar; lo sigue; el host lo ve seguir al invitado; H lo despide.
-- [ ] Reclutar, G para que te siga y alejarse: sigue. H lo despide (se va el ícono).
-- [ ] Con 3-4, dos reclutando a la vez no se pisan.
+- [x] El invitado (no el host) recluta un Grove apuntando y con el botón de reclutar; lo sigue; el host lo ve seguir al invitado; H lo despide.
+- [x] Reclutar, G para que te siga y alejarse: sigue. H lo despide (se va el ícono).
+- [x] Con 3-4, dos reclutando a la vez no se pisan.
 
 ## Vehículos
 - [ ] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos.
@@ -217,8 +217,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
-- [ ] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
+- [x] Tu amigo actualiza con ACTUALIZAR.bat y abre el GTA: si sale un cartel de CoopSA pidiendo reiniciar, reinicia una vez y no vuelve a salir.
 
 ---
 **Si crashea:** guardar el `.log` y el `.dmp` de `GTA_JUGADORx\CoopAndreas_crashes`. Si se congela 15 s queda un `hang_*.log`.

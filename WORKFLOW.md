@@ -8,16 +8,16 @@
 - Cada sistema nuevo lleva **interruptor** (server `server-config.ini`, cliente `UserFiles\coopandreas.ini`); apagado = comportamiento anterior. Documentarlo en `INTERRUPTORES.md`.
 - Compilar antes de commitear. CRLF en `.cpp/.h` y en `scm/scripts/*.txt`. Estilo `CXxx`/`m_`; paquetes nuevos al final de `packet_types.h`.
 - Scripts de MAIN: se pueden tocar si hace falta (avisar: las partidas guardadas viejas crashean). Dinero y estrellas siempre por jugador.
-- Al terminar: 1–5 líneas en `ESTADO.md` y las pruebas nuevas en `TESTEAR_HOY.md`. Si cambia un paquete o el protocolo, subir la versión de `shared/config.h` (cliente y server tienen que coincidir; recompilar también el `testbot`: `xmake build -r testbot`).
+- Anotá pruebas y resultados en `TESTEAR_HOY.md`. Usá `ESTADO.md` para diagnósticos y contexto técnico. Si cambia un paquete o el protocolo, subí la versión de `shared/config.h` (cliente y server tienen que coincidir; recompilá también el `testbot` con `xmake build -r testbot`).
 
 ## Flujo de una sesión (el de la sesión del 2026-10-20, que funcionó)
-1. **Leer** lo que dice `AGENTS.md` ("Sesión nueva").
+1. Verificá la rama y las marcas locales de `TESTEAR_HOY.md` siguiendo «Sesión nueva» de `AGENTS.md`.
 2. **Evidencia antes de tocar nada**: logs de `GTA_JUGADOR*` (`CoopAndreas_mirror.log`, `_cutscene.log`, `CoopAndreas_crashes`), log del server (`GTA_JUGADOR1\SERVIDOR\logs`), memoria viva de los GTA abiertos con `python -I tools\leer_estado_vivo.py` (contador de Sweet, `$onmission`, pickups de guardado) y `_refs\gta-reversed` para entender la función del motor. Desensamblar con `capstone`/`pefile` lo que esté protegido.
 3. **Un cambio chico, una prueba.** Para ediciones con comillas o CRLF, escribir un script Python en el scratchpad con `Write` y correrlo (los heredocs de bash se rompen). Editar siempre preservando CRLF.
 4. **Subagentes** (Agent, `Explore`) para mapear código en paralelo mientras se implementa otra cosa; revisar siempre lo que devuelven.
 5. **Cerrar el ciclo**: `xmake build -r client` (+ server/testbot y `tools\correr_testbot.bat` solo si cambió el protocolo o el server; la CI pública lo corre igual) → `python -I tools\check_main_layout.py` → leer los logs y los crashes → commit + push → `sh tools/publicar.sh` → esperar el CI → cerrar GTA/server → `ACTUALIZAR.bat` con `CANAL=main` en `GTA_JUGADOR1/2`. **No abrir los GTA** (desde 2026-11-14): el usuario lanza `PROBAR_SOLO.bat`.
 6. Contarle al usuario, en español y corto: qué se hizo, qué quedó **sin probar** y qué tiene que probar. "Compilado" no es "arreglado".
-7. Al cierre del día: actualizar `ESTADO.md` (3-5 líneas) y `TESTEAR_HOY.md`; `docs/REQUISITOS.md` solo si el usuario pidió algo nuevo.
+7. Al cierre, actualizá `TESTEAR_HOY.md` y conservá las marcas nuevas hasta que estén registradas en Git. Actualizá `ESTADO.md` si cambió el contexto técnico y `docs/REQUISITOS.md` si hubo una decisión de producto.
 
 ## opencode (gratis)
 Codex no se usa desde 2026-11-11 (`correr_tareas.py` y `codex_resumen.py` quedan como historia).
@@ -92,4 +92,4 @@ Con los GTA de prueba abiertos (`PROBAR_SOLO.bat`, cada uno con `sa_bridge.asi`,
 API actual (definición en `sdk/Sanny Builder 4/data/sa_sbl_coopandreas/sa_coop.json`): `EnableSyncingThisScript`, `CollectNetworkPlayersForTheMission`, `IsNetworkPlayerActorValid`, `GetNetworkPlayerChar`, `GetNetworkPlayerInternalId`, `LocateAllPlayersOnFoot3D`, `Update/RemoveCheckpointForNetworkPlayer`, `Update/RemoveCarBlipForNetworkPlayer`, `Update/RemoveCharBlipForNetworkPlayer`, `ClearAllEntityBlipsForNetworkPlayer`, `Print/PrintBig/PrintNow/PrintHelp ForNetworkPlayer`, `ClearThisPrintForNetworkPlayer`, `AddChatMessage`, `IsHost`, `TeleportPlayersToHostSafely`, `GetPedInAreaWithModel`, `ClaimPedOnRelease`, `CancelPedClaim`, `IsSyncingThisPed`, `PedResetAllClaims`, `PedTakeHost`, `LaunchMissionForNetworkPlayers`, `MinigameVsReport`, `ChooseSideMissionMode`, `IsCoopMission`.
 
 ## Resumen de arranque y control de docs
-- `python -I tools/resumen_sesion.py`: protocolo, último tag, git, PR abiertos, pendientes y AVISOS si `ESTADO.md` pasa de 2500 palabras, `TESTEAR_HOY.md` de 250 líneas, aparece "SIN INSTALAR" o hay links rotos. En esta PC lo corre el hook SessionStart (`.claude/settings.json` de la raíz). Si hay avisos, compactar antes de seguir.
+- `python -I tools/resumen_sesion.py`: rama, protocolo, último tag, git, PR abiertos, marcas locales de la lista de pruebas y AVISOS si `ESTADO.md` pasa de 2500 palabras, `TESTEAR_HOY.md` de 250 líneas, aparece "SIN INSTALAR" o hay links rotos. En esta PC lo corre el hook SessionStart (`.claude/settings.json` de la raíz). Si hay avisos, compactar antes de seguir.

@@ -12,7 +12,7 @@ Dichos por el usuario (2026-10-19 y 2026-10-20). Si algo choca con el código ac
   - **Coop**: para iniciar en el marcador hacen falta los demás jugadores que también estén en coop; los individuales no cuentan. Si todos los demás están en individual, se juega como solo.
 - **Bloqueo por misión de historia**: si un jugador juega una misión de historia (individual o coop), ningún otro la inicia hasta que termine/falle/se vaya; el marcador ni arranca y muestra un cartel de 5 s con quién la juega. Las **secundarias, minijuegos y escuelas no se bloquean** (el mismo tipo lo pueden jugar varios a la vez).
 - **Fallo en coop**: si un participante muere o lo arrestan, la misión se pierde para todos. **Abandonar** (mantener `2`) saca solo al que abandona; si el **dueño** cancela, termina para todos y se avisa en el chat. Fallo en individual: solo afecta a quien la juega.
-- Cesar Vialpando: coop (puntaje en equipo) e individual. Solo individuales: Taxi, Chulo, escuelas (coches, motos, náutica, aviación). Paramédico y Vigilante: coop e individual. Carreras: individual **o batalla VS** (solo los que aceptan la invitación del primero en el marcador, **sin NPCs**, arrancan juntos, HUD de puestos solo de jugadores y tabla de resultados; hecho y probado con 2). Resto de la historia: coop e individual, y se corrigen caso por caso las que no se puedan.
+- Cesar Vialpando: coop (puntaje en equipo) e individual. Solo individuales: Taxi, Chulo, escuelas (coches, motos, náutica, aviación). Paramédico y Vigilante: coop e individual. Carreras: individual **o batalla VS**, con o sin NPC según la opción elegida (participan los que aceptan la invitación, arrancan juntos y ven el HUD de posiciones y la tabla de resultados). Resto de la historia: coop e individual, y se corrigen caso por caso las que no se puedan.
 - **Progreso por jugador**: lo individual avanza solo a quien lo juega. Si los de una misión coop de historia tienen progresos distintos en el marcador de Sweet, no arranca y se avisa con los nombres de las misiones. Comandos: `/mision` (ver cuál sigue) e `/igualar <jugador>` (pasar tu progreso al suyo).
 - Mensajes claros siempre ("misión en curso por X", "saliste de la misión", "cancelaste…").
 - **Autos de invitados en misiones (2026-11-11): el mínimo de vehículos.** Máximo 4 jugadores (host + 3). Primero se usan los asientos libres del auto del host, sin quitarle el asiento a ningún NPC de la misión. Los que no entran van en **un solo** auto compartido de 4 puertas (aunque el del host sea de 2), o de a 2 en moto. Si el host va solo en un 4 puertas, no se crea nada. Nunca un auto por cada invitado.
@@ -28,7 +28,7 @@ En una misión coop **todos los participantes ven lo que ve el que la inició**:
 Referencia: el "mission mirror layer" de `_refs\project_gta_sa_coop\docs\design\mirror-layer.md` (GPL-3.0, reutilizable con atribución).
 
 ## 3. Robo de vehículos a NPCs
-Al robarle el auto a un NPC: el NPC hace la animación de ser sacado, se da cuenta (huye o pelea como en el juego normal) y se ve igual en los dos clientes. Hecho (T72/T77, 2026-11-10) y confirmado por el dueño.
+Al robarle el auto a un NPC: el NPC hace la animación de ser sacado, se da cuenta (huye o pelea como en el juego normal) y se ve igual en los dos clientes.
 
 ## 4. Mundo y jugabilidad (decisiones tomadas)
 - **El mundo nunca se pausa** (menú de pausa, alt-tab).
