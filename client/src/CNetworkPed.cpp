@@ -188,8 +188,8 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
     if (ped == nullptr || ped->m_pRwClump == nullptr)
         return nullptr;
 
-    // a script's TASK_PLAY_ANIM (Home Invasion's sleeping owner, testeo 17-11): its association came with a group
-    // number of its own (120) instead of -1, so it was never sent and the copy stood
+    // a script's TASK_PLAY_ANIM in an interior (Home Invasion's sleeping owner, testeo 17-11): the script may play it
+    // as a partial one (INT_HOUSE BED_Loop_R, flags 0x401B) and it was never sent: the copy stood
     const bool namedTask = CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && IsNamedAnimTask(ped);
 
     CAnimBlendAssociation* best = nullptr;
@@ -197,14 +197,13 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
          assoc = RpAnimBlendGetNextAssociation(assoc))
     {
         if ((!assoc->m_bPlaying && !(CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0)) ||
-            assoc->m_fBlendAmount <= 0.0f || assoc->m_bPartial ||
+            assoc->m_fBlendAmount <= 0.0f || (assoc->m_bPartial && !(namedTask && assoc->m_fBlendAmount > 0.5f)) ||
             (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && assoc->m_fBlendDelta < 0.0f))
             continue;
         if (assoc->m_pHierarchy == nullptr)
             continue;
         const int blockId = BlockOfHierarchy(assoc->m_pHierarchy);
-        if (assoc->m_nAnimGroup != NAMED_ANIM_GROUP &&
-            !(namedTask && blockId > 0 && !IsRelevantAnimation(assoc->m_nAnimGroup, assoc->m_nAnimId)))
+        if (assoc->m_nAnimGroup != NAMED_ANIM_GROUP)
             continue;
         if (blockId < 0 || blockId >= CAnimManager::ms_numAnimBlocks)
             continue;
