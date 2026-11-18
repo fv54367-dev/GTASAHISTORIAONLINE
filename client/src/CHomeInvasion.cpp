@@ -8,6 +8,7 @@
 #include "COpCodeSync.h"
 #include "Commands/CommandHooks.h"
 #include "network/packets/home_invasion.h"
+#include "SceneCompat/Script.h"
 #include <CUserDisplay.h>
 #include <algorithm>
 #include <cmath>
@@ -35,7 +36,7 @@ struct Input { uint32_t sequence = 0; DWORD at = 0; uint32_t noiseTotal = 0; flo
 // One slot per crate of the script: every player carries his own crate at the same time.
 struct Applied { uint32_t crate = 0; playerid_t holder; DWORD liftedAt = 0; bool liftable = false; CVector position; uint8_t area = 0; };
 Applied applied[7];
-bool wasEnter = false, atTruck = false, woken = false;
+bool wasEnter = false, atTruck = false, woken = false, exitHouse = false;
 int barSlot = -1;
 float outsideNoise = 0;
 std::map<playerid_t, Input> inputs;
@@ -407,7 +408,7 @@ void EndOwner()
     }
     ReleaseAll();
     for (auto& holder : session.holders) holder = playerid_t{};
-    ClearBar(); outsideNoise = 0; woken = false;
+    ClearBar(); outsideNoise = 0; woken = false; exitHouse = false;
     active = nullptr; inputs.clear();
 }
 bool Original(CRunningScript* s)
@@ -498,6 +499,26 @@ void CHomeInvasion::Process()
         CPad::GetPad(0)->DisablePlayerControls = 0;
         TheCamera.SetWideScreenOff();
         CMissionMirror::LogEventf("home-invasion guest-control-back");
+    }
+    // the sleeper woke up and the script put the owner outside (ryder1.sc: 2808.78,-1178.05): the guest inside goes
+    // out beside him instead of staying in the house (testeo 17-11)
+    if (exitHouse)
+    {
+        exitHouse = false;
+        if (me->m_nAreaCode != 0 && !CCutsceneMgr::ms_running)
+        {
+            using scene_game::script::Cmd;
+            const int ref = CPools::GetPedRef(me);
+            Cmd(0x0792).I(ref).Run();                                   // CLEAR_CHAR_TASKS_IMMEDIATELY
+            Cmd(0x04BB).I(0).Run();                                     // SET_AREA_VISIBLE
+            Cmd(0x0860).I(ref).I(0).Run();                              // SET_CHAR_AREA_VISIBLE
+            Cmd(0x03CB).F(2810.0f).F(-1178.9f).F(24.4f).Run();          // LOAD_SCENE
+            Cmd(0x00A1).I(ref).F(2810.0f).F(-1178.9f).F(24.4f).Run();   // SET_CHAR_COORDINATES
+            Cmd(0x0173).I(ref).F(231.7f).Run();                         // SET_CHAR_HEADING
+            Cmd(0x0373).Run();                                          // SET_CAMERA_BEHIND_PLAYER
+            Cmd(0x02EB).Run();                                          // RESTORE_CAMERA_JUMPCUT
+            CMissionMirror::LogEventf("home-invasion guest-exit-house");
+        }
     }
     if (CCoopMission::IsScriptAuthority())
     {
@@ -666,6 +687,12 @@ CNetworkPlayer* HomeInvasionOwner()
         if (Owner(p) && p->m_nRunningMission == 24)
             return p;
     return nullptr;
+}
+void CHomeInvasion::OnOwnerAreaVisible(int area)
+{
+    auto me = FindPlayerPed(0);
+    if (area == 0 && me && me->m_nAreaCode != 0)
+        exitHouse = true;
 }
 bool CHomeInvasion::SkipRemoteAreaVisible()
 {

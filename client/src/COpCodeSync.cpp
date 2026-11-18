@@ -1628,7 +1628,10 @@ void COpCodeSync::HandlePacket(const uint8_t* buffer, int bufferSize)
         header.opcode == 0x02EB || header.opcode == 0x0373 || header.opcode == COMMAND_SWITCH_WIDESCREEN)) return;
 
     if ((header.opcode & 0x7FFF) == 0x04BB && CHomeInvasion::SkipRemoteAreaVisible())
+    {
+        CHomeInvasion::OnOwnerAreaVisible(scriptParamsBuffer[0].value);
         return;
+    }
     if (CHomeInvasion::SkipRemoteCamera(header.opcode & 0x7FFF))
         return;
 
