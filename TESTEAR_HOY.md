@@ -67,9 +67,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] El invitado maneja el auto con Smoke y el host va a pie o en otro auto: la misión avanza.
 - [ ] Las motos con Grove de los invitados salen apenas detrás de la de Smoke (0,5 s, 1 s, 1,5 s).
 
-## Home Invasion
-- [ ] Con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
-
 ## Catalyst (RYDER3)
 - [ ] Aparece una camioneta igual a la de la misión para los invitados; uno la maneja y el otro va de acompañante. Las cajas que caen en ella no cuentan (es así a propósito).
 - [ ] Primera cinemática: con el invitado a unos metros, el host no arranca hasta que llega ("Esperando a X"). A los 90 s sigue sola.
