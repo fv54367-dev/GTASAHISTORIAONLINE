@@ -208,16 +208,20 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
         return nullptr;
 
     // a script's TASK_PLAY_ANIM in an interior (Home Invasion's sleeping owner, testeo 17-11): the script may play it
-    // as a partial one (INT_HOUSE BED_Loop_R, flags 0x401B) and it was never sent: the copy stood
+    // as a partial one (INT_HOUSE BED_Loop_R, flags 0x401B) and it was never sent: the copy stood.
+    // the pizzeria diners (Well Stacked, testeo 18-11): PCHAIR plays their seat pose with 0x0812
+    // (TASK_PLAY_ANIM_NON_INTERRUPTABLE), which leaves a partial FOOD association but NO named-anim task
+    // (interior-anim-owner: task=200, primary slots empty, the top full-body anim is the standing idle).
+    // Requiring the task dropped the pose and the copies stood on the chairs: for an interior actor a strong
+    // partial named association is the pose itself, task or not (the bartender's 0x0605 does leave a task).
     const bool interiorActor = IsInteriorActor(ped);
-    const bool namedTask = interiorActor && IsNamedAnimTask(ped);
 
     CAnimBlendAssociation* best = nullptr;
     for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
          assoc = RpAnimBlendGetNextAssociation(assoc))
     {
         if ((!assoc->m_bPlaying && !interiorActor) ||
-            assoc->m_fBlendAmount <= 0.0f || (assoc->m_bPartial && !(namedTask && assoc->m_fBlendAmount > 0.5f)) ||
+            assoc->m_fBlendAmount <= 0.0f || (assoc->m_bPartial && !(interiorActor && assoc->m_fBlendAmount > 0.5f)) ||
             (interiorActor && assoc->m_fBlendDelta < 0.0f))
             continue;
         if (assoc->m_pHierarchy == nullptr)
@@ -1906,6 +1910,27 @@ void CNetworkPed::UpdateTaskSync()
             top ? top->m_fBlendAmount : 0.0f, top ? (int)top->m_bPlaying : 0, top ? (unsigned)top->m_nFlags : 0u,
             slotTypes[0], slotTypes[1], slotTypes[2], slotTypes[3], slotTypes[4], (int)ped->m_nAreaCode,
             (unsigned)m_nAreaCode);
+        // the partial named pose (PCHAIR's 0x0812 leaves no task): what the relaxed filter publishes
+        CAnimBlendAssociation* part = nullptr;
+        for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+             assoc = RpAnimBlendGetNextAssociation(assoc))
+        {
+            if (assoc->m_bPartial && assoc->m_nAnimGroup == NAMED_ANIM_GROUP && assoc->m_fBlendAmount > 0.0f &&
+                (part == nullptr || assoc->m_fBlendAmount > part->m_fBlendAmount))
+                part = assoc;
+        }
+        const char* partBlock = "";
+        if (part && part->m_pHierarchy)
+        {
+            const int partBlockId = BlockOfHierarchy(part->m_pHierarchy);
+            if (partBlockId >= 0 && partBlockId < CAnimManager::ms_numAnimBlocks)
+                partBlock = CAnimManager::ms_aAnimBlocks[partBlockId].szName;
+        }
+        CMissionMirror::LogEventf("interior-anim-owner-part model=%d part=%d block=%.15s hash=%08X blend=%.2f "
+            "flags=%u playing=%d named-task=%d",
+            ped->m_nModelIndex, part ? 1 : 0, partBlock, part && part->m_pHierarchy ? part->m_pHierarchy->m_hashKey : 0u,
+            part ? part->m_fBlendAmount : 0.0f, part ? (unsigned)part->m_nFlags : 0u,
+            part ? (int)part->m_bPlaying : 0, IsNamedAnimTask(ped) ? 1 : 0);
     }
 
     // D bug 3: while the ped has an animation, resend the whole state every 3 s; a copy that streamed in (or that
