@@ -69,8 +69,6 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 
 ## Home Invasion
 - [ ] *(nuevo)* Con 4 jugadores (3 invitados): al aparecer la camioneta de la misión hay un Greenwood al lado para los invitados. Con 2 o 3 jugadores NO aparece (entran en la camioneta). Log `rule-guest-vehicle case=home-invasion`.
-- [ ] *(nuevo)* El host entra a la casa: NO queda en negro (ve la casa enseguida y le sale "esperando a que X entre"). El invitado que sigue afuera ve el mundo normal (antes quedaba en un vacío) y no es teletransportado.
-- [ ] *(nuevo)* El invitado entra caminando por la misma puerta de atrás y aparece adentro con la casa normal; puede llevar cajas. Para salir usa la puerta.
 - [ ] Con los dos adentro de la casa: la barra de ruido sube como cuando juega uno solo, no el doble.
 
 ## Catalyst (RYDER3)
