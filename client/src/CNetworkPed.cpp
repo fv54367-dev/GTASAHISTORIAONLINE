@@ -183,6 +183,20 @@ static bool IsNamedAnimTask(CPed* ped)
     return false;
 }
 
+// Peds the game makes inside an interior (diners, clerks) keep m_nAreaCode 0 (testeo 17-11: dup-ped area=0/5, diners
+// hosted with area=0): the interior pose rules must follow the record, which knows the interior, not the engine tag.
+static bool IsInteriorActor(CPed* ped)
+{
+    if (!CConfigLoader::ms_bInteriorPopulationSync)
+        return false;
+    if (ped->m_nAreaCode != 0)
+        return true;
+    if (!CConfigLoader::ms_bInteriorAreaFallback)
+        return false;
+    CNetworkPed* record = CNetworkPedManager::GetPed(ped);
+    return record && record->m_bInteriorPopulation;
+}
+
 static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
 {
     if (ped == nullptr || ped->m_pRwClump == nullptr)
@@ -190,15 +204,16 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
 
     // a script's TASK_PLAY_ANIM in an interior (Home Invasion's sleeping owner, testeo 17-11): the script may play it
     // as a partial one (INT_HOUSE BED_Loop_R, flags 0x401B) and it was never sent: the copy stood
-    const bool namedTask = CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && IsNamedAnimTask(ped);
+    const bool interiorActor = IsInteriorActor(ped);
+    const bool namedTask = interiorActor && IsNamedAnimTask(ped);
 
     CAnimBlendAssociation* best = nullptr;
     for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
          assoc = RpAnimBlendGetNextAssociation(assoc))
     {
-        if ((!assoc->m_bPlaying && !(CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0)) ||
+        if ((!assoc->m_bPlaying && !interiorActor) ||
             assoc->m_fBlendAmount <= 0.0f || (assoc->m_bPartial && !(namedTask && assoc->m_fBlendAmount > 0.5f)) ||
-            (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && assoc->m_fBlendDelta < 0.0f))
+            (interiorActor && assoc->m_fBlendDelta < 0.0f))
             continue;
         if (assoc->m_pHierarchy == nullptr)
             continue;
@@ -640,17 +655,29 @@ CNetworkPed* CNetworkPed::CreateHosted(CPed* ped)
     networkPed->m_nCreatedBy = ped->m_nCreatedBy;
     networkPed->m_nModelId = ped->m_nModelIndex;
     networkPed->m_nPedType = static_cast<ePedType>(ped->m_nPedType);  // used when this record is re-created in another client
-    networkPed->m_nAreaCode = ped->m_nAreaCode;
+    unsigned char hostedArea = ped->m_nAreaCode;
+    // interior-area-fallback: a ped the game makes inside an interior has no area tag (diners, clerks; testeo 17-11):
+    // it takes the interior we stand in (interiors are far from the main map, so distance is enough)
+    if (hostedArea == 0 && CConfigLoader::ms_bInteriorPopulationSync && CConfigLoader::ms_bInteriorAreaFallback)
+    {
+        CPlayerPed* local = FindPlayerPed(0);
+        if (local && local->m_nAreaCode != 0 && ped != local && ped->m_matrix &&
+            (CInteriorOwnership::IsServicePed(ped) ||
+                (ped->m_nCreatedBy != MISSION_CHAR && COpCodeSync::GetScriptRunningCommand() == nullptr)) &&
+            DistanceBetweenPoints(ped->GetPosition(), local->GetPosition()) < CInteriorOwnership::SAME_INTERIOR_RADIUS)
+            hostedArea = local->m_nAreaCode;
+    }
+    networkPed->m_nAreaCode = hostedArea;
     networkPed->m_bSyncing = true;
     networkPed->m_bInteriorPopulation = CConfigLoader::ms_bInteriorPopulationSync &&
-        (CInteriorOwnership::IsServicePed(ped) || (ped->m_nCreatedBy != MISSION_CHAR && ped->m_nAreaCode != 0 &&
+        (CInteriorOwnership::IsServicePed(ped) || (ped->m_nCreatedBy != MISSION_CHAR && hostedArea != 0 &&
             COpCodeSync::GetScriptRunningCommand() == nullptr));
     if (CConfigLoader::ms_bInteriorPopulationSync)
         if (auto script = COpCodeSync::GetScriptRunningCommand(); script && script->m_bIsMission)
             networkPed->m_nCreatedBy = MISSION_CHAR;
     if (networkPed->m_bInteriorPopulation)
-        CMissionMirror::LogEventf("interior-publish ped=%s model=%d area=%u", to_string(networkPed->m_pedId).c_str(),
-            ped->m_nModelIndex, ped->m_nAreaCode);
+        CMissionMirror::LogEventf("interior-publish ped=%s model=%d area=%u ped-area=%u",
+            to_string(networkPed->m_pedId).c_str(), ped->m_nModelIndex, hostedArea, ped->m_nAreaCode);
 
     CNetworkPedManager::Add(networkPed);
 
@@ -1805,7 +1832,7 @@ void CNetworkPed::UpdateTaskSync()
     {
         CAnimBlendAssociation* relevant = FindRelevantAssociation(ped);
         CAnimBlendAssociation* namedPose = CConfigLoader::ms_bNpcNamedAnimSync ? FindNamedAssociation(ped) : nullptr;
-        if (CConfigLoader::ms_bInteriorPopulationSync && ped->m_nAreaCode != 0 && namedPose &&
+        if (IsInteriorActor(ped) && namedPose &&
             (!relevant || namedPose->m_fBlendAmount >= relevant->m_fBlendAmount))
             relevant = nullptr;
         if (CAnimBlendAssociation* assoc = relevant)
@@ -1858,11 +1885,22 @@ void CNetworkPed::UpdateTaskSync()
         if (top && top->m_pHierarchy && BlockOfHierarchy(top->m_pHierarchy) >= 0 &&
             BlockOfHierarchy(top->m_pHierarchy) < CAnimManager::ms_numAnimBlocks)
             topBlock = CAnimManager::ms_aAnimBlocks[BlockOfHierarchy(top->m_pHierarchy)].szName;
+        // the five primary slots (physical response, temp / non-temp event response, primary, default): the diners'
+        // sit task may live in a slot other than the primary one that is sent
+        int slotTypes[5];
+        for (int i = 0; i < 5; i++)
+        {
+            CTask* slotTask = taskManager.m_aPrimaryTasks[i];
+            slotTypes[i] = slotTask ? slotTask->GetTaskType() : -1;
+        }
         CMissionMirror::LogEventf("interior-anim-owner model=%d task=%d has=%d named=%d group=%d id=%d block=%.15s "
-            "top-group=%d top-id=%d top-block=%.15s top-blend=%.2f top-playing=%d top-flags=%u",
+            "top-group=%d top-id=%d top-block=%.15s top-blend=%.2f top-playing=%d top-flags=%u slots=%d,%d,%d,%d,%d "
+            "ped-area=%d rec-area=%u",
             ped->m_nModelIndex, (int)taskType, hasAnim ? 1 : 0, namedAnim ? 1 : 0, (int)animGroup, (int)animId,
             animBlock, top ? (int)top->m_nAnimGroup : -2, top ? (int)top->m_nAnimId : -2, topBlock,
-            top ? top->m_fBlendAmount : 0.0f, top ? (int)top->m_bPlaying : 0, top ? (unsigned)top->m_nFlags : 0u);
+            top ? top->m_fBlendAmount : 0.0f, top ? (int)top->m_bPlaying : 0, top ? (unsigned)top->m_nFlags : 0u,
+            slotTypes[0], slotTypes[1], slotTypes[2], slotTypes[3], slotTypes[4], (int)ped->m_nAreaCode,
+            (unsigned)m_nAreaCode);
     }
 
     // D bug 3: while the ped has an animation, resend the whole state every 3 s; a copy that streamed in (or that

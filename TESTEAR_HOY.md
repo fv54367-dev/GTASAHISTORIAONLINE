@@ -13,6 +13,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
 
 ## Ryder
+- [ ] *(nuevo, `interior-area-fallback`)* Host e invitado dentro de la pizzería Well Stacked (Idlewood): los dos ven los mismos NPC en el mismo lugar, los clientes sentados comiendo (no parados sobre las sillas) y los empleados detrás del mostrador. Si sigue mal, mandar `mirror.log` de los dos (líneas `interior-publish`, `interior-anim-owner ... slots=`).
+- [ ] *(nuevo, `mission-no-midcar`)* Después de la pizzería, cuando el host sube al auto con Ryder, no aparece ningún auto nuevo; el invitado queda a pie.
 - [ ] Mientras el host juega Ryder, al invitado no se le borra el marcador de Ryder después (al terminar o fallar sigue/queda bien).
 - [ ] Invitado que carga un guardado más adelantado (ej. después de Cleaning the Hood): no aparece la misión Ryder en el mapa.
 
@@ -162,6 +164,8 @@ En la sesión siguiente Claude borra las `[x]`, arregla las `[N]`/`[I]` y deja l
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
 
 # 2. EN TODAS LAS MISIONES
+- [ ] *(nuevo, `mission-no-midcar`)* A mitad de misión no aparece ningún auto de la nada cuando el host sube a un auto lleno (solo los autos puestos a propósito de cada misión).
+- [ ] *(nuevo, `phone-call-keeps-onmission`)* Llamadas (ej. la de Hernández después de Tagging Up Turf / Drive-Thru): suena entera una sola vez, sin cortarse sola ni volver a llamar.
 - [ ] *(nuevo)* F1 → "Cinemáticas" = "Un solo CJ": en NINGUNA cinemática ves a los otros CJ, tampoco en las de Drive-By, Los Sepulcros, Running Dog, Wrong Side, Just Business ni en las escenas con barras dentro del juego. Con "Varios CJ", como siempre.
 
 - [ ] Lanzadores: el invitado con la partida atrasada ve y puede entrar a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families junto con el host.

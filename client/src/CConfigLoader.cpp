@@ -117,6 +117,7 @@ void CConfigLoader::Load()
     ms_bNpcSyncedPoseKeep = readBool("npc-synced-pose-keep");
     ms_bInteriorHandover = readBool("interior-handover");
     ms_bInteriorPopulationSync = readBool("interior-population-sync");
+    ms_bInteriorAreaFallback = readBool("interior-area-fallback");
     ms_bMissionInteriorSafety = readBool("mission-interior-safety");
     ms_bHandover = readBool("handover");
     ms_bZonePopulation = readBool("zone-population");
@@ -387,6 +388,8 @@ void CConfigLoader::Save()
         ms_bNpcSyncedPoseKeep ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-population-sync",
         ms_bInteriorPopulationSync ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-area-fallback",
+        ms_bInteriorAreaFallback ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "interior-handover",
         ms_bInteriorHandover ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "mission-interior-safety",
