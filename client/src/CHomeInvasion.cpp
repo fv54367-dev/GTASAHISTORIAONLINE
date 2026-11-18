@@ -480,6 +480,7 @@ void CHomeInvasion::OnCommandExecuted(CRunningScript* s, uint16_t op)
     }
     *reinterpret_cast<int*>(&CTheScripts::ScriptSpace[noiseVar]) = static_cast<int>(value);
 }
+CNetworkPlayer* HomeInvasionOwner();
 void CHomeInvasion::Process()
 {
     auto me = FindPlayerPed(0);
@@ -490,6 +491,14 @@ void CHomeInvasion::Process()
         return;
     }
     const DWORD now = GetTickCount();
+    // guest outside while the owner is in the house: the control the script took at the door comes back (testeo 17-11)
+    if (auto owner = HomeInvasionOwner(); owner && owner->m_pPed && me->m_nAreaCode == 0 && owner->m_pPed->m_nAreaCode != 0 &&
+        !CCutsceneMgr::ms_running && CPad::GetPad(0)->DisablePlayerControls)
+    {
+        CPad::GetPad(0)->DisablePlayerControls = 0;
+        TheCamera.SetWideScreenOff();
+        CMissionMirror::LogEventf("home-invasion guest-control-back");
+    }
     if (CCoopMission::IsScriptAuthority())
     {
         CleanGuest();
@@ -670,7 +679,14 @@ bool CHomeInvasion::SkipRemoteCamera(uint16_t opcode)
     case 0x015F: case 0x0160: case 0x02EB: case 0x0373: case 0x0920: case 0x0925: case 0x092F: case 0x0930: case 0x0936:
     case COMMAND_POINT_CAMERA_AT_CHAR: case COMMAND_POINT_CAMERA_AT_CAR: case COMMAND_ATTACH_CAMERA_TO_VEHICLE:
     case COMMAND_RESTORE_CAMERA: case COMMAND_CAMERA_SET_LERP_FOV: case COMMAND_CAMERA_PERSIST_FOV:
-    case COMMAND_SWITCH_WIDESCREEN: case 0x01B4:
+        break;
+    // only the ones that would take them away: an "on" for the control (or "off" for the bars) given at the door, before
+    // the owner went in, has to come through or the guest stays frozen (testeo 17-11)
+    case 0x01B4:
+        if (CPad::GetPad(0)->DisablePlayerControls) return false;
+        break;
+    case COMMAND_SWITCH_WIDESCREEN:
+        if (TheCamera.m_bWideScreenOn) return false;
         break;
     default:
         return false;
