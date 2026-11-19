@@ -127,3 +127,45 @@ SMOKE4A usa rutas por rango + mocap T58/T86 u oculta si faltan recursos. Charla 
 - **Dup-ped (2026-11-12):** los `dup-ped` de la sesión eran `sync=1/1` (pares del MISMO cliente: pandillas y parejas de policías nativos); `spawn-watch` ahora marca solo pares de lados distintos. Sin evidencia de duplicados coop (`TANDA_2026-11-12_claude_abiertos.md`, hallazgo E).
 - **Velocidad de NPC a pie:** `PedOnFoot` no mandaba la velocidad (comentada en el `Serialize`): la copia se movía a saltos entre paquetes de 50 ms; ahora viaja en PED_ONFOOT (`npc-velocity-sync`).
 - **Otros hallazgos de GLM (T62/T73):** `tareas/REVISION_GLM_2026-11-10.md`, `tareas/REVISION_GLM_T75.md`.
+
+## Objetos de interior y servicio al invitado (TANDA 2026-11-18, protocolo 0.4.60-alpha)
+
+`CInteriorObjectSync` (cliente) + routing en `server/src/PacketHandlers/peds.cpp`. Dos interruptores:
+`interior-object-sync` y `interior-service-guest` (ver INTERRUPTORES.md).
+
+**Objetos sostenidos (parte 1).** Los scripts ambientales PCHAIR (comensales) y junkfud (pizzero) crean
+la comida/bandeja con CREATE_OBJECT y la toman con TASK_PICK_UP_OBJECT (0x070A) en el hueso PED_HANDR;
+el task de hold del juego (CTaskSimpleHoldEntity, secundario PARTIAL_ANIM) la mueve con el hueso cada
+frame. El dueño del interior escanea cada 100 ms sus peds de interior con `GetTaskHold(false)` (cubre
+hold + pickup/putdown; offsets del layout verificados en vivo, plugin-sdk trae el stub vacio) y publica
+`INTERIOR_HELD_OBJECT` al cambiar (modelo/hueso/flags/offset) o cada 3 s con jugadores cerca. El server
+estampa `senderPlayerid` y rutea solo a la sala del sender (area+150 m: todas las pizzerias comparten
+area 5). El invitado filtra por sender==dueño actual, crea una copia `OBJECT_MISSION` estatica sin
+colision en la posicion del ped y la sigue al hueso cada frame (`FrameUpdate`, funciones del juego
+0x734A40/0x7C5120/0x7C51A0, patron CSceneFidget): la pizza acompana la pose de comer ya sincronizada
+sin paquetes por frame. boneFlags viaja en el paquete (vanilla=16 translation-only). Sin hold task en
+copias a proposito: su destructor marca m_bRemoveFromWorld y el abort urgente suelta el objeto solido.
+Handover: el nuevo dueño reconstruye desde `ms_lastKnown` (lo que vio como invitado) reconciliando en
+PublishHeld; el remove (modelId=0) borra lastKnown. Limitacion documentada: un drop que ocurra en los
+peds ocultos del dueño VIEJO tras un handover no se propaga (el objeto queda hasta salir del interior).
+
+**Servicio al invitado (parte 2).** Cuando el invitado compra, su junkfud local anima a su pizzero
+local OCULTO detras de la copia del dueño. El invitado observa su propio stream de opcodes nativos
+(PoolBeforeCommand: 0x0605/0x0812/0x070A de scripts no-mision sobre peds de servicio locales) y solo
+mientras hay actividad (ventana 2 s) reenvia cada 150 ms la pose nombrada (`GetNamedPose`, fuerza el
+contexto de interior porque el keeper local puede traer area 0 y no tiene record) + el objeto sostenido
+al dueño actual, apuntando al pedid de la copia remota mas cercana del mismo modelo (<4 m; hay dos
+keepers modelo 155 a 3.3 m). El server valida sala, dueño electo (menor population order), ped del
+dueño, y throttlea. El dueño aplica la pose al pizzero REAL (BlendAnimation reutiliza la asociacion de
+la misma jerarquia; time/speed por refresh; aborta una vez el task de saludo TASK_SIMPLE_NAMED_ANIM)
+y crea la bandeja como objeto propio seguido al hueso. Su `UpdateTaskSync` existente publica la pose y
+PublishHeld la bandeja: todos lo ven. Actividad nativa del dueño (mismo observador) tiene prioridad:
+el override cede (retira su bandeja, deja la anim al script) y puede volver al cesar lo nativo. Sin
+update 1.5 s → CLEAR (fade solo de lo nuestro si lo nativo no esta activo). Dos invitados: gana el
+primero mientras este fresco. Clamp de entrada en el dueño (hueso<19, modelo<26316, offset<5 m,
+time/speed sanos, block terminado, flags sin translate). animSpeed admite hasta 1000 (junkfud usa
+anims rapidos; el clamp anterior <5 los descartaba).
+
+Objetos transitorios: no van al save; CLEAR/timeout/Reset/cambio de rol los destruyen. Reset al
+desconectar (Main.cpp). Logs: `interior-held-copy`, `interior-held-rebuild`, `interior-service-yield`,
+`interior-service-clear`. Testbot: TODO PASS (14+1 escenarios, 139 chequeos). SIN PROBAR en juego.

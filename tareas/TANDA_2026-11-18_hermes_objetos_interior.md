@@ -122,3 +122,45 @@ del pizzero, y (2) la animación del pizzero atendiendo cuando el que compra es 
 - Guardado/carga: objetos de interior son transitorios; Reset los limpia (no van al save).
 - Interruptor apagado a mitad de sesión: Process deja de publicar; al siguiente cambio de dueño o
   Reset se limpian copias (documentar que apagado en caliente puede dejar copias hasta salir).
+
+## Ajustes por crítica de solo lectura (18-11, subagente; verdict proceed-with-changes)
+
+1. Canal: no existe STATE; ambos paquetes van por EVENT (confiable), como ObjectSync/PedTaskState.
+2. Detección de script nativo: NO por asociación (el pizzero idle ya tiene pose de saludo parcial
+   blend 1.0, y BlendAnimation reutiliza la asociación de la misma jerarquía). Se observa el stream
+   de opcodes nativos (hook FinishedOpcodeProcessing → PoolBeforeCommand): 0x0605/0x0812/0x070A de
+   scripts no-misión sobre un ped de servicio/interior propio marcan actividad nativa por 2 s.
+   El saludo es overridable; al ceder/limpiar solo se fade la anim nuestra si lo nativo está inactivo.
+   Al primer apply se aborta el task de saludo (TASK_SIMPLE_NAMED_ANIM) si existe.
+3. INTERIOR_HELD_OBJECT: el server estampa senderPlayerid y rutea solo a la sala del sender; el
+   invitado descarta paquetes cuyo sender != dueño actual; objectid = (senderPlayerId << 24) |
+   contador (único por dueño, sin colisiones en handover); limpieza al cambiar de dueño.
+4. Handover: el nuevo dueño reconstruye los objetos sostenidos desde lo que vio como invitado
+   (ms_lastKnown por pedid), reconciliando en PublishHeld (sin race con la gracia); el remove
+   (modelId=0) borra lastKnown para no recrear lo que ya se soltó.
+5. Ciclo de vida: NO se usa CTaskSimpleHoldEntity en copias (plugin-sdk es stub vacío; su destructor
+   marca m_bRemoveFromWorld y el abort urgente suelta el objeto sólido al piso). En su lugar:
+   seguimiento por frame del objeto al hueso con las funciones del juego (GetAnimHierarchyFromSkinClump
+   0x734A40, RpHAnimHierarchyGetMatrixArray 0x7C5120, RpHAnimIDGetIndex 0x7C51A0; patrón CSceneFidget).
+   Sin task no hay destructor/abort/slot-conflict; OnPedDestroyed limpia copias y objetos propios;
+   MaintainCopies recrea al streamear el ped; timeout de pendientes 30 s.
+6. Validación: server (area == area trackeada del sender, pedid con syncer==dueño + interiorPopulation
+   + area + radio 150 m, throttle 150 ms por sender, CLEAR dedupe) y dueño (bone < 19 = m_apBones,
+   modelId < 26316, |offset| < 5 m, flags sin translate, animBlock terminado, time/speed sanos).
+7. Sala: todas las pizzerías comparten area 5 → el server rutea por area+150 m (regla de
+   INTERIOR_POPULATION), no broadcast.
+8. Dos keepers modelo 155 a 3.3 m: match por MENOR distancia (no primero), y se trackea por ped de
+   servicio local (el que tiene pose/hold activo es el que atiende).
+9. boneFlags viaja en el paquete (vanilla = 16 translation-only; con otro flag se replica la fórmula
+   vanilla con rotación del ped).
+10. Clamp de animSpeed: se acepta hasta 1000 (junkfud usa blend/anim rápidos); aplica también al
+    camino nombrado existente (efecto preexistente en la compra del dueño).
+11. Apagado en caliente: Process limpia copias/pendientes/overrides/objetos propios de inmediato.
+12. Save/load: objetos del override se destruyen en CLEAR/timeout/Reset; Reset también al cargar
+    (hook de carga si existe; si no, queda en la lista de prueba).
+13. Scan con GetTaskHold(false) (cubre hold secundario + pickup/putdown activos), no
+    FindActiveTaskByType exacto.
+14. Copia creada en la posición del ped (sin flash en origen); flags de creación como CObjectSync.
+15. Sin self-heal de slot (no hay task); el tracking por frame se reaplica solo.
+16. F1 individual: el invitado pausa los UPDATE de servicio (CMissionMode::IsIndividual); el timeout
+    de 1.5 s limpia el lado dueño.
