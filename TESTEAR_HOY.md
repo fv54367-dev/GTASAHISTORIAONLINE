@@ -223,7 +223,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 
 ## Vehículos
 - [x] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos. (confirmado por el usuario 19-11)
-- [ ] Trenes: los dos ven el mismo tren completo, sin copias quietas ni trenes de más; subirse, bajarse y descarrilar sin crash.
+- [N] Trenes (reporte del dueño 19-11): la sincronización NO funciona bien. En el mismo riel vienen 2 trenes en sentidos contrarios y se atraviesan; y antes aparecen 2 trenes totalmente quietos (uno a la derecha, otro a la izquierda) sin sentido alguno. El dueño lo marca como bug, NO como vanilla. Investigar (ver ESTADO > Diagnósticos).
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
