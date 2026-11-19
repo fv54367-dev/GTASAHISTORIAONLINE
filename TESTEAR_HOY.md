@@ -11,7 +11,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 # 1. MISIONES DE HISTORIA
 
 ## Big Smoke
-- [ ] Salida de casa (cinemática): las copias van sentadas o escondidas; ninguna corre detrás.
+- [N] Salida de casa (cinemática): el CJ invitado NO aparece subido. DISEÑO NUEVO pedido por el dueño (19-11): cada CJ invitado sube a un asiento de pasajero LIBRE (aparte del NPC principal Big Smoke y del CJ original), prácticamente a la vez que el CJ original; con más de 2 invitados (solo quedan 2 asientos libres) los sobrantes NO se muestran en pantalla pero ven la cinemática correctamente. Pendiente de implementar (tanda).
 - [x] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
 
 ## Ryder
@@ -123,7 +123,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [ ] En el muelle, cuando el host se baja del Elegant, el invitado de adentro se baja solo y el auto cae al agua con la escena.
 
 ## High Stakes, Low-Rider
-- [ ] Durante la carrera se ve solo la tabla «POSICIONES» abajo a la derecha, también en el GTA del host. La cuenta regresiva sigue saliendo. Si aparece el cuadrito de puesto/tiempo o el cartel de posición, buscá `high-stakes-native-hud-hidden` en el `mirror.log` del jugador que inició la carrera.
+- [x] Durante la carrera se ve solo la tabla «POSICIONES» abajo a la derecha, también en el GTA del host. La cuenta regresiva sigue saliendo. (confirmado por el usuario 19-11)
 - [x] El título "POSICIONES" se lee bien (letra tipo GTA, no la gótica) y a su derecha hay un reloj que cuenta desde la largada y se congela (celeste) cuando llegás.
 - [x] Invitados que ya estaban en un auto (manejando o de acompañante) siguen adentro después de la cinemática de César (si no: `cutscene-keep-seat` en el `mirror.log` del invitado).
 - [x] Un invitado maneja y el host va de acompañante: al largar el auto queda derecho en la grilla, mirando como los demás.
@@ -222,7 +222,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [x] Con 3-4, dos reclutando a la vez no se pisan.
 
 ## Vehículos
-- [ ] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos.
+- [x] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos. (confirmado por el usuario 19-11)
 - [ ] Trenes: los dos ven el mismo tren completo, sin copias quietas ni trenes de más; subirse, bajarse y descarrilar sin crash.
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
