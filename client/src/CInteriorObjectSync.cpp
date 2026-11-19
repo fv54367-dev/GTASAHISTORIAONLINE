@@ -565,6 +565,8 @@ static void RefreshOverrides()
                             const unsigned short flags = ov.flags & ~(unsigned short)(ANIMATION_TRANLSATE_X | ANIMATION_TRANLSATE_Y);
                             ov.anim = CAnimManager::BlendAnimation(ped->m_pRwClump, hierarchy, flags, 4.0f);
                             ov.animClump = ped->m_pRwClump;
+                            CMissionMirror::LogEventf("interior-service-apply ped=%s block=%.15s hash=%08X anim=%d",
+                                to_string(it->first).c_str(), ov.block, ov.hash, ov.anim ? 1 : 0);
                             if (ov.anim)
                             {
                                 ov.anim->SetCurrentTime(ov.time);
@@ -609,11 +611,28 @@ static void SendServicePoses()
     const playerid_t owner = CInteriorOwnership::GetOwnerId();
     if (!owner.valid())
         return;
+    static uint32_t lastGuestDiag = 0;
+    const bool diag = now - lastGuestDiag >= 2000;
+    if (diag)
+        lastGuestDiag = now;
     for (CPed* local : CInteriorOwnership::GetHiddenServicePeds())
     {
         auto targetIt = ms_serviceTarget.find(local);
-        if (!LocalServing(local))
+        char block[16] = {'\0'};
+        uint32_t hash = 0;
+        uint16_t flags = 0;
+        float time = 0.0f, speed = 1.0f;
+        const bool pose = CNetworkPed::GetNamedPose(local, block, hash, flags, time, speed);
+        SHeldInfo held;
+        const bool hasHeld = NativeHeldInfo(local, held);
+        // serving = recent script opcode, a PLAYING named pose (long loops outlive the 2 s opcode grace) or an
+        // object in hand; the frozen idle greeting (playing=0) alone must not hold an override on the owner
+        const bool active = LocalServing(local) || (pose && (flags & 1)) || hasHeld;
+        if (!active)
         {
+            if (diag)
+                CMissionMirror::LogEventf("interior-service-guest model=%d serving=0 pose=%d held=%d target=%d",
+                    local->m_nModelIndex, pose ? 1 : 0, hasHeld ? 1 : 0, targetIt != ms_serviceTarget.end() ? 1 : 0);
             if (targetIt != ms_serviceTarget.end())
             {
                 Packets::Peds::InteriorServicePose packet{};
@@ -626,13 +645,9 @@ static void SendServicePoses()
             }
             continue;
         }
-        char block[16] = {'\0'};
-        uint32_t hash = 0;
-        uint16_t flags = 0;
-        float time = 0.0f, speed = 1.0f;
-        const bool pose = CNetworkPed::GetNamedPose(local, block, hash, flags, time, speed);
-        SHeldInfo held;
-        const bool hasHeld = NativeHeldInfo(local, held);
+        if (diag)
+            CMissionMirror::LogEventf("interior-service-guest model=%d serving=1 pose=%d held=%d",
+                local->m_nModelIndex, pose ? 1 : 0, hasHeld ? 1 : 0);
         if (!pose && !hasHeld)
             continue;
         // the nearest remote keeper of the same model (two model-155 keepers stand 3.3 m apart)
@@ -651,7 +666,15 @@ static void SendServicePoses()
             }
         }
         if (!best)
+        {
+            if (diag)
+                CMissionMirror::LogEventf("interior-service-guest model=%d serving=1 pose=%d held=%d match=0",
+                    local->m_nModelIndex, pose ? 1 : 0, hasHeld ? 1 : 0);
             continue;
+        }
+        if (diag)
+            CMissionMirror::LogEventf("interior-service-tx ped=%s block=%.15s hash=%08X held=%d",
+                to_string(best->m_pedId).c_str(), block, hash, hasHeld ? 1 : 0);
         if (targetIt != ms_serviceTarget.end() && targetIt->second != best->m_pedId)
         {
             Packets::Peds::InteriorServicePose bye{};
@@ -910,6 +933,14 @@ void CInteriorObjectSync::HandleServicePose(Packets::Peds::InteriorServicePose* 
     SOverride& ov = (it == ms_overrides.end())
         ? ms_overrides.emplace(packet->pedid, SOverride{}).first->second
         : it->second;
+    static uint32_t lastRxDiag = 0;
+    if (GetTickCount() - lastRxDiag >= 2000)
+    {
+        lastRxDiag = GetTickCount();
+        CMissionMirror::LogEventf("interior-service-rx ped=%s sender=%u block=%.15s hash=%08X held=%d",
+            to_string(packet->pedid).c_str(), packet->senderPlayerid.value.value(), packet->animBlock,
+            packet->animHash, packet->hasHeld ? 1 : 0);
+    }
     ov.sender = packet->senderPlayerid.value;
     ov.lastSeen = GetTickCount();
     memcpy(ov.block, packet->animBlock, 16);
@@ -933,7 +964,8 @@ void CInteriorObjectSync::ObserveNativeOpcode(CRunningScript* script, uint16_t o
         CInteriorOwnership::IsInside();
     if ((!ms_bOwnerInside && !guestInside) || COpCodeSync::bProcessingNetworkOpcode)
         return;
-    if (opcode != 0x0605 && opcode != 0x0812 && opcode != 0x070A)  // play anim / non-interruptable / pick up
+    // play anim / non-interruptable / pick up / the anim polls skbrain runs every frame while serving
+    if (opcode != 0x0605 && opcode != 0x0812 && opcode != 0x070A && opcode != 0x0611 && opcode != 0x0613)
         return;
     if (!script || script->m_bIsMission)
         return;

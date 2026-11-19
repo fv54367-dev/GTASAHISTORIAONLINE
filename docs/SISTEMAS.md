@@ -151,8 +151,10 @@ peds ocultos del dueño VIEJO tras un handover no se propaga (el objeto queda ha
 
 **Servicio al invitado (parte 2).** Cuando el invitado compra, su junkfud local anima a su pizzero
 local OCULTO detras de la copia del dueño. El invitado observa su propio stream de opcodes nativos
-(PoolBeforeCommand: 0x0605/0x0812/0x070A de scripts no-mision sobre peds de servicio locales) y solo
-mientras hay actividad (ventana 2 s) reenvia cada 150 ms la pose nombrada (`GetNamedPose`, fuerza el
+(PoolBeforeCommand: 0x0605/0x0812/0x070A y los polls 0x0611/0x0613 de scripts no-mision sobre peds de
+servicio locales, ventana 2 s) o una pose nombrada PLAYING (los loops largos de skbrain no emiten opcodes nuevos: evidencia en vivo
+18-11, time=5.6 s en loop) o un objeto en mano; el saludo idle congelado (playing=0) no dispara reenvio.
+Con servicio activo reenvia cada 150 ms la pose nombrada (`GetNamedPose`, fuerza el
 contexto de interior porque el keeper local puede traer area 0 y no tiene record) + el objeto sostenido
 al dueño actual, apuntando al pedid de la copia remota mas cercana del mismo modelo (<4 m; hay dos
 keepers modelo 155 a 3.3 m). El server valida sala, dueño electo (menor population order), ped del
