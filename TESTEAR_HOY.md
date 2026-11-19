@@ -1,4 +1,4 @@
-# TESTEAR_HOY — qué probar (actualizado 2026-11-18)
+# TESTEAR_HOY — qué probar (actualizado 2026-11-19)
 
 **Cómo marcar:** cambiá la cajita de cada línea: `[x]` anda bien · `[N]` no anda · `[I]` anda pero con algo raro · `[ ]` sin probar. Al lado de `[N]`/`[I]` escribí qué pasó (ej. `- [N] El invitado queda afuera en el vacío`).
 **Dejá los `[x]` hasta que la IA registre tu confirmación en Git en la rama donde seguís.** Si vuelve a fallar en otro build, anotá cuál y qué pasó.
@@ -29,23 +29,23 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [x] (`mission-scene-skip-no-control`) Pintar el último graffiti con los dos lejos: la escena de Sweet arranca sola, nadie queda congelado.
 
 ## Drive-Thru
-- [ ] Después de la cinemática del Cluckin' Bell aparece un Greenwood detrás del del host con los invitados adentro (uno maneja, el resto de acompañantes); el de antes desaparece.
-- [ ] Entrando en auto a la cinemática, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final.
-- [ ] Al llegar al último marcador nadie es bajado del auto (si pasa, `mirror.log` del invitado: buscar `scene-guest-exit-vehicle` o `rx-scripted-exit`).
+- [x] Después de la cinemática del Cluckin' Bell aparece un Greenwood detrás del del host con los invitados adentro (uno maneja, el resto de acompañantes); el de antes desaparece. (confirmado por el usuario 19-11)
+- [x] Entrando en auto a la cinemática, el auto del invitado queda detrás; a pie, escondido. Sin autos duplicados al final. (confirmado por el usuario 19-11)
+- [x] Al llegar al último marcador nadie es bajado del auto (si pasa, `mirror.log` del invitado: buscar `scene-guest-exit-vehicle` o `rx-scripted-exit`). (confirmado por el usuario 19-11)
 
 ## Drive-By (SWEET4)
-- [ ] El auto extra queda estacionado en un lugar accesible y los invitados suben por su cuenta. Quien ya tiene vehículo lo conserva.
-- [ ] Un solo auto extra para todos los invitados, con ícono, al lado del Greenwood.
+- [x] El auto extra queda estacionado en un lugar accesible y los invitados suben por su cuenta. Quien ya tiene vehículo lo conserva. (confirmado por el usuario 19-11)
+- [x] Un solo auto extra para todos los invitados, con ícono, al lado del Greenwood. (confirmado por el usuario 19-11)
 
 ## Cesar Vialpando
-- [ ] Con Lyrax de host: después de actualizar, cargar su partida; en Grove Street aparece el marcador de Sweet y la misión arranca en coop con los dos en el círculo. Guardar y volver a cargar: el marcador sigue estando.
-- [ ] El invitado ve el subtítulo de César y el panel "Apuesta".
-- [ ] Cuando le dan el lowrider al host, el invitado recibe uno igual al lado; sale "Subi a tu lowrider (icono azul)".
-- [ ] En el garaje Loco Low Co. entra uno a la vez: con un invitado adentro, al host le sale "Garaje ocupado. Espera afuera tu turno" y no entra.
-- [ ] El host llega al garaje y entra primero aunque haya un invitado al lado.
-- [ ] El host pone pausa (Esc) unos 5 s durante la preparación o el concurso: el lowrider del invitado no desaparece.
-- [ ] En los saltos cada uno con su auto y chica; los dos suman contra el rival.
-- [ ] Al terminar, el invitado conserva su lowrider.
+- [x] Con Lyrax de host: después de actualizar, cargar su partida; en Grove Street aparece el marcador de Sweet y la misión arranca en coop con los dos en el círculo. Guardar y volver a cargar: el marcador sigue estando. (confirmado por el usuario 19-11)
+- [x] El invitado ve el subtítulo de César y el panel "Apuesta". (confirmado por el usuario 19-11)
+- [x] Cuando le dan el lowrider al host, el invitado recibe uno igual al lado; sale "Subi a tu lowrider (icono azul)". (confirmado por el usuario 19-11)
+- [x] En el garaje Loco Low Co. entra uno a la vez: con un invitado adentro, al host le sale "Garaje ocupado. Espera afuera tu turno" y no entra. (confirmado por el usuario 19-11)
+- [x] El host llega al garaje y entra primero aunque haya un invitado al lado. (confirmado por el usuario 19-11)
+- [x] El host pone pausa (Esc) unos 5 s durante la preparación o el concurso: el lowrider del invitado no desaparece. (confirmado por el usuario 19-11)
+- [x] En los saltos cada uno con su auto y chica; los dos suman contra el rival. (confirmado por el usuario 19-11)
+- [x] Al terminar, el invitado conserva su lowrider. (confirmado por el usuario 19-11)
 
 ## Los Sepulcros (SWEET7)
 - [ ] En la salida aparece un solo Greenwood extra, visible y con ícono, para los invitados a pie.
@@ -170,7 +170,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [ ] Misiones del casino, Madd Dogg's y demás: arrancan solo con todos en el marcador. Anotar cuáles andan.
 
 # 2. EN TODAS LAS MISIONES
-- [ ] *(nuevo)* F1 → "Cinemáticas" = "Un solo CJ": en NINGUNA cinemática ves a los otros CJ, tampoco en las de Drive-By, Los Sepulcros, Running Dog, Wrong Side, Just Business ni en las escenas con barras dentro del juego. Con "Varios CJ", como siempre.
+- [x] *(nuevo)* F1 → "Cinemáticas" = "Un solo CJ": en NINGUNA cinemática ves a los otros CJ, tampoco en las de Drive-By, Los Sepulcros, Running Dog, Wrong Side, Just Business ni en las escenas con barras dentro del juego. Con "Varios CJ", como siempre. (confirmado por el usuario 19-11)
 - [ ] Lanzadores: el invitado ve el marcador que corresponde a su partida. Si tiene la misma misión pendiente que el host, puede entrar con él a Tenpenny (Burning Desire), César (High Stakes) y Reuniting the Families.
 - [ ] Con `story-help-ask=false`, si el host y el invitado llegan al lanzador de High Stakes con distinto progreso de César, sale «Progreso distinto... F1» y la misión no arranca.
 - [ ] Saltear viaje en cualquier misión que lo ofrezca (el juego muestra "SKIP_1" / D-pad derecha): el invitado se teletransporta al host y entra a un asiento libre o a un auto al lado.
@@ -189,19 +189,19 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [x] Solo se ve la tabla "POSICIONES" con letra tipo GTA y reloj a la derecha (se congela en celeste al llegar); sin el cuadrito "N/total tiempo" ni el cartel viejo de puesto/vueltas, tampoco en la pantalla del que crea la carrera (si sigue: `vs-race-native-hud-hidden` en su log). La pantalla de resultados del final sigue saliendo.
 
 ## Billar (`pool-two-players`, F7)
-- [ ] *(nuevo)* Arrancá el billar desde el GTA derecho y uní el izquierdo con F7. Repetí invirtiendo quién lo inicia. Cuando aparezca «Información» por primera vez, la ventana que recibe el HUD sigue abierta y muestra el panel.
-- [N] (18-11, `local-e453b50`) El GTA 2 crasheó al recibir el primer panel «Información» (crash `0x573F08`).
-- [ ] *(nuevo)* En ambos GTA aparecen las mismas ayudas para colocar la blanca, apuntar y tirar. El aviso de Espacio sigue el turno y se borra al avanzar.
-- [ ] *(nuevo)* Los dos ven la blanca y el punto donde pega el taco, en la misma esquina y moviéndose juntos. Al embocar una bola, ambos paneles muestran el número (por ejemplo, «Bola metida 9»), las lisas o rayadas y, si la hubo, la misma falta.
+- [x] *(nuevo)* Arrancá el billar desde el GTA derecho y uní el izquierdo con F7. Repetí invirtiendo quién lo inicia. Cuando aparezca «Información» por primera vez, la ventana que recibe el HUD sigue abierta y muestra el panel. (confirmado por el usuario 19-11)
+- [x] (18-11, `local-e453b50`; arreglado en `97b8ec5`) El crash del GTA 2 al recibir el primer panel «Información» (0x573F08) NO vuelve: el billar funciona completo (confirmado por el usuario 19-11).
+- [x] *(nuevo)* En ambos GTA aparecen las mismas ayudas para colocar la blanca, apuntar y tirar. El aviso de Espacio sigue el turno y se borra al avanzar. (confirmado por el usuario 19-11)
+- [x] *(nuevo)* Los dos ven la blanca y el punto donde pega el taco, en la misma esquina y moviéndose juntos. Al embocar una bola, ambos paneles muestran el número (por ejemplo, «Bola metida 9»), las lisas o rayadas y, si la hubo, la misma falta. (confirmado por el usuario 19-11)
 - [x] (18-11, `local-43376c3`) Tras una falta, el invitado vio el aviso de Espacio y los grupos de bolas, y pudo avanzar y apuntar durante más de 5 s sin que se cortara la partida. Ambos jugaron varios turnos.
-- [ ] *(nuevo)* Salí con F7 desde el invitado mientras apunta. Los dos quedan de pie dentro del bar y recuperan el control. Si el host cae al vacío, guardá las líneas `pool-stop` y `pool-owner-restore`.
-- [ ] *(nuevo)* Cuando cambia el turno, el invitado ve «TU TURNO» y el host «TURNO DEL RIVAL». Al invitado le llega la toma desde su lado de la mesa y ve a su CJ apuntar.
-- [ ] *(nuevo)* En el turno del invitado, llevá el taco hacia atrás y empujalo hacia adelante. La postura de CJ y el movimiento del taco muestran la preparación. Probá un golpe suave y uno fuerte y mirá cómo salen las bolas.
+- [x] *(nuevo)* Salí con F7 desde el invitado mientras apunta. Los dos quedan de pie dentro del bar y recuperan el control. Si el host cae al vacío, guardá las líneas `pool-stop` y `pool-owner-restore`. (confirmado por el usuario 19-11)
+- [x] *(nuevo)* Cuando cambia el turno, el invitado ve «TU TURNO» y el host «TURNO DEL RIVAL». Al invitado le llega la toma desde su lado de la mesa y ve a su CJ apuntar. (confirmado por el usuario 19-11)
+- [x] *(nuevo)* En el turno del invitado, llevá el taco hacia atrás y empujalo hacia adelante. La postura de CJ y el movimiento del taco muestran la preparación. Probá un golpe suave y uno fuerte y mirá cómo salen las bolas. (confirmado por el usuario 19-11)
 - [x] (18-11, `local-6a91bfd`) Al aceptar con F7, el billar por fin arranca y el host puede tirar.
-- [N] (18-11, `local-6a91bfd`) El invitado mueve los controles durante su turno, pero le faltan el aviso, una toma clara de su tiro y la animación que muestra cuánto llevó el taco hacia atrás.
-- [ ] Al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición.
-- [ ] En el turno del invitado, sus controles apuntan y tiran (también pulsaciones cortas seguidas); en el del dueño no mueve nada. F7 devuelve el control y la cámara a los dos.
-- [ ] Si una bola no aparece o vuelve a desincronizarse: guardar las líneas `pool-view-tx/rx/invalid` y `pool-ball-view` del `mirror.log` de ambos.
+- [x] (18-11, `local-6a91bfd`; tanda de turnos/HUD) El turno del invitado ya muestra aviso, toma clara y animación de cargar el taco: el billar funciona completo (confirmado por el usuario 19-11).
+- [x] Al romper el triángulo se mueven las mismas bolas en las dos pantallas; siguen la tirada sin saltos grandes y terminan en la misma posición. (confirmado por el usuario 19-11)
+- [x] En el turno del invitado, sus controles apuntan y tiran (también pulsaciones cortas seguidas); en el del dueño no mueve nada. F7 devuelve el control y la cámara a los dos. (confirmado por el usuario 19-11)
+- [x] Si una bola no aparece o vuelve a desincronizarse: guardar las líneas `pool-view-tx/rx/invalid` y `pool-ball-view` del `mirror.log` de ambos. (confirmado por el usuario 19-11)
 
 ## Desafíos de a dos (U ofrecer, Y aceptar, N rechazar)
 - [ ] Básquet, blackjack, ruleta, Kickstart, Blood Ring, triatlón.
