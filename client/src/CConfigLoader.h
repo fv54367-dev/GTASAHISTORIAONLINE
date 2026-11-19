@@ -35,6 +35,8 @@ private:
 		{"interior-handover", "true"},
         {"interior-population-sync", "true"},
         {"interior-area-fallback", "true"},
+        {"interior-object-sync", "true"},
+        {"interior-service-guest", "true"},
 		{"mission-interior-safety", "true"},
 		{"handover", "true"},
 		{"zone-population", "true"},
@@ -339,6 +341,8 @@ public:
     static inline bool ms_bInteriorPopulationSync = true;
     // interior-population-sync: peds the game makes inside an interior (diners) have no area tag; take the local one
     static inline bool ms_bInteriorAreaFallback = true;
+	static inline bool ms_bInteriorObjectSync = true;
+	static inline bool ms_bInteriorServiceGuest = true;
 	// Keep authority mission peds and defer occupied interior access closures.
 	static inline bool ms_bMissionInteriorSafety = true;
 	// ambient peds/vehicles the game removes are handed over to another client (B2) instead of being deleted for

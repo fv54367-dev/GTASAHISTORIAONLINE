@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "CInteriorOwnership.h"
+#include "CInteriorObjectSync.h"
 #include <COpCodeSync.h>
 #include <CCoopMission.h>
 #include <CMissionMode.h>
@@ -45,6 +46,15 @@ void CInteriorOwnership::ObserveLocalPed(CPed* ped)
         CMissionMirror::LogEventf("interior-service-create script=%.8s model=%d", script->m_szName, ped->m_nModelIndex);
         break;
     }
+}
+
+std::vector<CPed*> CInteriorOwnership::GetHiddenServicePeds()
+{
+    std::vector<CPed*> out;
+    for (CPed* ped : s_hiddenPeds)
+        if (ped && ped->IsVTableValid() && IsServicePed(ped))
+            out.push_back(ped);
+    return out;
 }
 
 bool CInteriorOwnership::AdoptServicePed(CNetworkPed* networkPed)
@@ -287,6 +297,7 @@ void CInteriorOwnership::BecomeOwner(bool unconfirmed)
 {
     s_role = Role::Owner;
     s_ownerId = CNetworkPlayerManager::m_localPlayerId;
+    CInteriorObjectSync::OnRoleChanged();
     s_bOwnerUnconfirmed = unconfirmed;
     s_nOwnerMissingTicks = 0;
     const bool gotTakeover = CConfigLoader::ms_bInteriorPopulationSync && s_bGotTakeover;
@@ -326,6 +337,7 @@ void CInteriorOwnership::BecomeGuest(playerid_t ownerId)
 
     s_role = Role::Guest;
     s_ownerId = ownerId;
+    CInteriorObjectSync::OnRoleChanged();
     s_bOwnerUnconfirmed = false;
     s_nOwnerMissingTicks = 0;
     s_nHandoverGraceUntil = 0;
@@ -341,6 +353,7 @@ void CInteriorOwnership::LeaveInterior()
 
     s_role = Role::None;
     s_ownerId = playerid_t();
+    CInteriorObjectSync::OnRoleChanged();
     s_bOwnerUnconfirmed = false;
     s_nOwnerMissingTicks = 0;
     s_nHandoverGraceUntil = 0;

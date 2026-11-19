@@ -3,6 +3,9 @@
 #include "CJackSync.h"
 #include <CPedModelInfo.h>
 #include "CNetworkPed.h"
+#include "CInteriorObjectSync.h"
+
+
 #include <CTaskSimpleCarSetPedInAsPassenger.h>
 #include <CCarEnterExit.h>
 #include <CTaskSimpleCarSetPedOut.h>
@@ -202,7 +205,7 @@ static bool IsNamedAnimTask(CPed* ped)
     return false;
 }
 
-static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
+static CAnimBlendAssociation* FindNamedAssociation(CPed* ped, bool forceInteriorActor = false)
 {
     if (ped == nullptr || ped->m_pRwClump == nullptr)
         return nullptr;
@@ -214,7 +217,7 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
     // (interior-anim-owner: task=200, primary slots empty, the top full-body anim is the standing idle).
     // Requiring the task dropped the pose and the copies stood on the chairs: for an interior actor a strong
     // partial named association is the pose itself, task or not (the bartender's 0x0605 does leave a task).
-    const bool interiorActor = IsInteriorActor(ped);
+    const bool interiorActor = forceInteriorActor || IsInteriorActor(ped);
 
     CAnimBlendAssociation* best = nullptr;
     for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
@@ -236,6 +239,25 @@ static CAnimBlendAssociation* FindNamedAssociation(CPed* ped)
     }
     return best;
 }
+
+bool CNetworkPed::GetNamedPose(CPed* ped, char block[16], uint32_t& hash, uint16_t& flags, float& time, float& speed)
+{
+    CAnimBlendAssociation* assoc = FindNamedAssociation(ped, true);
+    if (!assoc || !assoc->m_pHierarchy)
+        return false;
+    const int blockId = BlockOfHierarchy(assoc->m_pHierarchy);
+    if (blockId < 0 || blockId >= CAnimManager::ms_numAnimBlocks)
+        return false;
+    memset(block, 0, 16);
+    strncpy_s(block, 16, CAnimManager::ms_aAnimBlocks[blockId].szName, _TRUNCATE);
+    hash = assoc->m_pHierarchy->m_hashKey;
+    flags = assoc->m_nFlags;
+    time = assoc->m_fCurrentTime;
+    speed = assoc->m_fSpeed;
+    return true;
+}
+
+
 
 // D bug 3: the periodic resend of the state is only worth it near another player (indoors that is a handful of peds)
 static bool IsNearAnyNetworkPlayer(CPed* ped, float radius)
@@ -490,6 +512,9 @@ bool CNetworkPed::CreateGamePed(CVector pos)
 void CNetworkPed::DestroyGamePed(const char* reason)
 {
     if (m_pPed) LogCopyReason(reason);
+    CInteriorObjectSync::OnPedDestroyed(this);
+
+
     // the association belongs to the clump that is going away, and the block it played from must be free again
     ReleaseSyncedAnimBlock();
     m_pSyncedAnim = nullptr;
@@ -1499,7 +1524,8 @@ bool CNetworkPed::ApplyNamedAnimState(Packets::Peds::PedTaskState& packet)
     if (m_pSyncedAnim != nullptr)
     {
         m_pSyncedAnim->SetCurrentTime(packet.animTime);
-        if (packet.animSpeed > 0.0f && packet.animSpeed < 5.0f)
+        if (packet.animSpeed > 0.0f &&
+            packet.animSpeed <= (CConfigLoader::ms_bInteriorServiceGuest ? 1000.0f : 5.0f))
             m_pSyncedAnim->m_fSpeed = packet.animSpeed;
     }
     return true;

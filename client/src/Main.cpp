@@ -63,6 +63,7 @@
 #include <CNetworkEntityBlip.h>
 #include <CCutsceneSkipVote.h>
 #include <CObjectSync.h>
+#include <CInteriorObjectSync.h>
 #include <CMinigameVs.h>
 #include <CCoopMission.h>
 #include <CStoryHelp.h>
@@ -411,6 +412,7 @@ public:
                 if (tickCount > lastPickupSyncTickRate + 100)
                 {
                     CObjectSync::Process();
+                    CInteriorObjectSync::Process();
                     CPickupSync::Process();
                     lastPickupSyncTickRate = tickCount;
                 }
