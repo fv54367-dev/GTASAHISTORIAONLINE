@@ -213,6 +213,9 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 
 # 4. MUNDO Y JUGAR LIBRE
 
+## Animaciones de los otros jugadores — PENDIENTE, sin resolver (19-11)
+- [N] El CJ del otro jugador se ve **duro / sin ninguna animación** mientras camina o trota, y también en las cinemáticas: el cuerpo se desplaza quieto, como un muñeco. Cada uno se ve bien a sí mismo y mal al otro, y pasa **a veces**. Se probaron tres arreglos en la rama `tanda/2026-11-19-anim-copias-main` (corregir el clip de locomoción, no arrastrar la posición cuando la escena controla la copia, y espejar animaciones durante la cinemática) y el síntoma siguió igual, así que quedó **sin integrar**: `main` se comporta como siempre. Diagnóstico completo en ESTADO > Animaciones de copias de jugador.
+
 ## Crashes
 - [x] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
