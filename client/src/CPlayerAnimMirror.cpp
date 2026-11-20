@@ -437,6 +437,53 @@ void LogSlidingCopy(CNetworkPlayer* player, CPed* ped, uint32_t now)
         full, (int)CWorld::PlayerInFocus, group, animId, blend, clipSpeed, time, total);
 }
 
+// A copy keeps the clip its own on-foot task picked, and on a remote ped that task sometimes decides "standing" while the
+// network is already moving him (log 19-11: idle_stance at 1.5-1.6 m/s, sprint_panic at 0.5): the player is seen sliding
+// in a standing pose ("parado pero se esta moviendo"). Here the clip the speed asks for is put instead, with a cadence
+// matched to that speed so the feet do not skate. Only for a copy in the free world (CanApply: no scene owns him, on
+// foot, alive) and only while the dominant clip is not the right one, so it settles in one blend.
+constexpr int PLAYER_ANIM_GROUP = 54;  // ANIM_GROUP_PLAYER
+constexpr int CLIP_WALK = 0, CLIP_RUN = 1, CLIP_SPRINT = 2;  // Walk_civi, run_civi, sprint_panic
+
+void FixCopyLocomotion(CNetworkPlayer* player, CPed* ped, uint32_t now)
+{
+    static uint32_t s_nLastFix = 0;
+    if (now - s_nLastFix < 400 || ped->m_pRwClump == nullptr)
+        return;
+
+    const float speed = ped->m_vecMoveSpeed.Magnitude() * 50.0f;
+    if (speed < 0.5f)
+        return;
+
+    const int want = speed < 3.2f ? CLIP_WALK : (speed < 7.0f ? CLIP_RUN : CLIP_SPRINT);
+
+    CAnimBlendAssociation* dominant = nullptr;
+    for (CAnimBlendAssociation* a = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); a;
+         a = RpAnimBlendGetNextAssociation(a))
+        if (!a->m_bPartial && (dominant == nullptr || a->m_fBlendAmount > dominant->m_fBlendAmount))
+            dominant = a;
+
+    if (dominant != nullptr && dominant->m_nAnimGroup == PLAYER_ANIM_GROUP && dominant->m_nAnimId == want &&
+        dominant->m_fBlendAmount > 0.8f)
+        return;  // already showing the clip the movement asks for
+
+    CAnimBlendAssociation* assoc = CAnimManager::BlendAnimation(ped->m_pRwClump, PLAYER_ANIM_GROUP, want, 4.0f);
+    if (assoc == nullptr)
+        return;
+
+    const float reference = want == CLIP_WALK ? 1.6f : (want == CLIP_RUN ? 5.5f : 7.5f);
+    assoc->m_fSpeed = std::clamp(speed / reference, 0.5f, 1.8f);
+    s_nLastFix = now;
+
+    static int nLogged = 0;
+    if (nLogged < 40)
+    {
+        nLogged++;
+        CMissionMirror::LogEventf("player-anim-fix player=%d clip=%d speed=%.1f cadence=%.2f",
+            (int)player->m_playerId.value(), want, speed, assoc->m_fSpeed);
+    }
+}
+
 void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
 {
     CPed* ped = player->m_pPed;
@@ -448,8 +495,14 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
         remote.ped = ped;
     }
 
-    if (!CConfigLoader::ms_bPlayerAnimMirror || !CanApply(player, ped) || now - remote.heard > REMOTE_TIMEOUT ||
-        remote.packet.count == 0)
+    // the locomotion fix does not depend on our packets (a walking player sends none at all, which is exactly when the
+    // copy is seen sliding in the pose its task picked), so it is gated only on the ped being ours to animate
+    const bool animatable = CConfigLoader::ms_bPlayerAnimMirror && CanApply(player, ped);
+    if (animatable && CConfigLoader::ms_bPlayerAnimLocomotion)
+        FixCopyLocomotion(player, ped, now);
+
+    const bool canApply = animatable && now - remote.heard <= REMOTE_TIMEOUT;
+    if (!canApply || remote.packet.count == 0)
     {
         // evidence for the next test: is the copy sliding with no animation of its own while the scene mutes us?
         LogSlidingCopy(player, ped, now);

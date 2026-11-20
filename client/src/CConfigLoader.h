@@ -129,6 +129,7 @@ private:
 		{"npc-velocity-sync", "true"},
 		{"npc-anim-mirror", "true"},
 		{"player-anim-mirror", "true"},
+		{"player-anim-locomotion", "true"},
 		{"emergency-dedupe", "true"},
 		{"spawn-watch", "true"},
 		{"player-jack-native", "true"},
@@ -479,6 +480,9 @@ public:
 	static inline bool ms_bNpcAnimMirror = true;
 	// the copy of a player plays the action animations (scripts, shops, sitting...) of his CJ (PLAYER_ANIM_MIRROR)
 	static inline bool ms_bPlayerAnimMirror = true;
+	// the copy's own on-foot task sometimes picks a standing clip while the network already moves him: put the clip the
+	// speed asks for (walk/run/sprint) with its cadence, so the player is not seen sliding in place
+	static inline bool ms_bPlayerAnimLocomotion = true;
 	// a vehicle blip goes away for the player inside that vehicle (mirrored blips and the guests' parked copies)
 	static inline bool ms_bGuestCarBlipHide = true;
 	// chat commands /tpm (to the map waypoint) and /fijar (stick to the vehicle you stand on)
