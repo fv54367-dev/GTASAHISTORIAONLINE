@@ -7,6 +7,7 @@
 #include "CMissionMirror.h"
 #include "CCameraMirror.h"
 #include "Commands/Commands/CCommandTeleportPlayersToHostSafely.h"
+#include "Commands/Commands/CCommandPutNetworkPlayersInCar.h"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -320,6 +321,15 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
     // into the picture (the placement pulled a spraying guest 46 and 71 m onto the roofs). The scene reaches him
     // mirrored wherever he is.
     if (sceneMission == 13) return keep("sweet1-free");
+    // INTRO1 (Big Smoke's house, 2026-11-19): a guest on his way into the mission car is not placed, held or warped by the
+    // scene; that clears his task and he loses the seat the boarding gave him
+    if (CConfigLoader::ms_bIntroBoard && sceneMission == 11 &&
+        CCommandPutNetworkPlayersInCar::IsBoardingThisPlayer(id))
+    {
+        // the scene may have hidden him while he covered the camera: whoever is boarding has to be visible
+        SetSceneHidden(g, me, false, id, "boarding");
+        return keep("boarding");
+    }
     if (me->m_nAreaCode != principal->m_nAreaCode) return keep("other-area");
     if (!g.placed && DistanceBetweenPoints(me->GetPosition(), principal->GetPosition()) > 150.0f) return keep("far");
     if (now - sceneStart < 400) return;  // the scene's own move of CJ comes over the sync first

@@ -202,6 +202,7 @@ void CConfigLoader::Load()
     ms_bTrainSyncRail = readBool("train-sync-rail");
     ms_bTrainSyncKeep = readBool("train-sync-keep");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
+    ms_bIntroBoard = readBool("intro-board");
     ms_bIntroIndependent = readBool("intro-independent");
     ms_bNativeHints = readBool("native-hints");
     ms_bMissionWaitNotices = readBool("mission-wait-notices");
@@ -485,6 +486,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "mirror-blips", ms_bMirrorBlips ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "mission-sync-rules", ms_bMissionSyncRules ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "intro-board", ms_bIntroBoard ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "intro-independent", ms_bIntroIndependent ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

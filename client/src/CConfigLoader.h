@@ -89,6 +89,7 @@ private:
 		{"mission-hunters", "false"},
 		{"mirror-blips", "true"},
 		{"mission-sync-rules", "true"},
+		{"intro-board", "true"},
         {"intro-independent", "true"},
         {"native-hints", "true"},
         {"mission-wait-notices", "true"},
@@ -401,6 +402,10 @@ public:
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
+	// INTRO1 (Big Smoke's house, 2026-11-19): the guests board the mission's Perennial as soon as the host walks to it,
+	// instead of waiting for the host to be seated (the script fades to the cemetery ~3 s later and mission-no-auto-board
+	// leaves the seat empty). Scoped to mission 11 and model 404.
+	static inline bool ms_bIntroBoard = true;
     static inline bool ms_bIntroIndependent = true;
     // hints in the game's own style (help box, mission text) for the guests at launchers and for the mod's mission notices
     static inline bool ms_bNativeHints = true;
