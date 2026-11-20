@@ -213,6 +213,9 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 
 # 4. MUNDO Y JUGAR LIBRE
 
+## Animaciones de los otros jugadores — PENDIENTE, sin resolver (19-11)
+- [N] El CJ del otro jugador se ve **duro / sin ninguna animación** mientras camina o trota, y también en las cinemáticas: el cuerpo se desplaza quieto, como un muñeco. Cada uno se ve bien a sí mismo y mal al otro, y pasa **a veces**. Probado y sigue igual con `player-anim-locomotion` (clip de locomoción corregido: el log confirma `anim=54/0` y que el clip avanza) y con `player-anim-cutscene` (espejo de animaciones durante la cinemática). Diagnóstico y todo lo descartado en ESTADO > Animaciones de copias de jugador. Interruptores nuevos: `player-anim-locomotion` y `player-anim-cutscene` (default true; `false` vuelve al comportamiento anterior). Línea de diagnóstico: `player-anim-slide ... bone=` (si el clip avanza y `bone=0.000`, el esqueleto no se actualiza y el problema está más abajo).
+
 ## Crashes
 - [x] *(nuevo)* (`anim-destroy-notify`) Jugar libre un rato largo con los dos (autos, agacharse, peleas, entrar/salir de autos): no vuelve el crash del invitado al aparecer un auto (`0x81214A`, `RpMatFXMaterialGetEffects`). Si aparece `anim-destroy-notify` en el `mirror.log`, pasámelo aunque no crashee.
 
