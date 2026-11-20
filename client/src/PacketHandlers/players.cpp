@@ -9,6 +9,7 @@
 #include "CTestMode.h"
 #include "CMissionMirror.h"
 #include "CJackSync.h"
+#include "CCutscenePartners.h"
 #include "CCoopMission.h"
 #include "COpCodeSync.h"
 #include "UI/CChat.h"
@@ -59,6 +60,19 @@ PACKET_HANDLER(ePacketType::PLAYER_ONFOOT_UPDATE, Packets::Players::OnFootUpdate
     if (CJackSync::IsPlayerJackInProgress(pPlayerPed))
     {
         // Keep health current, but the native task owns position, velocity, rotation and pose.
+        pNetworkPlayer->m_onFootSnapshotInterpolated = *pOnFootUpdate;
+        pPlayerPed->m_fHealth = pOnFootUpdate->healthSnapshot.iHealth;
+        pPlayerPed->m_fArmour = pOnFootUpdate->healthSnapshot.iArmour;
+        pNetworkPlayer->m_bHasPosError = false;
+        return;
+    }
+
+    if (CCutscenePartners::ControlsPed(pPlayerPed))
+    {
+        // A cutscene or a scripted scene owns where this body is and what it does. The owner's own position (his CJ walking
+        // the cutscene track, or the free world once the scene let go of his own screen) would drag a body that has no
+        // animation of its own across the scene: the player is seen standing still and sliding (reported 19-11). Keep
+        // health and weapons current, leave position, rotation and velocity to the scene.
         pNetworkPlayer->m_onFootSnapshotInterpolated = *pOnFootUpdate;
         pPlayerPed->m_fHealth = pOnFootUpdate->healthSnapshot.iHealth;
         pPlayerPed->m_fArmour = pOnFootUpdate->healthSnapshot.iArmour;
