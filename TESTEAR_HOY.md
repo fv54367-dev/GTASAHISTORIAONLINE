@@ -11,7 +11,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 # 1. MISIONES DE HISTORIA
 
 ## Big Smoke
-- [N] Salida de casa (cinemática): el CJ invitado NO aparece subido. DISEÑO NUEVO pedido por el dueño (19-11): cada CJ invitado sube a un asiento de pasajero LIBRE (aparte del NPC principal Big Smoke y del CJ original), prácticamente a la vez que el CJ original; con más de 2 invitados (solo quedan 2 asientos libres) los sobrantes NO se muestran en pantalla pero ven la cinemática correctamente. Pendiente de implementar (tanda).
+- [N] Salida de casa (cinemática): el CJ invitado NO aparece subido. DISEÑO NUEVO pedido por el dueño (19-11): cada CJ invitado sube a un asiento de pasajero LIBRE (aparte del NPC principal Big Smoke y del CJ original), prácticamente a la vez que el CJ original; con más de 2 invitados (solo quedan 2 asientos libres) los sobrantes NO se muestran en pantalla pero ven la cinemática correctamente. IMPLEMENTADO (`intro-board`, compilado e instalado, SIN PROBAR): el invitado ahora recibe el embarque y sube caminando al asiento trasero apenas aparecen el Perennial y CJ a pie. Probar: partida nueva, llegar a la casa de Big Smoke y mirar la salida en las DOS pantallas a la vez (el invitado tiene que subir casi con vos, no quedarse al lado del auto). En el log del host: `rule-intro-board`, y en el del invitado `rx-boarding ... seat=1|2`. PENDIENTE aparte: con 3-4 jugadores los sobrantes todavía se ven de pie (falta ocultarlos).
 - [x] (`intro-follow-host`) Al terminar, al invitado se le va el ícono de CJ y el marcador rojo sobre CJ (y le aparece el de Ryder).
 
 ## Ryder
