@@ -223,7 +223,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 
 ## Vehículos
 - [x] Barcos: el otro ve tu barco avanzar suave con estela, el timón y la hélice; barcos de NPC también; los anclados quedan quietos. (confirmado por el usuario 19-11)
-- [N] Trenes (reporte del dueño 19-11): la sincronización NO funciona bien. En el mismo riel vienen 2 trenes en sentidos contrarios y se atraviesan; y antes aparecen 2 trenes totalmente quietos (uno a la derecha, otro a la izquierda) sin sentido alguno. El dueño lo marca como bug, NO como vanilla. Investigar (ver ESTADO > Diagnósticos). ARREGLADO EN `e719052` (compilado e instalado, SIN PROBAR): el host acumulaba trenes porque el flag de misión los escondía del conteo del generador. Probar: estar cerca de la vía con los dos jugadores ~2 minutos y mirar que no se junten trenes quietos ni aparezcan más de dos; en el log del host, `train-sync: population heads=` tiene que quedar en 0-2.
+- [x] Trenes: ya no se acumulan ni quedan quietos de más. Un tren normal cerca de la vía, se va y aparece otro; nunca más de dos a la vez. (confirmado por el usuario 19-11, build `local-6eb3c88`; log del host: `train-sync: population heads=1`, sin líneas `keep masked`)
 - [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
 
 ## Conexión y actualizar
