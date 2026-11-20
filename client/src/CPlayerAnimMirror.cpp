@@ -404,18 +404,37 @@ void LogSlidingCopy(CNetworkPlayer* player, CPed* ped, uint32_t now)
         return;
 
     int assocs = 0, full = 0;
+    CAnimBlendAssociation* strongest = nullptr;
     for (CAnimBlendAssociation* a = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); a;
          a = RpAnimBlendGetNextAssociation(a))
     {
         ++assocs;
         if (!a->m_bPartial && a->m_fBlendAmount > 0.3f)
+        {
             ++full;
+            if (strongest == nullptr || a->m_fBlendAmount > strongest->m_fBlendAmount)
+                strongest = a;
+        }
+    }
+
+    float blend = 0.0f, clipSpeed = 0.0f, time = 0.0f, total = 0.0f;
+    int group = -1, animId = -1;
+    if (strongest != nullptr)
+    {
+        blend = strongest->m_fBlendAmount;
+        clipSpeed = strongest->m_fSpeed;
+        time = strongest->m_fCurrentTime;
+        total = strongest->m_pHierarchy != nullptr ? strongest->m_pHierarchy->m_fTotalTime : 0.0f;
+        group = strongest->m_nAnimGroup;
+        animId = strongest->m_nAnimId;
     }
 
     s_nLastLog = now;
-    CMissionMirror::LogEventf("player-anim-slide player=%d speed=%.1f scene=%d ctrl=%d assoc=%d full=%d",
+    CMissionMirror::LogEventf(
+        "player-anim-slide player=%d speed=%.1f scene=%d ctrl=%d assoc=%d full=%d focus=%d anim=%d/%d blend=%.2f "
+        "clipSpeed=%.2f time=%.2f/%.2f",
         (int)player->m_playerId.value(), speed, (int)LocalSceneBusy(), (int)CCutscenePartners::ControlsPed(ped), assocs,
-        full);
+        full, (int)CWorld::PlayerInFocus, group, animId, blend, clipSpeed, time, total);
 }
 
 void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
