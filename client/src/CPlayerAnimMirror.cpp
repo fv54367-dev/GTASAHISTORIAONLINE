@@ -388,6 +388,36 @@ bool CanApply(CNetworkPlayer* player, CPed* ped)
     return true;
 }
 
+// A copy that the free world is moving while the scene holds it slides with a frozen pose (reported 19-11: "parado pero
+// se esta moviendo", sometimes, when a scene touches the free world). One line per 2 s while it happens, with the state
+// that tells the two causes apart: `full` = 0 means the ped has no locomotion animation of its own (the pose never came
+// back), `full` > 0 means he is animated and the freeze is elsewhere. `scene` is a real cutscene, `ctrl` the mod's own
+// scene control (CCutscenePartners) ; both are what mutes this mirror.
+void LogSlidingCopy(CNetworkPlayer* player, CPed* ped, uint32_t now)
+{
+    static uint32_t s_nLastLog = 0;
+    if (ped == nullptr || ped->m_pRwClump == nullptr || now - s_nLastLog < 2000)
+        return;
+
+    const float speed = ped->m_vecMoveSpeed.Magnitude() * 50.0f;
+    if (speed < 0.5f)
+        return;
+
+    int assocs = 0, full = 0;
+    for (CAnimBlendAssociation* a = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); a;
+         a = RpAnimBlendGetNextAssociation(a))
+    {
+        ++assocs;
+        if (!a->m_bPartial && a->m_fBlendAmount > 0.3f)
+            ++full;
+    }
+
+    s_nLastLog = now;
+    CMissionMirror::LogEventf("player-anim-slide player=%d speed=%.1f scene=%d ctrl=%d assoc=%d full=%d",
+        (int)player->m_playerId.value(), speed, (int)LocalSceneBusy(), (int)CCutscenePartners::ControlsPed(ped), assocs,
+        full);
+}
+
 void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
 {
     CPed* ped = player->m_pPed;
@@ -402,6 +432,8 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
     if (!CConfigLoader::ms_bPlayerAnimMirror || !CanApply(player, ped) || now - remote.heard > REMOTE_TIMEOUT ||
         remote.packet.count == 0)
     {
+        // evidence for the next test: is the copy sliding with no animation of its own while the scene mutes us?
+        LogSlidingCopy(player, ped, now);
         if (!remote.owned.empty() || !remote.blocks.empty())
             ReleaseAll(remote);
         return;
