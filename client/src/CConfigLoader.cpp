@@ -200,6 +200,7 @@ void CConfigLoader::Load()
     GetPrivateProfileString(CONFIG_SECTION.c_str(), "voice-mic-device", "", ms_szVoiceMic, sizeof(ms_szVoiceMic), ms_sDataPath.c_str());
     ms_bTrainSync = readBool("train-sync");
     ms_bTrainSyncRail = readBool("train-sync-rail");
+    ms_bTrainSyncKeep = readBool("train-sync-keep");
     ms_bMissionSyncRules = readBool("mission-sync-rules");
     ms_bIntroIndependent = readBool("intro-independent");
     ms_bNativeHints = readBool("native-hints");
@@ -731,6 +732,8 @@ void CConfigLoader::Save()
         CONFIG_SECTION.c_str(), "train-sync", ms_bTrainSync ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "train-sync-rail", ms_bTrainSyncRail ? "true" : "false", ms_sDataPath.c_str());
+    WritePrivateProfileString(
+        CONFIG_SECTION.c_str(), "train-sync-keep", ms_bTrainSyncKeep ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(
         CONFIG_SECTION.c_str(), "voice-chat", ms_bVoiceChat ? "true" : "false", ms_sDataPath.c_str());
     WritePrivateProfileString(

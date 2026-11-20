@@ -203,6 +203,7 @@ private:
 		{"skip-death-arrest-help", "false"},
 		{"train-sync", "true"},
 		{"train-sync-rail", "true"},
+		{"train-sync-keep", "true"},
 		{"vehicle-damage-any-player", "true"},
 		{"voice-toggle", "false"},
 		{"vs-lobby-helpbox", "true"},
@@ -394,6 +395,9 @@ public:
 	static inline bool ms_bTrainSync = true;
 	// rail-distance sync refinements (CTrainSync): 10 Hz state, elapsed-time jump test, copy never pushed backwards
 	static inline bool ms_bTrainSyncRail = true;
+	// host: protect a train a guest still needs from the vanilla generator's 220 m removal; it may only mask chains
+	// the generator would delete by itself, because a masked chain is also invisible to its "is there a train" count
+	static inline bool ms_bTrainSyncKeep = true;
 	static inline bool ms_bMirrorBlips = true;
 	// phase 4: the synced scripts and the teleports to the host decided in C++ (CMissionSyncRules)
 	static inline bool ms_bMissionSyncRules = true;
