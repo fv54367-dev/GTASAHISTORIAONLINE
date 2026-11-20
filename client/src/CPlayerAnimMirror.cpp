@@ -199,7 +199,7 @@ void ProcessEmitter(uint32_t now)
 
     CPed* ped = FindPlayerPed(0);
     if (CConfigLoader::ms_bPlayerAnimMirror && ped != nullptr && ped->m_pRwClump != nullptr && ped->IsAlive() &&
-        !ped->m_nPedFlags.bInVehicle && !LocalSceneBusy())
+        !ped->m_nPedFlags.bInVehicle && (!LocalSceneBusy() || CConfigLoader::ms_bPlayerAnimCutscene))
     {
         float blends[Packets::Players::PlayerAnimMirror::MAX_ANIMS]{};
         for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
@@ -383,7 +383,8 @@ bool CanApply(CNetworkPlayer* player, CPed* ped)
 {
     if (ped == nullptr || !ped->IsVTableValid() || ped->m_pRwClump == nullptr || !ped->IsAlive() ||
         ped->m_fHealth < 1.0f || player->m_bDead || player->m_bBusted || ped->m_nPedFlags.bInVehicle ||
-        ped->m_nAreaCode != CGame::currArea || LocalSceneBusy() || CCutscenePartners::ControlsPed(ped))
+        ped->m_nAreaCode != CGame::currArea || (LocalSceneBusy() && !CConfigLoader::ms_bPlayerAnimCutscene) ||
+        CCutscenePartners::ControlsPed(ped))
         return false;
     return true;
 }
@@ -429,12 +430,29 @@ void LogSlidingCopy(CNetworkPlayer* player, CPed* ped, uint32_t now)
         animId = strongest->m_nAnimId;
     }
 
+    // does the skeleton move at all? A pose whose clip time advances but whose bones do not is drawn as a statue; that is
+    // the reported "no animation at all, and yet it moves"
+    float boneMoved = -1.0f;
+    if (ped->m_pRwClump != nullptr)
+    {
+        static int s_nLastPedRef = -1;
+        static CVector s_vLastBone{};
+        RwV3d head{};
+        ped->GetBonePosition(head, 5, false);  // BONE_HEAD
+        const CVector at(head.x, head.y, head.z);
+        const int ref = CPools::GetPedRef(ped);
+        if (s_nLastPedRef == ref)
+            boneMoved = (at - s_vLastBone).Magnitude();
+        s_nLastPedRef = ref;
+        s_vLastBone = at;
+    }
+
     s_nLastLog = now;
     CMissionMirror::LogEventf(
         "player-anim-slide player=%d speed=%.1f scene=%d ctrl=%d assoc=%d full=%d focus=%d anim=%d/%d blend=%.2f "
-        "clipSpeed=%.2f time=%.2f/%.2f",
+        "clipSpeed=%.2f time=%.2f/%.2f bone=%.3f",
         (int)player->m_playerId.value(), speed, (int)LocalSceneBusy(), (int)CCutscenePartners::ControlsPed(ped), assocs,
-        full, (int)CWorld::PlayerInFocus, group, animId, blend, clipSpeed, time, total);
+        full, (int)CWorld::PlayerInFocus, group, animId, blend, clipSpeed, time, total, boneMoved);
 }
 
 // A copy keeps the clip its own on-foot task picked, and on a remote ped that task sometimes decides "standing" while the

@@ -130,6 +130,7 @@ private:
 		{"npc-anim-mirror", "true"},
 		{"player-anim-mirror", "true"},
 		{"player-anim-locomotion", "true"},
+		{"player-anim-cutscene", "true"},
 		{"emergency-dedupe", "true"},
 		{"spawn-watch", "true"},
 		{"player-jack-native", "true"},
@@ -483,6 +484,9 @@ public:
 	// the copy's own on-foot task sometimes picks a standing clip while the network already moves him: put the clip the
 	// speed asks for (walk/run/sprint) with its cadence, so the player is not seen sliding in place
 	static inline bool ms_bPlayerAnimLocomotion = true;
+	// the animation mirror stops during a cutscene on both ends, so the copy of the actor keeps no animation at all while
+	// the network still moves it: with this on, the actor's clip is mirrored and applied during the cutscene too
+	static inline bool ms_bPlayerAnimCutscene = true;
 	// a vehicle blip goes away for the player inside that vehicle (mirrored blips and the guests' parked copies)
 	static inline bool ms_bGuestCarBlipHide = true;
 	// chat commands /tpm (to the map waypoint) and /fijar (stick to the vehicle you stand on)

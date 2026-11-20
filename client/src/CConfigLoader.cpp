@@ -251,6 +251,7 @@ void CConfigLoader::Load()
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
     ms_bPlayerAnimLocomotion = readBool("player-anim-locomotion");
+    ms_bPlayerAnimCutscene = readBool("player-anim-cutscene");
     ms_bGuestCarBlipHide = readBool("guest-car-blip-hide");
     ms_bChatTpmFijar = readBool("chat-tpm-fijar");
     ms_bPlayerListCoopSa = readBool("player-list-coopsa");
@@ -556,6 +557,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-mirror", ms_bPlayerAnimMirror ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-locomotion", ms_bPlayerAnimLocomotion ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-cutscene", ms_bPlayerAnimCutscene ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "guest-car-blip-hide", ms_bGuestCarBlipHide ? "true" : "false",
         ms_sDataPath.c_str());
