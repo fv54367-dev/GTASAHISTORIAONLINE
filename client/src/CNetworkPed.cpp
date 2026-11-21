@@ -952,6 +952,8 @@ void CNetworkPed::ApplyRemoteDeath()
 
 // npc-anim-mirror: only peds this close to another player send their animation set
 static const float ANIM_MIRROR_RADIUS = 70.0f;
+// npc-aim-mirror-exclusive: how long a received set keeps the copy's own gun task disabled (ms)
+static const uint32_t ANIM_SET_FRESH_MS = 400;
 // npc-anim-mirror: a playing animation is only moved in time when it drifted more than this (seconds)
 static const float ANIM_MIRROR_TIME_DRIFT = 0.15f;
 
@@ -1155,6 +1157,9 @@ void CNetworkPed::ApplyAnimSet(Packets::Peds::PedAnimSet& packet)
         if (assoc->m_fBlendDelta > -4.0f)
             assoc->m_fBlendDelta = -4.0f;
     }
+
+    // npc-aim-mirror-exclusive: this set is the pose of the copy from now on
+    m_nLastAnimSetAt = CConfigLoader::GetSyncTime();
 }
 
 // npc-aim-sync. CTaskSimpleUseGun only lives while something commands it every frame: ControlGun (0x61E040) sets
@@ -1169,6 +1174,16 @@ void CNetworkPed::ProcessAim()
     CPed* ped = m_pPed;
     if (m_bSyncing || ped == nullptr || ped->m_pIntelligence == nullptr)
         return;
+
+    // npc-aim-mirror-exclusive: the mirror already brings the gun animation of its syncer as a partial,
+    // and the blend this task does (SetMoveAnim) retires the crouch the mirror applies: the copy flickered
+    // standing/crouched. While the set keeps arriving, the task is not created and nothing is commanded.
+    if (CConfigLoader::ms_bNpcAimMirrorExclusive && CConfigLoader::ms_bNpcAnimMirror && m_nLastAnimSetAt != 0 &&
+        CConfigLoader::GetSyncTime() - m_nLastAnimSetAt < ANIM_SET_FRESH_MS)
+    {
+        m_bFireRequested = false;
+        return;
+    }
 
     bool bAim = m_bAiming;
     if (m_nShotAimUntil != 0)

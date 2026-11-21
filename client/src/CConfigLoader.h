@@ -128,6 +128,7 @@ private:
 		{"npc-aim-sync", "true"},
 		{"npc-velocity-sync", "true"},
 		{"npc-anim-mirror", "true"},
+		{"npc-aim-mirror-exclusive", "true"},
 		{"npc-anim-attached", "true"},
 		{"player-anim-mirror", "true"},
 		{"emergency-dedupe", "true"},
@@ -484,6 +485,9 @@ public:
 	static inline bool ms_bNpcVelocitySync = true;
 	// the copy of an NPC on foot plays the same set of animations as in the game of its syncer (PED_ANIM_SET)
 	static inline bool ms_bNpcAnimMirror = true;
+	// npc-aim-mirror-exclusive: while the mirror is feeding a copy its own animation set, the copy does not create or
+	// command its gun task (the two blend the base animation over each other and the copy flickers crouch/stand)
+	static inline bool ms_bNpcAimMirrorExclusive = true;
 	// the copy of an NPC ATTACHED to an entity (Ryder standing on the Picador in Catalyst, ryder3.sc:1853) also mirrors
 	// the task animation it plays as a strong PARTIAL (CATCH_BOX, group NAMED_ANIM_GROUP): without this the copy only
 	// stands with its idle and "talks" on the guest

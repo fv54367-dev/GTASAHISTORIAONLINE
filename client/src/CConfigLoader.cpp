@@ -250,6 +250,7 @@ void CConfigLoader::Load()
     ms_bNpcDriveBySync = readBool("npc-driveby-sync");
     ms_bNpcVelocitySync = readBool("npc-velocity-sync");
     ms_bNpcAnimMirror = readBool("npc-anim-mirror");
+    ms_bNpcAimMirrorExclusive = readBool("npc-aim-mirror-exclusive");
     ms_bNpcAnimAttached = readBool("npc-anim-attached");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
     ms_bGuestCarBlipHide = readBool("guest-car-blip-hide");
@@ -557,6 +558,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-velocity-sync", ms_bNpcVelocitySync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-mirror", ms_bNpcAnimMirror ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-aim-mirror-exclusive", ms_bNpcAimMirrorExclusive ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-attached", ms_bNpcAnimAttached ? "true" : "false",
         ms_sDataPath.c_str());
