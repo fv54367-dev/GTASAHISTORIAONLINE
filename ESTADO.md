@@ -38,6 +38,21 @@ Para saber qué se prueba y qué reportó el usuario, consultá [TESTEAR_HOY.md]
 
 - **Visión del invitado en billar.** El build local-6a91bfd llegó al turno 1 y registró las etapas 5, 7 y 8. La [tanda de turnos](tareas/TANDA_2026-11-18_billar_turnos.md) muestra de quién es el turno y sincroniza el retroceso sobre la animación que controla el script nativo.
 
+- **Cámara del invitado que conduce — regresión propia y arreglo (21-11).** En la prueba del 20-11 el dueño reportó que,
+  manejando el Picador de Ryder, la cámara se le iba sola cada unos segundos. Era el vigilante de `camera-guest-driver`:
+  miraba todo modo de `IsScriptControlledCamMode` más los flags `m_bCameraPersistPosition`/`VectorMoveRunning`, y
+  `MODE_CAM_ON_A_STRING` (**0x12 = 18**) es la cámara **normal del auto**. El log lo delató al instante:
+  `catalyst-camera restuck mode=18 car=600` cada **3000 ms** exactos (el cooldown). Arreglo (`7cbda26`): el vigilante sólo
+  actúa con `MODE_FIXED` (la de `SET_FIXED_CAMERA_POSITION`), con 500 ms de permanencia y 10 s de guarda. Lo que arreglaba el
+  síntoma original (`SkipRemoteCamera`, no adoptar las opcodes de cámara del dueño mientras el invitado maneja) queda igual.
+  **Lección:** todo watchdog de cámara debe loguear el **modo** que lo disparó; un síntoma "cada unos segundos" se busca
+  primero en los cooldowns propios.
+- **Catalyst — cuántos Picador extra (regla del dueño, 21-11).** Un Picador lleva conductor + 1 acompañante, así que a los
+  invitados se les da **un Picador extra por cada 2 invitados a pie** (nunca uno por invitado). `ParkSharedGuestCar` fuerza
+  `perVehicle = 2` y el tope es `ceil(guests/perVehicle)`; la llamada espera a que el invitado ya maneje el de Ryder (así no
+  se cuenta a sí mismo) con 15 s de gracia. Antes había un tope fijo de un solo auto, que dejaba a un invitado a pie con 4
+  jugadores.
+
 ## Decisiones y trabajo a futuro
 
 - **Cinemática de salida de casa (Big Smoke) — diseño nuevo (19-11).** El dueño redefinió el comportamiento: cada CJ invitado sube a un asiento de pasajero LIBRE del auto (aparte del NPC principal Big Smoke y del CJ original), prácticamente a la vez que el CJ original. Con más de 2 invitados solo quedan 2 asientos libres: los sobrantes NO se muestran en pantalla pero deben ver la cinemática correctamente. Queda como tanda de feature (hoy el CJ invitado no aparece subido; marcado [N] en TESTEAR_HOY).

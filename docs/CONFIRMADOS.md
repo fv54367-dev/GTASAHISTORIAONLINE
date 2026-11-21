@@ -10,6 +10,20 @@ Registro de lo que el usuario confirmó **en juego** y por eso sale de la lista 
 - Las condiciones y el detalle técnico de cada arreglo siguen en [ESTADO.md](../ESTADO.md) y en
   [docs/MISIONES_HECHAS.md](MISIONES_HECHAS.md); acá queda el registro de «esto funciona» con su fecha.
 
+## Retirados de la lista activa el 2026-11-21 — Catalyst (prueba de 2 jugadores)
+
+Confirmación verbal del dueño al terminar la prueba: «funciona bastante bien». Sin observaciones sobre estos puntos
+(el único defecto que reportó esa sesión fue la cámara, que era nuestra: ver ESTADO > Cámara del invitado que conduce;
+arreglado en `7cbda26` y pendiente de retest).
+
+- El **Grove que manejaba** el Picador de Ryder ya no está adentro (ni en el host ni en el invitado): arriba del Picador va
+  Ryder solo, y al invitado se lo ve **atrapar** las cajas (no parado saludando). Commits `4069364` + `18f9677`,
+  interruptores `mission-catalyst-ryder-car` y `npc-anim-attached`.
+- El invitado queda **al volante** del Picador de Ryder solo, sin subirse a mano, con Ryder atrapando mientras el auto se
+  mueve (`catalyst-ryder-car boarding` / `state driver=guest`). Commit `4069364`.
+- Las cajas que el host tira y las 3 que van sobre el vagón se ven **fluidas** en el invitado, sin saltos. Commit `4261d7c`,
+  interruptor `object-state-smooth`.
+
 ## Retirados de la lista activa el 2026-11-20
 
 ### Big Smoke  (2)

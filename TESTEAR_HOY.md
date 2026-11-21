@@ -30,16 +30,14 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [ ] (`coop-gray-imports`) El host se queda atrás y el invitado sigue al jefe de cerca: no se escapa.
 
 ## Catalyst (RYDER3)
-- [ ] *(nuevo 20-11)* Etapa de lanzar: el invitado que maneja el Picador de Ryder ve con **su propia cámara** (no la del host) y la cámara no queda trabada si se baja y sigue a pie (si sigue trabada: `catalyst-camera restuck` en su `mirror.log`).
-- [ ] *(nuevo 20-11)* El **Grove que manejaba** el Picador de Ryder ya no está adentro (ni en el host ni en el invitado); arriba del Picador va Ryder solo, y a Ryder se lo ve **atrapar** las cajas (no parado saludando; log `ped-anim-attached named=1`).
-- [ ] *(nuevo 20-11)* El invitado queda **al volante** del Picador de Ryder solo, sin subirse a mano, y Ryder sigue atrapando mientras el auto se mueve (log `catalyst-ryder-car state driver=guest`).
-- [ ] *(nuevo 20-11)* Las cajas que el host tira y las 3 que van sobre el vagón se ven **fluidas** en el invitado (sin saltos); con `object-state-smooth=false` vuelven a saltar.
+- [ ] *(nuevo 21-11)* Manejando el Picador de Ryder la cámara **no se mueve sola**: se queda donde la dejás. (El 20-11 se reseteaba cada 3 s por el vigilante de cámara; arreglado en `7cbda26`, falta retest.) Si vuelve: `catalyst-camera restuck` en el `mirror.log` del invitado.
 - [ ] Con `mission-catalyst-guest-car=true`, aparece un Picador extra con ícono para los invitados. Uno lo maneja y otro puede acompañarlo. El contador solo sube con las cajas que atrapa Ryder.
 - [ ] Con `mission-catalyst-guest-car=false` y `mission-guest-train=true`, el invitado queda arriba del vagón trasero. Al terminar el lanzamiento se despega. Usá esta configuración también para probar el ping y el lanzamiento desde el vagón.
 - [ ] Con ~100 de ping: el invitado arriba del vagón trasero va fluido.
 - [ ] Lanzar cajas: mantener disparo para cargar y soltar mirando a Ryder; cuenta igual que las del host. Dos invitados pueden lanzar; fuera del tren no deja.
 - [ ] (`object-moving-nocollide`) Las cajas del tren ya no chocan ni empujan al invitado ni le frenan el auto mientras corre Catalyst: las copias de objetos de misión no tienen colisión en toda la misión (la física de las cajas es del dueño, donde Ryder las atrapa).
 - [ ] (`mission-catalyst-ryder-car`) Al entrar la etapa de las cajas, el Picador de Ryder deja de andar solo: **lo maneja un invitado** y Ryder va arriba (sigue atrapando las cajas que lanza el host).
+- [ ] *(nuevo 21-11)* (`mission-catalyst-ryder-car`) Con 4 jugadores (3 invitados) aparecen **dos** Picador 600 extra (uno por cada 2 invitados a pie), no uno por invitado. Chequear `catalyst-ryder-car extra Picador` y `rule-guest-vehicle case=catalyst ... vehicles=N` en el `mirror.log` del host.
 - [ ] (`mission-catalyst-ryder-car`) Con 2-3 invitados aparece **un solo** Picador 600 extra al lado del de Ryder (no uno por invitado) y los demás suben ahí.
 - [ ] (`mission-catalyst-ryder-car`) El invitado **no** lanza cajas ni queda enganchado al vagón; sólo lanza el host.
 
