@@ -297,6 +297,10 @@ struct SRemote
     CPed* ped = nullptr;
     std::vector<SOwned> owned;
     std::vector<int> blocks;  // animation blocks we hold a reference on while the associations play
+    // player-anim-slide (diagnostic): last sample of the copy's head bone
+    uint32_t diagAt = 0;
+    bool hasBone = false;
+    CVector lastBone{};
 };
 
 std::unordered_map<CNetworkPlayer*, SRemote> ms_remotes;
@@ -550,6 +554,53 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
         EnsureBaseAnimation(ped);
 }
 
+// player-anim-slide (diagnostic only, no behaviour change). The clip time always advances: UpdateTimeStep runs for
+// every association. What can stay frozen are the BONE matrices, and there are two separate gates:
+//   - CEntity::UpdateRpHAnim skips RpHAnimHierarchyUpdateMatrices while m_bDontUpdateHierarchy is set, and
+//     CPed::ProcessControl sets that flag for EVERY MODEL_PLAYER ped (gta-reversed Ped.cpp:2925), focused or not;
+//   - RpAnimBlendClumpUpdateAnimations only updates the root frame (velocity) when the entity is offscreen
+//     (FrameUpdateCallBackOffscreen), so a sticky m_bOffscreen freezes the skeleton too.
+// One line every 2 s while the copy moves tells the three cases apart: bone=0 with off=0 dont=0 would be something else.
+void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
+{
+    CPed* ped = remote.ped;
+    const uint32_t now = GetTickCount();
+    if (ped == nullptr || !ped->IsAlive() || ped->m_pRwClump == nullptr ||
+        ped->m_vecMoveSpeed.Magnitude() * 50.0f <= 0.5f || now - remote.diagAt < 2000)
+        return;
+    remote.diagAt = now;
+
+    CAnimBlendAssociation* top = nullptr;
+    for (CAnimBlendAssociation* assoc = RpAnimBlendClumpGetFirstAssociation(ped->m_pRwClump); assoc;
+         assoc = RpAnimBlendGetNextAssociation(assoc))
+    {
+        if (assoc->m_bPartial || assoc->m_fBlendAmount <= 0.01f)
+            continue;
+        if (top == nullptr || assoc->m_fBlendAmount > top->m_fBlendAmount)
+            top = assoc;
+    }
+
+    RwV3d head{};
+    ped->GetBonePosition(head, 5 /*BONE_HEAD*/, false);
+    float bone = -1.0f;
+    if (remote.hasBone)
+    {
+        const float dx = head.x - remote.lastBone.x;
+        const float dy = head.y - remote.lastBone.y;
+        const float dz = head.z - remote.lastBone.z;
+        bone = std::sqrt(dx * dx + dy * dy + dz * dz);
+    }
+    remote.hasBone = true;
+    remote.lastBone = CVector(head.x, head.y, head.z);
+
+    CMissionMirror::LogEventf(
+        "player-anim-slide player=%d off=%d dont=%d bone=%.3f anim=%d/%d blend=%.2f clipSpeed=%.2f time=%.2f/%.2f speed=%.2f",
+        (int)player->m_playerId.value(), ped->m_bOffscreen ? 1 : 0, ped->m_bDontUpdateHierarchy ? 1 : 0, bone,
+        top ? (int)top->m_nAnimGroup : -2, top ? (int)top->m_nAnimId : -2, top ? top->m_fBlendAmount : 0.0f,
+        top ? top->m_fSpeed : 0.0f, top ? top->m_fCurrentTime : 0.0f,
+        (top && top->m_pHierarchy) ? top->m_pHierarchy->m_fTotalTime : 0.0f, ped->m_vecMoveSpeed.Magnitude() * 50.0f);
+}
+
 void ProcessReceivers(uint32_t now)
 {
     for (auto it = ms_remotes.begin(); it != ms_remotes.end();)
@@ -572,6 +623,7 @@ void ProcessReceivers(uint32_t now)
             remote.checked = now;
             ApplyRemote(player, remote, now);
         }
+        DiagnoseCopy(player, remote);
         ++it;
     }
 }
