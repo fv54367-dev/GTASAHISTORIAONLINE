@@ -1,6 +1,6 @@
 # INDICE — pregunta -> archivo
 
-> Para encontrar algo sin leer los .md grandes. Los .cpp son de `client/src/` (server: `server/src/`); interruptores en `INTERRUPTORES.md` (grep del nombre); tandas en `tareas/`; cómo funciona: `docs/SISTEMAS.md`. Pruebas y resultados en juego en [TESTEAR_HOY.md](../TESTEAR_HOY.md). Contexto técnico en [ESTADO.md](../ESTADO.md). Reglas: `AGENTS.md`.
+> Para encontrar algo sin leer los .md grandes. Los .cpp son de `client/src/` (server: `server/src/`); interruptores en `INTERRUPTORES.md` (grep del nombre); tandas en `tareas/`; cómo funciona: `docs/SISTEMAS.md`. Pruebas y resultados en juego en [TESTEAR_HOY.md](../TESTEAR_HOY.md); lo ya confirmado en [CONFIRMADOS.md](CONFIRMADOS.md). Contexto técnico en [ESTADO.md](../ESTADO.md). Reglas: `AGENTS.md`.
 
 ## Misiones (reglas, esperas, invitados)
 | Pregunta | .cpp | Interruptor | Tanda / doc |
