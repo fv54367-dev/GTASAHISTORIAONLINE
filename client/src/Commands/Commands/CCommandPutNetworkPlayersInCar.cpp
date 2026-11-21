@@ -520,7 +520,8 @@ void CCommandPutNetworkPlayersInCar::ProcessGuestVehicles()
 void CCommandPutNetworkPlayersInCar::QueueGuestPassenger(playerid_t player, CVehicle* vehicle, int seat, CRunningScript* script,
     const bool* enabled)
 {
-    if (!vehicle || !script || !enabled || seat < 0) return;
+    // GUEST_DRIVER_SEAT (-3) is the driver's seat: the receiver warps him in when nobody is driving (Catalyst's Picador)
+    if (!vehicle || !script || !enabled || (seat < 0 && seat != GUEST_DRIVER_SEAT)) return;
     const int ref = CPools::GetVehicleRef(vehicle);
     guestBoarding.push_back({player, ref, ref, seat, GetTickCount(), 0, false, script, enabled, true});
 }
