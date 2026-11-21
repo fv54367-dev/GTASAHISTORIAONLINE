@@ -301,6 +301,9 @@ struct SRemote
     uint32_t diagAt = 0;
     bool hasBone = false;
     CVector lastBone{};
+    bool poseAny = false;
+    float poseMin = 0.0f;
+    float poseMax = 0.0f;
 };
 
 std::unordered_map<CNetworkPlayer*, SRemote> ms_remotes;
@@ -555,18 +558,38 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
 }
 
 // player-anim-slide (diagnostic only, no behaviour change). The clip time always advances: UpdateTimeStep runs for
-// every association. What can stay frozen are the BONE matrices, and there are two separate gates:
-//   - CEntity::UpdateRpHAnim skips RpHAnimHierarchyUpdateMatrices while m_bDontUpdateHierarchy is set, and
-//     CPed::ProcessControl sets that flag for EVERY MODEL_PLAYER ped (gta-reversed Ped.cpp:2925), focused or not;
-//   - RpAnimBlendClumpUpdateAnimations only updates the root frame (velocity) when the entity is offscreen
-//     (FrameUpdateCallBackOffscreen), so a sticky m_bOffscreen freezes the skeleton too.
-// One line every 2 s while the copy moves tells the three cases apart: bone=0 with off=0 dont=0 would be something else.
+// every association, so `time` moving proves nothing. What has to be measured is the POSE: the distance between two
+// bones only depends on the rotations of the hierarchy, never on where the ped is. If that distance is flat while the
+// copy moves, the skeleton is frozen; if it moves but the clip speed stays at 1.00 while the ped runs at 2 m/s, the
+// copy is skating (the walk cycle is not scaled to the speed the position sync gives it).
+// Two extra facts per line: off/dont (the two gates that can skip the bone update) and the head displacement.
 void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
 {
     CPed* ped = remote.ped;
+    if (ped == nullptr || !ped->IsAlive() || ped->m_pRwClump == nullptr)
+        return;
+
+    RwV3d head{}, foot{};
+    ped->GetBonePosition(head, 8 /*BONE_HEAD*/, false);
+    ped->GetBonePosition(foot, 44 /*BONE_LEFTFOOT*/, false);
+    const float dx = head.x - foot.x, dy = head.y - foot.y, dz = head.z - foot.z;
+    const float pose = std::sqrt(dx * dx + dy * dy + dz * dz);
+    if (!(pose > 0.05f && pose < 5.0f))  // bone not resolved on this clump
+        return;
+
+    if (!remote.poseAny)
+    {
+        remote.poseMin = remote.poseMax = pose;
+        remote.poseAny = true;
+    }
+    else
+    {
+        remote.poseMin = std::min(remote.poseMin, pose);
+        remote.poseMax = std::max(remote.poseMax, pose);
+    }
+
     const uint32_t now = GetTickCount();
-    if (ped == nullptr || !ped->IsAlive() || ped->m_pRwClump == nullptr ||
-        ped->m_vecMoveSpeed.Magnitude() * 50.0f <= 0.5f || now - remote.diagAt < 2000)
+    if (now - remote.diagAt < 2000)
         return;
     remote.diagAt = now;
 
@@ -580,25 +603,28 @@ void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
             top = assoc;
     }
 
-    RwV3d head{};
-    ped->GetBonePosition(head, 5 /*BONE_HEAD*/, false);
     float bone = -1.0f;
     if (remote.hasBone)
     {
-        const float dx = head.x - remote.lastBone.x;
-        const float dy = head.y - remote.lastBone.y;
-        const float dz = head.z - remote.lastBone.z;
-        bone = std::sqrt(dx * dx + dy * dy + dz * dz);
+        const float bx = head.x - remote.lastBone.x, by = head.y - remote.lastBone.y, bz = head.z - remote.lastBone.z;
+        bone = std::sqrt(bx * bx + by * by + bz * bz);
+        if (bone > 50.0f)  // teleport or a new ped: not a pose reading
+            bone = -1.0f;
     }
     remote.hasBone = true;
     remote.lastBone = CVector(head.x, head.y, head.z);
 
+    const float poseRange = remote.poseMax - remote.poseMin;
+    remote.poseAny = false;
+
     CMissionMirror::LogEventf(
-        "player-anim-slide player=%d off=%d dont=%d bone=%.3f anim=%d/%d blend=%.2f clipSpeed=%.2f time=%.2f/%.2f speed=%.2f",
-        (int)player->m_playerId.value(), ped->m_bOffscreen ? 1 : 0, ped->m_bDontUpdateHierarchy ? 1 : 0, bone,
-        top ? (int)top->m_nAnimGroup : -2, top ? (int)top->m_nAnimId : -2, top ? top->m_fBlendAmount : 0.0f,
-        top ? top->m_fSpeed : 0.0f, top ? top->m_fCurrentTime : 0.0f,
-        (top && top->m_pHierarchy) ? top->m_pHierarchy->m_fTotalTime : 0.0f, ped->m_vecMoveSpeed.Magnitude() * 50.0f);
+        "player-anim-slide player=%d pose=%.3f poseRange=%.3f off=%d dont=%d bone=%.3f anim=%d/%d blend=%.2f "
+        "clipSpeed=%.2f time=%.2f/%.2f speed=%.2f",
+        (int)player->m_playerId.value(), pose, poseRange, ped->m_bOffscreen ? 1 : 0,
+        ped->m_bDontUpdateHierarchy ? 1 : 0, bone, top ? (int)top->m_nAnimGroup : -2,
+        top ? (int)top->m_nAnimId : -2, top ? top->m_fBlendAmount : 0.0f, top ? top->m_fSpeed : 0.0f,
+        top ? top->m_fCurrentTime : 0.0f, (top && top->m_pHierarchy) ? top->m_pHierarchy->m_fTotalTime : 0.0f,
+        ped->m_vecMoveSpeed.Magnitude() * 50.0f);
 }
 
 void ProcessReceivers(uint32_t now)
