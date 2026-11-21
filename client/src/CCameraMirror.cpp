@@ -516,10 +516,11 @@ void CCameraMirror::ProcessStuckScriptCamera()
     }
 
     const eCamMode mode = TheCamera.m_aCams[TheCamera.m_nActiveCam].m_nMode;
-    const bool scriptCam = IsScriptControlledCamMode(mode) || TheCamera.VectorMoveRunning() ||
-                           TheCamera.VectorTrackRunning() || TheCamera.m_bCameraPersistPosition ||
-                           TheCamera.m_bCameraPersistTrack;
-    if (!scriptCam)
+    // ONLY MODE_FIXED is a stuck script camera (it is what SET_FIXED_CAMERA_POSITION / POINT_CAMERA_AT_POINT set).
+    // MODE_CAM_ON_A_STRING (0x12) is the NORMAL car camera, in IsScriptControlledCamMode only for scripted shots, and the
+    // persist / vector flags stay set after any mission camera: with any of those this watchdog restored the camera every
+    // 3 s while the guest drove (owner's report 21-11, "la cámara se me resetea cada unos segundos", log mode=18 car=600).
+    if (mode != MODE_FIXED)
     {
         ms_nStuckCamSince = 0;
         return;
@@ -532,7 +533,7 @@ void CCameraMirror::ProcessStuckScriptCamera()
         ms_nStuckCamSince = now;
         return;
     }
-    if (now - ms_nStuckCamSince < 500 || now - ms_nLastStuckRestore < 3000)
+    if (now - ms_nStuckCamSince < 500 || now - ms_nLastStuckRestore < 10000)
         return;
 
     ms_nLastStuckRestore = now;

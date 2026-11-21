@@ -189,7 +189,10 @@ Cuatro interruptores nuevos, independientes entre sí y sin cambiar el protocolo
   `SkipRemoteCamera` descarta en el replay del dueño `0x0158/0x0159/0x015F/0x0160/0x02EB/0x0373` y `SWITCH_WIDESCREEN`
   (mismo patrón que Lowrider/Home Invasion), y `ProcessStuckScriptCamera` (por frame, llamado desde `CCameraMirror::Process`)
   devuelve una cámara de script que quedó sin dueño del momento: exige control local, barras apagadas, sin cutscene, sin
-  Pool/Lowrider/High Stakes, 500 ms de permanencia y una restauración cada 3 s. Causa del reporte: la escena del tren le dejó
+  Pool/Lowrider/High Stakes, que el modo sea **`MODE_FIXED`** (`SET_FIXED_CAMERA_POSITION`; `MODE_CAM_ON_A_STRING` 0x12 es la
+  cámara normal del auto y los flags persistentes quedan puestos tras cualquier cámara de misión: mirar esos modos hacía que el
+  vigilante reseteara la cámara cada 3 s mientras el invitado manejaba, reporte del 21-11), 500 ms de permanencia y una
+  restauración cada 10 s. Causa del reporte: la escena del tren le dejó
   al invitado una cámara fija aplicada por opcode y solo se iba al subirse a un auto. Log `catalyst-camera restuck`.
 - **`object-state-smooth`** (`CObjectSync`): `HandleSync` guarda los dos extremos (posición/orientación anterior y del
   paquete) y `CObjectSync::FrameUpdate` (por frame, desde `gameProcessEvent` en `Main.cpp`) interpola la copia con
