@@ -86,13 +86,13 @@ void ProcessCatalystRyderCar()
 
     static CRunningScript* attempt = nullptr;
     static bool stopped = false, parked = false;
-    static uint32_t lastRequest = 0, lastState = 0;
+    static uint32_t lastRequest = 0, lastState = 0, stoppedAt = 0;
     CRunningScript* script = Running();
     if (script != attempt)
     {
         attempt = script;
         stopped = parked = false;
-        lastRequest = lastState = 0;
+        lastRequest = lastState = stoppedAt = 0;
     }
     if (!script) return;
 
@@ -104,6 +104,7 @@ void ProcessCatalystRyderCar()
     if (!stopped)
     {
         stopped = true;
+        stoppedAt = GetTickCount();
         plugin::Command<Commands::STOP_PLAYBACK_RECORDED_CAR>(L(108));
         CMissionMirror::LogEventf("catalyst-ryder-car handoff car=%d guests=%d", L(108), GuestCount());
     }
@@ -134,9 +135,11 @@ void ProcessCatalystRyderCar()
             guestDrives ? "guest" : "none", guest ? (int)guest->m_playerId.value() : -1, GoonDriving(car) ? 1 : 0);
     }
 
-    // ONE more Picador beside Ryder's for the rest of the guests (they board it themselves, as the other guest cars)
+    // The extra Picadores, once the guest is really at the wheel (then he is not counted as a guest left on foot) or after
+    // a wait, so a guest that cannot take the car does not leave the others without one. One per TWO guests: a Picador
+    // seats the driver plus one (owner's rule 21-11)
     const int others = GuestCount() - 1;
-    if (others < 1 || parked) return;
+    if (others < 1 || parked || (!guestDrives && now - stoppedAt < 15000)) return;
     parked = true;
     CCommandPutNetworkPlayersInCar::ParkSharedGuestCar(car, script, "catalyst", (std::min)(others, 3), false,
         CConfigLoader::ms_bMissionGuestVehiclesSelfBoard ? CCommandPutNetworkPlayersInCar::GUEST_PARK_ONLY
