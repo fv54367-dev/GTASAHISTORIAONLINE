@@ -557,35 +557,45 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
         EnsureBaseAnimation(ped);
 }
 
-// player-anim-slide (diagnostic only, no behaviour change). The clip time always advances: UpdateTimeStep runs for
-// every association, so `time` moving proves nothing. What has to be measured is the POSE: the distance between two
-// bones only depends on the rotations of the hierarchy, never on where the ped is. If that distance is flat while the
-// copy moves, the skeleton is frozen; if it moves but the clip speed stays at 1.00 while the ped runs at 2 m/s, the
-// copy is skating (the walk cycle is not scaled to the speed the position sync gives it).
-// Two extra facts per line: off/dont (the two gates that can skip the bone update) and the head displacement.
+// player-anim-slide (diagnostic only, no behaviour change).
+// CPed::GetBonePosition(updateSkinBones=false) does NOT read the animated skeleton unless CPed::PreRender already ran
+// this frame: it returns GetPedBoneStdPosition(bone) transformed by the ped matrix, a CONSTANT table (gta-reversed
+// Ped.cpp:2108). So the previous line was reading a fixed pose and could never prove anything.
+// bCalledPreRender is cleared by CPedIntelligence::Process every frame and set by CPed::PreRender (Ped.cpp:2843), so
+// `pre=` alone answers the real question: is the copy ever passing through PreRender? Only with pre=1 is `pose` read
+// from the animated hierarchy (head-foot distance: it depends on the rotations, never on where the ped is).
 void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
 {
     CPed* ped = remote.ped;
     if (ped == nullptr || !ped->IsAlive() || ped->m_pRwClump == nullptr)
         return;
 
-    RwV3d head{}, foot{};
-    ped->GetBonePosition(head, 8 /*BONE_HEAD*/, false);
-    ped->GetBonePosition(foot, 44 /*BONE_LEFTFOOT*/, false);
-    const float dx = head.x - foot.x, dy = head.y - foot.y, dz = head.z - foot.z;
-    const float pose = std::sqrt(dx * dx + dy * dy + dz * dz);
-    if (!(pose > 0.05f && pose < 5.0f))  // bone not resolved on this clump
-        return;
-
-    if (!remote.poseAny)
+    const bool pre = ped->m_nPedFlags.bCalledPreRender != 0;
+    float pose = -1.0f;
+    RwV3d head{};
+    if (pre)
     {
-        remote.poseMin = remote.poseMax = pose;
-        remote.poseAny = true;
+        RwV3d foot{};
+        ped->GetBonePosition(head, 8 /*BONE_HEAD*/, false);
+        ped->GetBonePosition(foot, 44 /*BONE_LEFTFOOT*/, false);
+        const float dx = head.x - foot.x, dy = head.y - foot.y, dz = head.z - foot.z;
+        pose = std::sqrt(dx * dx + dy * dy + dz * dz);
+        if (!(pose > 0.05f && pose < 5.0f))
+            pose = -1.0f;
     }
-    else
+
+    if (pose > 0.0f)
     {
-        remote.poseMin = std::min(remote.poseMin, pose);
-        remote.poseMax = std::max(remote.poseMax, pose);
+        if (!remote.poseAny)
+        {
+            remote.poseMin = remote.poseMax = pose;
+            remote.poseAny = true;
+        }
+        else
+        {
+            remote.poseMin = std::min(remote.poseMin, pose);
+            remote.poseMax = std::max(remote.poseMax, pose);
+        }
     }
 
     const uint32_t now = GetTickCount();
@@ -604,23 +614,24 @@ void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
     }
 
     float bone = -1.0f;
-    if (remote.hasBone)
+    if (pre && remote.hasBone)
     {
         const float bx = head.x - remote.lastBone.x, by = head.y - remote.lastBone.y, bz = head.z - remote.lastBone.z;
         bone = std::sqrt(bx * bx + by * by + bz * bz);
         if (bone > 50.0f)  // teleport or a new ped: not a pose reading
             bone = -1.0f;
     }
-    remote.hasBone = true;
-    remote.lastBone = CVector(head.x, head.y, head.z);
+    remote.hasBone = pre;
+    if (pre)
+        remote.lastBone = CVector(head.x, head.y, head.z);
 
-    const float poseRange = remote.poseMax - remote.poseMin;
+    const float poseRange = remote.poseAny ? remote.poseMax - remote.poseMin : -1.0f;
     remote.poseAny = false;
 
     CMissionMirror::LogEventf(
-        "player-anim-slide player=%d pose=%.3f poseRange=%.3f off=%d dont=%d bone=%.3f anim=%d/%d blend=%.2f "
-        "clipSpeed=%.2f time=%.2f/%.2f speed=%.2f",
-        (int)player->m_playerId.value(), pose, poseRange, ped->m_bOffscreen ? 1 : 0,
+        "player-anim-slide player=%d pose=%.3f poseRange=%.3f pre=%d off=%d dont=%d bone=%.3f anim=%d/%d "
+        "blend=%.2f clipSpeed=%.2f time=%.2f/%.2f speed=%.2f",
+        (int)player->m_playerId.value(), pose, poseRange, pre ? 1 : 0, ped->m_bOffscreen ? 1 : 0,
         ped->m_bDontUpdateHierarchy ? 1 : 0, bone, top ? (int)top->m_nAnimGroup : -2,
         top ? (int)top->m_nAnimId : -2, top ? top->m_fBlendAmount : 0.0f, top ? top->m_fSpeed : 0.0f,
         top ? top->m_fCurrentTime : 0.0f, (top && top->m_pHierarchy) ? top->m_pHierarchy->m_fTotalTime : 0.0f,
