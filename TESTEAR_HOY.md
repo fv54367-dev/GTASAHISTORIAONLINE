@@ -155,8 +155,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 
 ## Animaciones de los otros jugadores — PENDIENTE, sin resolver (19-11)
 - [N] El CJ del otro jugador se ve **duro / sin ninguna animación** mientras camina o trota, y también en las cinemáticas: el cuerpo se desplaza quieto, como un muñeco. Cada uno se ve bien a sí mismo y mal al otro, y pasa **a veces**. Se probaron tres arreglos en la rama `tanda/2026-11-19-anim-copias-main` (corregir el clip de locomoción, no arrastrar la posición cuando la escena controla la copia, y espejar animaciones durante la cinemática) y el síntoma siguió igual, así que quedó **sin integrar**: `main` se comporta como siempre. Diagnóstico completo en ESTADO > Animaciones de copias de jugador.
-- [ ] *(nuevo)* NPC de misión agachado y disparando: el invitado lo ve agachado y disparando sin alternar entre parado y agachado (interruptor `npc-aim-mirror-exclusive`; con `false` vuelve el parpadeo).
-- [ ] *(nuevo)* Copia del CJ caminando/trotando: guardar `CoopAndreas_mirror.log` del invitado. El log trae `player-anim-slide` cada 2 s con `pose=` y `poseRange=` (distancia entre hueso de la cabeza y pie: solo depende de la pose, nunca del lugar donde está el ped), más `off=`, `dont=`, `clipSpeed=` y `speed=`. `poseRange` casi 0 con el ped moviéndose = esqueleto congelado; `poseRange` normal con `clipSpeed` fijo en 1.00 y `speed` alto = patinaje (el ciclo no se escala a la velocidad).
+- [ ] *(nuevo)* Copia del CJ en escenas con recorrido (misiones 11/14/17/20/28/29/30): camina o trota «duro» y a veces el mod la teletransporta a la vista. Diagnóstico completo en ESTADO > Escenas y animación de las copias. Para medir: `player-anim-diag=true` en el `coopandreas.ini` del invitado (por defecto está apagado para no ensuciar el log) y mirar `player-anim-slide`.
 
 ## Conexión y actualizar
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
