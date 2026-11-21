@@ -566,11 +566,17 @@ void ApplyRemote(CNetworkPlayer* player, SRemote& remote, uint32_t now)
 // from the animated hierarchy (head-foot distance: it depends on the rotations, never on where the ped is).
 void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
 {
+    if (!CConfigLoader::ms_bPlayerAnimDiag)
+        return;
     CPed* ped = remote.ped;
     if (ped == nullptr || !ped->IsAlive() || ped->m_pRwClump == nullptr)
         return;
 
     const bool pre = ped->m_nPedFlags.bCalledPreRender != 0;
+    // same instant, our own ped: it always goes through CPed::PreRender. If this is 1 and `pre` is 0, the copy really
+    // never gets there; if both are 0 it is only that this runs before the render phase and the reading means nothing.
+    CPed* local = FindPlayerPed();
+    const int localPre = local != nullptr ? (local->m_nPedFlags.bCalledPreRender != 0 ? 1 : 0) : -1;
     float pose = -1.0f;
     RwV3d head{};
     if (pre)
@@ -629,9 +635,9 @@ void DiagnoseCopy(CNetworkPlayer* player, SRemote& remote)
     remote.poseAny = false;
 
     CMissionMirror::LogEventf(
-        "player-anim-slide player=%d pose=%.3f poseRange=%.3f pre=%d off=%d dont=%d bone=%.3f anim=%d/%d "
+        "player-anim-slide player=%d pose=%.3f poseRange=%.3f pre=%d localpre=%d off=%d dont=%d bone=%.3f anim=%d/%d "
         "blend=%.2f clipSpeed=%.2f time=%.2f/%.2f speed=%.2f",
-        (int)player->m_playerId.value(), pose, poseRange, pre ? 1 : 0, ped->m_bOffscreen ? 1 : 0,
+        (int)player->m_playerId.value(), pose, poseRange, pre ? 1 : 0, localPre, ped->m_bOffscreen ? 1 : 0,
         ped->m_bDontUpdateHierarchy ? 1 : 0, bone, top ? (int)top->m_nAnimGroup : -2,
         top ? (int)top->m_nAnimId : -2, top ? top->m_fBlendAmount : 0.0f, top ? top->m_fSpeed : 0.0f,
         top ? top->m_fCurrentTime : 0.0f, (top && top->m_pHierarchy) ? top->m_pHierarchy->m_fTotalTime : 0.0f,
