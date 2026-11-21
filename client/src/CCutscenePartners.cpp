@@ -2,6 +2,7 @@
 #include "CCutscenePartners.h"
 #include "SceneCompat/ScenePartner.h"
 #include "SceneCompat/SceneMocap.h"
+#include "SceneCompat/Script.h"
 #include "CCoopMission.h"
 #include "CMissionMode.h"
 #include "CMissionMirror.h"
@@ -297,6 +298,42 @@ SceneGuest& TrackGuest(playerid_t id, CPed* ped) {
     }
     return g;
 }
+// ---- walking a guest of a mission's own scene ------------------------------------------------
+// TASK_GO_STRAIGHT_TO_COORD moved him with the engine's walk, and every re-place restarted that task: the legs never
+// finished a cycle (the copy looked frozen while the body slid) and a re-place far away warped him in plain sight.
+// Here the cutscene walk plays on the spot -- the clips sa-coop cuts from anim\cuts.img, ported in CSceneMocap -- and
+// the body is moved by hand, the way the ported partner walks in the host's cutscenes.
+struct GuestWalk { CVector from{}, to{}; float heading = 0.0f; uint32_t start = 0, ms = 1; bool going = false; };
+static std::unordered_map<int, GuestWalk> g_guestWalks;
+
+static void GuestWalkTo(CPed* ped, const CVector& to, float heading) {
+    if (ped == nullptr) return;
+    const int handle = CPools::GetPedRef(ped);
+    GuestWalk& w = g_guestWalks[handle];
+    w.from = ped->GetPosition(); w.to = to; w.heading = heading;
+    w.start = GetTickCount();
+    const float dx = to.x - w.from.x, dy = to.y - w.from.y;
+    const float d = std::sqrt(dx * dx + dy * dy);
+    w.ms = (uint32_t)std::max(350.0f, d / 1.25f * 1000.0f);
+    w.going = true;
+    if (coop::scene::MocapWalkCount() > 0)
+        scene_game::script::Cmd(0x0605).I(handle).S(coop::scene::MocapWalk(0)).S("COOPCS").F(4.0f).I(1).I(0).I(0).I(0).I(-1).Run();  // TASK_PLAY_ANIM, looped
+}
+
+// false once he is there
+static bool GuestWalkStep(CPed* ped) {
+    if (ped == nullptr) return false;
+    const int handle = CPools::GetPedRef(ped);
+    auto it = g_guestWalks.find(handle);
+    if (it == g_guestWalks.end() || !it->second.going) return false;
+    GuestWalk& w = it->second;
+    const float f = std::clamp((float)(GetTickCount() - w.start) / (float)w.ms, 0.0f, 1.0f);
+    ped->SetPosn(w.from + (w.to - w.from) * f);
+    ped->m_fCurrentRotation = ped->m_fAimingRotation = w.heading;
+    if (f >= 1.0f) { w.going = false; return false; }
+    return true;
+}
+
 void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
     playerid_t id = CNetworkPlayerManager::m_localPlayerId;
     auto& g = TrackGuest(id, me);
@@ -373,10 +410,10 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
             }
             CVector delta = spot - me->GetPosition();
             float dist = std::sqrt(delta.x * delta.x + delta.y * delta.y);
-            bool walk = g.placed && dist < 12.0f;
+            bool walk = g.placed && dist < 25.0f;  // walked: the cutscene walk on the spot, moved by hand
             // CJ running in the scene (SMOKE3: CJ and Smoke run, 12.11): he runs too, not walks behind them
             const bool run = principal->m_nMoveState >= PEDMOVE_RUN || dist > 6.0f;
-            if (walk) Command<Commands::TASK_GO_STRAIGHT_TO_COORD>(g.handle, spot.x, spot.y, spot.z, run ? 6 : 4, 10000);  // PEDMOVE_RUN / PEDMOVE_WALK
+            if (walk) GuestWalkTo(me, spot, heading);
             else {
                 Command<Commands::CLEAR_CHAR_TASKS>(g.handle);
                 Command<Commands::SET_CHAR_COORDINATES>(g.handle, spot.x, spot.y, spot.z);
@@ -390,9 +427,8 @@ void PlaceLocalGuest(CPed* me, CPed* principal, uint32_t now) {
             covers = false;
         } else keep(why);
     }
-    if (g.walking) {
-        CVector rest = g.spot - me->GetPosition();
-        if (rest.x * rest.x + rest.y * rest.y < 0.6f * 0.6f) { g.walking = false; Command<Commands::SET_CHAR_HEADING>(g.handle, g.heading); }
+    if (g.walking) {  // moved by hand, the cutscene walk playing on the spot
+        if (!GuestWalkStep(me)) { g.walking = false; Command<Commands::SET_CHAR_HEADING>(g.handle, g.heading); }
     }
     SetSceneHidden(g, me, covers, id, "covers-camera");
 }
