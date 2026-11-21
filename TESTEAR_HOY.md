@@ -156,9 +156,6 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 ## Animaciones de los otros jugadores — PENDIENTE, sin resolver (19-11)
 - [N] El CJ del otro jugador se ve **duro / sin ninguna animación** mientras camina o trota, y también en las cinemáticas: el cuerpo se desplaza quieto, como un muñeco. Cada uno se ve bien a sí mismo y mal al otro, y pasa **a veces**. Se probaron tres arreglos en la rama `tanda/2026-11-19-anim-copias-main` (corregir el clip de locomoción, no arrastrar la posición cuando la escena controla la copia, y espejar animaciones durante la cinemática) y el síntoma siguió igual, así que quedó **sin integrar**: `main` se comporta como siempre. Diagnóstico completo en ESTADO > Animaciones de copias de jugador.
 
-## Vehículos
-- [ ] Trenes de tráfico (`train-sync-rail`): subte o tren de carga en una estación: el invitado lo ve arrancar y frenar a la vez que el host.
-
 ## Conexión y actualizar
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 
