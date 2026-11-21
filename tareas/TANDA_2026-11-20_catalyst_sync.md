@@ -118,3 +118,53 @@ requiere crítica de diseño read-only ANTES de codear (AGENTS.md) y los tres ta
 - Si el invitado al volante no puede recibir el auto de misión del dueño (premisa sin probar de la tanda anterior), el
   log `catalyst-ryder-car boarding` dirá si el pedido de embarque se ejecutó aunque el auto no lo acepte.
 - El paquete nuevo va al **final** de `ePacketType` y sube `shared/config.h`; hay que recompilar client, server y testbot.
+
+## Ajustes tras la crítica de diseño (read-only, 20-11)
+
+La crítica corrigió tres premisas mías y agregó un bloqueante. Se implementa en este orden (cada punto en su
+commit, sin compartir archivos con otro):
+
+1. **C4 corregido.** `ATTACH_CHAR_TO_CAR` **NO** pone `bInVehicle` (`CharacterCommands.cpp:2216-2224`,
+   `Ped.cpp:3123-3180`: pone `m_pAttachedTo` y aborta si el ped ya está en un vehículo), así que el corte de
+   `CNetworkPed.cpp:979` es inocuo para Ryder: **no se toca**. La causa es una sola: `CATCH_BOX` es una
+   asociación **parcial con grupo `NAMED_ANIM_GROUP`** (`BlendAnimation(clump, hierarchy)` →
+   `m_AnimGroupId = ANIM_GROUP_NONE`, `AnimBlendAssociation.cpp:32-58`), que `CNetworkPed.cpp:991` descarta, y
+   el camino nombrado tampoco la cubre porque `FindNamedAssociation` descarta las parciales fuera de interior
+   (`CNetworkPed.cpp:227`). Arreglo: aceptar la parcial nombrada más fuerte cuando el ped está **atado a una
+   entidad** (`m_pAttachedTo`) o tiene tarea de hold/pickup, con `blend > 0.5`, y relajar el filtro de
+   `FindNamedAssociation` para ese caso. Revisar también el receptor (`ApplyAnimSet`, `CNetworkPed.cpp:1052`).
+   Interruptor `npc-anim-attached`, log `ped-anim-attached`.
+2. **C2 corregido.** Bloqueante real: `QueueGuestPassenger` sale con `seat < 0`
+   (`CCommandPutNetworkPlayersInCar.cpp:523`) y `GUEST_DRIVER_SEAT = -3` sólo se usaba para las copias propias.
+   Primera línea: aceptar `seat == GUEST_DRIVER_SEAT`. Identificar al Grove por `car->m_pDriver` (no
+   `m_pVehicle`) con `m_nCreatedBy == MISSION_CHAR`. **No borrarlo de una**: el script lo vuelve a crear
+   sentado si lo ve muerto en el mismo bloque (`ryder3.sc:1810-1812`) y lo sigue usando en `:2278`, `:2365`,
+   `:2594-2601`; se lo saca con `TASK_LEAVE_CAR`/warp a la vereda y se encola al invitado **reintentando cada
+   frame** hasta que `car->m_pDriver` sea el invitado (sin latch único), con ventana de 8 s. Sin paquete:
+   con `mission-catalyst-ryder-car` el invitado no está atado al vagón (`CMissionGuestActions.cpp:206`), así
+   que el paso «soltarlo del tren» se elimina del diseño.
+3. **C1 corregido.** El guard propuesto estaba en el camino equivocado: con control encendido el espejo ya no
+   manda (`CCameraMirror.cpp:69-71`), y `RestoreCamera` sólo corre si `ms_bCameraTaken` (`:356-366`). La causa
+   más probable es `ForgetCamera()` al terminar una escena durante una cutscene del invitado (`:360-366`,
+   `:437-445`): no restaura nada y la cámara fija del espejo queda hasta que el juego cambia de modo (subirse
+   a un auto). Arreglo, las dos puntas:
+   - **Watchdog por frame** en `CCameraMirror::Process`: si no hay espejo activo ni barras, no hay cutscene, el
+     jugador local **tiene control**, no hay barras locales, no es Pool/Lowrider/High Stakes/WarTable y el modo
+     de la cámara activa es de script (`IsScriptControlledCamMode` o vector/persist), restaurar una vez por
+     episodio con cooldown 2-3 s y dwell 500 ms. **Excluye** explícitamente `m_bWideScreenOn`/`ms_bHostWide`.
+   - **Filtro de replay** `SkipRemoteCamera(opcode)` como ya hacen Lowrider/Home Invasion
+     (`COpCodeSync.cpp:1636`): descartar 0x015F/0x0160/0x0373/0x02EB y las de cámara apuntada
+     (`COpCodeSync.cpp:113-116`) cuando el jugador local conduce con control y sin barras.
+   Interruptor `camera-guest-driver`, log `catalyst-camera`.
+4. **C3 corregido.** `ObjectSync` (EVENT) **conserva la transformada** porque es el paquete de creación y el
+   snapshot de `ResendAll`; el estado periódico va por `OBJECT_STATE` (SYNC, no fiable). El movimiento medido
+   (`movedNow`/`SMovingCopy`) y los gates `IsClaimed`/`IsCarried`/`m_pAttachedTo` se alimentan desde el
+   handler del state, y el interpolador **no** toca copias reclamadas, llevadas o atadas. La interpolación va
+   en un `CObjectSync::FrameUpdate()` propio (precedente `CInteriorObjectSync::FrameUpdate`,
+   `CNetworkPedManager.cpp:499`), con el patrón ya probado de `CCoopPool` (from/to + `t` contra el
+   `serverTime`, snap si el salto > 1 m), **no** con el suavizado de la cámara. `Process` corre a 100 ms
+   (`Main.cpp:412-418`): el estado periódico sale desde el `FrameUpdate`, no desde `Process`.
+   Protocolo: barra faltante en `packet_types.h:163`, handler en `server/src/PacketHandlers/world.cpp` (mismo
+   guard y `Relay(..., true)` que `OBJECT_SYNC`), handler en `client/src/PacketHandlers/world.cpp`, recompilar
+   el testbot por la versión, y **no** pasar `OBJECT_STATE` por el registro de `CPacketFactory` (deque de 60 s)
+   por costo.

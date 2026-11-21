@@ -30,6 +30,10 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [ ] (`coop-gray-imports`) El host se queda atrás y el invitado sigue al jefe de cerca: no se escapa.
 
 ## Catalyst (RYDER3)
+- [ ] *(nuevo 20-11)* Etapa de lanzar: el invitado que maneja el Picador de Ryder ve con **su propia cámara** (no la del host) y la cámara no queda trabada si se baja y sigue a pie (si sigue trabada: `catalyst-camera restuck` en su `mirror.log`).
+- [ ] *(nuevo 20-11)* El **Grove que manejaba** el Picador de Ryder ya no está adentro (ni en el host ni en el invitado); arriba del Picador va Ryder solo, y a Ryder se lo ve **atrapar** las cajas (no parado saludando; log `ped-anim-attached named=1`).
+- [ ] *(nuevo 20-11)* El invitado queda **al volante** del Picador de Ryder solo, sin subirse a mano, y Ryder sigue atrapando mientras el auto se mueve (log `catalyst-ryder-car state driver=guest`).
+- [ ] *(nuevo 20-11)* Las cajas que el host tira y las 3 que van sobre el vagón se ven **fluidas** en el invitado (sin saltos); con `object-state-smooth=false` vuelven a saltar.
 - [ ] Con `mission-catalyst-guest-car=true`, aparece un Picador extra con ícono para los invitados. Uno lo maneja y otro puede acompañarlo. El contador solo sube con las cajas que atrapa Ryder.
 - [ ] Con `mission-catalyst-guest-car=false` y `mission-guest-train=true`, el invitado queda arriba del vagón trasero. Al terminar el lanzamiento se despega. Usá esta configuración también para probar el ping y el lanzamiento desde el vagón.
 - [ ] Con ~100 de ping: el invitado arriba del vagón trasero va fluido.

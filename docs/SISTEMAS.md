@@ -172,3 +172,34 @@ anims rapidos; el clamp anterior <5 los descartaba).
 Objetos transitorios: no van al save; CLEAR/timeout/Reset/cambio de rol los destruyen. Reset al
 desconectar (Main.cpp). Logs: `interior-held-copy`, `interior-held-rebuild`, `interior-service-yield`,
 `interior-service-clear`. Testbot: TODO PASS (14+1 escenarios, 139 chequeos). SIN PROBAR en juego.
+
+## Catalyst: Picador con invitado al volante, cajas fluidas, Ryder animado y cámara propia (2026-11-20b)
+
+Cuatro interruptores nuevos, independientes entre sí y sin cambiar el protocolo (`0.4.60-alpha`):
+
+- **`npc-anim-attached`** (`CNetworkPed`): la copia de un NPC atado a una entidad también recibe su animación de tarea.
+  `CATCH_BOX` de Ryder viaja como asociación **parcial con grupo `NAMED_ANIM_GROUP`**: `CAnimation` por jerarquía deja
+  `m_AnimGroupId = ANIM_GROUP_NONE` (`AnimBlendAssociation.cpp`), así que se descartaba en `FindNamedAssociation` (parcial
+  sin interior) y en `SendAnimSet` (el grupo no es de cuerpo entero). Ahora `FindNamedAssociation` acepta la parcial fuerte
+  (`blend > 0.5`, `fBlendDelta >= 0`) cuando `ped->m_pAttachedTo != nullptr`, y `UpdateTaskSync` prefiere esa pose nombrada
+  sobre el idle. No se tocó el corte por `bInVehicle`: `ATTACH_CHAR_TO_CAR` **no** lo pone (`Ped.cpp:3123-3180`), y los
+  acompañantes de calle siguen sin mandar animaciones. Log `ped-anim-attached model=.. invec=.. task=.. anim=.. named=..
+  block=.. grp=..` cada 2 s por ped atado.
+- **`camera-guest-driver`** (`CCameraMirror`): el invitado que conduce con su propio control conserva su cámara. Dos puntas:
+  `SkipRemoteCamera` descarta en el replay del dueño `0x0158/0x0159/0x015F/0x0160/0x02EB/0x0373` y `SWITCH_WIDESCREEN`
+  (mismo patrón que Lowrider/Home Invasion), y `ProcessStuckScriptCamera` (por frame, llamado desde `CCameraMirror::Process`)
+  devuelve una cámara de script que quedó sin dueño del momento: exige control local, barras apagadas, sin cutscene, sin
+  Pool/Lowrider/High Stakes, 500 ms de permanencia y una restauración cada 3 s. Causa del reporte: la escena del tren le dejó
+  al invitado una cámara fija aplicada por opcode y solo se iba al subirse a un auto. Log `catalyst-camera restuck`.
+- **`object-state-smooth`** (`CObjectSync`): `HandleSync` guarda los dos extremos (posición/orientación anterior y del
+  paquete) y `CObjectSync::FrameUpdate` (por frame, desde `gameProcessEvent` en `Main.cpp`) interpola la copia con
+  `t = (ahora - tick)/span`, `span = clamp(dt entre paquetes, 40..250 ms)`, snap si el salto supera 10 m. Se saltean las
+  copias reclamadas (`CMissionObjectMoves::IsClaimed`), llevadas (`CHomeInvasion::IsCarried`), rotas y atadas
+  (`m_pAttachedTo`). La posición sigue viajando en `OBJECT_SYNC` (canal EVENT fiable) como paquete de creación/snapshot: el
+  paso a un `OBJECT_STATE` no fiable queda como trabajo siguiente si el retest todavía muestra saltos.
+- **`mission-catalyst-ryder-car`** (`CCatalystRyderCar`, extendido): al entrar la etapa de atrapar frena la grabación 486 y
+  además saca del asiento del conductor al Grove del script con `WARP_CHAR_FROM_CAR_TO_COORD` a 2,5 m (nunca `DELETE_CHAR`:
+  el script lo recrea sentado si lo ve muerto, `ryder3.sc:1810-1812`, y lo sigue usando en `:2278`/`:2365`), y pide el asiento
+  del conductor para el primer invitado con `QueueGuestPassenger(..., GUEST_DRIVER_SEAT, ...)` **reintentando cada 2 s**
+  mientras el volante no sea suyo. `GUEST_DRIVER_SEAT` (-3) ahora se acepta en la cola: antes se descartaba por `seat < 0`.
+  Logs `catalyst-ryder-car goon moved` / `boarding` / `state driver=guest|none`.
