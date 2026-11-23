@@ -131,6 +131,7 @@ private:
 		{"npc-aim-mirror-exclusive", "true"},
 		{"npc-anim-attached", "true"},
 		{"player-anim-mirror", "true"},
+		{"scene-walk-sync", "true"},
 		{"player-anim-diag", "false"},
 		{"emergency-dedupe", "true"},
 		{"spawn-watch", "true"},
@@ -495,6 +496,7 @@ public:
 	static inline bool ms_bNpcAnimAttached = true;
 	// the copy of a player plays the action animations (scripts, shops, sitting...) of his CJ (PLAYER_ANIM_MIRROR)
 	static inline bool ms_bPlayerAnimMirror = true;
+	static inline bool ms_bSceneWalkSync = true;
 	// player-anim-diag: the player-anim-slide line in the mirror log (off: the logs stay clean)
 	static inline bool ms_bPlayerAnimDiag = false;
 	// a vehicle blip goes away for the player inside that vehicle (mirrored blips and the guests' parked copies)

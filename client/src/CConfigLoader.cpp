@@ -253,6 +253,7 @@ void CConfigLoader::Load()
     ms_bNpcAimMirrorExclusive = readBool("npc-aim-mirror-exclusive");
     ms_bNpcAnimAttached = readBool("npc-anim-attached");
     ms_bPlayerAnimMirror = readBool("player-anim-mirror");
+    ms_bSceneWalkSync = readBool("scene-walk-sync");
     ms_bPlayerAnimDiag = readBool("player-anim-diag");
     ms_bGuestCarBlipHide = readBool("guest-car-blip-hide");
     ms_bChatTpmFijar = readBool("chat-tpm-fijar");
@@ -565,6 +566,8 @@ void CConfigLoader::Save()
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "npc-anim-attached", ms_bNpcAnimAttached ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-mirror", ms_bPlayerAnimMirror ? "true" : "false",
+        ms_sDataPath.c_str());
+    WritePrivateProfileString(CONFIG_SECTION.c_str(), "scene-walk-sync", ms_bSceneWalkSync ? "true" : "false",
         ms_sDataPath.c_str());
     WritePrivateProfileString(CONFIG_SECTION.c_str(), "player-anim-diag", ms_bPlayerAnimDiag ? "true" : "false",
         ms_sDataPath.c_str());

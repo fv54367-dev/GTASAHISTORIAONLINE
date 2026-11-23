@@ -483,6 +483,10 @@ void CCutscenePartners::Init() {
     else CMissionMirror::LogEvent("cutscene-partners render call differs; hook disabled");
 }
 
+bool CCutscenePartners::InScriptedGuestScene() {
+    return sceneHeld && !CCutsceneMgr::ms_running && Eligible();
+}
+
 bool CCutscenePartners::ControlsPed(CPed* ped) {
     if (!ped || !Eligible() || (!scriptedHeld && (!running || !SameScene(current)))) return false;
     for (const auto& [id, state] : saved)

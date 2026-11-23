@@ -62,6 +62,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [ ] El invitado mata al fugitivo: la misión se gana.
 
 ## Wrong Side of the Tracks
+- [ ] *(nuevo 22-11, rama CJ escenas)* En la estación, cuando CJ y Smoke corren hacia la moto, mirar al CJ del otro en ambas pantallas. Se le deben ver los pasos al arrancar y debe dejar de trotar al detenerse. Repetir saltando la escena y comprobar que vuelve a responder al control.
 - [ ] Con 2: cuando el host sube con Smoke, el invitado aparece sentado atrás. Con 3-4: dos atrás y el que sobra en un auto propio.
 - [ ] Tramo de la moto: de a 2 por moto.
 - [ ] En la persecución, si el invitado se pone al volante sale "Solo <host> puede manejar este vehiculo en esta mision".
