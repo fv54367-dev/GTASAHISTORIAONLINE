@@ -154,9 +154,6 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 
 # 4. MUNDO Y JUGAR LIBRE
 
-## Animaciones de los otros jugadores — PENDIENTE, sin resolver (19-11)
-- [ ] En las escenas con recorrido (misiones 11/14/17/20/28/29/30), comprobar si el invitado todavía cambia de posición de golpe a la vista.
-
 ## Conexión y actualizar
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.
 
