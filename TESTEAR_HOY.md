@@ -62,7 +62,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 - [ ] El invitado mata al fugitivo: la misión se gana.
 
 ## Wrong Side of the Tracks
-- [ ] *(nuevo 22-11, rama CJ escenas)* En la estación, cuando CJ y Smoke corren hacia la moto, mirar al CJ del otro en ambas pantallas. Se le deben ver los pasos al arrancar y debe dejar de trotar al detenerse. Repetir saltando la escena y comprobar que vuelve a responder al control.
+- [ ] Saltar la escena de la estación cuando CJ y Smoke corren hacia la moto y comprobar que ambos jugadores recuperan el control.
 - [ ] Con 2: cuando el host sube con Smoke, el invitado aparece sentado atrás. Con 3-4: dos atrás y el que sobra en un auto propio.
 - [ ] Tramo de la moto: de a 2 por moto.
 - [ ] En la persecución, si el invitado se pone al volante sale "Solo <host> puede manejar este vehiculo en esta mision".
@@ -155,8 +155,7 @@ Para probar en esta PC, abrí `PROBAR_SOLO.bat`. El GTA de la izquierda es el ho
 # 4. MUNDO Y JUGAR LIBRE
 
 ## Animaciones de los otros jugadores — PENDIENTE, sin resolver (19-11)
-- [N] El CJ del otro jugador se ve **duro / sin ninguna animación** mientras camina o trota, y también en las cinemáticas: el cuerpo se desplaza quieto, como un muñeco. Cada uno se ve bien a sí mismo y mal al otro, y pasa **a veces**. Se probaron tres arreglos en la rama `tanda/2026-11-19-anim-copias-main` (corregir el clip de locomoción, no arrastrar la posición cuando la escena controla la copia, y espejar animaciones durante la cinemática) y el síntoma siguió igual, así que quedó **sin integrar**: `main` se comporta como siempre. Diagnóstico completo en ESTADO > Animaciones de copias de jugador.
-- [ ] *(nuevo)* Copia del CJ en escenas con recorrido (misiones 11/14/17/20/28/29/30): camina o trota «duro» y a veces el mod la teletransporta a la vista. Diagnóstico completo en ESTADO > Escenas y animación de las copias. Para medir: `player-anim-diag=true` en el `coopandreas.ini` del invitado (por defecto está apagado para no ensuciar el log) y mirar `player-anim-slide`.
+- [ ] En las escenas con recorrido (misiones 11/14/17/20/28/29/30), comprobar si el invitado todavía cambia de posición de golpe a la vista.
 
 ## Conexión y actualizar
 - [ ] Conexión sin VPN: server con `upnp=true`, el otro entra pegando el código en `IP / code`.

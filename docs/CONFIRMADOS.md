@@ -10,6 +10,10 @@ Registro de lo que el usuario confirmó **en juego** y por eso sale de la lista 
 - Las condiciones y el detalle técnico de cada arreglo siguen en [ESTADO.md](../ESTADO.md) y en
   [docs/MISIONES_HECHAS.md](MISIONES_HECHAS.md); acá queda el registro de «esto funciona» con su fecha.
 
+## 2026-11-22 — Caminata de CJ en escenas guionadas
+
+El dueño confirmó en juego que el CJ remoto dejó de deslizarse rígido al caminar o trotar en la escena probada. Build `local-0e84b13c`, rama `tanda/2026-11-22-cj-escenas`.
+
 ## Retirados de la lista activa el 2026-11-21 — Catalyst (prueba de 2 jugadores)
 
 Confirmación verbal del dueño al terminar la prueba: «funciona bastante bien». Sin observaciones sobre estos puntos
